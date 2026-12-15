@@ -73,16 +73,16 @@ web-build/
 # Database
 # ============================================
 
-# PostgreSQL
+# PostgreSQL dumps. The migrations and the init scripts are SQL too.
 *.sql
+!/backend/.drizzle/**/*.sql
+!/docker/postgres/initdb/*.sql
 *.sqlite
 *.sqlite3
 *.db
 pgdata/
 postgres-data/
 
-# Drizzle migrations (keep schema, ignore generated)
-# Note: Keep drizzle/ directory structure but ignore generated files if any
 
 # ============================================
 # Logs
@@ -104,7 +104,7 @@ lerna-debug.log*
 coverage/
 *.lcov
 .nyc_output/
-.jest/
+.vitest/
 *.test.js.snap
 
 # ============================================

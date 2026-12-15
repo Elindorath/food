@@ -1,17 +1,11 @@
 import { fileURLToPath, URL } from 'node:url'
 
-/**
- * TODO: fix it when this plugin exposes types.
- * @see: https://github.com/eslint-community/eslint-plugin-eslint-comments/issues/214
- */
-// @ts-expect-error: TS7016 because this plugin doesn't expose types.
-import eslintComments from '@eslint-community/eslint-plugin-eslint-comments'
-import { includeIgnoreFile } from '@eslint/compat'
-import eslint from '@eslint/js'
-import pluginJest from 'eslint-plugin-jest'
-import { defineConfig } from 'eslint/config'
-import globals from 'globals'
-import tseslint from 'typescript-eslint'
+import elindorathPlugin from '@elindorath/eslint-plugin'
+import drizzlePgDialect from 'drizzle-pg-dialect/eslint-plugin'
+import drizzlePgExtended from 'drizzle-pg-extended/eslint-plugin'
+import { defineConfig, includeIgnoreFile } from 'eslint/config'
+
+import type { Linter } from 'eslint'
 
 /* eslint-disable @typescript-eslint/no-unused-vars -- Available constants to set eslint rule level */
 const OFF = 'off'
@@ -19,157 +13,211 @@ const WARN = 'warn'
 const ERROR = 'error'
 /* eslint-enable */
 
+const restrictedSyntax = [
+  {
+    selector: 'ImportSpecifier[importKind=type]',
+    message: `Type imports should be separated from value imports. Please use the form "import type { Type } from 'module'"`,
+  },
+  {
+    selector: 'TSEnumDeclaration',
+    message: `Don't declare enums. Please use "import { Enum } from 'src/common/enums/Enum'" instead.`,
+  },
+  {
+    selector:
+      'CallExpression[callee.property.name="where"][callee.object.callee.object.callee.name=/^(index|uniqueIndex)$/]:not([arguments.0.callee.name="partialIndexCondition"])',
+    message:
+      'drizzle-kit writes the condition of a partial index into migrations without its parameters, and `where()` accepts any SQL. '
+      + 'Please give it `partialIndexCondition()` of src/database/schema/table-kinds/partial-index-condition.ts.',
+  },
+  // A column of an index is given as it is, or with the sort and operator class methods of Drizzle.
+  {
+    selector:
+      'CallExpression[callee.property.name=/^(on|onOnly|using)$/][callee.object.callee.name=/^(index|uniqueIndex)$/] > :matches(TaggedTemplateExpression, CallExpression:not([callee.name="indexExpression"]):not([callee.property.name=/^(op|asc|desc|nullsFirst|nullsLast)$/]))',
+    message:
+      'drizzle-kit writes an index expression into migrations without its parameters. '
+      + 'Please give it to `indexExpression()` of src/database/schema/table-kinds/index-expression.ts.',
+  },
+]
+
+// A string, number or boolean default is typed by Drizzle, and written as it is by drizzle-kit.
+const columnDefault = {
+  selector: 'CallExpression[callee.property.name="default"]:not([arguments.0.type="Literal"])',
+  message:
+    '`default()` accepts any SQL, and drizzle-kit writes a default without its parameters, and a value without its column encoder. '
+    + 'Please use `withDefault` of src/database/schema/column-helpers/with-default.ts.',
+}
+
+const drizzleCheck = {
+  name: 'drizzle-orm/pg-core',
+  importNames: ['check'],
+  message:
+    'drizzle-kit writes a check constraint into migrations without its parameters, and `check` accepts any SQL. '
+    + 'Please use `checkConstraint` of src/database/schema/table-kinds/check-constraint.ts.',
+}
+
+const e2eTestFiles = ['**/*.e2e-spec.ts']
+const testFiles = ['**/*.test.ts', '**/*.spec.ts', ...e2eTestFiles]
+const libraries = [
+  'drizzle' as const,
+  'nestjs' as const,
+  'nestjs-swagger' as const,
+  'postgresql' as const,
+  'zod' as const,
+]
+
 const gitignorePath = fileURLToPath(new URL('.gitignore', import.meta.url))
+
+const projectConfigs = elindorathPlugin.defineProject({
+  environment: ['node'],
+  files: ['**/*.ts'],
+  layout: true,
+  library: libraries,
+  overrides: [
+    { files: testFiles, fileType: 'test', library: [...libraries, 'vitest'] },
+    { files: ['*.config.ts'], fileType: 'tooling' },
+    { files: ['**/*.d.ts'], fileType: 'declaration' },
+    { files: ['src/main.ts', 'src/database/seed.ts', 'src/openapi/generate.ts'], fileType: 'entrypoint' },
+  ],
+  project: {
+    names: {
+      tableFunctions: [
+        'pgAssociationTable',
+        'pgComponentTable',
+        'pgDerivedTable',
+        'pgEntityTable',
+        'pgEphemeralTable',
+        'pgEventTable',
+        'pgExtensionTable',
+        'pgLinkTable',
+        'pgReferenceTable',
+        'pgSnapshotTable',
+        'pgTable',
+        'pgTemporalTable',
+        'typedPgTable',
+      ],
+    },
+    root: import.meta.dirname,
+  },
+  syntax: ['typescript'],
+})
+
+const [projectConfig = {}] = projectConfigs
+
+// The plugin restricts syntax and imports too: the lists below extend its own
+const [, ...pluginRestrictedSyntax] = elindorathPlugin.utilities.getRuleConfig('no-restricted-syntax', projectConfig)
+
+// Names that libraries impose, on top of the plugin's list
+function allowNames(names: { [name: string]: true; }) {
+  const rule = 'unicorn/name-replacements'
+  const [, options] = elindorathPlugin.utilities.getRuleConfig(rule, projectConfig)
+  const pluginNames = (typeof options === 'object' && 'allowList' in options) ? options.allowList : undefined
+
+  return elindorathPlugin.utilities.getRuleConfigOverride(rule, projectConfig, {
+    allowList: { ...(typeof pluginNames === 'object' && pluginNames), ...names },
+  })
+}
+
+// Property names that libraries and PostgreSQL impose, on top of the plugin's formats
+function allowPropertyNames(...names: string[]): Linter.RuleEntry {
+  const [, ...options] = elindorathPlugin.utilities.getRuleConfig('@typescript-eslint/naming-convention', projectConfig)
+
+  return [ERROR, { selector: 'objectLiteralProperty', filter: { match: true, regex: `^(${names.join('|')})$` }, format: null }, ...options]
+}
+
+function restrictImports(...paths: Array<typeof drizzleCheck>) {
+  return elindorathPlugin.utilities.getRuleConfigOverride('no-restricted-imports', projectConfig, { paths })
+}
+
+function restrictSyntax(...selectors: typeof restrictedSyntax): Linter.RuleEntry {
+  return [ERROR, ...pluginRestrictedSyntax, ...selectors]
+}
 
 export default defineConfig(
   includeIgnoreFile(gitignorePath, 'Imported .gitignore patterns'),
-  eslint.configs.recommended,
-  ...tseslint.configs.strictTypeChecked,
-  ...tseslint.configs.stylisticTypeChecked,
+  ...projectConfigs,
   {
-    languageOptions: {
-      globals: {
-        ...globals.node,
-      },
-      sourceType: 'commonjs',
-      parserOptions: {
-        projectService: true,
-        tsconfigRootDir: import.meta.dirname,
-      },
-    },
-    linterOptions: {
-      noInlineConfig: false,
-      reportUnusedDisableDirectives: ERROR,
-      reportUnusedInlineConfigs: ERROR,
+    rules: {
+      '@typescript-eslint/naming-convention': allowPropertyNames(
+        // Option of `pg`
+        'Client',
+        // HTTP header
+        'ETag',
+        // PostgreSQL roles
+        'app_readonly',
+        'app_runtime',
+        // PostgreSQL setting
+        'search_path',
+      ),
+      // OFF as drizzle-pg-dialect exports one function per module, and composition roots import every module they assemble
+      'import-x/max-dependencies': OFF,
+      'no-restricted-imports': restrictImports(drizzleCheck),
+      'no-restricted-syntax': restrictSyntax(...restrictedSyntax),
+      'unicorn/name-replacements': allowNames({
+        // Fastify server option
+        genReqId: true,
+        // pino log field
+        err: true,
+        // pino log field
+        msg: true,
+        // zod-openapi option
+        opts: true,
+        // Key of the query drizzle's `toSQL()` returns
+        params: true,
+        // pino-http option
+        quietReqLogger: true,
+        // vitest option
+        // cspell:words unstub
+        unstubEnvs: true,
+      }),
+      // OFF as `null` belongs to the API contract, which writes an absent value as null, and to SQL
+      'unicorn/no-null': OFF,
     },
   },
   {
-    plugins: {
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- Caused by the absence ot types.
-      'eslint-comments': eslintComments,
-    },
+    files: ['src/database/schema/**'],
     rules: {
-      '@typescript-eslint/strict-boolean-expressions': [ERROR],
-      '@typescript-eslint/consistent-type-imports': [
-        ERROR,
-        {
-          prefer: 'type-imports',
-          fixStyle: 'separate-type-imports',
-          disallowTypeAnnotations: true,
-        },
-      ],
-      '@typescript-eslint/no-unused-vars': [
-        ERROR,
-        { ignoreRestSiblings: true },
-      ],
-      '@typescript-eslint/restrict-template-expressions': [
-        ERROR,
-        {
-          allowNumber: true,
-          allowBoolean: false,
-          allowAny: false,
-          allowNullish: false,
-          allowRegExp: false,
-          allowNever: false,
-          allowArray: false,
-          // Default value
-          allow: [{ name: ['Error', 'URL', 'URLSearchParams'], from: 'lib' }],
-        },
-      ],
-      '@typescript-eslint/no-extraneous-class': [
-        ERROR,
-        {
-          // Required for declaring NestJS modules.
-          allowEmpty: true,
-        },
-      ],
-      '@typescript-eslint/consistent-type-definitions': [ERROR, 'type'],
-      '@typescript-eslint/array-type': [
-        ERROR,
-        { default: 'array-simple', readonly: 'array-simple' },
-      ],
-      '@typescript-eslint/consistent-indexed-object-style': [
-        ERROR,
-        'index-signature',
-      ],
-      eqeqeq: [ERROR, 'always', { null: 'always' }],
-      'no-restricted-syntax': [
-        ERROR,
-        {
-          selector: 'ImportSpecifier[importKind=type]',
-          message: `Type imports should be separated from value imports. Please use the form "import type { Type } from 'module'"`,
-        },
-        // {
-        //   selector:
-        //     'CallExpression > MemberExpression[object.name=Object][property.name=keys]',
-        //   message: `"Object.keys" is poorly typed. Please use "import { objectKeys } from 'src/common/lib/object/betterTypes.ts'" instead.`,
-        // },
-        // {
-        //   selector:
-        //     'CallExpression > MemberExpression[object.name=Object][property.name=entries]',
-        //   message: `"Object.entries" is poorly typed. Please use "import { objectEntries } from 'src/common/lib/object/betterTypes.ts'" instead.`,
-        // },
-        // {
-        //   selector:
-        //     'CallExpression > MemberExpression[object.name=Object][property.name=fromEntries]',
-        //   message: `"Object.fromEntries" is poorly typed. Please use "import { objectFromEntries } from 'src/common/lib/object/betterTypes.ts'" instead.`,
-        // },
-        // {
-        //   selector:
-        //     'CallExpression > MemberExpression[object.name=z][property.name=enum]',
-        //   message: `"z.enum" doesn't work well with our enums. Please use "createZodEnumValidator" instead.`,
-        // },
-        {
-          selector: 'TSEnumDeclaration',
-          message: `Don't declare enums. Please use "import { Enum } from 'src/common/enums/Enum'" instead.`,
-        },
-      ],
-      'padding-line-between-statements': [
-        ERROR,
-        { blankLine: 'always', prev: 'directive', next: '*' },
-        { blankLine: 'any', prev: 'directive', next: 'directive' },
-
-        { blankLine: 'always', prev: '*', next: ['const', 'let', 'var'] },
-        { blankLine: 'always', prev: ['const', 'let', 'var'], next: '*' },
-        {
-          blankLine: 'any',
-          prev: ['const', 'let', 'var'],
-          next: ['const', 'let', 'var'],
-        },
-
-        { blankLine: 'always', prev: '*', next: 'if' },
-        { blankLine: 'always', prev: 'if', next: '*' },
-
-        { blankLine: 'always', prev: '*', next: 'block-like' },
-        { blankLine: 'always', prev: 'block-like', next: '*' },
-
-        { blankLine: 'always', prev: '*', next: 'export' },
-        { blankLine: 'always', prev: 'export', next: '*' },
-        { blankLine: 'any', prev: 'export', next: 'export' },
-
-        { blankLine: 'always', prev: '*', next: 'return' },
-      ],
-      'eslint-comments/disable-enable-pair': ERROR,
-      'eslint-comments/no-duplicate-disable': ERROR,
-      'eslint-comments/no-unlimited-disable': ERROR,
-      'eslint-comments/no-unused-disable': ERROR,
-      'eslint-comments/no-unused-enable': ERROR,
-      'eslint-comments/require-description': [
-        ERROR,
-        { ignore: ['eslint-enable'] },
-      ],
+      'no-restricted-syntax': restrictSyntax(...restrictedSyntax, columnDefault),
     },
   },
   {
-    plugins: { jest: pluginJest },
-    files: ['**/*.test.ts', '**/*.spec.ts'],
-    ...pluginJest.configs['flat/recommended'],
-    ...pluginJest.configs['flat/style'],
+    files: ['src/**/*.ts'],
+    ...drizzlePgDialect.configs.recommended,
+  },
+  {
+    // Helpers of the tests, which take their runner from the devDependencies.
+    files: ['src/testing/**/*.ts'],
     rules: {
-      ...pluginJest.configs['flat/recommended'].rules,
-      ...pluginJest.configs['flat/style'].rules,
-      '@typescript-eslint/unbound-method': OFF,
-      'jest/unbound-method': ERROR,
+      'import-x/no-extraneous-dependencies': elindorathPlugin.utilities.getRuleConfigOverride('import-x/no-extraneous-dependencies', projectConfig, { devDependencies: true }),
+      // A Vitest fixture that uses its second argument takes an object pattern as its first: `async ({}, use) => {}`.
+      'no-empty-pattern': elindorathPlugin.utilities.getRuleConfigOverride('no-empty-pattern', projectConfig, { allowObjectPatternsAsParameters: true }),
     },
+  },
+  {
+    // Tests exercise these columns too.
+    files: testFiles,
+    rules: {
+      'drizzle-pg-dialect/no-native-columns': OFF,
+      // Vitest globals are off, so TypeScript rejects an `it` that is not imported. The rule reports the `it` of a fixture.
+      'vitest/prefer-importing-vitest-globals': OFF,
+    },
+    settings: {
+      // The `it` of these fixtures is a Vitest `it`.
+      vitest: { vitestImports: [/\/testing\/database-test\.ts$/u, /\/testing\/schema-fixture\.ts$/u] },
+    },
+  },
+  {
+    // The SQL text written in the database module.
+    files: ['src/database/**/*.ts'],
+    ignores: testFiles,
+    plugins: drizzlePgExtended.configs.recommended.plugins,
+    rules: {
+      'drizzle-pg-extended/require-quoted-sql-identifiers': ERROR,
+    },
+  },
+  {
+    // The files `drizzle-pg-extended` reads.
+    files: ['src/database/schema/**/*.ts'],
+    ignores: testFiles,
+    ...drizzlePgExtended.configs.recommended,
   }
 )

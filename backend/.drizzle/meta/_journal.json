@@ -1,0 +1,41 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1796935580058,
+      "tag": "0000_drizzle_pg_extended_pre",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796935580474,
+      "tag": "0001_dusty_bug",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796935580934,
+      "tag": "0002_drizzle_pg_extended_post",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796935581761,
+      "tag": "0003_update_comments",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797001654586,
+      "tag": "0004_yummy_blindfold",
+      "breakpoints": true
+    }
+  ]
+}

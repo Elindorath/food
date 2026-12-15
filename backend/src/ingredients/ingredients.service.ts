@@ -1,48 +1,56 @@
-import { Injectable, NotFoundException } from '@nestjs/common'
+import { createHash } from 'node:crypto'
+
+import { Injectable } from '@nestjs/common'
+import * as z from 'zod'
+
+import { PageCursors } from '../common/api/page-cursors.ts'
+
 import { IngredientsRepository } from './ingredients.repository.ts'
-import type { CreateIngredientDto } from './dto/create-ingredient.dto.ts'
-import type { UpdateIngredientDto } from './dto/update-ingredient.dto.ts'
-import type { IngredientQueryDto } from './dto/ingredient-query.dto.ts'
-import type { Ingredient } from './ingredients.repository.ts'
 
-@Injectable()
-export class IngredientsService {
-  constructor(private ingredientsRepository: IngredientsRepository) {}
+import type { IngredientPage, IngredientQuery } from './ingredient-schema.ts'
 
-  async findAll(query: IngredientQueryDto) {
-    return await this.ingredientsRepository.findAll(query)
+// Identifies a set of ids in a cursor, whatever their order and repeats; empty without ids.
+const digestOf = (ids: string[] | undefined) => {
+  if (ids === undefined) {
+    return ''
   }
 
-  async findOne(id: string): Promise<Ingredient> {
-    const ingredient = await this.ingredientsRepository.findOne(id)
+  const sortedIds = [...new Set(ids)].toSorted((left, right) => {
+    return left.localeCompare(right, 'en')
+  })
 
-    if (!ingredient) {
-      throw new NotFoundException(`Ingredient with ID ${id} not found`)
-    }
-
-    return ingredient
-  }
-
-  async create(data: CreateIngredientDto): Promise<Ingredient> {
-    return await this.ingredientsRepository.create(data)
-  }
-
-  async update(id: string, data: UpdateIngredientDto): Promise<Ingredient> {
-    const ingredient = await this.ingredientsRepository.update(id, data)
-
-    if (!ingredient) {
-      throw new NotFoundException(`Ingredient with ID ${id} not found`)
-    }
-
-    return ingredient
-  }
-
-  async delete(id: string): Promise<void> {
-    const deleted = await this.ingredientsRepository.delete(id)
-
-    if (!deleted) {
-      throw new NotFoundException(`Ingredient with ID ${id} not found`)
-    }
-  }
+  return createHash('sha256').update(sortedIds.join(','))
+    .digest('base64url')
 }
 
+@Injectable()
+class IngredientsService {
+
+  public constructor(
+    private readonly ingredientsRepository: IngredientsRepository,
+    private readonly pageCursors: PageCursors,
+  ) {
+    // Dependencies are parameter properties.
+  }
+
+  public async search({ cursor, ids, limit, q = '' }: IngredientQuery): Promise<IngredientPage> {
+    const idsDigest = digestOf(ids)
+    // A cursor written for another search is refused.
+    const positionSchema = z.object({ id: z.uuid(), name: z.string(), ids: z.literal(idsDigest), isPrefix: z.boolean(), q: z.literal(q) })
+    const position = this.pageCursors.read(cursor, positionSchema)
+    const rows = await this.ingredientsRepository.search({ ids, text: q }, { after: position, limit: limit + 1 })
+    const { items, nextCursor } = this.pageCursors.page(rows, limit, (row) => {
+      return { id: row.id, name: row.name, ids: idsDigest, isPrefix: row.isPrefix, q }
+    })
+
+    return {
+      items: items.map((row) => {
+        return { id: row.id, name: row.name, defaultUnitCode: row.defaultUnitCode }
+      }),
+      nextCursor,
+    }
+  }
+
+}
+
+export { IngredientsService }

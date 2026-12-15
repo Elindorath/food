@@ -1,11 +1,13 @@
-import { Module, Global } from '@nestjs/common'
+import { Global, Module } from '@nestjs/common'
 import { ConfigModule } from '@nestjs/config'
+
 import { DrizzleService } from './drizzle.service.ts'
+import { Transactions } from './transactions.ts'
 
 @Global()
 @Module({
   imports: [ConfigModule],
-  providers: [DrizzleService],
-  exports: [DrizzleService],
+  exports: [DrizzleService, Transactions],
+  providers: [DrizzleService, Transactions],
 })
 export class DrizzleModule {}

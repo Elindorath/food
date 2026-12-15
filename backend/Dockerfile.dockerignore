@@ -1,0 +1,24 @@
+# Read by `docker build -f backend/Dockerfile .` in place of a `.dockerignore` at the root of the context.
+*
+
+!package.json
+!yarn.lock
+!.yarnrc.yml
+
+!backend/package.json
+!backend/nest-cli.json
+!backend/.swcrc.local.json
+!backend/tsconfig.json
+!backend/src/**/*.ts
+backend/src/**/*.spec.ts
+
+!drizzle-pg-dialect/package.json
+!drizzle-pg-dialect/src/**/*.ts
+drizzle-pg-dialect/src/**/*.spec.ts
+
+!drizzle-pg-extended/package.json
+!drizzle-pg-extended/src/**/*.ts
+drizzle-pg-extended/src/**/*.spec.ts
+
+!design-system/package.json
+!mobile/package.json

@@ -1,42 +1,70 @@
+import { randomUUID } from 'node:crypto'
+import process from 'node:process'
+
+import { ConfigService } from '@nestjs/config'
 import { NestFactory } from '@nestjs/core'
 import { FastifyAdapter } from '@nestjs/platform-fastify'
-import type { NestFastifyApplication } from '@nestjs/platform-fastify'
+import { SwaggerModule } from '@nestjs/swagger'
+import { Logger, PinoLogger } from 'nestjs-pino'
+
 import { AppModule } from './app.module.ts'
-import { ValidationPipe } from '@nestjs/common'
-import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger'
-import { ConfigService } from '@nestjs/config'
-import type { Configuration } from './config/configuration.ts'
+import { useNoStore } from './common/http/no-store.ts'
+import { getLogConfig } from './config/log-config.ts'
+import { getLoggerParameters } from './logger/logger-parameters.ts'
+import { createOpenApiDocument } from './openapi/document.ts'
+
+import type { IncomingMessage } from 'node:http'
+import type { Http2ServerRequest } from 'node:http2'
+
+import type { NestFastifyApplication } from '@nestjs/platform-fastify'
+
+import type { Config } from './config/config.ts'
 
 async function bootstrap() {
+  const loggerParameters = getLoggerParameters(getLogConfig())
+
+  /*
+   * Built before the app so that a failure while creating it is logged by pino.
+   * LoggerModule reuses the pino instance created here: both must receive the same parameters.
+   */
+  const logger = new Logger(new PinoLogger(loggerParameters), loggerParameters)
+
   const app = await NestFactory.create<NestFastifyApplication>(
     AppModule,
-    new FastifyAdapter(),
+    new FastifyAdapter({
+      // Fastify assigns the request id before Nest middleware runs: pino-http reuses it.
+      genReqId: (request: Http2ServerRequest | IncomingMessage) => {
+        return request.headers['x-request-id']?.toString() ?? randomUUID()
+      },
+    }),
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment -- NestJS types its options as a class and expects a literal.
+    { logger },
   )
 
-  app.useGlobalPipes(new ValidationPipe())
+  useNoStore(app)
 
-  const configService = app.get<ConfigService<Configuration>>(ConfigService)
+  try {
+    await serve(app, logger)
+  } catch (error) {
+    logger.fatal({ err: error, msg: 'Application failed to start' })
+    // Releases the database pool and the server so that the process ends on its own.
+    await app.close()
+    process.exitCode = 1
+  }
+}
+
+// Serves the API and its documentation on the configured port.
+async function serve(app: NestFastifyApplication, logger: Logger) {
+  const configService = app.get<ConfigService<Config>>(ConfigService)
   const port = configService.getOrThrow('app.port', { infer: true })
 
-  // Configuration Swagger
-  const config = new DocumentBuilder()
-    .setTitle('Food Recipe API')
-    .setDescription('API for managing recipes, ingredients and tags')
-    .setVersion('1.0')
-    .addTag('ingredients', 'Ingredients management')
-    .addTag('recipes', 'Recipes management')
-    .addTag('tags', 'Tags management')
-    .build()
-
-  const document = SwaggerModule.createDocument(app, config)
-
-  SwaggerModule.setup('api/docs', app, document, {
-    customSiteTitle: 'Food Recipe API Documentation',
+  SwaggerModule.setup('docs', app, createOpenApiDocument(app), {
+    customSiteTitle: 'Food API',
   })
 
   await app.listen(port, '0.0.0.0')
-  console.log(`Application is running on: http://localhost:${port}`)
-  console.log(`Swagger documentation available at: http://localhost:${port}/api/docs`)
+  logger.log(`Application is running on: http://localhost:${port}`)
+  logger.log(`Swagger documentation available at: http://localhost:${port}/docs`)
 }
 
-void bootstrap()
+await bootstrap()

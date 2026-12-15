@@ -1,123 +1,65 @@
-import {
-  Controller,
-  Get,
-  Post,
-  Put,
-  Delete,
-  Body,
-  Param,
-  Query,
-  HttpCode,
-  HttpStatus,
-} from '@nestjs/common'
-import {
-  ApiTags,
-  ApiOperation,
-  ApiResponse,
-  ApiParam,
-  ApiQuery,
-  ApiBody,
-} from '@nestjs/swagger'
+import { Body, Controller, Get, HttpStatus, Param, Post, Res, SerializeOptions } from '@nestjs/common'
+import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger'
+
+import { currentPrincipal } from '../auth/current-principal.ts'
+import type { SessionPrincipal } from '../auth/sessions.ts'
+import { createProblemSchema, validationProblemSchema } from '../problems/problem.ts'
+
 import { RecipesService } from './recipes.service.ts'
-import { ZodValidationPipe } from '../common/pipes/zod-validation.pipe.ts'
-import { createRecipeSchema } from './dto/create-recipe.dto.ts'
-import { updateRecipeSchema } from './dto/update-recipe.dto.ts'
-import { recipeQuerySchema } from './dto/recipe-query.dto.ts'
-import type { CreateRecipeDto } from './dto/create-recipe.dto.ts'
-import type { UpdateRecipeDto } from './dto/update-recipe.dto.ts'
-import type { RecipeQueryDto } from './dto/recipe-query.dto.ts'
+import { createRecipeSchema, recipeParametersSchema, recipeSchema } from './recipe-schema.ts'
 
+import type { FastifyReply } from 'fastify'
+
+import type { CreateRecipe, RecipeParameters } from './recipe-schema.ts'
+
+const createRecipeProblemSchema = createProblemSchema('CreateRecipeProblem', ['id-conflict'])
+
+const etagHeader = { ETag: { description: 'Version of the recipe, for `If-Match`.', schema: { type: 'string' } } } as const
+
+@Controller('recipes')
 @ApiTags('recipes')
-@Controller('api/recipes')
-export class RecipesController {
-  constructor(private readonly recipesService: RecipesService) {}
+class RecipesController {
 
-  @Get()
-  @ApiOperation({ summary: 'List all recipes', description: 'Retrieves a paginated list of recipes with search capability' })
-  @ApiQuery({ name: 'page', required: false, type: Number, description: 'Page number', example: 1 })
-  @ApiQuery({ name: 'limit', required: false, type: Number, description: 'Number of items per page', example: 20 })
-  @ApiQuery({ name: 'q', required: false, type: String, description: 'Text search' })
-  @ApiResponse({ status: 200, description: 'Recipes list retrieved successfully' })
-  async findAll(@Query(new ZodValidationPipe(recipeQuerySchema)) query: RecipeQueryDto) {
-    const result = await this.recipesService.findAll(query)
-
-    return {
-      data: result.recipes,
-      meta: {
-        total: result.total,
-        page: query.page,
-        limit: query.limit,
-        totalPages: Math.ceil(result.total / query.limit),
-      },
-    }
+  public constructor(private readonly recipesService: RecipesService) {
+    // Dependencies are parameter properties.
   }
 
-  @Get('search')
-  @ApiOperation({ summary: 'Search recipes', description: 'Search recipes with filters and pagination' })
-  @ApiQuery({ name: 'page', required: false, type: Number, description: 'Page number', example: 1 })
-  @ApiQuery({ name: 'limit', required: false, type: Number, description: 'Number of items per page', example: 20 })
-  @ApiQuery({ name: 'q', required: false, type: String, description: 'Text search' })
-  @ApiResponse({ status: 200, description: 'Search results retrieved successfully' })
-  async search(@Query(new ZodValidationPipe(recipeQuerySchema)) query: RecipeQueryDto) {
-    const result = await this.recipesService.findAll(query)
+  // Nest sends a handler's result with the route's fixed status: the reply is sent here to answer 200 to a replay.
+  @Post()
+  @ApiOperation({
+    operationId: 'createRecipe',
+    summary: 'Create a recipe. Sent again with the same id, returns the recipe as it is now',
+  })
+  @ApiResponse({ description: 'Created', headers: etagHeader, standardSchema: recipeSchema, status: HttpStatus.CREATED })
+  @ApiResponse({ description: 'Already created by the caller', headers: etagHeader, standardSchema: recipeSchema, status: HttpStatus.OK })
+  @ApiResponse({ standardSchema: createRecipeProblemSchema, status: HttpStatus.CONFLICT })
+  @ApiResponse({ standardSchema: validationProblemSchema, status: HttpStatus.UNPROCESSABLE_ENTITY })
+  public async create(
+    @currentPrincipal() principal: SessionPrincipal,
+    @Body({ schema: createRecipeSchema }) input: CreateRecipe,
+    @Res() reply: FastifyReply,
+  ) {
+    const { created, recipe, version } = await this.recipesService.create(principal, input)
 
-    return {
-      data: result.recipes,
-      meta: {
-        total: result.total,
-        page: query.page,
-        limit: query.limit,
-        totalPages: Math.ceil(result.total / query.limit),
-      },
-    }
+    await reply
+      .status(created ? HttpStatus.CREATED : HttpStatus.OK)
+      .header('ETag', `"${version}"`)
+      .send(recipeSchema.parse(recipe))
   }
 
   @Get(':id')
-  @ApiOperation({ summary: 'Get recipe by ID', description: 'Retrieves the complete details of a specific recipe' })
-  @ApiParam({ name: 'id', description: 'Recipe ID (UUID v7)', type: String })
-  @ApiResponse({ status: 200, description: 'Recipe retrieved successfully' })
-  @ApiResponse({ status: 404, description: 'Recipe not found' })
-  async findOne(@Param('id') id: string) {
-    const recipe = await this.recipesService.findOne(id)
+  @ApiOperation({ operationId: 'getRecipe', summary: 'Get a recipe, whoever wrote it' })
+  @ApiResponse({ description: 'The recipe', headers: etagHeader, standardSchema: recipeSchema, status: HttpStatus.OK })
+  @ApiResponse({ standardSchema: validationProblemSchema, status: HttpStatus.UNPROCESSABLE_ENTITY })
+  @SerializeOptions({ schema: recipeSchema })
+  public async get(@Param({ schema: recipeParametersSchema }) { id }: RecipeParameters, @Res({ passthrough: true }) reply: FastifyReply) {
+    const { recipe, version } = await this.recipesService.find(id)
 
-    return { data: recipe }
+    reply.header('ETag', `"${version}"`)
+
+    return recipe
   }
 
-  @Post()
-  @HttpCode(HttpStatus.CREATED)
-  @ApiOperation({ summary: 'Create a new recipe', description: 'Creates a new recipe with ingredients, steps and tags' })
-  @ApiBody({ description: 'Recipe data to create' })
-  @ApiResponse({ status: 201, description: 'Recipe created successfully' })
-  @ApiResponse({ status: 400, description: 'Invalid data' })
-  async create(@Body(new ZodValidationPipe(createRecipeSchema)) data: CreateRecipeDto) {
-    const recipe = await this.recipesService.create(data)
-
-    return { data: recipe }
-  }
-
-  @Put(':id')
-  @ApiOperation({ summary: 'Update a recipe', description: 'Updates the information of an existing recipe' })
-  @ApiParam({ name: 'id', description: 'Recipe ID (UUID v7)', type: String })
-  @ApiBody({ description: 'Recipe update data' })
-  @ApiResponse({ status: 200, description: 'Recipe updated successfully' })
-  @ApiResponse({ status: 404, description: 'Recipe not found' })
-  @ApiResponse({ status: 400, description: 'Invalid data' })
-  async update(
-    @Param('id') id: string,
-    @Body(new ZodValidationPipe(updateRecipeSchema)) data: UpdateRecipeDto
-  ) {
-    const recipe = await this.recipesService.update(id, data)
-
-    return { data: recipe }
-  }
-
-  @Delete(':id')
-  @HttpCode(HttpStatus.NO_CONTENT)
-  @ApiOperation({ summary: 'Delete a recipe', description: 'Deletes a recipe from the database' })
-  @ApiParam({ name: 'id', description: 'Recipe ID (UUID v7)', type: String })
-  @ApiResponse({ status: 204, description: 'Recipe deleted successfully' })
-  @ApiResponse({ status: 404, description: 'Recipe not found' })
-  async delete(@Param('id') id: string) {
-    await this.recipesService.delete(id)
-  }
 }
+
+export { RecipesController }

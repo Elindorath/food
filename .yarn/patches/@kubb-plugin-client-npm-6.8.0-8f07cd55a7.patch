@@ -1,0 +1,15 @@
+diff --git a/templates/core.ts b/templates/core.ts
+index 8f58367e44d8accdafd12fea2644293555642954..f9df4cde0327a68af26759ec64447b16833d7567 100644
+--- a/templates/core.ts
++++ b/templates/core.ts
+@@ -146,8 +146,9 @@ export function toRequestInit(request: ResolvedRequest): RequestInit {
+     method: request.method,
+     headers: request.headers,
+     body: request.body ?? null,
+-    signal: request.signal ?? null,
+   }
++  // Without a `null` signal: React Native types `RequestInit.signal` as `AbortSignal | undefined`.
++  if (request.signal) init.signal = request.signal
+   if (request.credentials) init.credentials = request.credentials
+   return init
+ }

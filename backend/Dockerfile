@@ -1,9 +1,13 @@
+# Built from the root of the monorepo: `docker build -f backend/Dockerfile .`
+# `Dockerfile.dockerignore`, next to this file, lists what the build may read.
+
 #
 # 🧑‍💻 Development
 #
-FROM node:24.12.0-alpine3.23 AS dev
+FROM node:26.14.0-alpine3.24 AS dev
 
-RUN corepack enable
+# Node no longer bundles corepack, which installs the Yarn of `packageManager`.
+RUN npm install --global corepack@0.36.0 && corepack enable
 
 USER node
 
@@ -11,19 +15,24 @@ WORKDIR /usr/src/app
 
 ENV NODE_ENV=development
 
-COPY --chown=node:node package.json ./
-COPY --chown=node:node yarn.lock ./
-COPY --chown=node:node .yarnrc.yml ./
+COPY --chown=node:node package.json yarn.lock .yarnrc.yml ./
+# Yarn reads the manifest of every workspace, even those the backend does not use.
+COPY --chown=node:node backend/package.json backend/
+COPY --chown=node:node drizzle-pg-dialect/package.json drizzle-pg-dialect/
+COPY --chown=node:node drizzle-pg-extended/package.json drizzle-pg-extended/
+COPY --chown=node:node design-system/package.json design-system/
+COPY --chown=node:node mobile/package.json mobile/
 
-RUN yarn install \
-  --immutable
+# The dependencies of the backend and of the workspaces it depends on.
+RUN yarn workspaces focus @food/backend
 
 #
 # 🛠️ Production builder
 #
-FROM node:24.12.0-alpine3.23 AS builder
+FROM node:26.14.0-alpine3.24 AS builder
 
-RUN corepack enable
+# Node no longer bundles corepack, which installs the Yarn of `packageManager`.
+RUN npm install --global corepack@0.36.0 && corepack enable
 
 USER node
 
@@ -31,18 +40,21 @@ WORKDIR /usr/src/app
 
 ENV NODE_ENV=production
 
-COPY --chown=node:node . .
-COPY --chown=node:node --from=dev /usr/src/app/node_modules ./node_modules
+COPY --chown=node:node --from=dev /usr/src/app ./
+COPY --chown=node:node backend/ backend/
+COPY --chown=node:node drizzle-pg-dialect/ drizzle-pg-dialect/
+COPY --chown=node:node drizzle-pg-extended/ drizzle-pg-extended/
 
-RUN yarn build
+RUN yarn workspace @food/backend build
 
-RUN yarn workspaces focus --production \
-  && yarn cache clean --all
+RUN yarn workspaces focus --production @food/backend \
+  && yarn cache clean --all \
+  && rm -rf backend/src design-system mobile
 
 #
 # 🚀 Production server
 #
-FROM node:24.12.0-alpine3.23 AS production
+FROM node:26.14.0-alpine3.24 AS production
 
 USER node
 
@@ -50,7 +62,9 @@ WORKDIR /usr/src/app
 
 ENV NODE_ENV=production
 
-COPY --chown=node:node --from=builder /usr/src/app/dist ./dist
-COPY --chown=node:node --from=builder /usr/src/app/node_modules ./node_modules
+# `drizzle-pg-dialect` and `drizzle-pg-extended` are loaded from their TypeScript sources: Node strips their types.
+COPY --chown=node:node --from=builder /usr/src/app ./
+
+WORKDIR /usr/src/app/backend
 
 CMD ["node", "dist/main.js"]
