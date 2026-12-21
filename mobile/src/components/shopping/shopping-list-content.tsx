@@ -12,7 +12,7 @@ import { ShoppingPeriod } from './shopping-period'
 
 import type { UnitOption } from '@/components/recipe/recipe-form'
 
-import type { ShoppingItem, StockedIngredient, StockLocation } from './shopping'
+import type { AisleOption, ShoppingItem, StockedIngredient, StockLocation } from './shopping'
 import type { IngredientSuggestion } from './shopping-item-autocomplete'
 
 type ShoppingChecklistItemProps = {
@@ -24,6 +24,8 @@ type ShoppingChecklistItemProps = {
 }
 
 type ShoppingListContentProps = {
+  /** Labels of the aisles, by code. */
+  readonly aisles: AisleOption[];
   readonly isLoading: boolean;
   readonly items: ShoppingItem[];
   readonly onOpenItem: (item: ShoppingItem) => void;
@@ -79,7 +81,7 @@ const ShoppingChecklistItem = ({ isLast, item, onCheck, onOpen, units }: Shoppin
       }
       showDivider={item.checked || !isLast}
       testID={`item-${item.id}`}
-      value={formatItemQuantity(item.quantity, item.unitCode, units) || undefined}
+      value={formatItemQuantity(i18n, item, units) || undefined}
     >
       {item.name}
     </ChecklistItem>
@@ -88,6 +90,7 @@ const ShoppingChecklistItem = ({ isLast, item, onCheck, onOpen, units }: Shoppin
 
 /** The period, the field to add an item, the items to buy by aisle, those in the cart with their putting away, and the ingredients already in stock. */
 const ShoppingListContent = ({
+  aisles,
   bottomInset,
   isLoading,
   items,
@@ -106,7 +109,7 @@ const ShoppingListContent = ({
   units,
   until,
 }: ShoppingListContentProps) => {
-  const { i18n, t } = useLingui()
+  const { t } = useLingui()
   const [isPuttingAway, setIsPuttingAway] = useState(false)
   const toBuy = items.filter((item) => {
     return !item.checked
@@ -118,7 +121,7 @@ const ShoppingListContent = ({
   const lists = (
     <>
       {
-        groupByAisle(i18n, toBuy).map(({ aisle, items: group, label }) => {
+        groupByAisle(aisles, toBuy).map(({ aisle, items: group, label }) => {
           return (
             <ContentSection key={aisle} title={label}>
               {

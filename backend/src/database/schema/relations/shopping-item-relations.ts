@@ -8,15 +8,15 @@ import { userTable } from '../user-table.ts'
 
 const shoppingItemRelations = relations(shoppingItemTable, ({ many, one }) => {
   return {
+    addedUnit: one(unitTable, {
+      fields: [shoppingItemTable.addedUnitCode],
+      references: [unitTable.code],
+    }),
     ingredient: one(ingredientTable, {
       fields: [shoppingItemTable.ingredientId],
       references: [ingredientTable.id],
     }),
     sources: many(shoppingItemSourceTable),
-    unit: one(unitTable, {
-      fields: [shoppingItemTable.unitCode],
-      references: [unitTable.code],
-    }),
     user: one(userTable, {
       fields: [shoppingItemTable.userId],
       references: [userTable.id],

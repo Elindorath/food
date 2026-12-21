@@ -1,7 +1,7 @@
 import { msg, select } from '@lingui/core/macro'
 
 import { translateOptions } from '@/account/settings'
-import { formatShortWeekday } from '@/utils/formatters'
+import { formatQuantity, formatShortWeekday } from '@/utils/formatters'
 
 import type { I18n } from '@lingui/core'
 
@@ -9,25 +9,40 @@ import type { OptionMessages } from '@/account/settings'
 import type { Meal } from '@/components/planning/planning'
 import type { UnitOption } from '@/components/recipe/recipe-form'
 
-type Aisle = 'bakery' | 'butcher' | 'dairy' | 'drinks' | 'fishmonger' | 'frozen' | 'grocery' | 'other' | 'produce'
+/** Code of an aisle, from `GET /aisle-kinds`. */
+type Aisle = string
 
+/** An aisle as a section of the list. */
+type AisleOption = {
+  label: string;
+  value: Aisle;
+}
+
+/** One per ingredient and unit: a quantity that does not convert to the ingredient's unit has its own item. */
 type ShoppingItem = {
   aisle: Aisle;
   checked: boolean;
+
+  /** `{ingredientId}:{unitCode}`. */
   id: string;
+  ingredientId: string;
   name: string;
 
-  /** Empty for an item added by hand. */
+  /** The meals that need the item; empty for an item added by hand only. */
   usages: ShoppingUsage[];
-  quantity?: string;
+
+  /** The part added by hand, with or without its quantity. */
+  added?: { quantity?: number; unitCode?: string; };
+  quantity?: number;
   unitCode?: string;
 }
 
-/** A planned meal that needs the item. */
+/** A planned meal that needs the item, in the item's unit. */
 type ShoppingUsage = {
   date: Temporal.PlainDate;
   meal: Meal;
-  quantity: string;
+  mealPlanEntryId: string;
+  quantity: number;
   recipeTitle: string;
 }
 
@@ -39,18 +54,6 @@ type StockedIngredient = {
 
 type StockLocation = 'freezer' | 'fridge' | 'pantry' | 'produce'
 
-const AISLES: Array<OptionMessages<Aisle>> = [
-  { label: msg`Fruits et légumes`, value: 'produce' },
-  { label: msg`Crèmerie`, value: 'dairy' },
-  { label: msg`Boucherie`, value: 'butcher' },
-  { label: msg`Poissonnerie`, value: 'fishmonger' },
-  { label: msg`Boulangerie`, value: 'bakery' },
-  { label: msg`Épicerie`, value: 'grocery' },
-  { label: msg`Surgelés`, value: 'frozen' },
-  { label: msg`Boissons`, value: 'drinks' },
-  { label: msg`Autres`, value: 'other' },
-]
-
 const STOCK_LOCATIONS: Array<OptionMessages<StockLocation>> = [
   { label: msg`Frigo`, value: 'fridge' },
   { label: msg`Congélateur`, value: 'freezer' },
@@ -58,36 +61,34 @@ const STOCK_LOCATIONS: Array<OptionMessages<StockLocation>> = [
   { label: msg`Fruits et légumes`, value: 'produce' },
 ]
 
-/** In the order of the sections, labeled in the active locale. */
-const aisleOptions = (i18n: I18n) => {
-  return translateOptions(i18n, AISLES)
-}
-
 /** Labeled in the active locale. */
 const stockLocationOptions = (i18n: I18n) => {
   return translateOptions(i18n, STOCK_LOCATIONS)
 }
 
-const LOCATION_BY_AISLE: { [Key in Aisle]: StockLocation } = {
-  bakery: 'pantry',
-  butcher: 'fridge',
-  dairy: 'fridge',
-  drinks: 'pantry',
-  fishmonger: 'fridge',
-  frozen: 'freezer',
-  grocery: 'pantry',
-  other: 'pantry',
-  produce: 'produce',
-}
+const LOCATION_BY_AISLE = new Map<Aisle, StockLocation>([
+  ['bakery', 'pantry'],
+  ['butcher', 'fridge'],
+  ['dairy', 'fridge'],
+  ['fishmonger', 'fridge'],
+  ['frozen', 'freezer'],
+  ['grocery', 'pantry'],
+  ['produce', 'produce'],
+  ['spices', 'pantry'],
+])
 
-/** Where an item from this aisle is usually put away. */
+/** Where an item from this aisle is usually put away: the pantry for an aisle without a usual place. */
 const defaultLocation = (aisle: Aisle) => {
-  return LOCATION_BY_AISLE[aisle]
+  return LOCATION_BY_AISLE.get(aisle) ?? 'pantry'
 }
 
-/** @returns e.g. « 125 g », « 6 » for a unit without abbreviation */
-const formatItemQuantity = (quantity: string | undefined, unitCode: string | undefined, units: UnitOption[]) => {
-  return [quantity, units.find((unit) => {
+/** @returns e.g. « 125 g », « 1,5 kg », « 6 » for a unit without abbreviation, empty without quantity */
+const formatItemQuantity = (i18n: I18n, { quantity, unitCode }: { quantity?: number; unitCode?: string; }, units: UnitOption[]) => {
+  if (quantity === undefined) {
+    return ''
+  }
+
+  return [formatQuantity(i18n, quantity), units.find((unit) => {
     return unit.code === unitCode
   })?.abbreviation].filter(Boolean).join(' ')
 }
@@ -121,18 +122,22 @@ const formatUsage = (i18n: I18n, { date, meal, recipeTitle }: ShoppingUsage) => 
   return i18n._(msg`${recipeTitle} · ${day}, ${select(meal, { dinner: 'soir', lunch: 'midi', other: '' })}`)
 }
 
-/** Aisles that hold items, in the order of the sections. */
-const groupByAisle = (i18n: I18n, items: ShoppingItem[]) => {
-  return aisleOptions(i18n)
-    .map(({ label, value }) => {
-      return { aisle: value, items: items.filter((item) => {
-        return item.aisle === value
-      }), label }
+/** Aisles that hold items, in the order of the items; an aisle missing from `aisles` is labeled by its code. */
+const groupByAisle = (aisles: AisleOption[], items: ShoppingItem[]) => {
+  const groups = new Map<Aisle, ShoppingItem[]>()
+
+  for (const item of items) {
+    groups.set(item.aisle, [...(groups.get(item.aisle) ?? []), item])
+  }
+
+  return groups.entries()
+    .map(([aisle, group]) => {
+      return { aisle, items: group, label: aisles.find(({ value }) => {
+        return value === aisle
+      })?.label ?? aisle }
     })
-    .filter((group) => {
-      return group.items.length > 0
-    })
+    .toArray()
 }
 
-export { aisleOptions, defaultLocation, formatItemQuantity, formatItemSource, formatStockSummary, formatUsage, groupByAisle, stockLocationOptions }
-export type { Aisle, ShoppingItem, ShoppingUsage, StockedIngredient, StockLocation }
+export { defaultLocation, formatItemQuantity, formatItemSource, formatStockSummary, formatUsage, groupByAisle, stockLocationOptions }
+export type { Aisle, AisleOption, ShoppingItem, ShoppingUsage, StockedIngredient, StockLocation }

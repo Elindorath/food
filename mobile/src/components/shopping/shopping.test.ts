@@ -13,6 +13,7 @@ const units = [
 const item = (overrides: Partial<ShoppingItem>): ShoppingItem => {
   return {
     id: 'i1',
+    ingredientId: 'tomato',
     name: 'Tomates',
     aisle: 'produce',
     checked: false,
@@ -21,14 +22,14 @@ const item = (overrides: Partial<ShoppingItem>): ShoppingItem => {
   }
 }
 
-const lunch = { date: Temporal.PlainDate.from('2026-11-11'), meal: 'lunch' as const, quantity: '3' }
+const lunch = { mealPlanEntryId: 'm1', date: Temporal.PlainDate.from('2026-11-11'), meal: 'lunch' as const, quantity: 3 }
 
 describe('shopping', () => {
   describe('shopping formatters', () => {
-    it('should write the quantity with the abbreviation of its unit', () => {
-      expect(formatItemQuantity('125', 'g', units)).toBe('125 g')
-      expect(formatItemQuantity('6', 'piece', units)).toBe('6')
-      expect(formatItemQuantity(undefined, undefined, units)).toBe('')
+    it('should write the quantity in the locale, with the abbreviation of its unit', () => {
+      expect(formatItemQuantity(i18n, { quantity: 1.5, unitCode: 'g' }, units)).toBe('1,5 g')
+      expect(formatItemQuantity(i18n, { quantity: 6, unitCode: 'piece' }, units)).toBe('6')
+      expect(formatItemQuantity(i18n, {}, units)).toBe('')
     })
 
     it('should name each recipe once, or say the item was added by hand', () => {
@@ -53,8 +54,9 @@ describe('shopping', () => {
   })
 
   describe(groupByAisle, () => {
-    it('should keep the aisles that hold items, in the shop order', () => {
-      const groups = groupByAisle(i18n, [item({ id: 'i1', aisle: 'grocery' }), item({ id: 'i2', aisle: 'produce' }), item({ id: 'i3', aisle: 'grocery' })])
+    it('should group the items by aisle in their order, and label an unknown aisle by its code', () => {
+      const aisles = [{ label: 'Fruits et légumes', value: 'produce' }, { label: 'Épicerie', value: 'grocery' }]
+      const groups = groupByAisle(aisles, [item({ id: 'i2', aisle: 'produce' }), item({ id: 'i1', aisle: 'grocery' }), item({ id: 'i3', aisle: 'grocery' }), item({ id: 'i4', aisle: 'drinks' })])
 
       expect(groups.map(({ items, label }) => {
         return [label, items.map(({ id }) => {
@@ -63,15 +65,16 @@ describe('shopping', () => {
       })).toStrictEqual([
         ['Fruits et légumes', ['i2']],
         ['Épicerie', ['i1', 'i3']],
+        ['drinks', ['i4']],
       ])
     })
   })
 
   describe(defaultLocation, () => {
-    it('should propose a location from the aisle', () => {
+    it('should propose a location from the aisle, and the pantry for an aisle without a usual place', () => {
       expect(defaultLocation('dairy')).toBe('fridge')
-      expect(defaultLocation('grocery')).toBe('pantry')
       expect(defaultLocation('frozen')).toBe('freezer')
+      expect(defaultLocation('other')).toBe('pantry')
     })
   })
 })

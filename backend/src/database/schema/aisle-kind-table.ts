@@ -1,5 +1,6 @@
-import { text } from 'drizzle-orm/pg-core'
+import { integer, text, unique } from 'drizzle-orm/pg-core'
 
+import { uniqueName } from './table-kinds/object-names.ts'
 import { pgReferenceTable } from './table-kinds/reference.ts'
 
 export const aisleKindTable = pgReferenceTable(
@@ -7,8 +8,13 @@ export const aisleKindTable = pgReferenceTable(
   {
     code: text('code').notNull(),
     label: text('label').notNull(),
+    // Order of the aisles in the shopping list.
+    rank: integer('rank').notNull(),
   },
   {
+    extraConfig: (table) => {
+      return [unique(uniqueName(table.rank)).on(table.rank)]
+    },
     key: (table) => {
       return [table.code]
     },

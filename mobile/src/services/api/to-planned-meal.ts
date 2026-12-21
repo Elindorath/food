@@ -25,4 +25,4 @@ const toPlannedMeal = (entry: MealPlanEntry): PlannedMeal => {
   }
 }
 
-export { toMealSlot, toPlannedMeal }
+export { MEAL_OF_SLOT, toMealSlot, toPlannedMeal }

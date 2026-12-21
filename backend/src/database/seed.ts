@@ -9,10 +9,12 @@ import { getDatabaseConfig, getMigrationCredentials } from '../config/database-c
 import { aisleKindTable } from './schema/aisle-kind-table.ts'
 import { dishTypeTable } from './schema/dish-type-table.ts'
 import { ingredientTable } from './schema/ingredient-table.ts'
+import { recipeIngredientTable } from './schema/recipe-ingredient-table.ts'
 import { recipeRatingTable } from './schema/recipe-rating-table.ts'
 import { recipeTable } from './schema/recipe-table.ts'
 import { savedRecipeTable } from './schema/saved-recipe-table.ts'
 import { unitTable } from './schema/unit-table.ts'
+import { userIngredientPreferenceTable } from './schema/user-ingredient-preference-table.ts'
 import { userTable } from './schema/user-table.ts'
 
 /*
@@ -51,13 +53,13 @@ const pool = new Pool({
 const database = drizzle(pool, { casing: 'snake_case' })
 
 // cspell:disable -- French sample data.
-/* eslint-disable @typescript-eslint/no-magic-numbers -- Sample data. */
+/* eslint-disable @typescript-eslint/no-magic-numbers, sonarjs/no-duplicate-string -- Sample data, whose names repeat between ingredients and recipe lines. */
 const recipes = [
-  { createdByUserId: USER_A, id: RECIPE_A1, cookDuration: minutes(40), difficulty: 2, dishTypeCode: 'MAIN', photoUrl: 'https://picsum.photos/seed/tarte-poireaux/600/400', prepDuration: minutes(20), title: 'Tarte aux poireaux' },
-  { createdByUserId: USER_A, id: RECIPE_A2, cookDuration: minutes(30), difficulty: 1, dishTypeCode: 'STARTER', prepDuration: minutes(15), title: 'Velouté de potimarron' },
-  { createdByUserId: USER_B, id: RECIPE_B1, cookDuration: minutes(25), difficulty: 1, dishTypeCode: 'MAIN', photoUrl: 'https://picsum.photos/seed/curry-lentilles/600/400', prepDuration: minutes(10), title: 'Curry de lentilles corail' },
-  { createdByUserId: USER_A, id: RECIPE_A3, cookDuration: minutes(180), difficulty: 3, dishTypeCode: 'MAIN', photoUrl: 'https://picsum.photos/seed/boeuf-bourguignon/600/400', prepDuration: minutes(30), title: 'Bœuf bourguignon' },
-  { createdByUserId: USER_B, id: RECIPE_B2, cookDuration: minutes(10), difficulty: 1, dishTypeCode: 'DESSERT', prepDuration: minutes(10), title: 'Pain perdu' },
+  { createdByUserId: USER_A, id: RECIPE_A1, cookDuration: minutes(40), difficulty: 2, dishTypeCode: 'MAIN', photoUrl: 'https://picsum.photos/seed/tarte-poireaux/600/400', prepDuration: minutes(20), servings: 4, title: 'Tarte aux poireaux' },
+  { createdByUserId: USER_A, id: RECIPE_A2, cookDuration: minutes(30), difficulty: 1, dishTypeCode: 'STARTER', prepDuration: minutes(15), servings: 4, title: 'Velouté de potimarron' },
+  { createdByUserId: USER_B, id: RECIPE_B1, cookDuration: minutes(25), difficulty: 1, dishTypeCode: 'MAIN', photoUrl: 'https://picsum.photos/seed/curry-lentilles/600/400', prepDuration: minutes(10), servings: 4, title: 'Curry de lentilles corail' },
+  { createdByUserId: USER_A, id: RECIPE_A3, cookDuration: minutes(180), difficulty: 3, dishTypeCode: 'MAIN', photoUrl: 'https://picsum.photos/seed/boeuf-bourguignon/600/400', prepDuration: minutes(30), servings: 6, title: 'Bœuf bourguignon' },
+  { createdByUserId: USER_B, id: RECIPE_B2, cookDuration: minutes(10), difficulty: 1, dishTypeCode: 'DESSERT', prepDuration: minutes(10), servings: 2, title: 'Pain perdu' },
   { createdByUserId: USER_A, id: RECIPE_A4, cookDuration: minutes(45), deletedAt: Temporal.Now.instant(), difficulty: 2, dishTypeCode: 'MAIN', prepDuration: minutes(20), title: 'Gratin supprimé' },
 ]
 
@@ -74,14 +76,14 @@ const units = [
 ]
 
 const aisleKinds = [
-  { code: 'produce', label: 'Fruits et légumes' },
-  { code: 'dairy', label: 'Crèmerie' },
-  { code: 'butcher', label: 'Boucherie' },
-  { code: 'fishmonger', label: 'Poissonnerie' },
-  { code: 'grocery', label: 'Épicerie' },
-  { code: 'bakery', label: 'Boulangerie' },
-  { code: 'spices', label: 'Épices et condiments' },
-  { code: 'frozen', label: 'Surgelés' },
+  { code: 'produce', label: 'Fruits et légumes', rank: 10 },
+  { code: 'dairy', label: 'Crèmerie', rank: 20 },
+  { code: 'butcher', label: 'Boucherie', rank: 30 },
+  { code: 'fishmonger', label: 'Poissonnerie', rank: 40 },
+  { code: 'bakery', label: 'Boulangerie', rank: 50 },
+  { code: 'grocery', label: 'Épicerie', rank: 60 },
+  { code: 'spices', label: 'Épices et condiments', rank: 70 },
+  { code: 'frozen', label: 'Surgelés', rank: 80 },
 ]
 
 const dishTypes = [
@@ -142,14 +144,57 @@ const ingredients = ([
   }
 })
 
+// Lines of each recipe as [ingredient name, quantity, unit], in their order.
+const recipeLines = [
+  [RECIPE_A1, [['Poireau', '3', 'piece'], ['Crème fraîche', '20', 'cl'], ['Œuf', '3', 'piece'], ['Gruyère', '100', 'g'], ['Farine de blé', '250', 'g'], ['Beurre', '125', 'g'], ['Sel', '1', 'pinch']]],
+  [RECIPE_A2, [['Potimarron', '1', 'kg'], ['Oignon', '1', 'piece'], ['Crème fraîche', '10', 'cl'], ['Lait', '50', 'cl'], ['Sel', '1', 'pinch']]],
+  [RECIPE_B1, [['Lentilles corail', '250', 'g'], ['Lait de coco', '40', 'cl'], ['Oignon', '1', 'piece'], ['Tomate', '400', 'g'], ['Curry en poudre', '2', 'tsp']]],
+  [RECIPE_A3, [['Bœuf à braiser', '1.5', 'kg'], ['Vin rouge', '75', 'cl'], ['Lardons', '200', 'g'], ['Carotte', '500', 'g'], ['Oignon', '2', 'piece'], ['Champignon de Paris', '250', 'g']]],
+  [RECIPE_B2, [['Pain de mie', '4', 'piece'], ['Œuf', '2', 'piece'], ['Lait', '25', 'cl'], ['Sucre', '30', 'g'], ['Beurre', '20', 'g']]],
+] as const
+
+// Never bought for planned meals by the development user.
+const staples = ['Sel', 'Poivre noir', 'Huile d’olive']
+
 const ratings = [
   { recipeId: RECIPE_A1, userId: USER_A, value: 4 },
   { recipeId: RECIPE_A1, userId: USER_B, value: 5 },
   { recipeId: RECIPE_A2, userId: USER_A, value: 3 },
   { recipeId: RECIPE_B1, userId: USER_B, value: 4 },
 ]
-/* eslint-enable @typescript-eslint/no-magic-numbers */
+/* eslint-enable @typescript-eslint/no-magic-numbers, sonarjs/no-duplicate-string */
 // cspell:enable
+
+// Recipe lines and staples name their ingredients, whose ids the database generates.
+const ingredientIdOf = (stored: Array<{ id: string; name: string; }>) => {
+  const ids = new Map(stored.map(({ id, name }) => {
+    return [name, id]
+  }))
+
+  return (name: string) => {
+    const id = ids.get(name)
+
+    if (id === undefined) {
+      throw new Error(`Unknown seed ingredient: ${name}`)
+    }
+
+    return id
+  }
+}
+
+const toRecipeIngredients = (idOf: (name: string) => string) => {
+  return recipeLines.flatMap(([recipeId, lines]) => {
+    return lines.map(([name, quantity, unitCode], index) => {
+      return { ingredientId: idOf(name), recipeId, position: index + 1, quantity: new Decimal(quantity), unitCode }
+    })
+  })
+}
+
+const toStaplePreferences = (idOf: (name: string) => string) => {
+  return staples.map((name) => {
+    return { ingredientId: idOf(name), userId: USER_A, isStaple: true }
+  })
+}
 
 await database.transaction(async (transaction) => {
   await transaction.insert(unitTable).values(insertValues(unitTable, units))
@@ -160,9 +205,19 @@ await database.transaction(async (transaction) => {
     .onConflictDoNothing()
   await transaction.insert(ingredientTable).values(insertValues(ingredientTable, ingredients))
     .onConflictDoNothing()
+})
+
+await database.transaction(async (transaction) => {
   await transaction.insert(userTable).values(insertValues(userTable, [{ id: USER_A }, { id: USER_B }]))
     .onConflictDoNothing()
   await transaction.insert(recipeTable).values(insertValues(recipeTable, recipes))
+    .onConflictDoNothing()
+
+  const idOf = ingredientIdOf(await transaction.select({ id: ingredientTable.id, name: ingredientTable.name }).from(ingredientTable))
+
+  await transaction.insert(recipeIngredientTable).values(insertValues(recipeIngredientTable, toRecipeIngredients(idOf)))
+    .onConflictDoNothing()
+  await transaction.insert(userIngredientPreferenceTable).values(insertValues(userIngredientPreferenceTable, toStaplePreferences(idOf)))
     .onConflictDoNothing()
   await transaction.insert(savedRecipeTable).values(insertValues(savedRecipeTable, [{ recipeId: RECIPE_B1, userId: USER_A }]))
     .onConflictDoNothing()

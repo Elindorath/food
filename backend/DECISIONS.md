@@ -117,10 +117,9 @@ l'être.
 
 | Entité              | Écriture                                   | Catégorie                                             |
 | ------------------- | ------------------------------------------ | ----------------------------------------------------- |
-| Article de liste    | Créer                                      | Création avec identifiant client                      |
-|                     | Cocher, décocher                           | Affectation : `PUT /me/shopping-items/{id}/checked` |
-|                     | Renommer, changer la quantité              | Affectation : `PATCH` en `application/json`, un `changedAt` par champ |
-|                     | Supprimer                                  | Suppression                                           |
+| Article de liste    | Cocher, décocher les besoins affichés      | Affectation : `PUT /me/shopping-items/{ingredientId}/checked`, un `changedAt` par besoin |
+|                     | Retirer, annuler le retrait                | Affectation : `PUT /me/shopping-items/{ingredientId}/removed`, un `changedAt` par besoin |
+|                     | Ajouter à la main, changer sa quantité     | Affectation : `PUT /me/shopping-items/{ingredientId}/added` |
 | Liste de courses    | Ajouter les ingrédients d'une recette      | Commande : le serveur fusionne avec les articles existants |
 | Élément d'inventaire | Consommer, réapprovisionner               | Opération cumulative : `POST /me/inventory-items/{id}/adjustments` |
 |                     | Saisir la quantité constatée               | Affectation : `PUT /me/inventory-items/{id}/quantity` |
@@ -3547,6 +3546,7 @@ Les tables `unit` et `dish_type` sont des référentiels (`kind:reference`, reti
 | ------------------------------------ | --------------------------------------------- | ----------------------------------------------------- |
 | `GET /units` (`listUnits`)           | `abbreviation`, `code`, `dimension`, `label`  | Non retirées, par `code`.                             |
 | `GET /dish-types` (`listDishTypes`)  | `code`, `label`, `rank`, `imageUrl`           | Non retirés, par `rank`.                              |
+| `GET /aisle-kinds` (`listAisleKinds`) | `code`, `label`, `rank`                      | Non retirés, par `rank`.                              |
 | `GET /ingredients` (`listIngredients`) | `id`, `name`, `defaultUnitCode`             | Parmi `ids`, nom qui contient `q`, sans casse ni accents ; ceux qui commencent par `q` d'abord, puis par `(name, id)`. |
 
 | Sujet        | Règle                                                                                                  |
@@ -3810,3 +3810,73 @@ l'application garde l'ordre de l'API et relit la semaine après chacune. `MealSl
 - **Ordre manuel dans le créneau** : l'ordre Entrée, Plat, Dessert se déduit des recettes.
 - **`position` entière** : les règles d'ordre manuel demandent des clés fractionnaires, et aucun ordre
   manuel n'est retenu.
+
+## Liste de courses
+
+Décidé le 2026-12-21.
+
+### Contexte
+
+Les tables `shopping_item` et `shopping_item_source` stockaient une liste calculée (un article par ingrédient,
+avec sa quantité), qu'il aurait fallu recalculer à chaque changement du planning, d'une recette ou de la
+période. Aucun code ne les utilisait.
+
+### Décision
+
+La liste est calculée à la lecture à partir des repas planifiés ; seul ce que l'utilisateur décide est stocké.
+
+| Sujet              | Comportement                                                                                   |
+| ------------------ | ---------------------------------------------------------------------------------------------- |
+| Lire               | `GET /me/shopping-list?from=…&to=…`, 31 jours au plus, sans pagination : les repas de la période et les ajouts à la main. |
+| Besoin d'un repas  | Quantité de la recette × portions du repas ÷ portions de la recette, convertie dans l'unité de l'utilisateur pour l'ingrédient (sinon celle de l'ingrédient). |
+| Conversion         | Même dimension par `unit.to_base` ; sinon par les grammes (`ingredient_unit.grams_per_unit`, ou `to_base` d'une masse). Impossible : une ligne par unité. |
+| Basiques           | `is_staple` : jamais acheté pour un repas planifié.                                            |
+| Arrondi            | Vers le haut : à l'unité pour un dénombrement, au centième sinon.                              |
+| Ordre              | `aisle_kind.rank`, puis nom, puis unité.                                                       |
+| Statut d'une ligne | À acheter tant qu'un besoin n'est ni coché ni retiré, ou a grandi depuis ; dans le panier quand tous ses besoins restants sont cochés. |
+| Cocher, retirer    | `PUT …/checked` et `PUT …/removed` reçoivent les besoins tels que l'application les a affichés (repas, quantité, unité) : chacun est couvert pour cette quantité. Un nouveau repas, ou des portions en plus, font revenir la ligne pour la seule différence. |
+| Annuler            | `checked: false` ou `removed: false` remet à acheter les besoins dont le statut est celui qu'on annule. |
+| Ajouter à la main  | `PUT …/added`, quantité et unité ensemble, ou aucune. L'ajout revient s'il avait été retiré.   |
+| Concurrence        | Le changement le plus récent l'emporte, besoin par besoin ; `changedAt` est plafonné à l'heure du serveur. Les besoins des repas d'un autre utilisateur sont ignorés. |
+| Réponses           | Les écritures répondent 204 : l'état d'une ligne dépend de la période, que l'application relit. Ingrédient inconnu : 404 ; unité inconnue : 422. |
+
+### Mise en œuvre
+
+- `shopping_item` : un état par (utilisateur, ingrédient), avec l'ajout à la main (`added`, sa quantité, son
+  statut et leurs horodatages), sans version.
+- `shopping_item_source` : la couverture du besoin d'un repas, avec la quantité vue et son horodatage ; clé
+  (article, repas).
+- `aisle_kind.rank`, unique, ordonne les rayons ; le script de développement le remplit.
+- Le calcul (`computeShoppingList`) est une fonction pure, testée sans base.
+
+### Conséquences
+
+- Un repas déplacé hors de la période, ou retiré, sort de la liste sans écriture.
+- Un repas supprimé garde ses couvertures, sans effet.
+- La base locale suit le schéma par un `.drizzle` régénéré, tant qu'aucune base n'a de vraies données.
+- API écrite le 2026-12-21 et vérifiée par ses tests e2e ; application branchée le 2026-12-21 (onglet
+  Courses). Cocher et retirer s'affichent avant la réponse et reviennent en arrière si l'API refuse ; un
+  ajout attend la réponse, qui seule donne le rayon et la quantité.
+- « Annuler » après un retrait envoie `removed: false` avec les besoins affichés : l'article revient à sa
+  place à la lecture suivante, la liste étant calculée.
+
+### À différer
+
+| Sujet                          | Déclencheur                                                        |
+| ------------------------------ | ------------------------------------------------------------------ |
+| Déduction du stock (« Déjà en stock », « Ranger dans le stock ») | Le backend du stock. |
+| Ajouter les ingrédients manquants depuis Recipe detail | Le backend du stock. |
+| Rayons propres à l'utilisateur, changement de rayon d'un article | Les rayons de l'utilisateur (`user_aisle`). |
+| Corriger la quantité d'un article calculé | Une règle pour une correction suivie d'un nouveau repas. |
+| Période choisie par l'utilisateur, `user_settings.shopping_horizon` | Un réglage de la période dans l'application. |
+| Article hors catalogue (texte libre) | La création d'un ingrédient ou un article sans ingrédient. |
+| Vider le panier des ajouts cochés | Une action « Vider le panier » dessinée. |
+| Écritures hors ligne de la liste | La file d'écritures hors ligne de l'application. |
+| Delta de la liste (`sync_version`, `/me/changes`) | La synchronisation par delta (section « Suivi des changements »). |
+
+### Alternatives écartées
+
+- **Liste stockée (un article par ingrédient, recalculé)** : chaque changement du planning, d'une recette ou
+  de la période demanderait un recalcul, et un article retiré pourrait revenir. Un ajout à la main reste
+  stocké dans les deux cas.
+- **Écritures qui renvoient la ligne** : sa quantité dépend de la période ; l'application relit la liste.

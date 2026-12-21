@@ -1,69 +1,193 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
-import { fireEvent, screen } from '@/test-utilities'
+import { client } from '@/services/api/gen/.kubb/client'
+import { fireEvent, screen, waitFor } from '@/test-utilities'
 
 import { renderNavigator, tabState } from '../render-navigator'
 
 import { ShoppingListRoute } from './shopping-list-route'
 
-const addItem = async (name: string) => {
-  await fireEvent.changeText(screen.getByLabelText('Ajouter un article'), name)
-  await fireEvent.press(screen.getByText(`Créer « ${name} »`))
+type Handler = (request: Request) => Promise<Response> | Response
+
+const API_URL = 'https://api.test'
+const MEAL_ID = '019b0f7e-0000-7000-8000-0000000000d1'
+const LEEK_ID = '019b0f7e-0000-7000-8000-0000000000f1'
+const LEMON_ID = '019b0f7e-0000-7000-8000-0000000000f2'
+
+const leeks = {
+  ingredientId: LEEK_ID,
+  name: 'Poireau',
+  added: null,
+  aisleCode: 'produce',
+  needs: [{ mealPlanEntryId: MEAL_ID, recipeId: 'r1', date: '2099-01-08', quantity: 3, recipeTitle: 'Tarte aux poireaux', slot: 'DINNER', unitCode: 'piece' }],
+  quantity: 3,
+  status: 'TO_BUY',
+  unitCode: 'piece',
+}
+
+/** The bodies of the requests sent so far to `METHOD /path`. */
+const bodiesTo = async (fetchStub: ReturnType<typeof stubApi>, route: string): Promise<unknown[]> => {
+  return Promise.all(fetchStub.mock.calls.flatMap(([request]) => {
+    const { pathname } = new URL(request.url)
+
+    return `${request.method} ${pathname}` === route ? [request.clone().json() as Promise<unknown>] : []
+  }))
+}
+
+const noContent = () => {
+  return new Response(null, { status: 204 })
+}
+
+const problemResponse = () => {
+  return Response.json({ status: 500, title: 'Internal Server Error', type: 'about:blank' }, {
+    headers: { 'Content-Type': 'application/problem+json' },
+    status: 500,
+  })
 }
 
 const renderRoute = async () => {
   await renderNavigator({ initialState: tabState('shoppingList') })
 }
 
+/** Points the client at `API_URL` and answers each request by `METHOD /path`; by default, leeks for a dinner. */
+const stubApi = (handlers: { [route: string]: Handler; } = {}) => {
+  client.setConfig({ baseURL: API_URL })
+
+  const routes = new Map<string, Handler>(Object.entries({
+    'GET /aisle-kinds': () => {
+      return Response.json({ items: [{ code: 'produce', label: 'Fruits et légumes', rank: 10 }], nextCursor: null })
+    },
+    'GET /me/shopping-list': () => {
+      return Response.json({ items: [leeks] })
+    },
+    'GET /units': () => {
+      return Response.json({ items: [{ abbreviation: '', code: 'piece', dimension: 'COUNT', label: 'pièce' }], nextCursor: null })
+    },
+    ...handlers,
+  }))
+  const fetchStub = vi.fn<(request: Request) => Promise<Response>>(async (request) => {
+    const { pathname } = new URL(request.url)
+    const handler = routes.get(`${request.method} ${pathname}`)
+
+    if (handler === undefined) {
+      throw new Error(`Unexpected ${request.method} ${request.url}`)
+    }
+
+    return handler(request)
+  })
+
+  vi.stubGlobal('fetch', fetchStub)
+
+  return fetchStub
+}
+
 describe(ShoppingListRoute, () => {
+  it('should list the items of the planned meals by aisle', async () => {
+    expect.assertions(2)
+
+    stubApi()
+
+    await renderRoute()
+
+    await expect(screen.findByText('Fruits et légumes')).resolves.toBeOnTheScreen()
+    expect(screen.getByText('Pour : Tarte aux poireaux')).toBeOnTheScreen()
+  })
+
   it('should open the planning from the empty list', async () => {
     expect.assertions(1)
 
+    stubApi({
+      'GET /me/shopping-list': () => {
+        return Response.json({ items: [] })
+      },
+    })
+
     await renderRoute()
-    await fireEvent.press(screen.getByText('Ouvrir le planning'))
+    await fireEvent.press(await screen.findByText('Ouvrir le planning'))
 
     expect(screen.getByRole('tab', { name: 'Planning', selected: true })).toBeVisible()
   })
 
-  it('should keep the items added by hand', async () => {
-    expect.assertions(3)
+  it('should check an item with the needs it shows', async () => {
+    expect.assertions(2)
+
+    let status = 'TO_BUY'
+    const fetchStub = stubApi({
+      [`PUT /me/shopping-items/${LEEK_ID}/checked`]: () => {
+        status = 'CHECKED'
+
+        return noContent()
+      },
+      'GET /me/shopping-list': () => {
+        return Response.json({ items: [{ ...leeks, status }] })
+      },
+    })
 
     await renderRoute()
-    await addItem('Basilic')
+    await fireEvent.press(await screen.findByRole('checkbox', { name: /Poireau/u }))
 
-    expect(screen.getByText('Autres')).toBeOnTheScreen()
-    expect(screen.getByText('Ajouté à la main')).toBeOnTheScreen()
-    expect(screen.queryByText('Votre liste est vide')).toBeNull()
+    await expect(screen.findByText('Dans le panier')).resolves.toBeOnTheScreen()
+
+    await waitFor(async () => {
+      await expect(bodiesTo(fetchStub, `PUT /me/shopping-items/${LEEK_ID}/checked`)).resolves.toMatchObject([
+        { addedNeed: false, checked: true, needs: [{ mealPlanEntryId: MEAL_ID, quantity: 3, unitCode: 'piece' }] },
+      ])
+    })
   })
 
-  it('should restore a removed item at its place', async () => {
-    expect.assertions(3)
+  it('should put an item back and say so when its check fails', async () => {
+    expect.assertions(2)
+
+    stubApi({ [`PUT /me/shopping-items/${LEEK_ID}/checked`]: problemResponse })
 
     await renderRoute()
-    await addItem('Basilic')
-    await addItem('Citron')
-    await fireEvent(screen.getByRole('checkbox', { name: /Basilic/u }), 'longPress')
+    await fireEvent.press(await screen.findByRole('checkbox', { name: /Poireau/u }))
+
+    await expect(screen.findByText("La liste n'a pas pu être modifiée. Vérifiez la connexion et réessayez.")).resolves.toBeOnTheScreen()
+    expect(screen.queryByText('Dans le panier')).toBeNull()
+  })
+
+  it('should remove an item, then bring it back on Annuler', async () => {
+    expect.assertions(2)
+
+    const fetchStub = stubApi({ [`PUT /me/shopping-items/${LEEK_ID}/removed`]: noContent })
+
+    await renderRoute()
+    await fireEvent(await screen.findByRole('checkbox', { name: /Poireau/u }), 'longPress')
     await fireEvent.press(screen.getByText('Retirer de la liste'))
-
-    expect(screen.queryByRole('checkbox', { name: /Basilic/u })).toBeNull()
-
     await fireEvent.press(screen.getByText('Annuler'))
 
-    const names = screen.getAllByText(/^(?:Basilic|Citron)$/u)
+    await waitFor(async () => {
+      await expect(bodiesTo(fetchStub, `PUT /me/shopping-items/${LEEK_ID}/removed`)).resolves.toMatchObject([{ removed: true }, { removed: false }])
+    })
 
-    expect(names[0]).toHaveTextContent('Basilic')
-    expect(names[1]).toHaveTextContent('Citron')
+    await expect(bodiesTo(fetchStub, `PUT /me/shopping-items/${LEEK_ID}/removed`)).resolves.toMatchObject([
+      { needs: [{ mealPlanEntryId: MEAL_ID, quantity: 3 }] },
+      { needs: [{ mealPlanEntryId: MEAL_ID, quantity: 3 }] },
+    ])
   })
 
-  it('should take the cart away once put away', async () => {
-    expect.assertions(1)
+  it('should add a known ingredient by hand, without offering to create one', async () => {
+    expect.assertions(2)
+
+    const fetchStub = stubApi({
+      [`PUT /me/shopping-items/${LEMON_ID}/added`]: noContent,
+      'GET /ingredients': () => {
+        return Response.json({ items: [{ id: LEMON_ID, name: 'Citron', defaultUnitCode: 'piece' }], nextCursor: null })
+      },
+    })
 
     await renderRoute()
-    await addItem('Basilic')
-    await fireEvent.press(screen.getByRole('checkbox', { name: /Basilic/u }))
-    await fireEvent.press(screen.getByText('Ranger dans le stock'))
-    await fireEvent.press(screen.getByText('Ranger (1)'))
+    await fireEvent.changeText(await screen.findByLabelText('Ajouter un article'), 'cit')
 
-    expect(screen.getByText('Votre liste est vide')).toBeOnTheScreen()
+    const lemon = await screen.findByText('Citron')
+
+    expect(screen.queryByText('Créer « cit »')).toBeNull()
+
+    await fireEvent.press(lemon)
+
+    await waitFor(async () => {
+      await expect(bodiesTo(fetchStub, `PUT /me/shopping-items/${LEMON_ID}/added`)).resolves.toMatchObject([{ quantity: null, unitCode: null }])
+    })
   })
 })

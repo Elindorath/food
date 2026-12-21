@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 
+import { apiNow } from './api-now'
 import { createMealPlanEntryMutationOptions } from './gen/hooks/useCreateMealPlanEntry'
 import { deleteMealPlanEntryMutationOptions } from './gen/hooks/useDeleteMealPlanEntry'
 import { updateMealPlanEntryMutationOptions } from './gen/hooks/useUpdateMealPlanEntry'
@@ -105,7 +106,7 @@ const removeEntry = (entries: MealPlanEntry[], { path }: { path: { id: string; }
 /** `date` and `slot` are sent together: the API keeps one time for both. */
 const toPatch = ({ date, meal, servings }: PlannedMealChange): MealPlanEntryPatch => {
   return {
-    changedAt: Temporal.Now.instant().toString(),
+    changedAt: apiNow(),
     servings,
     ...(date !== undefined && meal !== undefined && { date: date.toString(), slot: toMealSlot(meal) }),
   }

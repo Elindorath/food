@@ -1,6 +1,59 @@
 {
   "openapi": "3.1.0",
   "paths": {
+    "/aisle-kinds": {
+      "get": {
+        "operationId": "listAisleKinds",
+        "parameters": [
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Page size, 20 by default. A value above 100 is brought down to 100.",
+            "schema": {
+              "description": "Page size, 20 by default. A value above 100 is brought down to 100.",
+              "default": 20,
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AisleKindPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "List the aisle kinds, in the order of the shopping list",
+        "tags": [
+          "aisle-kinds"
+        ]
+      }
+    },
     "/dish-types": {
       "get": {
         "operationId": "listDishTypes",
@@ -730,6 +783,197 @@
         ]
       }
     },
+    "/me/shopping-list": {
+      "get": {
+        "operationId": "getShoppingList",
+        "parameters": [
+          {
+            "name": "from",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            }
+          },
+          {
+            "name": "to",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShoppingList"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Compute the shopping list of the caller: the ingredients of the meals planned between two dates, and those added by hand",
+        "tags": [
+          "shopping"
+        ]
+      }
+    },
+    "/me/shopping-items/{ingredientId}/added": {
+      "put": {
+        "operationId": "setShoppingItemAdded",
+        "parameters": [
+          {
+            "name": "ingredientId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShoppingItemAdded"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Applied, or ignored as older"
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Add an ingredient by hand, or change its quantity. A change older than the stored one is ignored",
+        "tags": [
+          "shopping"
+        ]
+      }
+    },
+    "/me/shopping-items/{ingredientId}/checked": {
+      "put": {
+        "operationId": "setShoppingItemChecked",
+        "parameters": [
+          {
+            "name": "ingredientId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShoppingItemChecked"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Applied, or ignored as older"
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Check or uncheck the needs of an ingredient as the app showed them. A change older than the stored one is ignored",
+        "tags": [
+          "shopping"
+        ]
+      }
+    },
+    "/me/shopping-items/{ingredientId}/removed": {
+      "put": {
+        "operationId": "setShoppingItemRemoved",
+        "parameters": [
+          {
+            "name": "ingredientId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShoppingItemRemoved"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Applied, or ignored as older"
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Remove the needs of an ingredient as the app showed them, or bring them back. A change older than the stored one is ignored",
+        "tags": [
+          "shopping"
+        ]
+      }
+    },
     "/units": {
       "get": {
         "operationId": "listUnits",
@@ -836,13 +1080,13 @@
       }
     },
     "schemas": {
-      "DishTypePage": {
+      "AisleKindPage": {
         "type": "object",
         "properties": {
           "items": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/DishType"
+              "$ref": "#/components/schemas/AisleKind"
             }
           },
           "nextCursor": {
@@ -857,17 +1101,11 @@
           "nextCursor"
         ]
       },
-      "DishType": {
+      "AisleKind": {
         "type": "object",
         "properties": {
           "code": {
             "type": "string"
-          },
-          "imageUrl": {
-            "type": [
-              "string",
-              "null"
-            ]
           },
           "label": {
             "type": "string"
@@ -878,7 +1116,6 @@
         },
         "required": [
           "code",
-          "imageUrl",
           "label",
           "rank"
         ]
@@ -931,6 +1168,53 @@
           "type",
           "code",
           "errors"
+        ]
+      },
+      "DishTypePage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DishType"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
+        ]
+      },
+      "DishType": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "imageUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "label": {
+            "type": "string"
+          },
+          "rank": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "code",
+          "imageUrl",
+          "label",
+          "rank"
         ]
       },
       "IngredientPage": {
@@ -1665,6 +1949,297 @@
           "nextCursor",
           "total"
         ]
+      },
+      "ShoppingList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShoppingListItem"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "ShoppingListItem": {
+        "type": "object",
+        "properties": {
+          "ingredientId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "name": {
+            "type": "string"
+          },
+          "added": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "quantity": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "unitCode": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "quantity",
+                  "unitCode"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "aisleCode": {
+            "type": "string"
+          },
+          "needs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShoppingListNeed"
+            }
+          },
+          "quantity": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "status": {
+            "$ref": "#/components/schemas/ShoppingItemStatus"
+          },
+          "unitCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "ingredientId",
+          "name",
+          "added",
+          "aisleCode",
+          "needs",
+          "quantity",
+          "status",
+          "unitCode"
+        ]
+      },
+      "ShoppingListNeed": {
+        "type": "object",
+        "properties": {
+          "mealPlanEntryId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "recipeId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "quantity": {
+            "type": "number"
+          },
+          "recipeTitle": {
+            "type": "string"
+          },
+          "slot": {
+            "$ref": "#/components/schemas/MealSlot"
+          },
+          "unitCode": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "mealPlanEntryId",
+          "recipeId",
+          "date",
+          "quantity",
+          "recipeTitle",
+          "slot",
+          "unitCode"
+        ]
+      },
+      "ShoppingItemStatus": {
+        "type": "string",
+        "enum": [
+          "TO_BUY",
+          "CHECKED"
+        ]
+      },
+      "ShoppingItemAdded": {
+        "type": "object",
+        "properties": {
+          "changedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d\\.\\d{3}(?:Z))$"
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^[+-]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)$"
+                  }
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "unitCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "changedAt",
+          "quantity",
+          "unitCode"
+        ],
+        "additionalProperties": false
+      },
+      "ShoppingItemChecked": {
+        "type": "object",
+        "properties": {
+          "addedNeed": {
+            "type": "boolean"
+          },
+          "changedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d\\.\\d{3}(?:Z))$"
+          },
+          "needs": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "mealPlanEntryId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                "quantity": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "string",
+                      "pattern": "^[+-]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)$"
+                    }
+                  ]
+                },
+                "unitCode": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "mealPlanEntryId",
+                "quantity",
+                "unitCode"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "checked": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "addedNeed",
+          "changedAt",
+          "needs",
+          "checked"
+        ],
+        "additionalProperties": false
+      },
+      "ShoppingItemRemoved": {
+        "type": "object",
+        "properties": {
+          "addedNeed": {
+            "type": "boolean"
+          },
+          "changedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d\\.\\d{3}(?:Z))$"
+          },
+          "needs": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "mealPlanEntryId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                "quantity": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "string",
+                      "pattern": "^[+-]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)$"
+                    }
+                  ]
+                },
+                "unitCode": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "mealPlanEntryId",
+                "quantity",
+                "unitCode"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "removed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "addedNeed",
+          "changedAt",
+          "needs",
+          "removed"
+        ],
+        "additionalProperties": false
       },
       "UnitPage": {
         "type": "object",

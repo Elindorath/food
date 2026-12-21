@@ -3,6 +3,7 @@ import * as z from 'zod'
 
 import type { SessionPrincipal } from '../auth/sessions.ts'
 import { PageCursors } from '../common/api/page-cursors.ts'
+import { capped } from '../common/capped-instant.ts'
 import { instantOfUuidv7 } from '../common/zod/client-id-schema.ts'
 import { plainDateSchema } from '../common/zod/plain-date-schema.ts'
 import { Transactions } from '../database/transactions.ts'
@@ -40,13 +41,6 @@ const positionSchemaOf = ({ from, to }: Pick<MealPlanQuery, 'from' | 'to'>) => {
     slot: mealSlotSchema,
     to: z.literal(to.toString()),
   })
-}
-
-// A client time is capped at the server's: a clock ahead cannot win for good.
-const capped = (instant: Temporal.Instant) => {
-  const serverNow = Temporal.Now.instant()
-
-  return Temporal.Instant.compare(instant, serverNow) > 0 ? serverNow : instant
 }
 
 @Injectable()

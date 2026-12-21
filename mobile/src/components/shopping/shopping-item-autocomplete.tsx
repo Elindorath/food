@@ -16,7 +16,7 @@ type ShoppingItemAutocompleteProps = {
   readonly suggestions?: IngredientSuggestion[];
 }
 
-/** Adds a known ingredient to the list, or an item created from the typed text. */
+/** Adds a known ingredient to the list, or, with onCreateItem, an item created from the typed text. */
 const ShoppingItemAutocomplete = ({ onAddIngredient, onCreateItem, onQueryChange, suggestions = [] }: ShoppingItemAutocompleteProps) => {
   const { t } = useLingui()
   const [query, setQuery] = useState('')
@@ -30,10 +30,10 @@ const ShoppingItemAutocomplete = ({ onAddIngredient, onCreateItem, onQueryChange
     <Autocomplete
       onChangeText={changeQuery}
       onCreate={
-        (name) => {
-          onCreateItem?.(name)
+        onCreateItem && ((name) => {
+          onCreateItem(name)
           changeQuery('')
-        }
+        })
       }
       onSelectOption={
         ({ key }) => {

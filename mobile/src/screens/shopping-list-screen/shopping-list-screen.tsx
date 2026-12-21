@@ -11,7 +11,7 @@ import { useSheet } from '@/hooks/use-sheet'
 import { formatDateTime } from '@/utils/formatters'
 
 import type { UnitOption } from '@/components/recipe/recipe-form'
-import type { ShoppingItem, StockedIngredient, StockLocation } from '@/components/shopping/shopping'
+import type { AisleOption, ShoppingItem, StockedIngredient, StockLocation } from '@/components/shopping/shopping'
 import type { IngredientSuggestion } from '@/components/shopping/shopping-item-autocomplete'
 import type { ShoppingItemChange } from '@/components/shopping/shopping-item-sheet'
 
@@ -19,6 +19,12 @@ type ShoppingListScreenProps = {
 
   /** Last day of the planned meals the list covers. */
   readonly until: Temporal.PlainDate;
+
+  /** Labels of the aisles, by code. */
+  readonly aisles?: AisleOption[];
+
+  /** A change could not be saved; shown in a Toast until onDismissError. */
+  readonly changeError?: string;
 
   /** The list could not be loaded. */
   readonly hasError?: boolean;
@@ -34,6 +40,7 @@ type ShoppingListScreenProps = {
   readonly onChangePeriod?: () => void;
   readonly onCheckItem?: (id: string, isChecked: boolean) => void;
   readonly onCreateItem?: (name: string) => void;
+  readonly onDismissError?: () => void;
   readonly onOpenPlanning?: () => void;
 
   /** Moves the checked items to the stock. */
@@ -59,6 +66,8 @@ type ShoppingListScreenProps = {
 
 const ShoppingListScreen = ({
   testID,
+  aisles = [],
+  changeError,
   hasError = false,
   isLoading = false,
   items = [],
@@ -68,6 +77,7 @@ const ShoppingListScreen = ({
   onChangePeriod,
   onCheckItem,
   onCreateItem,
+  onDismissError,
   onOpenPlanning,
   onPutAway,
   onQueryChange,
@@ -116,6 +126,7 @@ const ShoppingListScreen = ({
           )
         }
         <ShoppingListContent
+          aisles={aisles}
           bottomInset={insets.bottom}
           isLoading={isLoading}
           items={items}
@@ -137,9 +148,11 @@ const ShoppingListScreen = ({
       </ScreenLayout>
       <ShoppingItemEditor
         bottomInset={insets.bottom}
+        changeError={changeError}
         item={shownItem}
         onChangeItem={onChangeItem}
         onDismiss={itemSheet.close}
+        onDismissError={onDismissError}
         onRemoveItem={onRemoveItem}
         onRestoreItem={onRestoreItem}
         topInset={insets.top}

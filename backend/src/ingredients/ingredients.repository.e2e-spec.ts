@@ -29,7 +29,7 @@ const insertIngredients = async (drizzleService: DrizzleService) => {
   const zero = new Decimal('0')
 
   await drizzleService.database.insert(unitTable).values(insertValues(unitTable, [{ abbreviation: '', code: UNIT_CODE, dimension: 'COUNT' as const, label: 'pinch' }]))
-  await drizzleService.database.insert(aisleKindTable).values(insertValues(aisleKindTable, [{ code: 'spices', label: 'Spices' }]))
+  await drizzleService.database.insert(aisleKindTable).values(insertValues(aisleKindTable, [{ code: 'spices', label: 'Spices', rank: 20 }]))
   await drizzleService.database.insert(ingredientTable).values(insertValues(ingredientTable, [SEA_SALT, SESAME, ROSE_WINE, PEPPER, PURE_JUICE, DRESSING].map((ingredient) => {
     return { ...ingredient, carbs: zero, defaultAisleCode: 'spices', defaultUnitCode: UNIT_CODE, dietRank: 0, fat: zero, fiber: zero, kcal: zero, protein: zero }
   })))

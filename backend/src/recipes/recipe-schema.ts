@@ -1,8 +1,8 @@
 import * as z from 'zod'
 
 import { clientIdSchema } from '../common/zod/client-id-schema.ts'
-import { decimalSchema } from '../common/zod/decimal-schema.ts'
 import { durationSchema } from '../common/zod/duration-schema.ts'
+import { quantitySchema } from '../common/zod/quantity-schema.ts'
 
 const MIN_DIFFICULTY = 1
 const MAX_DIFFICULTY = 5
@@ -35,11 +35,6 @@ const difficultySchema = z.int().min(MIN_DIFFICULTY)
 
 const descriptionSchema = z.string().trim()
   .max(MAX_DESCRIPTION_LENGTH)
-
-// Rounded to the column's two decimals, then still positive.
-const quantitySchema = decimalSchema({ precision: 10, scale: 2 }).refine((quantity) => {
-  return quantity.isGreaterThan(0)
-}, 'Quantity must be greater than 0')
 
 const ingredientLineSchema = z.strictObject({ ingredientId: z.uuid(), quantity: quantitySchema, unitCode: z.string() })
 

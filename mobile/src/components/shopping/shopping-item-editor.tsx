@@ -5,6 +5,8 @@ import { useState } from 'react'
 import { View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
 
+import { FloatingToast } from '@/components/floating-toast'
+
 import { ShoppingItemSheet } from './shopping-item-sheet'
 
 import type { UnitOption } from '@/components/recipe/recipe-form'
@@ -17,8 +19,12 @@ type ShoppingItemEditorProps = {
   readonly units: UnitOption[];
   readonly visible: boolean;
   readonly bottomInset?: number;
+
+  /** A change could not be saved; shown in a Toast until onDismissError. */
+  readonly changeError?: string;
   readonly item?: ShoppingItem;
   readonly onChangeItem?: (id: string, change: ShoppingItemChange) => void;
+  readonly onDismissError?: () => void;
 
   /** Called at once; the Toast then offers onRestoreItem for a few seconds. */
   readonly onRemoveItem?: (id: string) => void;
@@ -28,12 +34,14 @@ type ShoppingItemEditorProps = {
 
 const UNDO_DURATION = 5_000
 
-/** The sheet of an item, and the Toast that undoes its removal. */
+/** The sheet of an item, the Toast that undoes its removal, and the Toast of a change that could not be saved. */
 const ShoppingItemEditor = ({
   bottomInset,
+  changeError,
   item,
   onChangeItem,
   onDismiss,
+  onDismissError,
   onRemoveItem,
   onRestoreItem,
   topInset,
@@ -71,6 +79,7 @@ const ShoppingItemEditor = ({
           </View>
         )
       }
+      {changeError !== undefined && <FloatingToast onDismiss={onDismissError} toast={{ message: changeError, variant: 'error' }} />}
       <ShoppingItemSheet
         bottomInset={bottomInset}
         item={item}
