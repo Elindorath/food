@@ -1,17 +1,19 @@
-import { NotFoundException } from '@nestjs/common'
+import { HttpException, NotFoundException } from '@nestjs/common'
 import { Decimal } from 'drizzle-pg-dialect/columns/decimal-columns'
 import { assert, describe, expect, it, vi } from 'vitest'
 
 import { Transactions } from '../database/transactions.ts'
 import { ProblemException } from '../problems/problem.ts'
+import { callsOf } from '../testing/calls-of.ts'
 import { compileService } from '../testing/compile-service.ts'
+import { rejectionOf } from '../testing/rejection-of.ts'
 
 import { RecipesRepository } from './recipes.repository.ts'
 import { RecipesService } from './recipes.service.ts'
 
 import type { AsyncReturnType } from 'type-fest'
 
-import type { CreateRecipe } from './recipe-schema.ts'
+import type { CreateRecipe, RecipePatch } from './recipe-schema.ts'
 
 type RecipeDocument = NonNullable<AsyncReturnType<RecipesRepository['findDocument']>>
 
@@ -36,20 +38,14 @@ const input: CreateRecipe = {
   title: 'Tart',
 }
 
-// Names of the called methods of `repository`, in the order of the calls.
-const callsOf = (repository: { [name: string]: { mock: { invocationCallOrder: number[]; }; }; }) => {
-  return Object.entries(repository)
-    .flatMap(([name, method]) => {
-      return method.mock.invocationCallOrder.map((order) => {
-        return { name, order }
-      })
-    })
-    .toSorted((first, second) => {
-      return first.order - second.order
-    })
-    .map(({ name }) => {
-      return name
-    })
+type ServiceOptions = {
+  // What `findDocument` reads.
+  document?: RecipeDocument | undefined;
+  // What `updateRoot` returns: none when another write came first.
+  nextVersion?: number | undefined;
+  // The id is already taken.
+  replay?: boolean;
+  usable?: { categoryIds: string[]; ingredientIds: string[]; unitCodes: string[]; };
 }
 
 const createDocument = (createdByUserId: string): RecipeDocument => {
@@ -87,10 +83,13 @@ const createReader = async (document: RecipeDocument | undefined) => {
   return { service, transactions }
 }
 
-// `replay`: the id is already taken.
-const createService = async ({ replay = false, usable = { categoryIds: [CATEGORY_ID], ingredientIds: [INGREDIENT_ID, OTHER_INGREDIENT_ID], unitCodes: ['g', 'tbsp'] } } = {}) => {
+// An option given as `undefined` stays `undefined`.
+const createService = async (options: ServiceOptions = {}) => {
+  const document = 'document' in options ? options.document : createDocument(AUTHOR.userId)
+  const nextVersion = 'nextVersion' in options ? options.nextVersion : 4
+  const { replay = false, usable = { categoryIds: [CATEGORY_ID], ingredientIds: [INGREDIENT_ID, OTHER_INGREDIENT_ID], unitCodes: ['g', 'tbsp'] } } = options
   const repository = {
-    findDocument: vi.fn<RecipesRepository['findDocument']>().mockResolvedValue(createDocument(AUTHOR.userId)),
+    findDocument: vi.fn<RecipesRepository['findDocument']>().mockResolvedValue(document),
     findUsableReferences: vi.fn<RecipesRepository['findUsableReferences']>().mockResolvedValue({
       categoryIds: new Set(usable.categoryIds),
       ingredientIds: new Set(usable.ingredientIds),
@@ -98,6 +97,9 @@ const createService = async ({ replay = false, usable = { categoryIds: [CATEGORY
     }),
     insertComponents: vi.fn<RecipesRepository['insertComponents']>().mockResolvedValue(undefined),
     insertIfAbsent: vi.fn<RecipesRepository['insertIfAbsent']>().mockResolvedValue(replay ? undefined : RECIPE_ID),
+    markDeleted: vi.fn<RecipesRepository['markDeleted']>().mockResolvedValue(undefined),
+    replaceComponents: vi.fn<RecipesRepository['replaceComponents']>().mockResolvedValue(undefined),
+    updateRoot: vi.fn<RecipesRepository['updateRoot']>().mockResolvedValue(nextVersion),
   }
   const transactions = createTransactions()
   const service = await compileService(RecipesService, [
@@ -120,14 +122,10 @@ const createTransactions = () => {
   }
 }
 
-const rejectionOf = async (promise: Promise<unknown>) => {
-  try {
-    await promise
-  } catch (error) {
-    return error
-  }
+const deletedDocument = (): RecipeDocument => {
+  const document = createDocument(AUTHOR.userId)
 
-  return undefined
+  return { ...document, recipe: { ...document.recipe, deletedAt: Temporal.Instant.from('2026-12-11T11:00:00Z') } }
 }
 
 describe(RecipesService, () => {
@@ -143,7 +141,7 @@ describe(RecipesService, () => {
 
     it.for([
       { case: 'absent', document: undefined },
-      { case: 'deleted', document: { ...createDocument(AUTHOR.userId), recipe: { ...createDocument(AUTHOR.userId).recipe, deletedAt: Temporal.Instant.from('2026-12-11T11:00:00Z') } } },
+      { case: 'deleted', document: deletedDocument() },
     ])('should not find a recipe $case', async ({ document }) => {
       expect.assertions(1)
 
@@ -176,6 +174,7 @@ describe(RecipesService, () => {
       expect(result).toStrictEqual({
         created: true,
         recipe: {
+          authorId: AUTHOR.userId,
           id: RECIPE_ID,
           categoryIds: [CATEGORY_ID],
           cookDuration: 'PT0S',
@@ -229,6 +228,138 @@ describe(RecipesService, () => {
         ],
       })
       expect(repository.insertComponents).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('update', () => {
+    const patch: RecipePatch = { cookDuration: null, servings: 6, steps: [{ instruction: 'Bake longer.' }] }
+
+    it('should write the members of the patch at the version read, replace the lists it gives, and return the recipe at its next version', async () => {
+      expect.assertions(5)
+
+      const { repository, service, transactions } = await createService()
+
+      const result = await service.update(AUTHOR, { id: RECIPE_ID, patch, versions: [3] })
+      const [id, version, changes] = repository.updateRoot.mock.calls[0] ?? []
+
+      expect(transactions.write).toHaveBeenCalledExactlyOnceWith(AUTHOR, expect.any(Function))
+      expect(callsOf(repository)).toStrictEqual(['findDocument', 'findUsableReferences', 'updateRoot', 'replaceComponents', 'findDocument'])
+      expect({ id, changes: { ...changes, cookDuration: changes?.cookDuration?.toString() }, version }).toStrictEqual({
+        id: RECIPE_ID,
+        changes: { cookDuration: 'PT0S', description: undefined, difficulty: undefined, prepDuration: undefined, servings: 6, title: undefined },
+        version: 3,
+      })
+      expect({ references: repository.findUsableReferences.mock.calls, replaced: repository.replaceComponents.mock.calls }).toStrictEqual({
+        references: [[{ categoryIds: [], ingredientIds: [], unitCodes: [] }]],
+        replaced: [[RECIPE_ID, patch]],
+      })
+      expect(result).toMatchObject({ recipe: { authorId: AUTHOR.userId, id: RECIPE_ID }, version: 4 })
+    })
+
+    it('should return the recipe as it is, without writing, when the patch changes nothing, whatever the version', async () => {
+      expect.assertions(2)
+
+      const { repository, service } = await createService()
+      const unchanged: RecipePatch = {
+        categoryIds: [CATEGORY_ID],
+        cookDuration: null,
+        description: null,
+        ingredients: [{ ingredientId: INGREDIENT_ID, quantity: new Decimal('200.00'), unitCode: 'g' }],
+        prepDuration: Temporal.Duration.from({ minutes: 20 }),
+        steps: [{ duration: undefined, instruction: 'Bake.' }],
+        title: 'Tart',
+      }
+
+      const result = await service.update(AUTHOR, { id: RECIPE_ID, patch: unchanged, versions: [1] })
+
+      expect(callsOf(repository)).toStrictEqual(['findDocument'])
+      expect(result).toMatchObject({ recipe: { id: RECIPE_ID, title: 'Tart' }, version: 3 })
+    })
+
+    it.for([
+      { case: 'at a version the author did not read', nextVersion: 4, versions: [2] },
+      { case: 'when another write came after the read', nextVersion: undefined, versions: [3] },
+    ])('should refuse with a 412 a patch $case, and replace no list', async ({ nextVersion, versions }) => {
+      expect.assertions(2)
+
+      const { repository, service } = await createService({ nextVersion })
+
+      const error = await rejectionOf(service.update(AUTHOR, { id: RECIPE_ID, patch, versions }))
+
+      assert.instanceOf(error, HttpException)
+
+      expect(error.getStatus()).toBe(412)
+      expect(repository.replaceComponents).not.toHaveBeenCalled()
+    })
+
+    it('should refuse the recipe of another author, even with a patch that changes nothing', async () => {
+      expect.assertions(2)
+
+      const { repository, service } = await createService({ document: createDocument(OTHER_USER.userId) })
+
+      await expect(service.update(AUTHOR, { id: RECIPE_ID, patch: {}, versions: [3] })).rejects.toThrow(new ProblemException('recipe-author-required'))
+      expect(callsOf(repository)).toStrictEqual(['findDocument'])
+    })
+
+    it.for([
+      { case: 'absent', document: undefined },
+      { case: 'deleted', document: deletedDocument() },
+    ])('should not find a recipe $case', async ({ document }) => {
+      expect.assertions(1)
+
+      const { service } = await createService({ document })
+
+      await expect(service.update(AUTHOR, { id: RECIPE_ID, patch, versions: [3] })).rejects.toBeInstanceOf(NotFoundException)
+    })
+
+    it('should point at the unknown references of the lists the patch gives, and write nothing', async () => {
+      expect.assertions(2)
+
+      const { repository, service } = await createService({ usable: { categoryIds: [], ingredientIds: [], unitCodes: ['tbsp'] } })
+
+      const error = await rejectionOf(service.update(AUTHOR, {
+        id: RECIPE_ID,
+        patch: { ingredients: [{ ingredientId: OTHER_INGREDIENT_ID, quantity: new Decimal('1'), unitCode: 'tbsp' }] },
+        versions: [3],
+      }))
+
+      assert.instanceOf(error, ProblemException)
+
+      expect(error.toProblem()).toMatchObject({ errors: [{ detail: 'Unknown ingredient', pointer: '/ingredients/0/ingredientId' }] })
+      expect(repository.updateRoot).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('delete', () => {
+    it.for([
+      { case: 'a recipe', document: createDocument(AUTHOR.userId) },
+      { case: 'a recipe already deleted', document: deletedDocument() },
+    ])('should mark deleted $case of the principal', async ({ document }) => {
+      expect.assertions(2)
+
+      const { repository, service, transactions } = await createService({ document })
+
+      await service.delete(AUTHOR, RECIPE_ID)
+
+      expect(transactions.write).toHaveBeenCalledExactlyOnceWith(AUTHOR, expect.any(Function))
+      expect(repository.markDeleted.mock.calls).toStrictEqual([[RECIPE_ID]])
+    })
+
+    it('should refuse the recipe of another author', async () => {
+      expect.assertions(2)
+
+      const { repository, service } = await createService({ document: createDocument(OTHER_USER.userId) })
+
+      await expect(service.delete(AUTHOR, RECIPE_ID)).rejects.toThrow(new ProblemException('recipe-author-required'))
+      expect(repository.markDeleted).not.toHaveBeenCalled()
+    })
+
+    it('should not find a recipe that does not exist', async () => {
+      expect.assertions(1)
+
+      const { service } = await createService({ document: undefined })
+
+      await expect(service.delete(AUTHOR, RECIPE_ID)).rejects.toBeInstanceOf(NotFoundException)
     })
   })
 })

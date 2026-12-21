@@ -10,6 +10,7 @@ import { RecipeIngredientsSection } from '@/components/recipe/recipe-ingredients
 import { RecipeIntro } from '@/components/recipe/recipe-intro'
 import { RecipeStepsSection } from '@/components/recipe/recipe-steps-section'
 
+import type { ScreenToast } from '@/components/floating-toast'
 import type { Ingredient } from '@/components/recipe/ingredient-list'
 import type { Step } from '@/components/recipe/step-list'
 
@@ -40,6 +41,7 @@ type RecipeDetailScreenProps = {
 
   /** Called once the deletion is confirmed. */
   readonly onDelete?: () => void;
+  readonly onDismissToast?: () => void;
   readonly onEdit?: () => void;
 
   /** Leaves cooking; asks first when steps are checked. */
@@ -56,6 +58,7 @@ type RecipeDetailScreenProps = {
   readonly rating?: number;
   readonly servings?: number;
   readonly testID?: string;
+  readonly toast?: ScreenToast;
 }
 
 const NO_PROGRESS: CookingProgress = { ingredients: [], steps: [] }
@@ -71,6 +74,7 @@ const RecipeDetailScreen = ({
   mode = 'consultation',
   onBack,
   onDelete,
+  onDismissToast,
   onEdit,
   onExitCooking,
   onFinish,
@@ -82,6 +86,7 @@ const RecipeDetailScreen = ({
   servings,
   steps,
   title,
+  toast,
 }: RecipeDetailScreenProps) => {
   const insets = useSafeAreaInsets()
   const isCooking = mode === 'cooking'
@@ -134,6 +139,7 @@ const RecipeDetailScreen = ({
         isCooking={isCooking}
         onBack={onBack}
         onDelete={onDelete}
+        onDismissToast={onDismissToast}
         onEdit={onEdit}
         onExitCooking={onExitCooking}
         onFinish={onFinish}
@@ -144,6 +150,7 @@ const RecipeDetailScreen = ({
         }
         onStartCooking={onStartCooking}
         stepCount={steps.length}
+        toast={toast}
         topInset={insets.top}
       />
     </View>

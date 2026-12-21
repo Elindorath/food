@@ -1,5 +1,6 @@
 import { spacing } from '@food/design-system'
-import { FlatList, View } from 'react-native'
+import { LegendList } from '@legendapp/list/react-native'
+import { View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
 
 import { RecipeRow } from './recipe-row'
@@ -11,25 +12,43 @@ import type { RecipeSummary } from './recipe'
 
 const SKELETON_COUNT = 6
 
+// A 72 thumbnail, 8 above and below it, and the bottom border: rows render from it before the list is measured.
+const ROW_HEIGHT = 89
+
 type RecipeRowListProps = {
   readonly recipes: RecipeSummary[];
 
   /** Above the rows, scrolling with them. */
   readonly header?: ReactElement;
+
+  /** Shows a placeholder row under the last one. */
+  readonly isLoadingMore?: boolean;
+  readonly onEndReached?: () => void;
   readonly onRecipePress?: (id: string) => void;
 }
 
-const RecipeRowList = ({ header, onRecipePress, recipes }: RecipeRowListProps) => {
+const RecipeRowList = ({ header, isLoadingMore = false, onEndReached, onRecipePress, recipes }: RecipeRowListProps) => {
   return (
-    <FlatList
+    <LegendList
       data={recipes}
+      estimatedItemSize={ROW_HEIGHT}
       keyExtractor={
         (recipe) => {
           return recipe.id
         }
       }
+      ListFooterComponent={isLoadingMore ? <RecipeRowSkeleton /> : undefined}
       ListHeaderComponent={header}
       ListHeaderComponentStyle={styles.header}
+      onEndReached={
+        onEndReached === undefined
+          ? undefined
+          : () => {
+              onEndReached()
+            }
+      }
+      // `Image` keeps its load state, which a recycled row would carry over to another recipe.
+      recycleItems={false}
       renderItem={
         ({ item: { id, ...recipe } }) => {
           return (
@@ -47,6 +66,7 @@ const RecipeRowList = ({ header, onRecipePress, recipes }: RecipeRowListProps) =
         }
       }
       showsVerticalScrollIndicator={false}
+      showImmediately
     />
   )
 }

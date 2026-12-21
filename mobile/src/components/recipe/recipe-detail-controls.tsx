@@ -5,6 +5,9 @@ import { useState } from 'react'
 import { View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
 
+import { FloatingToast } from '../floating-toast'
+import type { ScreenToast } from '../floating-toast'
+
 import { RecipeActions } from './recipe-actions'
 import { RecipeDetailFooter } from './recipe-detail-footer'
 
@@ -19,6 +22,7 @@ export type RecipeDetailControlsProps = {
 
   /** Called once the deletion is confirmed. */
   readonly onDelete?: () => void;
+  readonly onDismissToast?: () => void;
   readonly onEdit?: () => void;
 
   /** Leaves cooking; asks first when steps are checked. */
@@ -30,6 +34,7 @@ export type RecipeDetailControlsProps = {
 
   /** Starts cooking, or resumes it. */
   readonly onStartCooking?: () => void;
+  readonly toast?: ScreenToast;
   readonly topInset?: number;
 }
 
@@ -40,12 +45,14 @@ export const RecipeDetailControls = ({
   isCooking,
   onBack,
   onDelete,
+  onDismissToast,
   onEdit,
   onExitCooking,
   onFinish,
   onRestart,
   onStartCooking,
   stepCount,
+  toast,
   topInset = 0,
 }: RecipeDetailControlsProps) => {
   const { i18n, t } = useLingui()
@@ -94,6 +101,14 @@ export const RecipeDetailControls = ({
           )
         }
       </View>
+      {
+        toast !== undefined && (
+          // Without height: the Toast floats just above the footer.
+          <View>
+            <FloatingToast onDismiss={onDismissToast} toast={toast} />
+          </View>
+        )
+      }
       <RecipeDetailFooter
         bottomInset={bottomInset}
         checkedStepCount={checkedStepCount}

@@ -3,8 +3,7 @@ import { ConfigService } from '@nestjs/config'
 import { NestFactory } from '@nestjs/core'
 import { FastifyAdapter } from '@nestjs/platform-fastify'
 
-import { useNoStore } from '../common/http/no-store.ts'
-import { useSecurityHeaders } from '../common/http/security-headers.ts'
+import { useHttpConventions } from '../common/http/http-conventions.ts'
 import { GLOBAL_PROVIDERS } from '../global-providers.ts'
 
 import type { Provider, Type } from '@nestjs/common'
@@ -27,8 +26,7 @@ const createApiApp = async (controller: Type, providers: Provider[]) => {
   // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment -- NestJS types its options as a class and expects a literal.
   const app = await NestFactory.create<NestFastifyApplication>(TestModule, new FastifyAdapter(), { logger: false })
 
-  useNoStore(app)
-  useSecurityHeaders(app)
+  useHttpConventions(app)
   await app.init()
   await app.getHttpAdapter().getInstance()
     .ready()

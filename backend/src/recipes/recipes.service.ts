@@ -1,20 +1,24 @@
-import { Injectable, NotFoundException } from '@nestjs/common'
+import { HttpException, HttpStatus, Injectable, NotFoundException } from '@nestjs/common'
 
 import type { SessionPrincipal } from '../auth/sessions.ts'
+import { isAlreadyApplied } from '../concurrency/merge-patch.ts'
+import type { Json } from '../concurrency/merge-patch.ts'
 import { Transactions } from '../database/transactions.ts'
 import { MAX_VALIDATION_ERRORS, ProblemException } from '../problems/problem.ts'
 import type { ValidationError } from '../problems/problem.ts'
 
 import { RecipesRepository } from './recipes.repository.ts'
+import { requireAuthor } from './recipe-policy.ts'
 
 import type { AsyncReturnType } from 'type-fest'
 
-import type { CreateRecipe, Recipe } from './recipe-schema.ts'
+import type { CreateRecipe, Recipe, RecipePatch } from './recipe-schema.ts'
 
 type RecipeDocument = NonNullable<AsyncReturnType<RecipesRepository['findDocument']>>
 
 const toRecipe = ({ categoryIds, ingredients, recipe, steps }: RecipeDocument): Recipe => {
   return {
+    authorId: recipe.createdByUserId,
     id: recipe.id,
     categoryIds,
     cookDuration: recipe.cookDuration.toString(),
@@ -33,6 +37,40 @@ const toRecipe = ({ categoryIds, ingredients, recipe, steps }: RecipeDocument): 
   }
 }
 
+// `null` clears a duration of the recipe row: it becomes `PT0S`, its column default.
+const orNoDuration = (duration: Temporal.Duration | null | undefined) => {
+  return duration === null ? new Temporal.Duration() : duration
+}
+
+// The members `patch` sets, as `toRecipe` gives them, for `isAlreadyApplied`.
+const toRecipeMembers = (patch: RecipePatch) => {
+  const members: { [name: string]: Json | undefined; } = {
+    categoryIds: patch.categoryIds?.toSorted((first, second) => {
+      return first.localeCompare(second)
+    }),
+    cookDuration: orNoDuration(patch.cookDuration)?.toString(),
+    description: patch.description,
+    difficulty: patch.difficulty,
+    ingredients: patch.ingredients?.map((line) => {
+      return { ingredientId: line.ingredientId, quantity: line.quantity.toNumber(), unitCode: line.unitCode }
+    }),
+    prepDuration: orNoDuration(patch.prepDuration)?.toString(),
+    servings: patch.servings,
+    steps: patch.steps?.map((step) => {
+      return { duration: step.duration?.toString() ?? null, instruction: step.instruction }
+    }),
+    title: patch.title,
+  }
+
+  return Object.fromEntries(Object.entries(members).filter((member): member is [string, Json] => {
+    return member[1] !== undefined
+  }))
+}
+
+const preconditionFailed = () => {
+  return new HttpException('Precondition Failed', HttpStatus.PRECONDITION_FAILED)
+}
+
 @Injectable()
 class RecipesService {
 
@@ -41,6 +79,40 @@ class RecipesService {
     private readonly transactions: Transactions,
   ) {
     // Dependencies are parameter properties.
+  }
+
+  // Writes `patch` over the recipe read at `version`. A list the patch leaves out keeps its references, even retired since.
+  private async applyPatch(id: string, version: number, patch: RecipePatch) {
+    await this.rejectUnusableReferences({ categoryIds: patch.categoryIds ?? [], ingredients: patch.ingredients ?? [] })
+
+    const nextVersion = await this.recipesRepository.updateRoot(id, version, {
+      cookDuration: orNoDuration(patch.cookDuration),
+      description: patch.description,
+      difficulty: patch.difficulty,
+      prepDuration: orNoDuration(patch.prepDuration),
+      servings: patch.servings,
+      title: patch.title,
+    })
+
+    // Another write since the recipe was read.
+    if (nextVersion === undefined) {
+      throw preconditionFailed()
+    }
+
+    await this.recipesRepository.replaceComponents(id, patch)
+
+    return { recipe: toRecipe(await this.findLiveDocument(id)), version: nextVersion }
+  }
+
+  // A recipe deleted or absent is not found.
+  private async findLiveDocument(id: string) {
+    const document = await this.recipesRepository.findDocument(id)
+
+    if (document?.recipe.deletedAt !== null) {
+      throw new NotFoundException()
+    }
+
+    return document
   }
 
   // An id already taken by another author's recipe is a conflict.
@@ -54,7 +126,7 @@ class RecipesService {
     return { recipe: toRecipe(document), version: document.recipe.version }
   }
 
-  private async rejectUnusableReferences({ categoryIds, ingredients }: CreateRecipe) {
+  private async rejectUnusableReferences({ categoryIds, ingredients }: Pick<CreateRecipe, 'categoryIds' | 'ingredients'>) {
     const usable = await this.recipesRepository.findUsableReferences({
       categoryIds,
       ingredientIds: ingredients.map((line) => {
@@ -106,17 +178,52 @@ class RecipesService {
     })
   }
 
+  // Only its author deletes a recipe. Deleting it again succeeds.
+  public async delete(principal: SessionPrincipal, id: string) {
+    await this.transactions.write(principal, async () => {
+      const document = await this.recipesRepository.findDocument(id)
+
+      if (document === undefined) {
+        throw new NotFoundException()
+      }
+
+      requireAuthor(principal, document.recipe)
+      await this.recipesRepository.markDeleted(id)
+    })
+  }
+
   // Any session reads a recipe; a deleted one is not found.
   public async find(id: string) {
     const document = await this.transactions.read(async () => {
-      return this.recipesRepository.findDocument(id)
+      return this.findLiveDocument(id)
     })
 
-    if (document?.recipe.deletedAt !== null) {
-      throw new NotFoundException()
-    }
-
     return { recipe: toRecipe(document), version: document.recipe.version }
+  }
+
+  /*
+   * Applies `patch` if the recipe is still at one of `versions`, the versions its author last read.
+   * A patch that changes nothing returns the recipe as it is, whatever its version: the retry of an update whose response was lost.
+   */
+  public async update(principal: SessionPrincipal, { id, patch, versions }: { id: string; patch: RecipePatch; versions: number[]; }) {
+    return this.transactions.write(principal, async () => {
+      const document = await this.findLiveDocument(id)
+
+      requireAuthor(principal, document.recipe)
+
+      const current = toRecipe(document)
+      const { version } = document.recipe
+
+      if (isAlreadyApplied(current, toRecipeMembers(patch))) {
+        return { recipe: current, version }
+      }
+
+      if (!versions.includes(version)) {
+        throw preconditionFailed()
+      }
+
+      return this.applyPatch(id, version, patch)
+    })
   }
 
 }

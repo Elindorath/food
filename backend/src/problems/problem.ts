@@ -9,6 +9,7 @@ const problemTypes = {
   'authentication-required': { status: HttpStatus.UNAUTHORIZED, title: 'Valid access token required' },
   'cursor-expired': { status: HttpStatus.GONE, title: 'Change cursor expired' },
   'id-conflict': { status: HttpStatus.CONFLICT, title: 'Identifier already in use' },
+  'recipe-author-required': { status: HttpStatus.FORBIDDEN, title: 'Only the recipe author can do this' },
   'validation-failed': { status: HttpStatus.UNPROCESSABLE_ENTITY, title: 'Request validation failed' },
 } as const satisfies { [code: string]: { status: HttpStatus; title: string; }; }
 

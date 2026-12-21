@@ -23,5 +23,5 @@ const recipeSummaryPageSchema = createPageSchema('RecipeSummaryPage', recipeSumm
 type RecipeSummary = z.output<typeof recipeSummarySchema>
 type RecipeSummaryPage = z.output<typeof recipeSummaryPageSchema>
 
-export { recipeSummaryPageSchema }
+export { recipeSummaryPageSchema, recipeSummarySchema }
 export type { RecipeSummary, RecipeSummaryPage }

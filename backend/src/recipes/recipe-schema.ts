@@ -50,39 +50,67 @@ const instructionSchema = z.string().trim()
 
 const stepSchema = z.strictObject({ duration: durationSchema.nullish(), instruction: instructionSchema })
 
+// eslint-disable-next-line zod/prefer-tuple-over-array-length -- A maximum, not a fixed length.
+const categoryIdsSchema = z.array(z.uuid()).max(MAX_CATEGORIES)
+  .superRefine(rejectRepeats((id) => {
+    return id
+  }, (index) => {
+    return [index]
+  }, 'Category already listed'))
+
+// In the order shown; an ingredient appears once.
+// eslint-disable-next-line zod/prefer-tuple-over-array-length -- A maximum, not a fixed length.
+const ingredientsSchema = z.array(ingredientLineSchema).max(MAX_INGREDIENTS)
+  .superRefine(rejectRepeats((line) => {
+    return line.ingredientId
+  }, (index) => {
+    return [index, 'ingredientId']
+  }, 'Ingredient already listed'))
+
+const servingsSchema = z.int().min(1)
+  .max(MAX_SERVINGS)
+
+// In the order to follow.
+// eslint-disable-next-line zod/prefer-tuple-over-array-length -- A maximum, not a fixed length.
+const stepsSchema = z.array(stepSchema).max(MAX_STEPS)
+
+const titleSchema = z.string().trim()
+  .min(1)
+  .max(MAX_TITLE_LENGTH)
+
 const createRecipeSchema = z.strictObject({
   id: clientIdSchema.optional(),
-  // eslint-disable-next-line zod/prefer-tuple-over-array-length -- A maximum, not a fixed length.
-  categoryIds: z.array(z.uuid()).max(MAX_CATEGORIES)
-    .superRefine(rejectRepeats((id) => {
-      return id
-    }, (index) => {
-      return [index]
-    }, 'Category already listed')),
+  categoryIds: categoryIdsSchema,
   cookDuration: durationSchema.nullish(),
   // An empty description is no description.
   description: descriptionSchema.nullish().transform((value) => {
     return value === '' ? undefined : (value ?? undefined)
   }),
   difficulty: difficultySchema,
-  // In the order shown; an ingredient appears once.
-  // eslint-disable-next-line zod/prefer-tuple-over-array-length -- A maximum, not a fixed length.
-  ingredients: z.array(ingredientLineSchema).max(MAX_INGREDIENTS)
-    .superRefine(rejectRepeats((line) => {
-      return line.ingredientId
-    }, (index) => {
-      return [index, 'ingredientId']
-    }, 'Ingredient already listed')),
+  ingredients: ingredientsSchema,
   prepDuration: durationSchema.nullish(),
-  servings: z.int().min(1)
-    .max(MAX_SERVINGS),
-  // In the order to follow.
-  // eslint-disable-next-line zod/prefer-tuple-over-array-length -- A maximum, not a fixed length.
-  steps: z.array(stepSchema).max(MAX_STEPS),
-  title: z.string().trim()
-    .min(1)
-    .max(MAX_TITLE_LENGTH),
+  servings: servingsSchema,
+  steps: stepsSchema,
+  title: titleSchema,
 }).meta({ id: 'CreateRecipe' })
+
+// JSON Merge Patch of a recipe: a member left out is kept, `null` clears it, a list replaces the whole list.
+const recipePatchSchema = z.strictObject({
+  categoryIds: categoryIdsSchema,
+  // `null`: no duration, `PT0S`.
+  cookDuration: durationSchema.nullable(),
+  // `null` or empty: no description.
+  description: descriptionSchema.nullable().transform((value) => {
+    return value === '' ? null : value
+  }),
+  difficulty: difficultySchema,
+  ingredients: ingredientsSchema,
+  prepDuration: durationSchema.nullable(),
+  servings: servingsSchema,
+  steps: stepsSchema,
+  title: titleSchema,
+}).partial()
+  .meta({ id: 'RecipePatch' })
 
 const recipeIngredientSchema = z.object({ ingredientId: z.uuid(), quantity: z.number(), unitCode: z.string() })
 
@@ -90,6 +118,8 @@ const recipeStepSchema = z.object({ duration: z.iso.duration().nullable(), instr
 
 // A recipe and its components, all covered by its version, which the `ETag` carries.
 const recipeSchema = z.object({
+  // Only the author changes or deletes the recipe.
+  authorId: z.uuid(),
   id: z.uuid(),
   categoryIds: z.array(z.uuid()),
   cookDuration: z.iso.duration(),
@@ -108,6 +138,7 @@ const recipeParametersSchema = z.object({ id: z.uuid() })
 type CreateRecipe = z.output<typeof createRecipeSchema>
 type Recipe = z.output<typeof recipeSchema>
 type RecipeParameters = z.output<typeof recipeParametersSchema>
+type RecipePatch = z.output<typeof recipePatchSchema>
 
-export { createRecipeSchema, recipeParametersSchema, recipeSchema }
-export type { CreateRecipe, Recipe, RecipeParameters }
+export { createRecipeSchema, recipeParametersSchema, recipePatchSchema, recipeSchema }
+export type { CreateRecipe, Recipe, RecipeParameters, RecipePatch }

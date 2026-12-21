@@ -9,6 +9,7 @@ const EGG_ID = '019b0f7e-0000-7000-8000-0000000000c2'
 const SALT_ID = '019b0f7e-0000-7000-8000-0000000000c3'
 
 const recipe: Recipe = {
+  authorId: '019b0f7e-0000-7000-8000-0000000000a1',
   id: '019b0f7e-0000-7000-8000-0000000000b1',
   categoryIds: ['c-dessert', 'c-retired', 'c-quick'],
   cookDuration: 'PT0S',

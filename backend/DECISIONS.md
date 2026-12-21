@@ -738,7 +738,7 @@ yarn workspace @food/backend add --dev --exact pino-pretty@13.2.0
 export const getConfig = () => ({
   environment: process.env.ENV ?? 'development',
   app: {
-    port: parseInt(process.env.PORT ?? '9000'),
+    port: parseInt(process.env.PORT ?? '10000'),
     name: 'food',
   },
   database: getDatabaseConfig(),
@@ -1375,7 +1375,7 @@ Le choix des valeurs absentes sera réévalué à l'usage.
 | Date locale (planning, DLC)  | RFC 3339 `full-date`                                          | `2026-12-09`               |
 | Heure locale                 | `HH:MM:SS`                                                    | `08:00:00`                 |
 | Fuseau horaire               | Nom IANA                                                      | `Europe/Paris`             |
-| Durée                        | ISO 8601, sans années ni mois (`durationSchema`)              | `PT1H30M`                  |
+| Durée                        | ISO 8601, sans années ni mois (`durationSchema`) ; en entrée, ramenée à la forme que relit une colonne `interval` : semaines en jours, temps jusqu'aux heures (`PT90M` devient `PT1H30M`) | `PT1H30M` |
 | Décimal                      | Nombre JSON en réponse ; nombre ou chaîne en entrée (`decimalSchema`) | `12.5`             |
 
 Un décimal tient dans un nombre JSON sans perte : les colonnes `numeric` ont au plus 10 chiffres
@@ -1503,13 +1503,16 @@ Les services convertissent les lignes en réponses : `formatInstant` pour les in
 les décimaux. `StandardSchemaSerializerInterceptor` valide ensuite la réponse contre son schéma, qui
 déclare `instantSchema` et `z.number()`.
 
-Fastify ne lit pas `application/merge-patch+json` par défaut. Dans `main.ts`, il reçoit le parser JSON de
-Fastify, avec la même protection contre `__proto__` et `constructor` :
+Fastify ne lit pas `application/merge-patch+json` par défaut. `useMergePatchParser` lui donne le parser JSON de
+Fastify, avec la même protection contre `__proto__` et `constructor`. `useHttpConventions`
+(`src/common/http/http-conventions.ts`) l'appelle pour `main.ts` et pour `createApiApp` :
 
-```ts title="src/main.ts"
-const fastify = app.getHttpAdapter().getInstance()
+```ts title="src/common/http/merge-patch-parser.ts"
+const useMergePatchParser = (app: NestFastifyApplication) => {
+  const fastify = app.getHttpAdapter().getInstance()
 
-fastify.addContentTypeParser('application/merge-patch+json', { parseAs: 'string' }, fastify.getDefaultJsonParser('error', 'error'))
+  fastify.addContentTypeParser('application/merge-patch+json', { parseAs: 'string' }, fastify.getDefaultJsonParser('error', 'error'))
+}
 ```
 
 `app.useBodyParser()` de NestJS ne fournit un parser par défaut que pour `application/json` : pour un
@@ -1625,13 +1628,8 @@ create table idempotency_key (
 -- First statement of the command transaction.
 insert into idempotency_key (user_id, key, fingerprint)
 values ($1, $2, $3)
-on conflict (user_id, key) do nothing
-returning key;
-
--- No row returned: the key belongs to a committed request.
-select fingerprint, response_status, response_body
-from idempotency_key
-where user_id = $1 and key = $2;
+on conflict (user_id, key) do select
+returning old.key is not null as replayed, fingerprint, response_status, response_body;
 
 -- After the command, before commit.
 update idempotency_key
@@ -1641,32 +1639,20 @@ where user_id = $1 and key = $2;
 
 | Cas                              | Déroulement                                                                                  |
 | -------------------------------- | -------------------------------------------------------------------------------------------- |
-| Première requête                 | L'insertion réussit ; la commande s'exécute ; la réponse est enregistrée ; commit.           |
-| Rejeu                            | L'insertion ne renvoie rien ; la lecture donne l'empreinte et la réponse ; replay ou 422.    |
-| Rejeu pendant la première        | L'insertion attend la fin de la première transaction (« Index Uniqueness Checks ») ; si elle a validé, `do nothing` s'applique et la lecture, nouvel instantané en Read Committed, voit la ligne. |
+| Première requête                 | `replayed` est faux ; la commande s'exécute ; la réponse est enregistrée ; commit.           |
+| Rejeu                            | `replayed` est vrai ; la ligne donne l'empreinte enregistrée et la réponse ; replay ou 422.  |
+| Rejeu pendant la première        | L'insertion attend la fin de la première transaction (« Index Uniqueness Checks ») ; si elle a validé, `do select` renvoie sa ligne, même absente de l'instantané de la requête. |
 | Première requête en échec        | Le rollback efface la ligne ; le rejeu en attente insère à son tour et exécute la commande.  |
 
-En Repeatable Read, la lecture ne verrait pas la ligne validée par la transaction concurrente : la commande
-doit rester en Read Committed.
+`do select` existe depuis PostgreSQL 19. L'étiquette vaut `INSERT 0 1` dans les deux cas : seul `replayed`
+distingue un rejeu. En Repeatable Read, le rejeu concurrent échoue sur `could not serialize access due to
+concurrent update` : la commande reste en Read Committed.
 
 Une tâche quotidienne efface les lignes de plus de 90 jours :
 
 ```sql title="Purge quotidienne"
 delete from idempotency_key where created_at < now() - interval '90 days';
 ```
-
-Avec PostgreSQL 19, `on conflict … do select` remplace l'insertion et la lecture par une seule requête : la
-ligne existante est renvoyée, après attente d'une transaction concurrente en Read Committed. `RETURNING` y
-est obligatoire ; `old` est nul quand la ligne vient d'être insérée.
-
-```sql title="Avec PostgreSQL 19"
-insert into idempotency_key (user_id, key, fingerprint)
-values ($1, $2, $3)
-on conflict (user_id, key) do select
-returning old.key is not null as replayed, fingerprint, response_status, response_body;
-```
-
-Le projet est sur PostgreSQL 18.7 (`docker-compose.yml`), où `do select` n'existe pas.
 
 ### Mise en œuvre
 
@@ -1795,9 +1781,8 @@ Dans le document, l'en-tête sort en paramètre `in: header`, obligatoire, `form
 `anyOf` de `ValidationProblem` et du problème de la route. Kubb 6.7.10 en fait un argument obligatoire
 `headers: { 'Idempotency-Key': string }`.
 
-Code vérifié par `tsc` et l'ESLint du backend. Les requêtes SQL n'ont pas été exécutées : le comportement
-concurrent vient de la documentation de PostgreSQL 18 (« Index Uniqueness Checks », « Transaction
-Isolation ») et de PostgreSQL 19 pour `do select`.
+Code vérifié par `tsc` et l'ESLint du backend. Les requêtes SQL ont été exécutées sur PostgreSQL 19.0, avec
+deux sessions concurrentes pour les rejeux pendant la première requête.
 
 ### Conséquences
 
@@ -1814,6 +1799,8 @@ Isolation ») et de PostgreSQL 19 pour `do select`.
   transaction ; ici l'attente donne directement la réponse que le client attend.
 - **Clé enregistrée hors de la transaction de la commande** : une panne entre les deux laisse une commande
   exécutée sans clé, ou une clé sans commande.
+- **`do nothing` puis une lecture séparée** (seule forme avant PostgreSQL 19) : deux requêtes, et un rejeu
+  concurrent ne voit la ligne qu'au nouvel instantané de Read Committed.
 - **Réponse remplacée par l'état actuel** (permis par AIP-155) : il faudrait relire toutes les ressources
   touchées par la commande.
 - **Clé facultative** (AIP-155) : une commande rejouée sans clé s'exécuterait deux fois.
@@ -1899,9 +1886,8 @@ const parseVersions = (header: string) => {
     .map(Number)
 }
 
-// `*` names no version: the API requires the version the client last read.
-// eslint-disable-next-line @typescript-eslint/naming-convention -- Nest decorators are PascalCase.
-const IfMatch = createParamDecorator((_data: unknown, context: ExecutionContext): number[] => {
+// `*` names no version: the API requires the version the client last read. Resolved before the pipes, so before the body is validated.
+const ifMatch = createParamDecorator((_data: unknown, context: ExecutionContext): number[] => {
   const header = context.switchToHttp().getRequest<FastifyRequest>().headers['if-match']
 
   if (header === undefined || header.trim() === '*') {
@@ -1911,7 +1897,7 @@ const IfMatch = createParamDecorator((_data: unknown, context: ExecutionContext)
   return parseVersions(header)
 })
 
-export { IfMatch }
+export { ifMatch }
 ```
 
 `src/concurrency/merge-patch.ts`, qui sert aussi au service pour calculer le document modifié :
@@ -1930,7 +1916,6 @@ const applyMergePatch = (target: Json | undefined, patch: Json): Json => {
   const result = (typeof target === 'object' && target && !Array.isArray(target)) ? { ...target } : {}
 
   for (const [name, value] of Object.entries(patch)) {
-    // eslint-disable-next-line unicorn/no-null -- In a Merge Patch, `null` clears the member.
     result[name] = value === null ? null : applyMergePatch(result[name], value)
   }
 
@@ -1956,8 +1941,8 @@ const toEtag = (version: number) => {
 export { toEtag }
 ```
 
-`src/common/http/no-store.ts`, appelé par `main.ts` et par `createApiApp` (`src/testing/create-api-app.ts`) avant
-l'initialisation, car Fastify refuse un hook une fois l'app prête. `onRequest` passe avant le routage, le guard et
+`src/common/http/no-store.ts`, appelé par `useHttpConventions`, que `main.ts` et `createApiApp`
+(`src/testing/create-api-app.ts`) appellent avant l'initialisation, car Fastify refuse un hook une fois l'app prête. `onRequest` passe avant le routage, le guard et
 le filtre : l'en-tête couvre aussi les 401, les 404 de route inconnue et les 500.
 
 ```ts title="src/common/http/no-store.ts"
@@ -1975,20 +1960,28 @@ Route (extrait) : l'en-tête `If-Match` et l'ETag de la réponse sont déclarés
 
 ```ts title="Route PATCH"
 @Patch(':id')
-@ApiHeader({ description: 'ETag of the version read.', name: 'If-Match', required: true, schema: { type: 'string' } })
-@ApiResponse({ headers: { ETag: { required: true, schema: { type: 'string' } } }, standardSchema: recipeSchema, status: 200 })
-@ApiResponse({ standardSchema: validationProblemSchema, status: 422 })
+@ApiConsumes('application/merge-patch+json')
+@ApiHeader({ name: 'If-Match', description: 'ETag of the version read.', required: true, schema: { type: 'string' } })
+@ApiOperation({
+  operationId: 'updateRecipe',
+  summary: 'Change a recipe of the caller, as of the version it read. A patch that changes nothing returns the recipe as it is',
+})
+@ApiResponse({ description: 'The recipe as it is now', headers: etagHeader, standardSchema: recipeSchema, status: HttpStatus.OK })
+@ApiResponse({ standardSchema: recipeAuthorProblemSchema, status: HttpStatus.FORBIDDEN })
+@ApiResponse({ standardSchema: validationProblemSchema, status: HttpStatus.UNPROCESSABLE_ENTITY })
+@SerializeOptions({ schema: recipeSchema })
 public async update(
-  @Param('id', { schema: z.uuid() }) id: string,
+  @currentPrincipal() principal: SessionPrincipal,
+  @Param({ schema: recipeParametersSchema }) { id }: RecipeParameters,
   @Body({ schema: recipePatchSchema }) patch: RecipePatch,
-  @IfMatch() versions: number[],
+  @ifMatch() versions: number[],
   @Res({ passthrough: true }) reply: FastifyReply,
 ) {
-  const recipe = await this.recipes.update(id, patch, versions)
+  const { recipe, version } = await this.recipesService.update(principal, { id, patch, versions })
 
-  reply.header('etag', toEtag(recipe.version))
+  reply.header('ETag', toEtag(version))
 
-  return recipe.document
+  return recipe
 }
 ```
 
@@ -1998,8 +1991,8 @@ d'après `ApiResponse.headers`.
 ### Comportement vérifié
 
 NestJS 12.6.3 et Fastify 5.12.8, avec `ProblemFilter` et `ProblemValidationPipe`, sur une route `PATCH`
-dont le stockage est simulé en mémoire. Le décorateur et `merge-patch.ts` passent l'ESLint et le `tsc` du
-backend. Le SQL n'a pas été exécuté.
+dont le stockage est simulé en mémoire. La mise à jour conditionnelle est exécutée sur PostgreSQL 18 par les
+tests du dépôt des recettes (section « Modification et suppression de recette »).
 
 | Cas                                              | Résultat                                                         |
 | ------------------------------------------------ | ---------------------------------------------------------------- |
@@ -2883,7 +2876,8 @@ class ShoppingItemsController {
 Exécutés sur PostgreSQL 18 par l'application, derrière `DevelopmentSessionGuard` : le décorateur
 `currentPrincipal` et le filtrage du dépôt des recettes (`GET /me/recipes` ne rend que les recettes de
 l'utilisateur et celles qu'il a enregistrées, sans les supprimées). `SessionGuard` et la politique des
-recettes (`requireAuthor`) ne sont pas écrits.
+recettes (`requireAuthor`) était à écrire : elle l'est, appelée par la modification et la suppression de recette,
+et testée par les tests du service. `SessionGuard` n'est pas écrit.
 
 ### Conséquences
 
@@ -3281,7 +3275,7 @@ Ni ingrédient ni étape ne sont obligatoires, comme dans le formulaire. Les lis
 `position` vaut le rang plus 1.
 
 La réponse `Recipe` porte la ligne et ses composantes (`categoryIds` triés par identifiant,
-`ingredients` et `steps` dans leur ordre), sans l'auteur ; l'`ETag` porte la `version`.
+`ingredients` et `steps` dans leur ordre) et son auteur (`authorId`) ; l'`ETag` porte la `version`.
 
 Dans une seule transaction (`Transactions.write`) :
 
@@ -3326,7 +3320,7 @@ que les identifiants (section « Concurrence et cache »).
 | Refus                      | Absente ou supprimée : 404 générique. Un `id` qui n'est pas un UUID : 422 sur le paramètre `id`.   |
 | Noms                       | L'application lit les ingrédients de la recette par `GET /ingredients?ids=…` (section « Référentiels »), les unités et les catégories par leurs listes. |
 | Note                       | Absente du détail : la note moyenne n'est pas couverte par la `version`.                           |
-| Modifier, supprimer        | Absents : aucune route ne les sert.                                                                |
+| Modifier, supprimer        | `PATCH` et `DELETE /recipes/{id}` (section « Modification et suppression de recette »).            |
 | Mode cuisine               | Local à l'écran : la progression est perdue en le quittant.                                        |
 | Unité ou catégorie retirée | L'unité s'affiche par son `code`, la catégorie est omise.                                          |
 
@@ -3345,9 +3339,195 @@ recette, que le sérialiseur filtre.
 | Sujet                         | Déclencheur                                                                       |
 | ----------------------------- | --------------------------------------------------------------------------------- |
 | Note dans le détail           | La route des notes.                                                               |
-| Modifier, supprimer           | `PATCH` et `DELETE /recipes/{id}`, et la façon dont l'application sait que l'appelant est l'auteur. |
 | Progression du mode cuisine   | La session de cuisine (`cooking_session`) et sa route.                            |
 | Unités et catégories retirées | Le premier retrait : leurs listes les incluent avec un champ `retired`, que le formulaire filtre. |
+
+## Modification et suppression de recette
+
+Décidé le 2026-12-21.
+
+### Contexte
+
+L'écran de détail propose « Modifier la recette » et « Supprimer la recette » quand on lui passe ces actions, et
+le formulaire se pré-remplit pour une modification. Aucune route n'écrivait une recette existante, et
+l'application ne savait pas si l'appelant en était l'auteur.
+
+### Décision
+
+| Sujet     | Comportement                                                                                             |
+| --------- | -------------------------------------------------------------------------------------------------------- |
+| Modifier  | `PATCH /recipes/{id}` (`updateRecipe`), corps `RecipePatch` en `application/merge-patch+json`, `If-Match` obligatoire (section « Concurrence et cache »). 200 avec la recette et son nouvel `ETag`. |
+| Supprimer | `DELETE /recipes/{id}` (`deleteRecipe`), sans `If-Match` : `deleted_at = now()`, 204. Une recette déjà supprimée : 204. |
+| Refus     | Absente : 404. Supprimée : 404 au `PATCH`. Autre auteur : 403 `recipe-author-required`, même pour un patch qui ne change rien. Version dépassée : 412. Sans `If-Match` ou avec `*` : 428. |
+| Auteur    | `Recipe` porte `authorId`. `GET /me` (`getCurrentUser`) rend `{ id }`, lu sur la session ; l'application compare les deux. |
+| Rejeu     | Un patch qui ne change rien rend la recette telle qu'elle est, avec son `ETag`, sans écrire ni changer la version, quelle que soit la version citée. |
+
+| Membre de `RecipePatch`               | Règle                                                                  |
+| ------------------------------------- | ---------------------------------------------------------------------- |
+| Absent                                | Gardé.                                                                 |
+| `title`, `servings`, `difficulty`     | Règles de `CreateRecipe` ; `null` refusé en 422.                       |
+| `description`                         | `null` ou vide : `null`.                                               |
+| `prepDuration`, `cookDuration`        | `null` : `PT0S`.                                                       |
+| `categoryIds`, `ingredients`, `steps` | Remplacent la liste entière ; règles de `CreateRecipe`.                |
+| `id`, `photoUrl`, autre membre        | Refusés en 422.                                                        |
+
+`authorId` est couvert par la version : `created_by_user_id` ne change jamais. Un booléen « l'appelant est
+l'auteur » dans la réponse aurait donné à deux appelants deux réponses différentes sous le même ETag fort,
+ce que la définition d'un validateur fort exclut (RFC 9110 §8.8.1).
+
+### Mise en œuvre
+
+Dans une seule transaction (`Transactions.write`) :
+
+1. `findDocument` ; absente ou supprimée : 404.
+2. `requireAuthor` : 403.
+3. Les membres du patch sont mis sous la forme de `Recipe` : `categoryIds` triés, durées et quantités comme
+   la base les relit. Si `isAlreadyApplied`, la recette est rendue telle qu'elle est.
+4. Version absente de `If-Match` : 412.
+5. Seules les références des listes du patch sont vérifiées (422 avec pointeur) : une liste absente du patch
+   garde ses références, même retirées depuis.
+6. `update recipe set …, version = version + 1 where id = $1 and version = $2 returning version` ; aucune
+   ligne : 412.
+7. Les listes du patch sont effacées puis réinsérées ; `recipe_cooking_method` n'est pas touché.
+8. Le document est relu pour la réponse.
+
+`durationSchema` ramène une durée à la forme que relit une colonne `interval` : semaines en jours, temps
+jusqu'aux heures, tronqué à la microseconde (`PT90M` devient `PT1H30M`). Sans cela, le rejeu d'un formulaire
+dont les durées sont envoyées en minutes ne serait pas reconnu. Les tests du dépôt comparent cette forme à
+celle que relit PostgreSQL.
+
+La suppression écrit `deleted_at = now() where id = $1 and deleted_at is null` : une recette déjà supprimée
+garde la date de sa première suppression. La version ne change pas : une recette supprimée n'est plus servie.
+
+| Fichier                                   | Rôle                                                                  |
+| ----------------------------------------- | --------------------------------------------------------------------- |
+| `src/concurrency/`                        | `ifMatch`, `applyMergePatch` et `isAlreadyApplied`, `toEtag` (section « Concurrence et cache »). |
+| `src/common/http/http-conventions.ts`     | Parser Merge Patch, `no-store` et en-têtes de sécurité, pour l'application et ses tests. |
+| `src/recipes/recipe-policy.ts`            | `requireAuthor` (section « Autorisation »).                           |
+| `src/users/me.controller.ts`              | `GET /me`.                                                            |
+
+`GET /me` déclare la 401 `authentication-required` : c'est sa seule 4xx, et la règle `operation-4xx-response`
+de Redocly en demande une par opération.
+
+### Comportement vérifié
+
+Appels sur l'application, PostgreSQL 18, derrière `DevelopmentSessionGuard` :
+
+| Cas                                                   | Résultat                                             |
+| ----------------------------------------------------- | ---------------------------------------------------- |
+| `GET /me`                                             | 200, `{ id }` de l'utilisateur de développement      |
+| `PATCH` sans `If-Match` et corps invalide ; `If-Match: *` | 428 `about:blank`                                |
+| `If-Match: "1"`, `cookDuration: "PT90M"`              | 200, `ETag: "2"`, `cookDuration: "PT1H30M"`          |
+| Même requête rejouée avec `"1"`                       | 200, `ETag: "2"`                                     |
+| `"1"` avec une autre valeur ; `W/"2"`                 | 412 `about:blank`                                    |
+| `"1", "2"`, `cookDuration: null` et `steps`           | 200, `ETag: "3"`, `cookDuration: "PT0S"`             |
+| `difficulty: null` ; ingrédient inconnu               | 422, pointeurs `/difficulty`, `/ingredients/0/ingredientId` |
+| `PATCH` ou `DELETE` sur la recette d'un autre auteur  | 403 `recipe-author-required`                         |
+| `DELETE`, puis de nouveau                             | 204, 204 ; la recette sort de `/me/recipes`          |
+| `GET` ou `PATCH` d'une recette supprimée ; `DELETE` d'un identifiant inconnu | 404                           |
+| Toutes ces réponses                                   | `Cache-Control: no-store`                            |
+
+### À différer
+
+| Sujet                       | Déclencheur                                                                          |
+| --------------------------- | ------------------------------------------------------------------------------------ |
+| `If-Match` sur `DELETE`     | Une recette modifiable par plusieurs personnes : une suppression ne devrait plus ignorer une modification qu'elle n'a pas vue. |
+| 401 dans le contrat         | `SessionGuard` : déclarer la 401 sur toutes les opérations, pas seulement `GET /me`. |
+
+### Conséquences
+
+- L'application peut envoyer tout le formulaire comme patch : les membres inchangés ne changent rien, et le
+  rejeu d'une réponse perdue rend 200.
+- Pour effacer une durée ou la description, l'application envoie `null` : un membre absent est gardé.
+- Une recette supprimée disparaît de `/me/recipes` et de `GET /recipes/{id}` ; le planning garde sa référence
+  (section « Résolution des conflits »).
+
+## Recherche de recettes
+
+Décidé le 2026-12-21.
+
+### Contexte
+
+L'écran Search affiche des résultats, un nombre de recettes et trois tris (Pertinence, Plus rapides, Mieux
+notées), mais l'API ne cherchait pas dans les recettes. La recherche doit tolérer une faute de frappe, un mot
+incomplet et l'absence d'accents.
+
+### Décision
+
+`GET /recipes` (`searchRecipes`) cherche dans les recettes non supprimées, de tous les auteurs.
+
+| Paramètre         | Règle                                                                                          |
+| ----------------- | ---------------------------------------------------------------------------------------------- |
+| `q`               | Obligatoire, sans les espaces autour, 1 à 100 caractères. `%`, `_` et `\` s'y cherchent tels quels. |
+| `sort`            | `RELEVANCE` (par défaut), `DURATION` ou `RATING` (`RecipeSort`).                               |
+| `cursor`, `limit` | Pagination des collections. Le curseur porte `q` et `sort` : présenté avec d'autres valeurs, il est refusé en 422. |
+
+| Sujet        | Règle                                                                                          |
+| ------------ | ---------------------------------------------------------------------------------------------- |
+| Correspondance | Le titre ressemble à `q` (`unaccent(q) <% unaccent(title)`, seuil `pg_trgm.word_similarity_threshold`, 0,6 par défaut), ou le titre ou la description contient `q`, sans casse ni accents. |
+| `RELEVANCE`  | `word_similarity(unaccent(q), unaccent(title))` décroissant, puis `(title, id)`. Une recette trouvée par sa seule description a un score faible. |
+| `DURATION`   | `prep_duration + cook_duration` croissant, puis `id`.                                          |
+| `RATING`     | Note moyenne décroissante, recettes sans note en dernier, puis `id`.                           |
+| Réponse      | `RecipeSearchPage` : `items` en `RecipeSummary`, `nextCursor`, et `total`, le nombre de recettes trouvées sur toutes les pages. |
+
+La ressemblance ne porte que sur le titre : sur une description longue, un passage ressemble plus souvent à
+`q` par hasard.
+
+### Mise en œuvre
+
+`RecipeSearchRepository` (`src/recipes/recipe-search.repository.ts`) lit une page et compte les recettes du même
+filtre ; `RecipeSearchService` lance les deux requêtes ensemble. La position du curseur est celle de la dernière
+ligne dans l'ordre du tri : `(score, title, id)`, `(durée totale, id)` ou `(note moyenne, id)`. Le score, un
+`real`, revient du JSON sous la même valeur : PostgreSQL l'écrit sous sa forme la plus courte qui se relit
+à l'identique, et la comparaison le relit en `real`.
+
+`wordSimilar` (`<%`) et `wordSimilarity` rejoignent `drizzle-pg-dialect/word-similarity/word-similarity`.
+`recipeSummarySelection` et `toRecipeSummary` (`src/recipes/recipe-summary-selection.ts`) servent à
+`GET /me/recipes` et à la recherche.
+
+### Comportement vérifié
+
+Appels sur l'application, PostgreSQL 18.7, base de développement :
+
+| Cas                                                   | Résultat                                             |
+| ----------------------------------------------------- | ---------------------------------------------------- |
+| `bourguigon`, `curry lentille`                        | « Bœuf bourguignon », « Curry de lentilles corail »  |
+| `veloute` ; `ta`                                      | Les quatre « Velouté de potimarron » ; « Tarte aux poireaux » |
+| `poirau`                                              | Rien : 0,57 contre « Tarte aux poireaux », sous le seuil |
+| `q=e&limit=2`, puis son curseur                       | `total` 9 ; les deux pages se suivent sans doublon   |
+| `DURATION` ; `RATING`                                 | De 15 min à 3 h 30 ; 4,5, 4, 3, puis les recettes sans note |
+| Curseur présenté avec un autre `sort` ou un autre `q` | 422                                                  |
+| Sans `q` ; `q` d'espaces ; `sort=NEWEST`              | 422, paramètre `q`, `q`, `sort`                      |
+| Réponse                                               | `Cache-Control: no-store`                            |
+
+Scores mesurés sur des titres d'exemple : `carbonarra` 0,75 contre « Spaghetti carbonara », `blanquete`
+0,80, `basquaise poulet` 1 contre « Poulet basquaise » ; `creme` 0,50 contre « Crêpes test » et `pou` 0,50
+contre « Tarte aux pommes », sous le seuil.
+
+### À différer
+
+| Sujet                                  | Déclencheur                                                                 |
+| -------------------------------------- | --------------------------------------------------------------------------- |
+| Index de la recherche                  | Un catalogue assez grand pour que le parcours se voie : index trigramme sur une fonction `immutable` qui appelle `unaccent`, pour `recipe.title` comme pour `ingredient.name`. La requête garde `<%`, que l'index sert. |
+| Note moyenne indexée                   | Un tri par note lent : colonne de moyenne entretenue par trigger.           |
+| Ingrédients et catégories dans `q`     | Des recherches qui ne trouvent pas une recette par ce qu'elle contient.     |
+| Catégories, filtres et préférences     | Le panneau Filtres et les tuiles de catégories de l'accueil de Search, qui demandent des images. |
+| Recherches récentes                    | L'accueil de Search : la table `user_recent_search` existe côté serveur, FIGMA.md les suppose stockées sur l'appareil. |
+| Suggestions pendant la frappe          | Une route de recherche rapide sur les titres, ingrédients et catégories.    |
+
+### Alternatives écartées
+
+- **Sous-chaîne seule** : ne trouve ni une faute de frappe, ni un pluriel, ni des mots dans un autre ordre.
+- **Recherche plein texte** (`ix_recipe_fulltext`) : trouve les pluriels et sert l'index, mais pas un mot
+  incomplet, et ne tolère les accents absents qu'avec une configuration `unaccent` à créer.
+- **Seuil de 0,5** : trouve `poirau`, mais aussi « Crêpes test » pour `creme`.
+- **`word_similarity(…) >= 0.6`** au lieu de `<%` : même résultat, mais aucun index trigramme ne le servirait.
+
+### Conséquences
+
+- Une recherche sans index parcourt la table `recipe`.
+- Un mot sans lettres communes avec le titre (« dessert » pour « Crème brûlée ») ne le trouve pas.
+- La recherche d'ingrédients reste une recherche de sous-chaîne.
 
 ## Référentiels
 
@@ -3431,4 +3611,3 @@ const afterPosition = after === undefined
 - **Collation par colonne** : une seule langue par colonne, et Drizzle ne sait pas la déclarer.
 - **Tri par similarité trigramme** : un score décimal dans le curseur, pour un gain invisible sur un petit
   catalogue.
-

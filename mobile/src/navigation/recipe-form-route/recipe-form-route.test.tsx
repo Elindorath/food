@@ -14,11 +14,72 @@ const INGREDIENT_ID = '019b0f7e-0000-7000-8000-0000000000c1'
 const UUID_V7 = /^[\da-f]{8}-[\da-f]{4}-7[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/u
 
 const createdRecipe = { id: 'r1', title: 'Cookies' }
+const RECIPE_ID = '019b0f7e-0000-7000-8000-0000000000b1'
+const AUTHOR_ID = '019b0f7e-0000-7000-8000-0000000000a1'
+
+const recipe = {
+  authorId: AUTHOR_ID,
+  id: RECIPE_ID,
+  categoryIds: ['c1'],
+  cookDuration: 'PT10M',
+  description: 'Pour 12 crêpes.',
+  difficulty: 2,
+  ingredients: [{ ingredientId: INGREDIENT_ID, quantity: 250, unitCode: 'g' }],
+  photoUrl: null,
+  prepDuration: 'PT0S',
+  servings: 4,
+  steps: [{ duration: null, instruction: 'Mélanger.' }],
+  title: 'Crêpes',
+}
+
+const expectDetail = async () => {
+  await waitFor(() => {
+    expect(screen.getByText('Commencer la recette')).toBeVisible()
+  })
+}
 
 const fillAndSubmit = async () => {
   await fireEvent.changeText(screen.getByPlaceholderText('Ex. Cookies aux pépites de chocolat'), 'Cookies')
   await fireEvent.press(screen.getByText('2'))
   await fireEvent.press(screen.getByText('Enregistrer'))
+}
+
+const preconditionFailedResponse = () => {
+  return Response.json({ status: 412, title: 'Precondition Failed', type: 'about:blank' }, {
+    headers: { 'Content-Type': 'application/problem+json' },
+    status: 412,
+  })
+}
+
+/** The recipe as `GET /recipes/{id}` answers it, at the version `etag`. */
+const recipeHandlers = (etag: () => string, current: () => typeof recipe = () => {
+  return recipe
+}) => {
+  return {
+    [`GET /recipes/${RECIPE_ID}`]: () => {
+      return Response.json(current(), { headers: [['ETag', etag()]] })
+    },
+    'GET /me': () => {
+      return Response.json({ id: AUTHOR_ID })
+    },
+    'GET /me/recipes': () => {
+      return Response.json({ items: [], nextCursor: null })
+    },
+  }
+}
+
+/** The form of the recipe, opened from its detail. */
+const renderEdition = async () => {
+  const queryClient = createQueryClient()
+  const invalidateQueries = vi.spyOn(queryClient, 'invalidateQueries')
+
+  await renderNavigator({
+    initialState: { routes: [{ name: 'tabs' }, { name: 'recipeDetail', params: { recipeId: RECIPE_ID } }, { name: 'recipeForm', params: { recipeId: RECIPE_ID } }] },
+    queryClient,
+  })
+  await fireEvent.changeText(await screen.findByDisplayValue('Crêpes'), 'Crêpes fines')
+
+  return invalidateQueries
 }
 
 const renderForm = async () => {
@@ -185,5 +246,124 @@ describe(RecipeFormRoute, () => {
     await fillAndSubmit()
 
     await expect(screen.findByText("La recette n'a pas pu être enregistrée.")).resolves.toBeOnTheScreen()
+  })
+
+  describe('of a recipe to change', () => {
+    it('should send the whole form as a patch of the version read, then show the recipe as it is now', async () => {
+      expect.hasAssertions()
+
+      const patches: Array<{ body: unknown; ifMatch: string | null; isMergePatch: boolean; }> = []
+
+      stubApi({
+        ...recipeHandlers(() => {
+          return '"3"'
+        }),
+        [`PATCH /recipes/${RECIPE_ID}`]: async (request) => {
+          const body: unknown = await request.json()
+
+          patches.push({ body, ifMatch: request.headers.get('If-Match'), isMergePatch: request.headers.get('Content-Type')?.startsWith('application/merge-patch+json') === true })
+
+          return Response.json({ ...recipe, description: null, title: 'Crêpes fines' }, { headers: [['ETag', '"4"']] })
+        },
+      })
+
+      const invalidateQueries = await renderEdition()
+
+      await fireEvent.changeText(screen.getByDisplayValue('Pour 12 crêpes.'), '')
+      await fireEvent.press(screen.getByText('Enregistrer'))
+      await expectDetail()
+
+      expect(screen.getAllByText('Crêpes fines').length).toBeGreaterThan(0)
+      expect(patches).toStrictEqual([{
+        body: {
+          categoryIds: ['c1'],
+          cookDuration: 'PT10M',
+          description: null,
+          difficulty: 2,
+          ingredients: [{ ingredientId: INGREDIENT_ID, quantity: 250, unitCode: 'g' }],
+          prepDuration: null,
+          servings: 4,
+          steps: [{ instruction: 'Mélanger.' }],
+          title: 'Crêpes fines',
+        },
+        ifMatch: '"3"',
+        isMergePatch: true,
+      }])
+      expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: [{ url: '/me/recipes' }] })
+    })
+
+    it('should send the patch again over the latest version on « Garder ma version »', async () => {
+      expect.hasAssertions()
+
+      let etag = '"3"'
+      const ifMatches: Array<string | null> = []
+
+      stubApi({
+        ...recipeHandlers(() => {
+          return etag
+        }),
+        [`PATCH /recipes/${RECIPE_ID}`]: (request) => {
+          ifMatches.push(request.headers.get('If-Match'))
+
+          if (ifMatches.length === 1) {
+            etag = '"5"'
+
+            return preconditionFailedResponse()
+          }
+
+          return Response.json({ ...recipe, title: 'Crêpes fines' }, { headers: [['ETag', '"6"']] })
+        },
+      })
+
+      await renderEdition()
+      await fireEvent.press(screen.getByText('Enregistrer'))
+      await fireEvent.press(await screen.findByText('Garder ma version'))
+      await expectDetail()
+
+      expect(ifMatches).toStrictEqual(['"3"', '"5"'])
+    })
+
+    it('should drop the form and show the latest version on « Voir la dernière version »', async () => {
+      expect.hasAssertions()
+
+      let current = recipe
+
+      stubApi({
+        ...recipeHandlers(() => {
+          return current === recipe ? '"3"' : '"5"'
+        }, () => {
+          return current
+        }),
+        [`PATCH /recipes/${RECIPE_ID}`]: () => {
+          current = { ...recipe, title: 'Crêpes de Marie' }
+
+          return preconditionFailedResponse()
+        },
+      })
+
+      await renderEdition()
+      await fireEvent.press(screen.getByText('Enregistrer'))
+      await fireEvent.press(await screen.findByText('Voir la dernière version'))
+      await expectDetail()
+
+      await expect(screen.findAllByText('Crêpes de Marie')).resolves.not.toHaveLength(0)
+    })
+
+    it('should say a recipe not found is missing', async () => {
+      expect.assertions(1)
+
+      stubApi({
+        [`GET /recipes/${RECIPE_ID}`]: () => {
+          return Response.json({ status: 404, title: 'Not Found', type: 'about:blank' }, {
+            headers: { 'Content-Type': 'application/problem+json' },
+            status: 404,
+          })
+        },
+      })
+
+      await renderNavigator({ initialState: { routes: [{ name: 'tabs' }, { name: 'recipeForm', params: { recipeId: RECIPE_ID } }] } })
+
+      await expect(screen.findByText('Recette introuvable')).resolves.toBeVisible()
+    })
   })
 })

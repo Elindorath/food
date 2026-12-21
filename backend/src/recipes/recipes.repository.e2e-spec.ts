@@ -1,14 +1,18 @@
 import { asc, sortKeys } from 'drizzle-pg-dialect/asc-desc/asc-desc'
 import { Decimal } from 'drizzle-pg-dialect/columns/decimal-columns'
 import { eq } from 'drizzle-pg-dialect/comparison/comparison'
+import { eqAny } from 'drizzle-pg-dialect/eq-any/eq-any'
 import { queryCondition } from 'drizzle-pg-dialect/query-condition/query-condition'
 import { insertValues, updateSet } from 'drizzle-pg-dialect/row-values/row-values'
 import { describe, expect } from 'vitest'
 
+import { durationSchema } from '../common/zod/duration-schema.ts'
 import type { DrizzleService } from '../database/drizzle.service.ts'
 import { aisleKindTable } from '../database/schema/aisle-kind-table.ts'
 import { categoryTable } from '../database/schema/category-table.ts'
+import { cookingMethodTable } from '../database/schema/cooking-method-table.ts'
 import { ingredientTable } from '../database/schema/ingredient-table.ts'
+import { recipeCookingMethodTable } from '../database/schema/recipe-cooking-method-table.ts'
 import { recipeIngredientTable } from '../database/schema/recipe-ingredient-table.ts'
 import { recipeRatingTable } from '../database/schema/recipe-rating-table.ts'
 import { recipeStepTable } from '../database/schema/recipe-step-table.ts'
@@ -251,6 +255,106 @@ describe(RecipesRepository, () => {
       await expect(transactions.read(async () => {
         return repository.findDocument(RECIPE_A1)
       })).resolves.toBeUndefined()
+    })
+  })
+
+  describe('updateRoot', () => {
+    it('should write the changes and the next version while the recipe is at the version read, and nothing after', async ({ drizzleService }) => {
+      expect.assertions(2)
+
+      const { repository, transactions } = createRepository(drizzleService)
+
+      await insertRecipes(drizzleService)
+
+      const versions = await transactions.write(PRINCIPAL, async () => {
+        return [
+          await repository.updateRoot(RECIPE_A1, 1, { servings: 6, title: 'Leek tart' }),
+          await repository.updateRoot(RECIPE_A1, 1, { title: 'Other tart' }),
+        ]
+      })
+      const document = await transactions.read(async () => {
+        return repository.findDocument(RECIPE_A1)
+      })
+
+      expect(versions).toStrictEqual([2, undefined])
+      expect(document?.recipe).toMatchObject({ difficulty: 2, servings: 6, title: 'Leek tart', version: 2 })
+    })
+
+    it.for(['PT90M', 'P1W1DT61.5S', 'PT0.0000019S'])('should read back %s as durationSchema gives it', async (value, { drizzleService }) => {
+      expect.assertions(1)
+
+      const { repository, transactions } = createRepository(drizzleService)
+
+      await insertRecipes(drizzleService)
+      await transactions.write(PRINCIPAL, async () => {
+        await repository.updateRoot(RECIPE_A1, 1, { cookDuration: Temporal.Duration.from(value) })
+      })
+
+      const document = await transactions.read(async () => {
+        return repository.findDocument(RECIPE_A1)
+      })
+
+      expect(document?.recipe.cookDuration.toString()).toBe(durationSchema.parse(value).toString())
+    })
+  })
+
+  describe('replaceComponents', () => {
+    it('should replace the lists given and keep the others, cooking methods included', async ({ drizzleService }) => {
+      expect.assertions(2)
+
+      const { repository, transactions } = createRepository(drizzleService)
+
+      await insertReferences(drizzleService)
+      await insertRecipes(drizzleService)
+      await drizzleService.database.insert(cookingMethodTable).values(insertValues(cookingMethodTable, [{ code: 'oven', label: 'Oven' }]))
+      await transactions.write(PRINCIPAL, async () => {
+        await transactions.current.insert(recipeCookingMethodTable).values(insertValues(recipeCookingMethodTable, [{ recipeId: RECIPE_A3, methodCode: 'oven' }]))
+        await repository.insertComponents(RECIPE_A3, {
+          categoryIds: [MAIN_COURSE],
+          ingredients: [{ ingredientId: LEEK, quantity: new Decimal('2'), unitCode: 'ml' }],
+          steps: [{ duration: undefined, instruction: 'Cut.' }],
+        })
+        await repository.replaceComponents(RECIPE_A3, { ingredients: [{ ingredientId: CREAM, quantity: new Decimal('1'), unitCode: 'ml' }], steps: undefined })
+      })
+
+      const document = await transactions.read(async () => {
+        return repository.findDocument(RECIPE_A3)
+      })
+      const methods = await drizzleService.database.select({ methodCode: recipeCookingMethodTable.methodCode }).from(recipeCookingMethodTable)
+
+      expect({
+        categoryIds: document?.categoryIds,
+        ingredientIds: document?.ingredients.map(({ ingredientId }) => {
+          return ingredientId
+        }),
+        steps: document?.steps.map(({ instruction }) => {
+          return instruction
+        }),
+      }).toStrictEqual({ categoryIds: [MAIN_COURSE], ingredientIds: [CREAM], steps: ['Cut.'] })
+      expect(methods).toStrictEqual([{ methodCode: 'oven' }])
+    })
+  })
+
+  describe('markDeleted', () => {
+    it('should mark the recipe deleted, keeping the time of a first deletion', async ({ drizzleService }) => {
+      expect.assertions(2)
+
+      const { repository, transactions } = createRepository(drizzleService)
+
+      await insertRecipes(drizzleService)
+      await transactions.write(PRINCIPAL, async () => {
+        await repository.markDeleted(RECIPE_A1)
+        await repository.markDeleted(RECIPE_A2)
+      })
+
+      const rows = await drizzleService.database
+        .select({ id: recipeTable.id, deletedAt: recipeTable.deletedAt })
+        .from(recipeTable)
+        .where(queryCondition(eqAny(recipeTable.id, [RECIPE_A1, RECIPE_A2])))
+        .orderBy(sortKeys(asc(recipeTable.id)))
+
+      expect(rows[0]?.deletedAt).not.toBeNull()
+      expect(rows[1]?.deletedAt?.toString()).toBe(RETIREMENT.toString())
     })
   })
 })

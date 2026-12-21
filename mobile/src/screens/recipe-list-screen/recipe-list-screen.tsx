@@ -2,9 +2,11 @@ import { CollectionLayout } from '@food/design-system'
 import { useLingui } from '@lingui/react/macro'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
+import { FloatingToast } from '@/components/floating-toast'
 import { RecipeTileGrid, RecipeTileGridSkeleton } from '@/components/recipe/recipe-tile-grid'
 import { collectionState } from '@/utils/collection-state'
 
+import type { ScreenToast } from '@/components/floating-toast'
 import type { RecipeSummary } from '@/components/recipe/recipe'
 
 export type RecipeListScreenProps = {
@@ -12,12 +14,14 @@ export type RecipeListScreenProps = {
   readonly isError?: boolean;
   readonly isLoading?: boolean;
   readonly onAddRecipe?: () => void;
+  readonly onDismissToast?: () => void;
 
   /** Called when the search bar gets focus. */
   readonly onOpenSearch?: () => void;
   readonly onRecipePress?: (id: string) => void;
   readonly onRetry?: () => void;
   readonly testID?: string;
+  readonly toast?: ScreenToast;
 }
 
 export const RecipeListScreen = ({
@@ -25,10 +29,12 @@ export const RecipeListScreen = ({
   isError = false,
   isLoading = false,
   onAddRecipe,
+  onDismissToast,
   onOpenSearch,
   onRecipePress,
   onRetry,
   recipes,
+  toast,
 }: RecipeListScreenProps) => {
   const insets = useSafeAreaInsets()
   const { t } = useLingui()
@@ -37,47 +43,50 @@ export const RecipeListScreen = ({
   const state = collectionState({ isEmpty: recipes.length === 0, isError, isLoading })
 
   return (
-    <CollectionLayout
-      bottomInset={insets.bottom}
-      empty={
-        {
-          action: onAddRecipe && { label: recipeAdditionLabel, onPress: onAddRecipe },
-          icon: 'chefHat',
-          message: t`Ajoutez votre première recette pour la retrouver ici.`,
-          title: t`Aucune recette`,
+    <>
+      <CollectionLayout
+        bottomInset={insets.bottom}
+        empty={
+          {
+            action: onAddRecipe && { label: recipeAdditionLabel, onPress: onAddRecipe },
+            icon: 'chefHat',
+            message: t`Ajoutez votre première recette pour la retrouver ici.`,
+            title: t`Aucune recette`,
+          }
         }
-      }
-      error={
-        {
-          message: t`Vérifiez votre connexion, puis réessayez.`,
-          onRetry,
-          title: t`Impossible de charger vos recettes`,
+        error={
+          {
+            message: t`Vérifiez votre connexion, puis réessayez.`,
+            onRetry,
+            title: t`Impossible de charger vos recettes`,
+          }
         }
-      }
-      header={
-        {
-          rightActions: onAddRecipe === undefined
+        header={
+          {
+            rightActions: onAddRecipe === undefined
+              ? undefined
+              : [{ icon: 'circlePlus', label: recipeAdditionLabel, onPress: onAddRecipe }],
+            title: t`Mes recettes`,
+          }
+        }
+        search={
+          onOpenSearch === undefined
             ? undefined
-            : [{ icon: 'circlePlus', label: recipeAdditionLabel, onPress: onAddRecipe }],
-          title: t`Mes recettes`,
+            : {
+                placeholder: t`Rechercher une recette`,
+                onFocus: () => {
+                  onOpenSearch()
+                },
+              }
         }
-      }
-      search={
-        onOpenSearch === undefined
-          ? undefined
-          : {
-              placeholder: t`Rechercher une recette`,
-              onFocus: () => {
-                onOpenSearch()
-              },
-            }
-      }
-      skeleton={<RecipeTileGridSkeleton />}
-      state={state}
-      testID={testID}
-      topInset={insets.top}
-    >
-      <RecipeTileGrid onRecipePress={onRecipePress} recipes={recipes} />
-    </CollectionLayout>
+        skeleton={<RecipeTileGridSkeleton />}
+        state={state}
+        testID={testID}
+        topInset={insets.top}
+      >
+        <RecipeTileGrid onRecipePress={onRecipePress} recipes={recipes} />
+      </CollectionLayout>
+      {toast !== undefined && <FloatingToast onDismiss={onDismissToast} toast={toast} />}
+    </>
   )
 }

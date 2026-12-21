@@ -1,0 +1,67 @@
+import { QueryBuilder } from 'drizzle-orm/pg-core'
+import { avg } from 'drizzle-pg-dialect/avg/avg'
+import { eq } from 'drizzle-pg-dialect/comparison/comparison'
+import { count } from 'drizzle-pg-dialect/count/count'
+import { queryCondition } from 'drizzle-pg-dialect/query-condition/query-condition'
+import { aggregateSubquery } from 'drizzle-pg-dialect/scalar-subquery/scalar-subquery'
+
+import { recipeRatingTable } from '../database/schema/recipe-rating-table.ts'
+import { recipeTable } from '../database/schema/recipe-table.ts'
+
+import type BigNumber from 'bignumber.js'
+
+import type { RecipeSummary } from './recipe-summary-schema.ts'
+
+const queryBuilder = new QueryBuilder({ casing: 'snake_case' })
+
+// Computed per recipe from recipe_rating; the (recipe_id, user_id) primary key serves as index.
+const ratingOfRecipe = eq(recipeRatingTable.recipeId, recipeTable.id)
+// `null` while the recipe has no rating.
+const averageRating = aggregateSubquery(
+  queryBuilder
+    .select({ value: avg(recipeRatingTable.value) })
+    .from(recipeRatingTable)
+    .where(queryCondition(ratingOfRecipe))
+)
+const ratingCount = aggregateSubquery(
+  queryBuilder.select({ value: count() }).from(recipeRatingTable)
+    .where(queryCondition(ratingOfRecipe))
+)
+
+// Columns of a `RecipeSummary`, selected from `recipe`.
+const recipeSummarySelection = {
+  id: recipeTable.id,
+  averageRating,
+  cookDuration: recipeTable.cookDuration,
+  difficulty: recipeTable.difficulty,
+  photoUrl: recipeTable.photoUrl,
+  prepDuration: recipeTable.prepDuration,
+  ratingCount,
+  title: recipeTable.title,
+}
+
+type RecipeSummaryRow = {
+  averageRating: BigNumber | null;
+  cookDuration: Temporal.Duration;
+  difficulty: number;
+  id: string;
+  photoUrl: string | null;
+  prepDuration: Temporal.Duration;
+  ratingCount: number;
+  title: string;
+}
+
+const toRecipeSummary = (row: RecipeSummaryRow): RecipeSummary => {
+  return {
+    id: row.id,
+    cookDuration: row.cookDuration.toString(),
+    difficulty: row.difficulty,
+    photoUrl: row.photoUrl,
+    prepDuration: row.prepDuration.toString(),
+    ratingAverage: row.averageRating?.toNumber() ?? null,
+    ratingCount: row.ratingCount,
+    title: row.title,
+  }
+}
+
+export { averageRating, queryBuilder, recipeSummarySelection, toRecipeSummary }

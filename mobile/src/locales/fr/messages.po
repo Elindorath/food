@@ -7,1283 +7,1329 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: fr\n"
 
-#: src/screens/RecipeDetailScreen/RecipeDetailScreen.tsx:75
+#: src/components/recipe/recipe-detail-controls.tsx:177
 msgid "{checked, plural, one {# étape sur {total} est cochée. Elle le restera : vous pourrez reprendre la recette plus tard.} other {# étapes sur {total} sont cochées. Elles le resteront : vous pourrez reprendre la recette plus tard.}}"
 msgstr "{checked, plural, one {# étape sur {total} est cochée. Elle le restera : vous pourrez reprendre la recette plus tard.} other {# étapes sur {total} sont cochées. Elles le resteront : vous pourrez reprendre la recette plus tard.}}"
 
-#: src/screens/RecipeDetailScreen/RecipeDetailScreen.tsx:81
+#: src/components/recipe/recipe-detail-controls.tsx:185
 msgid "{checked, plural, one {L’étape cochée sera décochée. Cette action est définitive.} other {Les # étapes cochées seront décochées. Cette action est définitive.}}"
 msgstr "{checked, plural, one {L’étape cochée sera décochée. Cette action est définitive.} other {Les # étapes cochées seront décochées. Cette action est définitive.}}"
 
-#: src/components/recipe/RecipeDetailFooter.tsx:32
+#: src/components/recipe/recipe-detail-footer.tsx:43
 msgid "{checkedStepCount} / {stepCount} étapes"
 msgstr "{checkedStepCount} / {stepCount} étapes"
 
-#: src/screens/HomeScreen/HomeScreen.tsx:71
+#: src/components/home/home-sections.tsx:50
 msgid "{count, plural, one {# article à acheter} other {# articles à acheter}}"
 msgstr "{count, plural, one {# article à acheter} other {# articles à acheter}}"
 
-#: src/screens/RecipeFormScreen/RecipeFormScreen.tsx:71
+#: src/components/recipe/recipe-form-footer.tsx:38
 msgid "{count, plural, one {# champ à corriger} other {# champs à corriger}}"
 msgstr "{count, plural, one {# champ à corriger} other {# champs à corriger}}"
 
-#: src/screens/RecipeDetailScreen/RecipeDetailScreen.tsx:72
+#: src/components/recipe/recipe-ingredients-section.tsx:52
 msgid "{count, plural, one {# ingrédient} other {# ingrédients}}"
 msgstr "{count, plural, one {# ingrédient} other {# ingrédients}}"
 
-#: src/screens/AccountScreen/AccountScreen.tsx:45
+#: src/screens/account-screen/account-screen.tsx:250
 msgid "{count, plural, one {# membre} other {# membres}}"
 msgstr "{count, plural, one {# membre} other {# membres}}"
 
-#: src/components/search/SearchFilterRow.tsx:26
+#: src/components/search/search-filter-row.tsx:30
 msgid "{count, plural, one {# recette} other {# recettes}}"
 msgstr "{count, plural, one {# recette} other {# recettes}}"
 
-#: src/screens/RemindersScreen/RemindersScreen.tsx:26
+#: src/screens/reminders-screen/reminders-screen.tsx:166
 msgid "{days, plural, one {# jour avant la date} other {# jours avant la date}}"
 msgstr "{days, plural, one {# jour avant la date} other {# jours avant la date}}"
 
-#: src/utils/formatters.ts:94
+#: src/utils/formatters.ts:25
 msgid "{days, plural, one {# jour} other {# jours}}"
 msgstr "{days, plural, one {# jour} other {# jours}}"
 
-#: src/screens/RemindersScreen/RemindersScreen.tsx:64
+#: src/screens/reminders-screen/reminders-screen.tsx:73
+msgid "{device, select, android {Autorisez les notifications de Food dans les paramètres de l’appareil pour recevoir les rappels.} ipad {Autorisez les notifications de Food dans les réglages de l’iPad pour recevoir les rappels.} iphone {Autorisez les notifications de Food dans les réglages de l’iPhone pour recevoir les rappels.} other {Autorisez les notifications de Food dans les réglages de l’appareil pour recevoir les rappels.}}"
+msgstr "{device, select, android {Autorisez les notifications de Food dans les paramètres de l’appareil pour recevoir les rappels.} ipad {Autorisez les notifications de Food dans les réglages de l’iPad pour recevoir les rappels.} iphone {Autorisez les notifications de Food dans les réglages de l’iPhone pour recevoir les rappels.} other {Autorisez les notifications de Food dans les réglages de l’appareil pour recevoir les rappels.}}"
+
+#: src/screens/reminders-screen/reminders-screen.tsx:68
 msgid "{device, select, android {Ouvrir les paramètres} other {Ouvrir les réglages}}"
 msgstr "{device, select, android {Ouvrir les paramètres} other {Ouvrir les réglages}}"
 
-#: src/components/stock/StockItemSheet.tsx:73
+#: src/components/stock/stock-item-details.tsx:41
 msgid "{device, select, android {Rappels désactivés. Activez les notifications dans les paramètres.} other {Rappels désactivés. Activez les notifications dans les réglages.}}"
 msgstr "{device, select, android {Rappels désactivés. Activez les notifications dans les paramètres.} other {Rappels désactivés. Activez les notifications dans les réglages.}}"
 
-#: src/screens/RemindersScreen/RemindersScreen.tsx:58
-msgid "{device, select, iphone {Autorisez les notifications de Food dans les réglages de l’iPhone pour recevoir les rappels.} ipad {Autorisez les notifications de Food dans les réglages de l’iPad pour recevoir les rappels.} android {Autorisez les notifications de Food dans les paramètres de l’appareil pour recevoir les rappels.} other {Autorisez les notifications de Food dans les réglages de l’appareil pour recevoir les rappels.}}"
-msgstr "{device, select, iphone {Autorisez les notifications de Food dans les réglages de l’iPhone pour recevoir les rappels.} ipad {Autorisez les notifications de Food dans les réglages de l’iPad pour recevoir les rappels.} android {Autorisez les notifications de Food dans les paramètres de l’appareil pour recevoir les rappels.} other {Autorisez les notifications de Food dans les réglages de l’appareil pour recevoir les rappels.}}"
+#: src/screens/account-screen/account-screen.tsx:179
+msgid "{device, select, ipad {Effacer les données de cet iPad} iphone {Effacer les données de cet iPhone} other {Effacer les données de cet appareil}}"
+msgstr "{device, select, ipad {Effacer les données de cet iPad} iphone {Effacer les données de cet iPhone} other {Effacer les données de cet appareil}}"
 
-#: src/screens/AccountScreen/AccountScreen.tsx:153
-msgid "{device, select, iphone {Effacer les données de cet iPhone} ipad {Effacer les données de cet iPad} other {Effacer les données de cet appareil}}"
-msgstr "{device, select, iphone {Effacer les données de cet iPhone} ipad {Effacer les données de cet iPad} other {Effacer les données de cet appareil}}"
+#: src/account/settings.tsx:115
+msgid "{device, select, ipad {Langue de l’iPad} iphone {Langue de l’iPhone} other {Langue de l’appareil}}"
+msgstr "{device, select, ipad {Langue de l’iPad} iphone {Langue de l’iPhone} other {Langue de l’appareil}}"
 
-#: src/account/settings.tsx:109
-msgid "{device, select, iphone {Langue de l’iPhone} ipad {Langue de l’iPad} other {Langue de l’appareil}}"
-msgstr "{device, select, iphone {Langue de l’iPhone} ipad {Langue de l’iPad} other {Langue de l’appareil}}"
+#: src/account/settings.tsx:86
+msgid "{device, select, ipad {Suit le réglage de l’iPad} iphone {Suit le réglage de l’iPhone} other {Suit le réglage de l’appareil}}"
+msgstr "{device, select, ipad {Suit le réglage de l’iPad} iphone {Suit le réglage de l’iPhone} other {Suit le réglage de l’appareil}}"
 
-#: src/account/settings.tsx:78
-msgid "{device, select, iphone {Suit le réglage de l’iPhone} ipad {Suit le réglage de l’iPad} other {Suit le réglage de l’appareil}}"
-msgstr "{device, select, iphone {Suit le réglage de l’iPhone} ipad {Suit le réglage de l’iPad} other {Suit le réglage de l’appareil}}"
-
-#: src/account/settings.tsx:110
+#: src/account/settings.tsx:114
 msgid "{deviceLanguage} en ce moment"
 msgstr "{deviceLanguage} en ce moment"
 
-#: src/utils/formatters.ts:30
+#: src/utils/formatters.ts:94
 msgid "{hours} h"
 msgstr "{hours} h"
 
-#: src/utils/formatters.ts:35
+#: src/utils/formatters.ts:99
 msgid "{hours} h {paddedMinutes}"
 msgstr "{hours} h {paddedMinutes}"
 
-#: src/DesignSystemLabelsProvider.tsx:27
+#: src/design-system-labels-provider.tsx:52
 msgid "{label} : {value}"
 msgstr "{label} : {value}"
 
-#: src/DesignSystemLabelsProvider.tsx:19
+#: src/design-system-labels-provider.tsx:22
 msgid "{label}, {count, plural, one {# actif} other {# actifs}}"
 msgstr "{label}, {count, plural, one {# actif} other {# actifs}}"
 
-#: src/DesignSystemLabelsProvider.tsx:25
+#: src/design-system-labels-provider.tsx:37
 msgid "{label}, maximum"
 msgstr "{label}, maximum"
 
-#: src/DesignSystemLabelsProvider.tsx:24
+#: src/design-system-labels-provider.tsx:40
 msgid "{label}, minimum"
 msgstr "{label}, minimum"
 
-#: src/DesignSystemLabelsProvider.tsx:30
+#: src/design-system-labels-provider.tsx:25
 msgid "{length, plural, one {Code à # chiffre} other {Code à # chiffres}}"
 msgstr "{length, plural, one {Code à # chiffre} other {Code à # chiffres}}"
 
-#: src/components/planning/MealSlot.tsx:87
-msgid "{meal, select, lunch {Actions sur le repas du midi} dinner {Actions sur le repas du soir} other {Actions sur le repas}}"
-msgstr "{meal, select, lunch {Actions sur le repas du midi} dinner {Actions sur le repas du soir} other {Actions sur le repas}}"
+#: src/components/planning/meal-slot.tsx:127
+msgid "{meal, select, dinner {Actions sur le repas du soir} lunch {Actions sur le repas du midi} other {Actions sur le repas}}"
+msgstr "{meal, select, dinner {Actions sur le repas du soir} lunch {Actions sur le repas du midi} other {Actions sur le repas}}"
 
-#: src/components/planning/MealSlot.tsx:59
-msgid "{meal, select, lunch {Ajouter le repas du midi} dinner {Ajouter le repas du soir} other {Ajouter un repas}}"
-msgstr "{meal, select, lunch {Ajouter le repas du midi} dinner {Ajouter le repas du soir} other {Ajouter un repas}}"
+#: src/components/planning/meal-slot.tsx:68
+msgid "{meal, select, dinner {Ajouter le repas du soir} lunch {Ajouter le repas du midi} other {Ajouter un repas}}"
+msgstr "{meal, select, dinner {Ajouter le repas du soir} lunch {Ajouter le repas du midi} other {Ajouter un repas}}"
 
-#: src/components/planning/MealSlot.tsx:46
+#: src/components/planning/meal-slot.tsx:53
 msgid "{mealName} : {title}, {meta}"
 msgstr "{mealName} : {title}, {meta}"
 
-#: src/utils/formatters.ts:14
+#: src/utils/formatters.ts:51
 msgid "{minutes} min"
 msgstr "{minutes} min"
 
-#: src/screens/InventoryScreen/InventoryScreen.tsx:294
+#: src/components/stock/inventory-overlays.tsx:119
 msgid "{name} retiré du stock"
 msgstr "{name} retiré du stock"
 
-#: src/screens/RecipeDetailScreen/RecipeDetailScreen.tsx:181
+#: src/components/recipe/recipe-ingredients-section.tsx:35
 msgid "{ready} / {total} prêts"
 msgstr "{ready} / {total} prêts"
 
-#: src/components/shopping/shopping.ts:96
-msgid "{recipeTitle} · {day}, {meal, select, lunch {midi} dinner {soir} other {}}"
-msgstr "{recipeTitle} · {day}, {meal, select, lunch {midi} dinner {soir} other {}}"
+#: src/components/shopping/shopping.ts:121
+msgid "{recipeTitle} · {day}, {meal, select, dinner {soir} lunch {midi} other {}}"
+msgstr "{recipeTitle} · {day}, {meal, select, dinner {soir} lunch {midi} other {}}"
 
-#: src/components/planning/MealSlot.tsx:32
+#: src/components/planning/meal-slot.tsx:38
 msgid "{servings, plural, one {# portion} other {# portions}}"
 msgstr "{servings, plural, one {# portion} other {# portions}}"
 
-#: src/screens/AccountScreen/AccountScreen.tsx:80
+#: src/screens/account-screen/account-screen.tsx:83
 msgid "{time} · {days}"
 msgstr "{time} · {days}"
 
-#: src/DesignSystemLabelsProvider.tsx:26
+#: src/design-system-labels-provider.tsx:43
 msgid "{value} sur {max}"
 msgstr "{value} sur {max}"
 
-#: src/screens/RecipeFormScreen/RecipeFormScreen.tsx:330
+#: src/components/recipe/recipe-step-fields.tsx:74
 msgid "+ Ajouter une étape"
 msgstr "+ Ajouter une étape"
 
-#: src/components/stock/StockItemSheet.tsx:126
-#: src/components/stock/StockItemSheet.tsx:186
+#: src/components/stock/stock-item-details.tsx:99
+#: src/components/stock/stock-item-sheet.tsx:87
 msgid "À consommer avant"
 msgstr "À consommer avant"
 
-#: src/screens/HomeScreen/HomeScreen.tsx:161
-#: src/screens/InventoryScreen/InventoryScreen.tsx:161
+#: src/components/home/home-sections.tsx:119
+#: src/components/stock/inventory-lists.tsx:143
 msgid "À consommer avant le {date}"
 msgstr "À consommer avant le {date}"
 
-#: src/screens/HomeScreen/HomeScreen.tsx:157
-#: src/screens/InventoryScreen/InventoryScreen.tsx:259
+#: src/components/home/home-sections.tsx:114
+#: src/components/stock/inventory-lists.tsx:55
 msgid "À consommer bientôt"
 msgstr "À consommer bientôt"
 
-#: src/screens/AccountScreen/AccountScreen.tsx:127
+#: src/screens/account-screen/account-screen.tsx:148
 msgid "À éviter"
 msgstr "À éviter"
 
-#: src/screens/AccountScreen/AccountScreen.tsx:167
+#: src/screens/account-screen/account-screen.tsx:209
 msgid "À propos"
 msgstr "À propos"
 
-#: src/screens/RecipeFormScreen/RecipeFormScreen.tsx:365
+#: src/screens/recipe-form-screen/recipe-form-screen.tsx:114
 msgid "Abandonner"
 msgstr "Abandonner"
 
-#: src/screens/RecipeFormScreen/RecipeFormScreen.tsx:360
+#: src/screens/recipe-form-screen/recipe-form-screen.tsx:129
 msgid "Abandonner les modifications ?"
 msgstr "Abandonner les modifications ?"
 
-#: src/navigation/TabNavigator/TabNavigator.tsx:37
+#: src/navigation/tab-navigator/tab-navigator.tsx:39
 msgid "Accueil"
 msgstr "Accueil"
 
-#: src/screens/RecipeDetailScreen/RecipeDetailScreen.tsx:224
+#: src/components/recipe/recipe-detail-controls.tsx:91
 msgid "Actions sur la recette"
 msgstr "Actions sur la recette"
 
-#: src/screens/InventoryScreen/InventoryScreen.tsx:367
+#: src/components/stock/reminder-prompt.tsx:40
 msgid "Activer les rappels"
 msgstr "Activer les rappels"
 
-#: src/screens/PlanningScreen/PlanningScreen.tsx:199
+#: src/components/planning/planning-week.tsx:82
 msgid "Afficher {days}"
 msgstr "Afficher {days}"
 
-#: src/screens/AccountScreen/AccountScreen.tsx:169
+#: src/screens/account-screen/account-screen.tsx:214
 msgid "Aide et contact"
 msgstr "Aide et contact"
 
-#: src/components/shopping/shopping.ts:84
+#: src/components/shopping/shopping.ts:98
 msgid "Ajouté à la main"
 msgstr "Ajouté à la main"
 
-#: src/components/planning/MealSlot.tsx:65
-#: src/components/stock/StockItemSheet.tsx:198
+#: src/components/planning/meal-slot.tsx:86
+#: src/components/stock/stock-item-sheet.tsx:99
 msgid "Ajouter"
 msgstr "Ajouter"
 
-#: src/screens/InventoryScreen/InventoryScreen.tsx:185
-#: src/screens/InventoryScreen/InventoryScreen.tsx:212
+#: src/components/stock/stock-item-autocomplete.tsx:76
+#: src/components/stock/stock-item-autocomplete.tsx:82
 msgid "Ajouter au stock"
 msgstr "Ajouter au stock"
 
-#: src/screens/ShoppingListScreen/ShoppingListScreen.tsx:201
+#: src/components/shopping/shopping-item-autocomplete.tsx:49
 msgid "Ajouter un article"
 msgstr "Ajouter un article"
 
-#: src/screens/RecipeFormScreen/RecipeFormScreen.tsx:301
+#: src/components/recipe/recipe-ingredient-fields.tsx:133
 msgid "Ajouter un ingrédient"
 msgstr "Ajouter un ingrédient"
 
-#: src/screens/FoodPreferencesScreen/FoodPreferencesScreen.tsx:96
+#: src/screens/food-preferences-screen/food-preferences-screen.tsx:138
 msgid "Ajouter un ingrédient à éviter"
 msgstr "Ajouter un ingrédient à éviter"
 
-#: src/components/recipe/PhotoPicker.tsx:25
-#: src/components/recipe/PhotoPicker.tsx:30
+#: src/components/recipe/photo-picker.tsx:22
+#: src/components/recipe/photo-picker.tsx:34
 msgid "Ajouter une photo"
 msgstr "Ajouter une photo"
 
-#: src/screens/HomeScreen/HomeScreen.tsx:211
-#: src/screens/RecipeListScreen/RecipeListScreen.tsx:34
+#: src/components/home/home-welcome.tsx:17
+#: src/screens/recipe-list-screen/recipe-list-screen.tsx:41
 msgid "Ajouter une recette"
 msgstr "Ajouter une recette"
 
-#: src/screens/HomeScreen/HomeScreen.tsx:226
+#: src/components/home/home-welcome.tsx:33
 msgid "Ajoutez ce que vous avez déjà pour cuisiner avec et être prévenu avant la date."
 msgstr "Ajoutez ce que vous avez déjà pour cuisiner avec et être prévenu avant la date."
 
-#: src/screens/HomeScreen/HomeScreen.tsx:209
+#: src/components/home/home-welcome.tsx:21
 msgid "Ajoutez votre première recette"
 msgstr "Ajoutez votre première recette"
 
-#: src/screens/RecipeListScreen/RecipeListScreen.tsx:60
+#: src/screens/recipe-list-screen/recipe-list-screen.tsx:53
 msgid "Ajoutez votre première recette pour la retrouver ici."
 msgstr "Ajoutez votre première recette pour la retrouver ici."
 
-#: src/account/settings.tsx:91
+#: src/account/settings.tsx:100
 msgid "Anglais"
 msgstr "Anglais"
 
-#: src/components/recipe/RecipeActions.tsx:48
-#: src/components/stock/StockItemSheet.tsx:197
-#: src/screens/AccountScreen/AccountScreen.tsx:177
-#: src/screens/InventoryScreen/InventoryScreen.tsx:295
-#: src/screens/PlanningScreen/PlanningScreen.tsx:237
-#: src/screens/RecipeDetailScreen/RecipeDetailScreen.tsx:262
-#: src/screens/ShoppingListScreen/ShoppingListScreen.tsx:254
+#: src/components/planning/planning-overlays.tsx:75
+#: src/components/recipe/recipe-actions.tsx:60
+#: src/components/recipe/recipe-detail-controls.tsx:155
+#: src/components/shopping/shopping-item-editor.tsx:54
+#: src/components/stock/inventory-overlays.tsx:110
+#: src/components/stock/stock-item-sheet.tsx:98
+#: src/screens/account-screen/account-screen.tsx:223
 msgid "Annuler"
 msgstr "Annuler"
 
-#: src/navigation/HomeNavigator/HomeNavigator.tsx:102
+#: src/navigation/home-navigator/home-navigator.tsx:191
 msgid "Apparence"
 msgstr "Apparence"
 
-#: src/screens/AccountScreen/AccountScreen.tsx:126
+#: src/screens/account-screen/account-screen.tsx:147
 msgid "Aucun"
 msgstr "Aucun"
 
-#: src/components/search/SearchPanel.tsx:46
-#: src/screens/SearchScreen/SearchScreen.tsx:69
+#: src/components/search/search-panel.tsx:52
+#: src/screens/search-screen/search-screen.tsx:76
 msgid "Aucun résultat"
 msgstr "Aucun résultat"
 
-#: src/screens/RecipeListScreen/RecipeListScreen.tsx:59
+#: src/screens/recipe-list-screen/recipe-list-screen.tsx:54
 msgid "Aucune recette"
 msgstr "Aucune recette"
 
-#: src/DesignSystemLabelsProvider.tsx:23
+#: src/design-system-labels-provider.tsx:34
 msgid "Augmenter"
 msgstr "Augmenter"
 
-#: src/DesignSystemLabelsProvider.tsx:23
+#: src/design-system-labels-provider.tsx:34
 msgid "Augmenter {label}"
 msgstr "Augmenter {label}"
 
-#: src/screens/HomeScreen/HomeScreen.tsx:139
-#: src/screens/PlanningScreen/PlanningScreen.tsx:207
+#: src/components/home/home-sections.tsx:73
+#: src/components/planning/planning-week.tsx:120
 msgid "Aujourd’hui"
 msgstr "Aujourd’hui"
 
-#: src/components/shopping/shopping.ts:46
+#: src/components/shopping/shopping.ts:51
 msgid "Autres"
 msgstr "Autres"
 
-#: src/components/stock/StockItemSheet.tsx:137
+#: src/components/stock/stock-item-details.tsx:116
 msgid "Basique"
 msgstr "Basique"
 
-#: src/screens/InventoryScreen/InventoryScreen.tsx:270
+#: src/components/stock/inventory-lists.tsx:98
 msgid "Basiques"
 msgstr "Basiques"
 
-#: src/screens/HomeScreen/HomeScreen.tsx:125
+#: src/components/home/home-greeting.tsx:32
 msgid "Bienvenue"
 msgstr "Bienvenue"
 
-#: src/components/shopping/shopping.ts:45
+#: src/components/shopping/shopping.ts:50
 msgid "Boissons"
 msgstr "Boissons"
 
-#: src/screens/HomeScreen/HomeScreen.tsx:131
+#: src/components/home/home-greeting.tsx:38
 msgid "Bonjour"
 msgstr "Bonjour"
 
-#: src/screens/HomeScreen/HomeScreen.tsx:134
+#: src/components/home/home-greeting.tsx:41
 msgid "Bonjour {firstName}"
 msgstr "Bonjour {firstName}"
 
-#: src/screens/HomeScreen/HomeScreen.tsx:131
+#: src/components/home/home-greeting.tsx:38
 msgid "Bonsoir"
 msgstr "Bonsoir"
 
-#: src/screens/HomeScreen/HomeScreen.tsx:134
+#: src/components/home/home-greeting.tsx:41
 msgid "Bonsoir {firstName}"
 msgstr "Bonsoir {firstName}"
 
-#: src/components/shopping/shopping.ts:40
+#: src/components/shopping/shopping.ts:45
 msgid "Boucherie"
 msgstr "Boucherie"
 
-#: src/components/shopping/shopping.ts:42
+#: src/components/shopping/shopping.ts:47
 msgid "Boulangerie"
 msgstr "Boulangerie"
 
-#: src/screens/RecipeFormScreen/RecipeFormScreen.tsx:257
+#: src/components/recipe/recipe-category-picker.tsx:23
 msgid "Catégories"
 msgstr "Catégories"
 
-#: src/components/planning/MealSheet.tsx:61
-#: src/components/planning/MealSheet.tsx:113
+#: src/components/planning/meal-sheet.tsx:95
+#: src/components/planning/meal-sheet.tsx:136
 msgid "Changer de jour"
 msgstr "Changer de jour"
 
-#: src/components/shopping/ShoppingListSkeleton.tsx:34
+#: src/components/shopping/shopping-list-skeleton.tsx:17
 msgid "Chargement de la liste"
 msgstr "Chargement de la liste"
 
-#: src/components/planning/PlanningSkeleton.tsx:25
+#: src/components/planning/planning-skeleton.tsx:13
 msgid "Chargement du planning"
 msgstr "Chargement du planning"
 
-#: src/components/stock/InventorySkeleton.tsx:33
+#: src/components/stock/inventory-skeleton.tsx:17
 msgid "Chargement du stock"
 msgstr "Chargement du stock"
 
-#: src/components/stock/StockItemSheet.tsx:128
+#: src/components/stock/stock-item-details.tsx:105
 msgid "Choisir une date"
 msgstr "Choisir une date"
 
-#: src/screens/HomeScreen/HomeScreen.tsx:218
+#: src/components/home/home-welcome.tsx:26
 msgid "Choisissez une recette pour un midi ou un soir de la semaine."
 msgstr "Choisissez une recette pour un midi ou un soir de la semaine."
 
-#: src/components/stock/CookWithStock.tsx:22
+#: src/components/stock/cook-with-stock.tsx:32
 msgid "Choisissez vos ingrédients, on trouve les recettes."
 msgstr "Choisissez vos ingrédients, on trouve les recettes."
 
-#: src/account/settings.tsx:84
+#: src/account/settings.tsx:94
 msgid "Clair"
 msgstr "Clair"
 
-#: src/components/recipe/RecipeDetailFooter.tsx:52
+#: src/components/recipe/recipe-detail-footer.tsx:74
 msgid "Commencer la recette"
 msgstr "Commencer la recette"
 
-#: src/screens/AccountScreen/AccountScreen.tsx:87
-#: src/screens/HomeScreen/HomeScreen.tsx:246
+#: src/components/home/home-greeting.tsx:59
+#: src/screens/account-screen/account-screen.tsx:93
 msgid "Compte"
 msgstr "Compte"
 
-#: src/screens/AccountScreen/AccountScreen.tsx:161
+#: src/screens/account-screen/account-screen.tsx:189
 msgid "Compte et données"
 msgstr "Compte et données"
 
-#: src/screens/AccountScreen/AccountScreen.tsx:168
+#: src/screens/account-screen/account-screen.tsx:211
 msgid "Confidentialité"
 msgstr "Confidentialité"
 
-#: src/components/shopping/shopping.ts:51
+#: src/components/shopping/shopping.ts:56
 msgid "Congélateur"
 msgstr "Congélateur"
 
-#: src/screens/AccountScreen/AccountScreen.tsx:97
-msgid "Connectez-vous pour retrouver vos recettes sur tous vos appareils et partager le planning, les courses et le stock avec votre foyer. {device, select, iphone {Sans compte, tout reste sur cet iPhone.} ipad {Sans compte, tout reste sur cet iPad.} other {Sans compte, tout reste sur cet appareil.}}"
-msgstr "Connectez-vous pour retrouver vos recettes sur tous vos appareils et partager le planning, les courses et le stock avec votre foyer. {device, select, iphone {Sans compte, tout reste sur cet iPhone.} ipad {Sans compte, tout reste sur cet iPad.} other {Sans compte, tout reste sur cet appareil.}}"
+#: src/screens/account-screen/account-screen.tsx:108
+msgid "Connectez-vous pour retrouver vos recettes sur tous vos appareils et partager le planning, les courses et le stock avec votre foyer. {device, select, ipad {Sans compte, tout reste sur cet iPad.} iphone {Sans compte, tout reste sur cet iPhone.} other {Sans compte, tout reste sur cet appareil.}}"
+msgstr "Connectez-vous pour retrouver vos recettes sur tous vos appareils et partager le planning, les courses et le stock avec votre foyer. {device, select, ipad {Sans compte, tout reste sur cet iPad.} iphone {Sans compte, tout reste sur cet iPhone.} other {Sans compte, tout reste sur cet appareil.}}"
 
-#: src/screens/RecipeDetailScreen/RecipeDetailScreen.tsx:252
-#: src/screens/RecipeFormScreen/RecipeFormScreen.tsx:363
+#: src/components/recipe/recipe-detail-controls.tsx:140
+#: src/screens/recipe-form-screen/recipe-form-screen.tsx:110
 msgid "Continuer"
 msgstr "Continuer"
 
-#: src/navigation/TabNavigator/TabNavigator.tsx:40
-#: src/screens/HomeScreen/HomeScreen.tsx:179
-#: src/screens/ShoppingListScreen/ShoppingListScreen.tsx:154
-#: src/screens/ShoppingListScreen/ShoppingListScreen.tsx:168
+#: src/components/home/home-sections.tsx:147
+#: src/navigation/tab-navigator/tab-navigator.tsx:42
+#: src/screens/shopping-list-screen/shopping-list-screen.tsx:90
+#: src/screens/shopping-list-screen/shopping-list-screen.tsx:108
 msgid "Courses"
 msgstr "Courses"
 
-#: src/DesignSystemLabelsProvider.tsx:20
+#: src/design-system-labels-provider.tsx:28
 msgid "Créer « {query} »"
 msgstr "Créer « {query} »"
 
-#: src/components/shopping/shopping.ts:39
+#: src/components/shopping/shopping.ts:44
 msgid "Crèmerie"
 msgstr "Crèmerie"
 
-#: src/components/stock/CookWithStock.tsx:21
+#: src/components/stock/cook-with-stock.tsx:29
 msgid "Cuisiner avec ce que j'ai"
 msgstr "Cuisiner avec ce que j'ai"
 
-#: src/screens/RecipeFormScreen/RecipeFormScreen.tsx:232
+#: src/components/recipe/recipe-info-fields.tsx:47
 msgid "Cuisson"
 msgstr "Cuisson"
 
-#: src/screens/ShoppingListScreen/ShoppingListScreen.tsx:222
+#: src/components/shopping/shopping-list-content.tsx:144
 msgid "Dans le panier"
 msgstr "Dans le panier"
 
-#: src/components/recipe/StepInputRow.tsx:63
+#: src/components/recipe/step-input-row.tsx:67
 msgid "Décrivez l'étape"
 msgstr "Décrivez l'étape"
 
-#: src/screens/ShoppingListScreen/ShoppingListScreen.tsx:232
+#: src/components/shopping/shopping-list-content.tsx:185
 msgid "Déjà en stock"
 msgstr "Déjà en stock"
 
-#: src/screens/RemindersScreen/RemindersScreen.tsx:87
-#: src/screens/RemindersScreen/RemindersScreen.tsx:110
+#: src/screens/reminders-screen/reminders-screen.tsx:113
+#: src/screens/reminders-screen/reminders-screen.tsx:157
 msgid "Délai"
 msgstr "Délai"
 
-#: src/screens/AccountScreen/AccountScreen.tsx:73
+#: src/screens/account-screen/account-screen.tsx:76
 msgid "Désactivé"
 msgstr "Désactivé"
 
-#: src/components/recipe/StepInputRow.tsx:41
+#: src/components/recipe/step-input-row.tsx:44
 msgid "Descendre"
 msgstr "Descendre"
 
-#: src/screens/RecipeFormScreen/RecipeFormScreen.tsx:210
+#: src/components/recipe/recipe-main-fields.tsx:65
 msgid "Description"
 msgstr "Description"
 
-#: src/utils/formatters.ts:7
+#: src/utils/formatters.ts:8
 msgid "Difficile"
 msgstr "Difficile"
 
-#: src/screens/RecipeDetailScreen/RecipeDetailScreen.tsx:140
-#: src/screens/RecipeFormScreen/RecipeFormScreen.tsx:243
-#: src/screens/RecipeFormScreen/RecipeFormScreen.tsx:248
+#: src/components/recipe/recipe-info-fields.tsx:71
+#: src/components/recipe/recipe-info-fields.tsx:76
+#: src/components/recipe/recipe-intro.tsx:28
 msgid "Difficulté"
 msgstr "Difficulté"
 
-#: src/DesignSystemLabelsProvider.tsx:22
+#: src/design-system-labels-provider.tsx:31
 msgid "Diminuer"
 msgstr "Diminuer"
 
-#: src/DesignSystemLabelsProvider.tsx:22
+#: src/design-system-labels-provider.tsx:31
 msgid "Diminuer {label}"
 msgstr "Diminuer {label}"
 
-#: src/screens/AccountScreen/AccountScreen.tsx:151
+#: src/screens/account-screen/account-screen.tsx:173
 msgid "Données"
 msgstr "Données"
 
-#: src/components/recipe/StepInputRow.tsx:73
+#: src/components/recipe/step-input-row.tsx:77
 msgid "Durée"
 msgstr "Durée"
 
-#: src/components/recipe/StepInputRow.tsx:76
+#: src/components/recipe/step-input-row.tsx:74
 msgid "Durée de l'étape {position}"
 msgstr "Durée de l'étape {position}"
 
-#: src/components/search/SuggestionRow.tsx:34
+#: src/components/search/suggestion-row.tsx:45
 msgid "Effacer « {label} »"
 msgstr "Effacer « {label} »"
 
-#: src/navigation/RecipeDetailRoute/RecipeDetailRoute.tsx:77
+#: src/navigation/recipe-form-route/recipe-edition.tsx:81
+msgid "Elle a changé depuis que vous l'avez ouverte."
+msgstr "Elle a changé depuis que vous l'avez ouverte."
+
+#: src/components/recipe/pending-recipe.tsx:29
 msgid "Elle a peut-être été supprimée."
 msgstr "Elle a peut-être été supprimée."
 
-#: src/components/recipe/RecipeActions.tsx:46
+#: src/components/recipe/recipe-actions.tsx:69
 msgid "Elle sera aussi retirée du planning. Cette action est définitive."
 msgstr "Elle sera aussi retirée du planning. Cette action est définitive."
 
-#: src/screens/FoodPreferencesScreen/FoodPreferencesScreen.tsx:52
+#: src/screens/food-preferences-screen/food-preferences-screen.tsx:55
 msgid "Elles s’appliquent d’office dans la recherche et le planning. Vous pouvez les retirer le temps d’une recherche."
 msgstr "Elles s’appliquent d’office dans la recherche et le planning. Vous pouvez les retirer le temps d’une recherche."
 
-#: src/components/stock/StockItemSheet.tsx:120
-#: src/components/stock/StockItemSheet.tsx:185
+#: src/components/stock/stock-item-details.tsx:88
+#: src/components/stock/stock-item-sheet.tsx:89
 msgid "Emplacement"
 msgstr "Emplacement"
 
-#: src/navigation/RootNavigator/RootNavigator.tsx:62
+#: src/navigation/recipe-form-route/recipe-form.tsx:24
 msgid "Enregistrement impossible. Vérifiez la connexion et réessayez."
 msgstr "Enregistrement impossible. Vérifiez la connexion et réessayez."
 
-#: src/screens/RecipeFormScreen/RecipeFormScreen.tsx:340
+#: src/components/recipe/recipe-form-footer.tsx:29
 msgid "Enregistrer"
 msgstr "Enregistrer"
 
-#: src/components/shopping/shopping.ts:43
+#: src/components/shopping/shopping.ts:48
 msgid "Épicerie"
 msgstr "Épicerie"
 
-#: src/components/search/SearchPanel.tsx:46
-#: src/screens/SearchScreen/SearchScreen.tsx:70
+#: src/components/search/search-panel.tsx:52
+#: src/screens/search-screen/search-screen.tsx:75
 msgid "Essayez de modifier vos critères de recherche"
 msgstr "Essayez de modifier vos critères de recherche"
 
-#: src/screens/RecipeDetailScreen/RecipeDetailScreen.tsx:198
-#: src/screens/RecipeFormScreen/RecipeFormScreen.tsx:314
+#: src/components/recipe/recipe-step-fields.tsx:29
+#: src/components/recipe/recipe-steps-section.tsx:25
 msgid "Étapes"
 msgstr "Étapes"
 
-#: src/screens/RecipeFormScreen/RecipeFormScreen.tsx:225
-#: src/screens/RecipeFormScreen/RecipeFormScreen.tsx:235
+#: src/components/recipe/recipe-info-fields.tsx:39
+#: src/components/recipe/recipe-info-fields.tsx:53
 msgid "Ex. 20"
 msgstr "Ex. 20"
 
-#: src/components/stock/StockItemSheet.tsx:103
+#: src/components/stock/stock-item-details.tsx:69
 msgid "Ex. 250"
 msgstr "Ex. 250"
 
-#: src/screens/RecipeFormScreen/RecipeFormScreen.tsx:205
+#: src/components/recipe/recipe-main-fields.tsx:59
 msgid "Ex. Cookies aux pépites de chocolat"
 msgstr "Ex. Cookies aux pépites de chocolat"
 
-#: src/screens/FoodPreferencesScreen/FoodPreferencesScreen.tsx:104
+#: src/screens/food-preferences-screen/food-preferences-screen.tsx:116
 msgid "Exclus des recherches, signalés sur les recettes."
 msgstr "Exclus des recherches, signalés sur les recettes."
 
-#: src/utils/formatters.ts:7
+#: src/utils/formatters.ts:8
 msgid "Expert"
 msgstr "Expert"
 
-#: src/screens/AccountScreen/AccountScreen.tsx:152
-#: src/screens/AccountScreen/AccountScreen.tsx:162
+#: src/screens/account-screen/account-screen.tsx:175
+#: src/screens/account-screen/account-screen.tsx:191
 msgid "Exporter mes données"
 msgstr "Exporter mes données"
 
-#: src/utils/formatters.ts:7
+#: src/utils/formatters.ts:8
 msgid "Facile"
 msgstr "Facile"
 
-#: src/components/recipe/PhotoPicker.tsx:31
+#: src/components/recipe/photo-picker.tsx:39
 msgid "Facultatif"
 msgstr "Facultatif"
 
-#: src/components/stock/StockItemSheet.tsx:79
+#: src/components/stock/stock-item-details.tsx:47
 msgid "Facultatif. Rappel {reminderDelay} avant."
 msgstr "Facultatif. Rappel {reminderDelay} avant."
 
-#: src/DesignSystemLabelsProvider.tsx:14
-#: src/screens/RecipeFormScreen/RecipeFormScreen.tsx:176
+#: src/design-system-labels-provider.tsx:16
+#: src/navigation/recipe-form-route/recipe-edition.tsx:40
+#: src/screens/recipe-form-screen/recipe-form-screen.tsx:73
 msgid "Fermer"
 msgstr "Fermer"
 
-#: src/DesignSystemLabelsProvider.tsx:18
+#: src/design-system-labels-provider.tsx:17
 msgid "Filtres"
 msgstr "Filtres"
 
-#: src/screens/InventoryScreen/InventoryScreen.tsx:379
+#: src/components/stock/reminder-prompt.tsx:57
 msgid "Food peut vous prévenir {reminderDelay} avant qu’un article arrive à sa date « À consommer avant », avec des recettes pour l’utiliser."
 msgstr "Food peut vous prévenir {reminderDelay} avant qu’un article arrive à sa date « À consommer avant », avec des recettes pour l’utiliser."
 
-#: src/screens/AccountScreen/AccountScreen.tsx:115
+#: src/screens/account-screen/account-screen.tsx:135
 msgid "Foyer"
 msgstr "Foyer"
 
-#: src/account/settings.tsx:90
+#: src/account/settings.tsx:101
 msgid "Français"
 msgstr "Français"
 
-#: src/components/shopping/shopping.ts:50
+#: src/components/shopping/shopping.ts:55
 msgid "Frigo"
 msgstr "Frigo"
 
-#: src/components/shopping/shopping.ts:38
-#: src/components/shopping/shopping.ts:53
+#: src/components/shopping/shopping.ts:43
+#: src/components/shopping/shopping.ts:58
 msgid "Fruits et légumes"
 msgstr "Fruits et légumes"
 
-#: src/account/settings.tsx:70
+#: src/account/settings.tsx:80
 msgid "g, kg, ml, l, °C"
 msgstr "g, kg, ml, l, °C"
 
-#: src/screens/RemindersScreen/RemindersScreen.tsx:80
-#: src/screens/RemindersScreen/RemindersScreen.tsx:97
+#: src/navigation/recipe-form-route/recipe-edition.tsx:78
+msgid "Garder ma version"
+msgstr "Garder ma version"
+
+#: src/screens/reminders-screen/reminders-screen.tsx:102
+#: src/screens/reminders-screen/reminders-screen.tsx:138
 msgid "Heure"
 msgstr "Heure"
 
-#: src/screens/HomeScreen/HomeScreen.tsx:256
+#: src/screens/home-screen/home-screen.tsx:122
 msgid "Hors ligne · données du {date}"
 msgstr "Hors ligne · données du {date}"
 
-#: src/screens/ShoppingListScreen/ShoppingListScreen.tsx:172
+#: src/screens/shopping-list-screen/shopping-list-screen.tsx:113
 msgid "Hors ligne · liste du {date}"
 msgstr "Hors ligne · liste du {date}"
 
-#: src/screens/PlanningScreen/PlanningScreen.tsx:171
+#: src/components/planning/planning-content.tsx:49
 msgid "Hors ligne · planning du {date}"
 msgstr "Hors ligne · planning du {date}"
 
-#: src/screens/InventoryScreen/InventoryScreen.tsx:239
+#: src/components/stock/inventory-content.tsx:65
 msgid "Hors ligne · stock du {date}"
 msgstr "Hors ligne · stock du {date}"
 
-#: src/screens/HomeScreen/HomeScreen.tsx:191
+#: src/components/home/home-sections.tsx:161
 msgid "Idées de recettes"
 msgstr "Idées de recettes"
 
-#: src/account/settings.tsx:71
+#: src/account/settings.tsx:81
 msgid "Impérial"
 msgstr "Impérial"
 
-#: src/screens/ShoppingListScreen/ShoppingListScreen.tsx:157
+#: src/screens/shopping-list-screen/shopping-list-screen.tsx:95
 msgid "Impossible de charger la liste"
 msgstr "Impossible de charger la liste"
 
-#: src/navigation/RecipeDetailRoute/RecipeDetailRoute.tsx:81
+#: src/components/recipe/pending-recipe.tsx:43
 msgid "Impossible de charger la recette"
 msgstr "Impossible de charger la recette"
 
-#: src/screens/PlanningScreen/PlanningScreen.tsx:156
+#: src/screens/planning-screen/planning-screen.tsx:80
 msgid "Impossible de charger le planning"
 msgstr "Impossible de charger le planning"
 
-#: src/screens/InventoryScreen/InventoryScreen.tsx:224
+#: src/screens/inventory-screen/inventory-screen.tsx:98
 msgid "Impossible de charger le stock"
 msgstr "Impossible de charger le stock"
 
-#: App.tsx:44
+#: src/providers/startup-providers.tsx:27
 msgid "Impossible de charger les polices"
 msgstr "Impossible de charger les polices"
 
-#: src/screens/RecipeListScreen/RecipeListScreen.tsx:65
+#: src/screens/recipe-list-screen/recipe-list-screen.tsx:61
 msgid "Impossible de charger vos recettes"
 msgstr "Impossible de charger vos recettes"
 
-#: src/screens/RecipeFormScreen/RecipeFormScreen.tsx:206
+#: src/components/recipe/recipe-main-fields.tsx:51
 msgid "Indiquez le nom de la recette."
 msgstr "Indiquez le nom de la recette."
 
-#: src/screens/InventoryScreen/InventoryScreen.tsx:308
-#: src/screens/PlanningScreen/PlanningScreen.tsx:250
+#: src/components/planning/planning-overlays.tsx:90
+#: src/components/stock/inventory-overlays.tsx:125
 msgid "Indisponible hors ligne"
 msgstr "Indisponible hors ligne"
 
-#: src/screens/RecipeFormScreen/RecipeFormScreen.tsx:218
+#: src/components/recipe/recipe-info-fields.tsx:28
 msgid "Infos"
 msgstr "Infos"
 
-#: src/screens/RecipeDetailScreen/RecipeDetailScreen.tsx:177
-#: src/screens/RecipeFormScreen/RecipeFormScreen.tsx:280
+#: src/components/recipe/recipe-ingredient-fields.tsx:66
+#: src/components/recipe/recipe-ingredients-section.tsx:38
 msgid "Ingrédients"
 msgstr "Ingrédients"
 
-#: src/screens/FoodPreferencesScreen/FoodPreferencesScreen.tsx:89
+#: src/screens/food-preferences-screen/food-preferences-screen.tsx:114
 msgid "Ingrédients à éviter"
 msgstr "Ingrédients à éviter"
 
-#: src/screens/InventoryScreen/InventoryScreen.tsx:162
+#: src/components/stock/inventory-lists.tsx:144
 msgid "Jusqu’au {date}"
 msgstr "Jusqu’au {date}"
 
-#: src/navigation/RootNavigator/RootNavigator.tsx:61
+#: src/navigation/recipe-form-route/recipe-form.tsx:25
 msgid "La recette n'a pas pu être enregistrée."
 msgstr "La recette n'a pas pu être enregistrée."
 
-#: src/components/search/SearchPanel.tsx:37
-#: src/screens/SearchScreen/SearchScreen.tsx:74
+#: src/navigation/recipe-detail-route/recipe-detail-route.tsx:94
+msgid "La recette n'a pas pu être supprimée."
+msgstr "La recette n'a pas pu être supprimée."
+
+#: src/components/search/search-panel.tsx:40
+#: src/screens/search-screen/search-screen.tsx:81
 msgid "La recherche demande une connexion. Vérifiez votre réseau, puis réessayez."
 msgstr "La recherche demande une connexion. Vérifiez votre réseau, puis réessayez."
 
-#: src/navigation/HomeNavigator/HomeNavigator.tsx:68
-#: src/screens/AccountScreen/AccountScreen.tsx:135
+#: src/navigation/home-navigator/home-navigator.tsx:148
+#: src/screens/account-screen/account-screen.tsx:156
 msgid "Langue"
 msgstr "Langue"
 
-#: src/navigation/HomeNavigator/HomeNavigator.tsx:69
+#: src/navigation/home-navigator/home-navigator.tsx:147
 msgid "Langue de l’app"
 msgstr "Langue de l’app"
 
-#: src/screens/AccountScreen/AccountScreen.tsx:133
+#: src/screens/account-screen/account-screen.tsx:154
 msgid "Langue, unités et apparence"
 msgstr "Langue, unités et apparence"
 
-#: src/screens/PlanningScreen/PlanningScreen.tsx:172
+#: src/components/planning/planning-content.tsx:48
 msgid "Le planning se consulte sans réseau. Les modifications reprendront au retour du réseau."
 msgstr "Le planning se consulte sans réseau. Les modifications reprendront au retour du réseau."
 
-#: src/screens/HomeScreen/HomeScreen.tsx:257
+#: src/screens/home-screen/home-screen.tsx:121
 msgid "Le planning, le stock et vos recettes restent consultables ; les idées de recettes reviendront avec le réseau."
 msgstr "Le planning, le stock et vos recettes restent consultables ; les idées de recettes reviendront avec le réseau."
 
-#: src/screens/InventoryScreen/InventoryScreen.tsx:240
+#: src/components/stock/inventory-content.tsx:64
 msgid "Le stock se consulte sans réseau. Les modifications reprendront au retour du réseau."
 msgstr "Le stock se consulte sans réseau. Les modifications reprendront au retour du réseau."
 
-#: src/components/shopping/PutAwaySheet.tsx:46
+#: src/components/shopping/put-away-sheet.tsx:124
 msgid "Les articles cochés passent dans le stock. Vérifiez où vous les rangez."
 msgstr "Les articles cochés passent dans le stock. Vérifiez où vous les rangez."
 
-#: src/screens/RecipeFormScreen/RecipeFormScreen.tsx:361
+#: src/screens/recipe-form-screen/recipe-form-screen.tsx:123
 msgid "Les changements apportés à cette recette ne seront pas enregistrés."
 msgstr "Les changements apportés à cette recette ne seront pas enregistrés."
 
-#: src/screens/ShoppingListScreen/ShoppingListScreen.tsx:193
+#: src/components/shopping/shopping-list-content.tsx:218
 msgid "Les ingrédients des repas planifiés s’ajoutent ici automatiquement. Vous pouvez aussi ajouter des articles à la main."
 msgstr "Les ingrédients des repas planifiés s’ajoutent ici automatiquement. Vous pouvez aussi ajouter des articles à la main."
 
-#: src/navigation/HomeNavigator/HomeNavigator.tsx:73
+#: src/navigation/home-navigator/home-navigator.tsx:135
 msgid "Les noms d’ingrédients, de catégories, de rayons et d’unités suivent la langue, comme les dates. Vos recettes restent telles que vous les avez écrites."
 msgstr "Les noms d’ingrédients, de catégories, de rayons et d’unités suivent la langue, comme les dates. Vos recettes restent telles que vous les avez écrites."
 
-#: src/DesignSystemLabelsProvider.tsx:25
+#: src/design-system-labels-provider.tsx:37
 msgid "Maximum"
 msgstr "Maximum"
 
-#: src/screens/RecipeListScreen/RecipeListScreen.tsx:49
+#: src/screens/recipe-list-screen/recipe-list-screen.tsx:69
 msgid "Mes recettes"
 msgstr "Mes recettes"
 
-#: src/account/settings.tsx:70
+#: src/account/settings.tsx:80
 msgid "Métrique"
 msgstr "Métrique"
 
-#: src/components/planning/planning.ts:12
+#: src/components/planning/planning.ts:15
 msgid "Midi"
 msgstr "Midi"
 
-#: src/components/recipe/StepInputRow.tsx:74
-#: src/screens/RecipeFormScreen/RecipeFormScreen.tsx:226
-#: src/screens/RecipeFormScreen/RecipeFormScreen.tsx:236
+#: src/components/search/search-results.tsx:36
+msgid "Mieux notées"
+msgstr "Mieux notées"
+
+#: src/components/recipe/recipe-info-fields.tsx:40
+#: src/components/recipe/recipe-info-fields.tsx:54
+#: src/components/recipe/step-input-row.tsx:78
 msgid "min"
 msgstr "min"
 
-#: src/DesignSystemLabelsProvider.tsx:24
+#: src/design-system-labels-provider.tsx:40
 msgid "Minimum"
 msgstr "Minimum"
 
-#: src/screens/ShoppingListScreen/ShoppingListScreen.tsx:136
+#: src/components/shopping/shopping-list-content.tsx:69
 msgid "Modifier"
 msgstr "Modifier"
 
-#: src/components/recipe/RecipeActions.tsx:30
-#: src/screens/RecipeFormScreen/RecipeFormScreen.tsx:175
+#: src/components/recipe/recipe-actions.tsx:36
+#: src/navigation/recipe-form-route/recipe-edition.tsx:40
+#: src/screens/recipe-form-screen/recipe-form-screen.tsx:74
 msgid "Modifier la recette"
 msgstr "Modifier la recette"
 
-#: src/components/recipe/StepInputRow.tsx:40
+#: src/components/recipe/step-input-row.tsx:43
 msgid "Monter"
 msgstr "Monter"
 
-#: src/utils/formatters.ts:7
+#: src/utils/formatters.ts:8
 msgid "Moyen"
 msgstr "Moyen"
 
-#: src/screens/RecipeFormScreen/RecipeFormScreen.tsx:200
+#: src/components/recipe/recipe-main-fields.tsx:52
 msgid "Nom de la recette"
 msgstr "Nom de la recette"
 
-#: src/screens/RemindersScreen/RemindersScreen.tsx:57
+#: src/screens/reminders-screen/reminders-screen.tsx:80
 msgid "Notifications désactivées"
 msgstr "Notifications désactivées"
 
-#: src/screens/RecipeFormScreen/RecipeFormScreen.tsx:175
+#: src/screens/recipe-form-screen/recipe-form-screen.tsx:74
 msgid "Nouvelle recette"
 msgstr "Nouvelle recette"
 
-#: src/screens/RecipeFormScreen/RecipeFormScreen.tsx:169
+#: src/components/recipe/recipe-info-fields.tsx:24
 msgid "Obligatoire : de 1 (très facile) à 5 (expert)."
 msgstr "Obligatoire : de 1 (très facile) à 5 (expert)."
 
-#: src/account/settings.tsx:58
+#: src/account/settings.tsx:68
 msgid "Omnivore"
 msgstr "Omnivore"
 
-#: src/components/planning/MealSheet.tsx:48
+#: src/components/planning/meal-sheet.tsx:125
 msgid "Ouvrir la recette"
 msgstr "Ouvrir la recette"
 
-#: src/screens/HomeScreen/HomeScreen.tsx:219
-#: src/screens/ShoppingListScreen/ShoppingListScreen.tsx:194
+#: src/components/home/home-welcome.tsx:24
+#: src/components/shopping/shopping-list-content.tsx:216
 msgid "Ouvrir le planning"
 msgstr "Ouvrir le planning"
 
-#: src/screens/HomeScreen/HomeScreen.tsx:227
+#: src/components/home/home-welcome.tsx:31
 msgid "Ouvrir le stock"
 msgstr "Ouvrir le stock"
 
-#: src/screens/InventoryScreen/InventoryScreen.tsx:249
+#: src/components/stock/inventory-content.tsx:73
 msgid "Ouvrir les courses"
 msgstr "Ouvrir les courses"
 
-#: src/account/settings.tsx:71
+#: src/account/settings.tsx:81
 msgid "oz, lb, cups, °F"
 msgstr "oz, lb, cups, °F"
 
-#: src/components/search/SearchHome.tsx:56
+#: src/components/search/search-home.tsx:76
 msgid "Parcourir par catégorie"
 msgstr "Parcourir par catégorie"
 
-#: src/screens/RemindersScreen/RemindersScreen.tsx:68
+#: src/screens/reminders-screen/reminders-screen.tsx:85
 msgid "Péremption"
 msgstr "Péremption"
 
-#: src/screens/FoodPreferencesScreen/FoodPreferencesScreen.tsx:123
+#: src/screens/food-preferences-screen/food-preferences-screen.tsx:169
 msgid "pers."
 msgstr "pers."
 
-#: src/account/settings.tsx:59
+#: src/components/search/search-results.tsx:36
+msgid "Pertinence"
+msgstr "Pertinence"
+
+#: src/account/settings.tsx:69
 msgid "Pescétarien"
 msgstr "Pescétarien"
 
-#: src/components/recipe/PhotoPicker.tsx:38
+#: src/components/recipe/photo-picker.tsx:50
 msgid "Photo de la recette"
 msgstr "Photo de la recette"
 
-#: src/components/shopping/shopping.ts:52
+#: src/components/shopping/shopping.ts:57
 msgid "Placard"
 msgstr "Placard"
 
-#: src/screens/HomeScreen/HomeScreen.tsx:217
+#: src/components/home/home-welcome.tsx:28
 msgid "Planifiez vos repas"
 msgstr "Planifiez vos repas"
 
-#: src/navigation/TabNavigator/TabNavigator.tsx:39
-#: src/screens/PlanningScreen/PlanningScreen.tsx:153
-#: src/screens/PlanningScreen/PlanningScreen.tsx:167
+#: src/navigation/tab-navigator/tab-navigator.tsx:41
+#: src/screens/planning-screen/planning-screen.tsx:75
+#: src/screens/planning-screen/planning-screen.tsx:98
 msgid "Planning"
 msgstr "Planning"
 
-#: src/components/shopping/PutAwaySheet.tsx:97
-#: src/screens/InventoryScreen/InventoryScreen.tsx:360
+#: src/components/search/search-results.tsx:36
+msgid "Plus rapides"
+msgstr "Plus rapides"
+
+#: src/components/shopping/put-away-sheet.tsx:71
+#: src/components/stock/reminder-prompt.tsx:33
 msgid "Plus tard"
 msgstr "Plus tard"
 
-#: src/components/shopping/shopping.ts:41
+#: src/components/shopping/shopping.ts:46
 msgid "Poissonnerie"
 msgstr "Poissonnerie"
 
-#: src/components/planning/MealSheet.tsx:66
-#: src/screens/RecipeDetailScreen/RecipeDetailScreen.tsx:144
-#: src/screens/RecipeFormScreen/RecipeFormScreen.tsx:241
+#: src/components/planning/meal-sheet.tsx:142
+#: src/components/recipe/recipe-info-fields.tsx:60
+#: src/components/recipe/recipe-intro.tsx:29
 msgid "Portions"
 msgstr "Portions"
 
-#: src/screens/AccountScreen/AccountScreen.tsx:130
-#: src/screens/FoodPreferencesScreen/FoodPreferencesScreen.tsx:119
+#: src/screens/account-screen/account-screen.tsx:151
+#: src/screens/food-preferences-screen/food-preferences-screen.tsx:161
 msgid "Portions par défaut"
 msgstr "Portions par défaut"
 
-#: src/components/shopping/shopping.ts:89
+#: src/components/shopping/shopping.ts:105
 msgid "Pour : {recipes}"
 msgstr "Pour : {recipes}"
 
-#: src/screens/HomeScreen/HomeScreen.tsx:182
+#: src/components/home/home-sections.tsx:149
 msgid "Pour les repas jusqu’au {day}"
 msgstr "Pour les repas jusqu’au {day}"
 
-#: src/screens/AccountScreen/AccountScreen.tsx:122
-#: src/screens/FoodPreferencesScreen/FoodPreferencesScreen.tsx:44
+#: src/screens/account-screen/account-screen.tsx:143
+#: src/screens/food-preferences-screen/food-preferences-screen.tsx:48
 msgid "Préférences culinaires"
 msgstr "Préférences culinaires"
 
-#: src/screens/RecipeFormScreen/RecipeFormScreen.tsx:222
+#: src/components/recipe/recipe-info-fields.tsx:33
 msgid "Préparation"
 msgstr "Préparation"
 
-#: src/screens/InventoryScreen/InventoryScreen.tsx:319
+#: src/components/stock/inventory-overlays.tsx:133
 msgid "Proposé d’après le rayon de l’ingrédient."
 msgstr "Proposé d’après le rayon de l’ingrédient."
 
-#: src/screens/FoodPreferencesScreen/FoodPreferencesScreen.tsx:126
+#: src/screens/food-preferences-screen/food-preferences-screen.tsx:173
 msgid "Proposées quand vous planifiez une recette."
 msgstr "Proposées quand vous planifiez une recette."
 
-#: src/components/recipe/IngredientInputRow.tsx:44
+#: src/components/recipe/ingredient-input-row.tsx:48
 msgid "Qté"
 msgstr "Qté"
 
-#: src/components/shopping/ShoppingItemSheet.tsx:57
-#: src/components/shopping/ShoppingItemSheet.tsx:58
-#: src/components/stock/StockItemSheet.tsx:101
-#: src/components/stock/StockItemSheet.tsx:102
+#: src/components/shopping/shopping-item-sheet.tsx:55
+#: src/components/shopping/shopping-item-sheet.tsx:57
+#: src/components/stock/stock-item-details.tsx:60
+#: src/components/stock/stock-item-details.tsx:63
 msgid "Quantité"
 msgstr "Quantité"
 
-#: src/components/recipe/IngredientInputRow.tsx:46
+#: src/components/recipe/ingredient-input-row.tsx:44
 msgid "Quantité de {name}"
 msgstr "Quantité de {name}"
 
-#: src/screens/RecipeFormScreen/RecipeFormScreen.tsx:214
+#: src/components/recipe/recipe-main-fields.tsx:72
 msgid "Quelques mots pour donner envie"
 msgstr "Quelques mots pour donner envie"
 
-#: src/screens/RecipeDetailScreen/RecipeDetailScreen.tsx:253
+#: src/components/recipe/recipe-detail-controls.tsx:141
 msgid "Quitter"
 msgstr "Quitter"
 
-#: src/screens/RecipeDetailScreen/RecipeDetailScreen.tsx:249
+#: src/components/recipe/recipe-detail-controls.tsx:149
 msgid "Quitter le mode cuisine ?"
 msgstr "Quitter le mode cuisine ?"
 
-#: src/components/shopping/PutAwaySheet.tsx:99
+#: src/components/shopping/put-away-sheet.tsx:73
 msgid "Ranger ({count})"
 msgstr "Ranger ({count})"
 
-#: src/screens/ShoppingListScreen/ShoppingListScreen.tsx:226
+#: src/components/shopping/shopping-list-content.tsx:173
 msgid "Ranger dans le stock"
 msgstr "Ranger dans le stock"
 
-#: src/components/shopping/PutAwaySheet.tsx:93
+#: src/components/shopping/put-away-sheet.tsx:93
 msgid "Ranger les courses"
 msgstr "Ranger les courses"
 
-#: src/screens/InventoryScreen/InventoryScreen.tsx:248
+#: src/components/stock/inventory-content.tsx:75
 msgid "Rangez vos courses ou ajoutez ce que vous avez déjà. Le stock est déduit de la liste de courses."
 msgstr "Rangez vos courses ou ajoutez ce que vous avez déjà. Le stock est déduit de la liste de courses."
 
-#: src/screens/AccountScreen/AccountScreen.tsx:146
-#: src/screens/RemindersScreen/RemindersScreen.tsx:77
+#: src/screens/account-screen/account-screen.tsx:167
+#: src/screens/reminders-screen/reminders-screen.tsx:98
 msgid "Rappel de péremption"
 msgstr "Rappel de péremption"
 
-#: src/screens/AccountScreen/AccountScreen.tsx:144
-#: src/screens/RemindersScreen/RemindersScreen.tsx:49
+#: src/screens/account-screen/account-screen.tsx:165
+#: src/screens/reminders-screen/reminders-screen.tsx:59
 msgid "Rappels"
 msgstr "Rappels"
 
-#: src/components/stock/StockItemSheet.tsx:69
+#: src/components/stock/stock-item-details.tsx:37
 msgid "Rappels désactivés dans votre compte."
 msgstr "Rappels désactivés dans votre compte."
 
-#: src/components/shopping/ShoppingItemSheet.tsx:68
-#: src/components/shopping/ShoppingItemSheet.tsx:111
+#: src/components/shopping/shopping-item-sheet.tsx:79
+#: src/components/shopping/shopping-item-sheet.tsx:169
 msgid "Rayon"
 msgstr "Rayon"
 
-#: src/navigation/RecipeDetailRoute/RecipeDetailRoute.tsx:94
+#: src/navigation/recipe-detail-route/recipe-detail-route.tsx:46
 msgid "Recette"
 msgstr "Recette"
 
-#: src/navigation/RecipeDetailRoute/RecipeDetailRoute.tsx:77
+#: src/components/recipe/pending-recipe.tsx:29
 msgid "Recette introuvable"
 msgstr "Recette introuvable"
 
-#: src/components/search/SearchPanel.tsx:68
-#: src/screens/SearchScreen/SearchScreen.tsx:63
+#: src/navigation/recipe-form-route/recipe-edition.tsx:83
+msgid "Recette modifiée entre-temps"
+msgstr "Recette modifiée entre-temps"
+
+#: src/navigation/recipes-navigator/recipes-navigator.tsx:59
+msgid "Recette supprimée"
+msgstr "Recette supprimée"
+
+#: src/components/search/search-panel.tsx:86
+#: src/screens/search-screen/search-screen.tsx:94
 msgid "Recette, ingrédient, catégorie"
 msgstr "Recette, ingrédient, catégorie"
 
-#: src/navigation/TabNavigator/TabNavigator.tsx:38
+#: src/navigation/tab-navigator/tab-navigator.tsx:40
 msgid "Recettes"
 msgstr "Recettes"
 
-#: src/screens/InventoryScreen/InventoryScreen.tsx:356
+#: src/components/stock/reminder-prompt.tsx:51
 msgid "Recevoir un rappel ?"
 msgstr "Recevoir un rappel ?"
 
-#: src/components/search/SearchPanel.tsx:36
-#: src/screens/SearchScreen/SearchScreen.tsx:73
+#: src/components/search/search-panel.tsx:42
+#: src/screens/search-screen/search-screen.tsx:83
 msgid "Recherche indisponible"
 msgstr "Recherche indisponible"
 
-#: src/screens/RecipeListScreen/RecipeListScreen.tsx:54
+#: src/screens/recipe-list-screen/recipe-list-screen.tsx:76
 msgid "Rechercher une recette"
 msgstr "Rechercher une recette"
 
-#: src/components/search/SearchHome.tsx:41
+#: src/components/search/search-home.tsx:43
 msgid "Recherches récentes"
 msgstr "Recherches récentes"
 
-#: src/components/recipe/RecipeDetailFooter.tsx:44
-#: src/screens/RecipeDetailScreen/RecipeDetailScreen.tsx:264
+#: src/components/recipe/recipe-detail-controls.tsx:157
+#: src/components/recipe/recipe-detail-footer.tsx:59
 msgid "Recommencer"
 msgstr "Recommencer"
 
-#: src/screens/RecipeDetailScreen/RecipeDetailScreen.tsx:259
+#: src/components/recipe/recipe-detail-controls.tsx:168
 msgid "Recommencer la recette ?"
 msgstr "Recommencer la recette ?"
 
-#: src/DesignSystemLabelsProvider.tsx:16
+#: src/design-system-labels-provider.tsx:18
 msgid "Réessayer"
 msgstr "Réessayer"
 
-#: src/screens/AccountScreen/AccountScreen.tsx:124
-#: src/screens/FoodPreferencesScreen/FoodPreferencesScreen.tsx:54
+#: src/screens/account-screen/account-screen.tsx:145
+#: src/screens/food-preferences-screen/food-preferences-screen.tsx:59
 msgid "Régime"
 msgstr "Régime"
 
-#: src/screens/HomeScreen/HomeScreen.tsx:225
+#: src/components/home/home-welcome.tsx:35
 msgid "Remplissez votre stock"
 msgstr "Remplissez votre stock"
 
-#: src/components/recipe/StepInputRow.tsx:52
+#: src/components/recipe/step-input-row.tsx:55
 msgid "Réordonner l'étape {position}"
 msgstr "Réordonner l'étape {position}"
 
-#: src/components/planning/MealSheet.tsx:88
+#: src/components/planning/meal-sheet.tsx:174
 msgid "Repas"
 msgstr "Repas"
 
-#: src/screens/ShoppingListScreen/ShoppingListScreen.tsx:146
+#: src/components/shopping/shopping-period.tsx:25
 msgid "Repas planifiés jusqu’au"
 msgstr "Repas planifiés jusqu’au"
 
-#: src/screens/PlanningScreen/PlanningScreen.tsx:236
+#: src/components/planning/planning-overlays.tsx:84
 msgid "Repas retiré du planning"
 msgstr "Repas retiré du planning"
 
-#: src/components/recipe/RecipeDetailFooter.tsx:46
+#: src/components/recipe/recipe-detail-footer.tsx:65
 msgid "Reprendre · {checkedStepCount} / {stepCount}"
 msgstr "Reprendre · {checkedStepCount} / {stepCount}"
 
-#: src/screens/FoodPreferencesScreen/FoodPreferencesScreen.tsx:66
+#: src/screens/food-preferences-screen/food-preferences-screen.tsx:85
 msgid "Restrictions"
 msgstr "Restrictions"
 
-#: src/screens/ShoppingListScreen/ShoppingListScreen.tsx:253
+#: src/components/shopping/shopping-item-editor.tsx:63
 msgid "Retiré de la liste : {name}"
 msgstr "Retiré de la liste : {name}"
 
-#: src/DesignSystemLabelsProvider.tsx:21
+#: src/design-system-labels-provider.tsx:46
 msgid "Retirer {label}"
 msgstr "Retirer {label}"
 
-#: src/components/recipe/IngredientInputRow.tsx:59
+#: src/components/recipe/ingredient-input-row.tsx:61
 msgid "Retirer {name}"
 msgstr "Retirer {name}"
 
-#: src/components/shopping/ShoppingItemSheet.tsx:85
+#: src/components/shopping/shopping-item-sheet.tsx:110
 msgid "Retirer de la liste"
 msgstr "Retirer de la liste"
 
-#: src/components/planning/MealSheet.tsx:74
+#: src/components/planning/meal-sheet.tsx:158
 msgid "Retirer du planning"
 msgstr "Retirer du planning"
 
-#: src/components/stock/StockItemSheet.tsx:140
+#: src/components/stock/stock-item-details.tsx:122
 msgid "Retirer du stock"
 msgstr "Retirer du stock"
 
-#: src/components/recipe/PhotoPicker.tsx:40
+#: src/components/recipe/photo-picker.tsx:52
 msgid "Retirer la photo"
 msgstr "Retirer la photo"
 
-#: src/DesignSystemLabelsProvider.tsx:15
-#: src/navigation/RecipeDetailRoute/RecipeDetailRoute.tsx:94
-#: src/screens/AccountScreen/AccountScreen.tsx:87
-#: src/screens/FoodPreferencesScreen/FoodPreferencesScreen.tsx:45
-#: src/screens/OptionScreen/OptionScreen.tsx:36
-#: src/screens/RecipeDetailScreen/RecipeDetailScreen.tsx:215
-#: src/screens/RemindersScreen/RemindersScreen.tsx:49
+#: src/components/recipe/recipe-detail-controls.tsx:74
+#: src/design-system-labels-provider.tsx:15
+#: src/navigation/recipe-detail-route/recipe-detail-route.tsx:46
+#: src/screens/account-screen/account-screen.tsx:93
+#: src/screens/food-preferences-screen/food-preferences-screen.tsx:47
+#: src/screens/option-screen/option-screen.tsx:39
+#: src/screens/reminders-screen/reminders-screen.tsx:59
 msgid "Retour"
 msgstr "Retour"
 
-#: src/screens/PlanningScreen/PlanningScreen.tsx:192
+#: src/components/planning/planning-week.tsx:62
 msgid "Revenir à cette semaine"
 msgstr "Revenir à cette semaine"
 
-#: src/screens/PlanningScreen/PlanningScreen.tsx:190
+#: src/components/planning/planning-week.tsx:66
 msgid "Rien de prévu cette semaine"
 msgstr "Rien de prévu cette semaine"
 
-#: src/screens/HomeScreen/HomeScreen.tsx:210
+#: src/components/home/home-welcome.tsx:19
 msgid "Saisissez-la ou importez-la ; elle sera disponible même sans réseau."
 msgstr "Saisissez-la ou importez-la ; elle sera disponible même sans réseau."
 
-#: src/screens/FoodPreferencesScreen/FoodPreferencesScreen.tsx:114
+#: src/screens/food-preferences-screen/food-preferences-screen.tsx:153
 msgid "Sans {ingredient}"
 msgstr "Sans {ingredient}"
 
-#: src/components/stock/ExpiryDatePicker.tsx:31
-#: src/components/stock/ExpiryDatePicker.web.tsx:24
+#: src/components/stock/expiry-date-picker.tsx:35
+#: src/components/stock/expiry-date-picker.web.tsx:28
 msgid "Sans date"
 msgstr "Sans date"
 
-#: src/account/settings.tsx:65
+#: src/account/settings.tsx:75
 msgid "Sans gluten"
 msgstr "Sans gluten"
 
-#: src/account/settings.tsx:66
+#: src/account/settings.tsx:76
 msgid "Sans lactose"
 msgstr "Sans lactose"
 
-#: src/screens/AccountScreen/AccountScreen.tsx:103
+#: src/screens/account-screen/account-screen.tsx:116
 msgid "Se connecter ou créer un compte"
 msgstr "Se connecter ou créer un compte"
 
-#: src/screens/AccountScreen/AccountScreen.tsx:163
+#: src/screens/account-screen/account-screen.tsx:194
 msgid "Se déconnecter"
 msgstr "Se déconnecter"
 
-#: src/screens/PlanningScreen/PlanningScreen.tsx:176
+#: src/components/planning/week-navigator.tsx:20
 msgid "Semaine précédente"
 msgstr "Semaine précédente"
 
-#: src/screens/PlanningScreen/PlanningScreen.tsx:180
+#: src/components/planning/week-navigator.tsx:34
 msgid "Semaine suivante"
 msgstr "Semaine suivante"
 
-#: src/components/planning/planning.ts:13
+#: src/components/planning/planning.ts:16
 msgid "Soir"
 msgstr "Soir"
 
-#: src/account/settings.tsx:85
+#: src/account/settings.tsx:95
 msgid "Sombre"
 msgstr "Sombre"
 
-#: src/navigation/TabNavigator/TabNavigator.tsx:41
-#: src/screens/InventoryScreen/InventoryScreen.tsx:221
-#: src/screens/InventoryScreen/InventoryScreen.tsx:235
+#: src/navigation/tab-navigator/tab-navigator.tsx:43
+#: src/screens/inventory-screen/inventory-screen.tsx:93
+#: src/screens/inventory-screen/inventory-screen.tsx:122
 msgid "Stock"
 msgstr "Stock"
 
-#: src/components/recipe/RecipeActions.tsx:49
-#: src/screens/AccountScreen/AccountScreen.tsx:179
+#: src/navigation/recipe-detail-route/recipe-detail-route.tsx:93
+msgid "Suppression impossible. Vérifiez la connexion et réessayez."
+msgstr "Suppression impossible. Vérifiez la connexion et réessayez."
+
+#: src/components/recipe/recipe-actions.tsx:63
+#: src/screens/account-screen/account-screen.tsx:227
 msgid "Supprimer"
 msgstr "Supprimer"
 
-#: src/components/recipe/RecipeActions.tsx:45
+#: src/components/recipe/recipe-actions.tsx:75
 msgid "Supprimer cette recette ?"
 msgstr "Supprimer cette recette ?"
 
-#: src/components/recipe/StepInputRow.tsx:79
+#: src/components/recipe/step-input-row.tsx:82
 msgid "Supprimer l'étape {position}"
 msgstr "Supprimer l'étape {position}"
 
-#: src/components/recipe/RecipeActions.tsx:39
+#: src/components/recipe/recipe-actions.tsx:52
 msgid "Supprimer la recette"
 msgstr "Supprimer la recette"
 
-#: src/screens/AccountScreen/AccountScreen.tsx:164
+#: src/screens/account-screen/account-screen.tsx:204
 msgid "Supprimer le compte"
 msgstr "Supprimer le compte"
 
-#: src/screens/AccountScreen/AccountScreen.tsx:174
+#: src/screens/account-screen/account-screen.tsx:242
 msgid "Supprimer votre compte ?"
 msgstr "Supprimer votre compte ?"
 
-#: src/components/shopping/shopping.ts:44
+#: src/components/shopping/shopping.ts:49
 msgid "Surgelés"
 msgstr "Surgelés"
 
-#: src/screens/AccountScreen/AccountScreen.tsx:95
+#: src/screens/account-screen/account-screen.tsx:102
 msgid "Synchronisez et partagez"
 msgstr "Synchronisez et partagez"
 
-#: src/account/settings.tsx:77
+#: src/account/settings.tsx:91
 msgid "Système"
 msgstr "Système"
 
-#: src/navigation/HomeNavigator/HomeNavigator.tsx:85
-#: src/screens/AccountScreen/AccountScreen.tsx:138
+#: src/navigation/home-navigator/home-navigator.tsx:216
+#: src/screens/account-screen/account-screen.tsx:159
 msgid "Système d’unités"
 msgstr "Système d’unités"
 
-#: src/screens/RecipeDetailScreen/RecipeDetailScreen.tsx:136
+#: src/components/recipe/recipe-intro.tsx:27
 msgid "Temps total"
 msgstr "Temps total"
 
-#: src/components/recipe/RecipeDetailFooter.tsx:35
+#: src/components/recipe/recipe-detail-footer.tsx:47
 msgid "Terminer"
 msgstr "Terminer"
 
-#: src/components/recipe/StepInputRow.tsx:65
+#: src/components/recipe/step-input-row.tsx:64
 msgid "Texte de l'étape {position}"
 msgstr "Texte de l'étape {position}"
 
-#: src/navigation/HomeNavigator/HomeNavigator.tsx:101
-#: src/screens/AccountScreen/AccountScreen.tsx:141
+#: src/navigation/home-navigator/home-navigator.tsx:192
+#: src/screens/account-screen/account-screen.tsx:162
 msgid "Thème"
 msgstr "Thème"
 
-#: src/screens/PlanningScreen/PlanningScreen.tsx:191
+#: src/components/planning/planning-week.tsx:64
 msgid "Touchez un créneau pour y ajouter une recette, ou planifiez-la depuis sa fiche."
 msgstr "Touchez un créneau pour y ajouter une recette, ou planifiez-la depuis sa fiche."
 
-#: src/screens/InventoryScreen/InventoryScreen.tsx:273
+#: src/components/stock/inventory-lists.tsx:101
 msgid "Toujours considérés comme présents : ils ne vont jamais dans la liste de courses."
 msgstr "Toujours considérés comme présents : ils ne vont jamais dans la liste de courses."
 
-#: src/components/stock/StockItemSheet.tsx:134
+#: src/components/stock/stock-item-details.tsx:109
 msgid "Toujours en stock, sans quantité"
 msgstr "Toujours en stock, sans quantité"
 
-#: src/utils/formatters.ts:7
+#: src/utils/formatters.ts:8
 msgid "Très facile"
 msgstr "Très facile"
 
-#: src/DesignSystemLabelsProvider.tsx:28
+#: src/design-system-labels-provider.tsx:20
 msgid "Trier :"
 msgstr "Trier :"
 
-#: src/DesignSystemLabelsProvider.tsx:29
+#: src/components/search/search-results.tsx:80
+msgid "Trier par"
+msgstr "Trier par"
+
+#: src/design-system-labels-provider.tsx:49
 msgid "Trier par {value}"
 msgstr "Trier par {value}"
 
-#: src/screens/RemindersScreen/RemindersScreen.tsx:70
+#: src/screens/reminders-screen/reminders-screen.tsx:87
 msgid "Un résumé par jour des articles qui arrivent à leur date."
 msgstr "Un résumé par jour des articles qui arrivent à leur date."
 
-#: src/screens/InventoryScreen/InventoryScreen.tsx:382
+#: src/components/stock/reminder-prompt.tsx:64
 msgid "Un résumé par jour, à {reminderTime}. Vous pourrez le désactiver dans les réglages."
 msgstr "Un résumé par jour, à {reminderTime}. Vous pourrez le désactiver dans les réglages."
 
-#: src/components/recipe/IngredientInputRow.tsx:53
-#: src/components/shopping/ShoppingItemSheet.tsx:65
-#: src/components/shopping/ShoppingItemSheet.tsx:111
-#: src/components/stock/StockItemSheet.tsx:112
-#: src/components/stock/StockItemSheet.tsx:184
+#: src/components/recipe/ingredient-input-row.tsx:57
+#: src/components/shopping/shopping-item-sheet.tsx:68
+#: src/components/shopping/shopping-item-sheet.tsx:169
+#: src/components/stock/stock-item-details.tsx:76
+#: src/components/stock/stock-item-sheet.tsx:90
 msgid "Unité"
 msgstr "Unité"
 
-#: src/components/recipe/UnitSheet.tsx:31
+#: src/components/recipe/unit-sheet.tsx:32
 msgid "Unité · {ingredientName}"
 msgstr "Unité · {ingredientName}"
 
-#: src/navigation/HomeNavigator/HomeNavigator.tsx:86
+#: src/navigation/home-navigator/home-navigator.tsx:215
 msgid "Unités"
 msgstr "Unités"
 
-#: src/components/shopping/ShoppingItemSheet.tsx:46
+#: src/components/shopping/shopping-item-sheet.tsx:45
 msgid "Utilisé dans"
 msgstr "Utilisé dans"
 
-#: src/account/settings.tsx:61
+#: src/account/settings.tsx:71
 msgid "Végétalien"
 msgstr "Végétalien"
 
-#: src/account/settings.tsx:60
+#: src/account/settings.tsx:70
 msgid "Végétarien"
 msgstr "Végétarien"
 
-#: src/screens/FoodPreferencesScreen/FoodPreferencesScreen.tsx:63
+#: src/screens/food-preferences-screen/food-preferences-screen.tsx:80
 msgid "Végétarien inclut les recettes végétaliennes, pescétarien les recettes végétariennes."
 msgstr "Végétarien inclut les recettes végétaliennes, pescétarien les recettes végétariennes."
 
-#: src/navigation/RecipeDetailRoute/RecipeDetailRoute.tsx:82
-#: src/screens/InventoryScreen/InventoryScreen.tsx:225
-#: src/screens/PlanningScreen/PlanningScreen.tsx:157
-#: src/screens/RecipeListScreen/RecipeListScreen.tsx:66
-#: src/screens/ShoppingListScreen/ShoppingListScreen.tsx:158
+#: src/components/recipe/pending-recipe.tsx:35
+#: src/screens/inventory-screen/inventory-screen.tsx:96
+#: src/screens/planning-screen/planning-screen.tsx:78
+#: src/screens/recipe-list-screen/recipe-list-screen.tsx:59
+#: src/screens/shopping-list-screen/shopping-list-screen.tsx:93
 msgid "Vérifiez votre connexion, puis réessayez."
 msgstr "Vérifiez votre connexion, puis réessayez."
 
-#: src/screens/AccountScreen/AccountScreen.tsx:170
+#: src/screens/account-screen/account-screen.tsx:217
 msgid "Version"
 msgstr "Version"
 
-#: src/DesignSystemLabelsProvider.tsx:17
+#: src/design-system-labels-provider.tsx:19
 msgid "Voir"
 msgstr "Voir"
 
-#: src/screens/HomeScreen/HomeScreen.tsx:152
+#: src/navigation/recipe-form-route/recipe-edition.tsx:71
+msgid "Voir la dernière version"
+msgstr "Voir la dernière version"
+
+#: src/components/home/home-sections.tsx:104
 msgid "Voir le planning"
 msgstr "Voir le planning"
 
-#: src/screens/AccountScreen/AccountScreen.tsx:175
+#: src/screens/account-screen/account-screen.tsx:236
 msgid "Vos recettes, votre planning, vos courses et votre stock seront supprimés. Si vous êtes seul dans le foyer, il sera supprimé aussi. Cette action est définitive."
 msgstr "Vos recettes, votre planning, vos courses et votre stock seront supprimés. Si vous êtes seul dans le foyer, il sera supprimé aussi. Cette action est définitive."
 
-#: src/screens/ShoppingListScreen/ShoppingListScreen.tsx:192
+#: src/components/shopping/shopping-list-content.tsx:220
 msgid "Votre liste est vide"
 msgstr "Votre liste est vide"
 
-#: src/screens/InventoryScreen/InventoryScreen.tsx:247
+#: src/components/stock/inventory-content.tsx:77
 msgid "Votre stock est vide"
 msgstr "Votre stock est vide"
 
-#: src/screens/ShoppingListScreen/ShoppingListScreen.tsx:173
+#: src/screens/shopping-list-screen/shopping-list-screen.tsx:112
 msgid "Vous pouvez cocher et ajouter des articles : vos changements seront enregistrés au retour du réseau."
 msgstr "Vous pouvez cocher et ajouter des articles : vos changements seront enregistrés au retour du réseau."

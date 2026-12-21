@@ -4,7 +4,7 @@ import { useLingui } from '@lingui/react/macro'
 import { useState } from 'react'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
-import { OptionSheet } from '@/components/account/option-sheet'
+import { OptionSheet } from '@/components/option-sheet'
 import { device } from '@/utils/device'
 import { formatHour } from '@/utils/formatters'
 

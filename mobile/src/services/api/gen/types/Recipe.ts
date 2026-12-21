@@ -7,6 +7,10 @@ export type Recipe = {
   /**
    * Format: `uuid`
    */
+  authorId: string;
+  /**
+   * Format: `uuid`
+   */
   id: string;
   categoryIds: string[];
   /**

@@ -1,11 +1,12 @@
+import { useLingui } from '@lingui/react/macro'
 import { createNativeStackNavigator } from '@react-navigation/native-stack'
 import { useQuery } from '@tanstack/react-query'
 
 import { RecipeListScreen } from '@/screens/recipe-list-screen/recipe-list-screen'
-import { SearchScreen } from '@/screens/search-screen/search-screen'
 import { listMyRecipesQueryOptions } from '@/services/api/gen/hooks/useListMyRecipes'
 import { toRecipeSummary } from '@/services/api/to-recipe-summary'
 
+import { SearchRoute } from '../search-route/search-route'
 import type { RecipesStackParameterList, RootStackParameterList } from '../types'
 
 import type { CompositeScreenProps } from '@react-navigation/native'
@@ -21,7 +22,8 @@ type RecipeListRouteProps = CompositeScreenProps<
 >
 
 // Shows the first page of the recipes only.
-const RecipeListRoute = ({ navigation }: RecipeListRouteProps) => {
+const RecipeListRoute = ({ navigation, route }: RecipeListRouteProps) => {
+  const { t } = useLingui()
   const { data: recipes = [], isError, isPending, refetch } = useQuery({ ...listMyRecipesQueryOptions(), select: selectRecipes })
 
   return (
@@ -31,6 +33,11 @@ const RecipeListRoute = ({ navigation }: RecipeListRouteProps) => {
       onAddRecipe={
         () => {
           navigation.navigate('recipeForm')
+        }
+      }
+      onDismissToast={
+        () => {
+          navigation.setParams({ notice: undefined })
         }
       }
       onOpenSearch={
@@ -49,6 +56,7 @@ const RecipeListRoute = ({ navigation }: RecipeListRouteProps) => {
         }
       }
       recipes={recipes}
+      toast={route.params?.notice === 'recipeDeleted' ? { message: t`Recette supprimée`, variant: 'success' } : undefined}
     />
   )
 }
@@ -62,19 +70,6 @@ const RecipesNavigator = () => {
   )
 }
 
-const SearchRoute = ({ navigation }: NativeStackScreenProps<RecipesStackParameterList, 'search'>) => {
-  return (
-    <SearchScreen
-      onBack={
-        () => {
-          navigation.goBack()
-        }
-      }
-      autoFocus
-    />
-  )
-}
-
 
 const selectRecipes = (page: RecipeSummaryPage) => {
   return page.items.map((recipe) => {
@@ -82,4 +77,4 @@ const selectRecipes = (page: RecipeSummaryPage) => {
   })
 }
 
-export { RecipeListRoute, RecipesNavigator, SearchRoute }
+export { RecipeListRoute, RecipesNavigator }
