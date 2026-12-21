@@ -4,7 +4,7 @@
 #
 # 🧑‍💻 Development
 #
-FROM node:26.14.0-alpine3.24 AS dev
+FROM node:26.15.1-alpine3.24 AS dev
 
 # Node no longer bundles corepack, which installs the Yarn of `packageManager`.
 RUN npm install --global corepack@0.36.0 && corepack enable
@@ -29,7 +29,7 @@ RUN yarn workspaces focus @food/backend
 #
 # 🛠️ Production builder
 #
-FROM node:26.14.0-alpine3.24 AS builder
+FROM node:26.15.1-alpine3.24 AS builder
 
 # Node no longer bundles corepack, which installs the Yarn of `packageManager`.
 RUN npm install --global corepack@0.36.0 && corepack enable
@@ -54,7 +54,7 @@ RUN yarn workspaces focus --production @food/backend \
 #
 # 🚀 Production server
 #
-FROM node:26.14.0-alpine3.24 AS production
+FROM node:26.15.1-alpine3.24 AS production
 
 USER node
 

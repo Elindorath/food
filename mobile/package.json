@@ -89,6 +89,6 @@
   },
   "packageManager": "yarn@4.19.0",
   "engines": {
-    "node": "26.14.0"
+    "node": "26.15.1"
   }
 }
