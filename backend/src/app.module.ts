@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common'
 import { ConfigModule } from '@nestjs/config'
 import { LoggerModule } from 'nestjs-pino'
 
+import { AisleKindsModule } from './aisle-kinds/aisle-kinds.module.ts'
 import { getConfig } from './config/config.ts'
 import { getLogConfig } from './config/log-config.ts'
 import { DrizzleModule } from './database/drizzle.module.ts'
@@ -11,6 +12,7 @@ import { IngredientsModule } from './ingredients/ingredients.module.ts'
 import { getLoggerParameters } from './logger/logger-parameters.ts'
 import { MealPlanModule } from './meal-plan/meal-plan.module.ts'
 import { RecipesModule } from './recipes/recipes.module.ts'
+import { ShoppingListModule } from './shopping-list/shopping-list.module.ts'
 import { UnitsModule } from './units/units.module.ts'
 import { UsersModule } from './users/users.module.ts'
 
@@ -18,6 +20,7 @@ const loggerParameters = getLoggerParameters(getLogConfig())
 
 @Module({
   imports: [
+    AisleKindsModule,
     ConfigModule.forRoot({
       ignoreEnvFile: true,
       isGlobal: true,
@@ -32,6 +35,7 @@ const loggerParameters = getLoggerParameters(getLogConfig())
     LoggerModule.forRoot(loggerParameters),
     MealPlanModule,
     RecipesModule,
+    ShoppingListModule,
     UnitsModule,
     UsersModule,
   ],

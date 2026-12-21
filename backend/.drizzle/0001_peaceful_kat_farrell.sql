@@ -1,10 +1,13 @@
 CREATE TYPE "public"."meal_slot" AS ENUM('LUNCH', 'DINNER');--> statement-breakpoint
+CREATE TYPE "public"."shopping_status" AS ENUM('PENDING', 'CHECKED', 'REMOVED');--> statement-breakpoint
 CREATE TYPE "public"."unit_dimension" AS ENUM('MASS', 'VOLUME', 'COUNT');--> statement-breakpoint
 CREATE TABLE "aisle_kind" (
 	"code" text NOT NULL,
 	"label" text NOT NULL,
+	"rank" integer NOT NULL,
 	"retired_at" timestamp with time zone,
-	CONSTRAINT "pk_aisle_kind" PRIMARY KEY("code")
+	CONSTRAINT "pk_aisle_kind" PRIMARY KEY("code"),
+	CONSTRAINT "uq_aisle_kind_rank" UNIQUE("rank")
 );
 --> statement-breakpoint
 CREATE TABLE "aisle" (
@@ -178,27 +181,30 @@ CREATE TABLE "saved_recipe" (
 --> statement-breakpoint
 CREATE TABLE "shopping_item_source" (
 	"shopping_item_id" uuid NOT NULL,
-	"id" uuid DEFAULT uuidv7() NOT NULL,
-	"meal_plan_entry_id" uuid,
-	"recipe_id" uuid,
+	"meal_plan_entry_id" uuid NOT NULL,
+	"status" "shopping_status" NOT NULL,
 	"quantity" numeric(10, 2) NOT NULL,
 	"unit_code" text NOT NULL,
-	CONSTRAINT "pk_shopping_item_source" PRIMARY KEY("shopping_item_id","id")
+	"changed_at" timestamp with time zone NOT NULL,
+	CONSTRAINT "pk_shopping_item_source" PRIMARY KEY("shopping_item_id","meal_plan_entry_id")
 );
 --> statement-breakpoint
 CREATE TABLE "shopping_item" (
 	"id" uuid DEFAULT uuidv7() NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
-	"version" integer DEFAULT 1 NOT NULL,
 	"user_id" uuid NOT NULL,
 	"ingredient_id" uuid NOT NULL,
-	"quantity" numeric(10, 2) NOT NULL,
-	"unit_code" text NOT NULL,
-	"quantity_overridden" boolean DEFAULT false NOT NULL,
-	"checked_at" timestamp with time zone,
-	"removed_at" timestamp with time zone,
-	CONSTRAINT "pk_shopping_item" PRIMARY KEY("id")
+	"added" boolean DEFAULT false NOT NULL,
+	"added_quantity" numeric(10, 2),
+	"added_unit_code" text,
+	"added_changed_at" timestamp with time zone,
+	"added_status" "shopping_status" DEFAULT 'PENDING' NOT NULL,
+	"added_status_changed_at" timestamp with time zone,
+	CONSTRAINT "pk_shopping_item" PRIMARY KEY("id"),
+	CONSTRAINT "uq_shopping_item_user_id_ingredient_id" UNIQUE("user_id","ingredient_id"),
+	CONSTRAINT "ck_shopping_item_added_quantity" CHECK (("shopping_item"."added_quantity" is null or "shopping_item"."added_quantity" > '0')),
+	CONSTRAINT "ck_shopping_item_added_quantity_added_unit_code" CHECK ((("shopping_item"."added_quantity" is null and "shopping_item"."added_unit_code" is null) or ("shopping_item"."added_quantity" is not null and "shopping_item"."added_unit_code" is not null)))
 );
 --> statement-breakpoint
 CREATE TABLE "stock_item" (
@@ -316,11 +322,10 @@ ALTER TABLE "saved_recipe" ADD CONSTRAINT "fk_saved_recipe_user_id" FOREIGN KEY 
 ALTER TABLE "saved_recipe" ADD CONSTRAINT "fk_saved_recipe_recipe_id" FOREIGN KEY ("recipe_id") REFERENCES "public"."recipe"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "shopping_item_source" ADD CONSTRAINT "fk_shopping_item_source_shopping_item_id" FOREIGN KEY ("shopping_item_id") REFERENCES "public"."shopping_item"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "shopping_item_source" ADD CONSTRAINT "fk_shopping_item_source_meal_plan_entry_id" FOREIGN KEY ("meal_plan_entry_id") REFERENCES "public"."meal_plan_entry"("id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "shopping_item_source" ADD CONSTRAINT "fk_shopping_item_source_recipe_id" FOREIGN KEY ("recipe_id") REFERENCES "public"."recipe"("id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "shopping_item_source" ADD CONSTRAINT "fk_shopping_item_source_unit_code" FOREIGN KEY ("unit_code") REFERENCES "public"."unit"("code") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "shopping_item" ADD CONSTRAINT "fk_shopping_item_user_id" FOREIGN KEY ("user_id") REFERENCES "public"."user"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "shopping_item" ADD CONSTRAINT "fk_shopping_item_ingredient_id" FOREIGN KEY ("ingredient_id") REFERENCES "public"."ingredient"("id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "shopping_item" ADD CONSTRAINT "fk_shopping_item_unit_code" FOREIGN KEY ("unit_code") REFERENCES "public"."unit"("code") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "shopping_item" ADD CONSTRAINT "fk_shopping_item_added_unit_code" FOREIGN KEY ("added_unit_code") REFERENCES "public"."unit"("code") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "stock_item" ADD CONSTRAINT "fk_stock_item_user_id" FOREIGN KEY ("user_id") REFERENCES "public"."user"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "stock_item" ADD CONSTRAINT "fk_stock_item_ingredient_id" FOREIGN KEY ("ingredient_id") REFERENCES "public"."ingredient"("id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "stock_item" ADD CONSTRAINT "fk_stock_item_unit_code" FOREIGN KEY ("unit_code") REFERENCES "public"."unit"("code") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
@@ -364,11 +369,9 @@ CREATE INDEX "ix_recipe_cook_duration" ON "recipe" USING btree ("cook_duration")
 CREATE INDEX "ix_recipe_total_duration" ON "recipe" USING btree (("prep_duration" + "cook_duration"));--> statement-breakpoint
 CREATE INDEX "ix_saved_recipe_recipe_id_user_id" ON "saved_recipe" USING btree ("recipe_id","user_id");--> statement-breakpoint
 CREATE INDEX "ix_shopping_item_source_meal_plan_entry_id" ON "shopping_item_source" USING btree ("meal_plan_entry_id");--> statement-breakpoint
-CREATE INDEX "ix_shopping_item_source_recipe_id" ON "shopping_item_source" USING btree ("recipe_id");--> statement-breakpoint
 CREATE INDEX "ix_shopping_item_source_unit_code" ON "shopping_item_source" USING btree ("unit_code");--> statement-breakpoint
-CREATE INDEX "ix_shopping_item_user_id" ON "shopping_item" USING btree ("user_id");--> statement-breakpoint
 CREATE INDEX "ix_shopping_item_ingredient_id" ON "shopping_item" USING btree ("ingredient_id");--> statement-breakpoint
-CREATE INDEX "ix_shopping_item_unit_code" ON "shopping_item" USING btree ("unit_code");--> statement-breakpoint
+CREATE INDEX "ix_shopping_item_added_unit_code" ON "shopping_item" USING btree ("added_unit_code");--> statement-breakpoint
 CREATE INDEX "ix_stock_item_ingredient_id" ON "stock_item" USING btree ("ingredient_id");--> statement-breakpoint
 CREATE INDEX "ix_stock_item_unit_code" ON "stock_item" USING btree ("unit_code");--> statement-breakpoint
 CREATE INDEX "ix_stock_item_location_id" ON "stock_item" USING btree ("location_id");--> statement-breakpoint

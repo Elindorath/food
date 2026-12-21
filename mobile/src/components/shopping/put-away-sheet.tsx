@@ -128,7 +128,7 @@ const PutAwayItems = ({ items, locationOf, onPick, units }: PutAwayItemsProps) =
       <View>
         {
           items.map((item) => {
-            const quantity = formatItemQuantity(item.quantity, item.unitCode, units)
+            const quantity = formatItemQuantity(i18n, item, units)
 
             return (
               <View key={item.id}>

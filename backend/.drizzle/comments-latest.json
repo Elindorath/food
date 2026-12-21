@@ -7,6 +7,7 @@
       "columns": {
         "code": null,
         "label": null,
+        "rank": null,
         "retired_at": null
       }
     },
@@ -199,11 +200,11 @@
       "comment": "kind:component",
       "columns": {
         "shopping_item_id": null,
-        "id": null,
         "meal_plan_entry_id": null,
-        "recipe_id": null,
+        "status": null,
         "quantity": null,
-        "unit_code": null
+        "unit_code": null,
+        "changed_at": null
       }
     },
     "shopping_item": {
@@ -213,14 +214,14 @@
         "id": null,
         "created_at": null,
         "updated_at": null,
-        "version": null,
         "user_id": null,
         "ingredient_id": null,
-        "quantity": null,
-        "unit_code": null,
-        "quantity_overridden": null,
-        "checked_at": null,
-        "removed_at": null
+        "added": null,
+        "added_quantity": null,
+        "added_unit_code": null,
+        "added_changed_at": null,
+        "added_status": null,
+        "added_status_changed_at": null
       }
     },
     "stock_item": {
@@ -333,6 +334,15 @@
       "values": [
         "LUNCH",
         "DINNER"
+      ]
+    },
+    "shopping_status": {
+      "name": "shopping_status",
+      "comment": null,
+      "values": [
+        "PENDING",
+        "CHECKED",
+        "REMOVED"
       ]
     },
     "unit_dimension": {

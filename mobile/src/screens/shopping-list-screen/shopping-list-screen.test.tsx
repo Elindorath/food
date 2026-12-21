@@ -14,17 +14,34 @@ const units = [
   { name: 'pièce', abbreviation: '', code: 'piece' },
 ]
 
+const aisles = [
+  { label: 'Fruits et légumes', value: 'produce' },
+  { label: 'Crèmerie', value: 'dairy' },
+  { label: 'Épicerie', value: 'grocery' },
+]
+
 const tomatoes: ShoppingItem = {
   id: 'i1',
+  ingredientId: 'tomato',
   name: 'Tomates',
   aisle: 'produce',
   checked: false,
-  quantity: '6',
+  quantity: 6,
   unitCode: 'piece',
-  usages: [{ date: Temporal.PlainDate.from('2026-11-11'), meal: 'lunch', quantity: '3', recipeTitle: 'Salade de tomates' }],
+  usages: [{ mealPlanEntryId: 'm1', date: Temporal.PlainDate.from('2026-11-11'), meal: 'lunch', quantity: 3, recipeTitle: 'Salade de tomates' }],
 }
-const butter: ShoppingItem = { id: 'i2', name: 'Beurre', aisle: 'dairy', checked: false, quantity: '125', unitCode: 'g', usages: [] }
-const flour: ShoppingItem = { id: 'i3', name: 'Farine', aisle: 'grocery', checked: true, quantity: '250', unitCode: 'g', usages: [] }
+const butter: ShoppingItem = {
+  id: 'i2',
+  ingredientId: 'butter',
+  name: 'Beurre',
+  added: { quantity: 125, unitCode: 'g' },
+  aisle: 'dairy',
+  checked: false,
+  quantity: 125,
+  unitCode: 'g',
+  usages: [],
+}
+const flour: ShoppingItem = { id: 'i3', ingredientId: 'flour', name: 'Farine', added: {}, aisle: 'grocery', checked: true, usages: [] }
 
 describe(ShoppingListScreen, () => {
   it('should say until when the planned meals are counted', async () => {
@@ -39,7 +56,7 @@ describe(ShoppingListScreen, () => {
   it('should list the items to buy by aisle', async () => {
     expect.assertions(4)
 
-    await render(<ShoppingListScreen items={[butter, tomatoes]} units={units} until={until} />)
+    await render(<ShoppingListScreen aisles={aisles} items={[butter, tomatoes]} units={units} until={until} />)
 
     expect(screen.getByText('Fruits et légumes')).toBeOnTheScreen()
     expect(screen.getByText('Pour : Salade de tomates')).toBeOnTheScreen()
@@ -81,21 +98,54 @@ describe(ShoppingListScreen, () => {
     expect(onCreateItem).toHaveBeenCalledWith('cit')
   })
 
-  it('should edit an item from its sheet', async () => {
-    expect.assertions(4)
+  it('should list the meals of an item from its sheet, without a quantity to edit', async () => {
+    expect.assertions(3)
 
-    const onChangeItem = vi.fn<(id: string, change: ShoppingItemChange) => void>()
-
-    await render(<ShoppingListScreen items={[tomatoes]} onChangeItem={onChangeItem} units={units} until={until} />)
+    await render(<ShoppingListScreen items={[tomatoes]} units={units} until={until} />)
     await fireEvent(screen.getByRole('checkbox', { name: /Tomates/u }), 'longPress')
-    await fireEvent.changeText(screen.getByLabelText('Quantité'), '8')
-    await fireEvent.press(screen.getByLabelText('Rayon, Fruits et légumes'))
-    await fireEvent.press(screen.getByText('Épicerie'))
 
     expect(screen.getByText('UTILISÉ DANS')).toBeOnTheScreen()
     expect(screen.getByText('Salade de tomates · mer. 11, midi')).toBeOnTheScreen()
-    expect(onChangeItem).toHaveBeenCalledWith('i1', { quantity: '8' })
-    expect(onChangeItem).toHaveBeenCalledWith('i1', { aisle: 'grocery' })
+    expect(screen.queryByLabelText('Quantité')).toBeNull()
+  })
+
+  it('should write the quantity of an item added by hand once it has a unit', async () => {
+    expect.assertions(2)
+
+    const onChangeItem = vi.fn<(id: string, change: ShoppingItemChange) => void>()
+
+    await render(<ShoppingListScreen items={[flour]} onChangeItem={onChangeItem} units={units} until={until} />)
+    await fireEvent(screen.getByRole('checkbox', { name: /Farine/u }), 'longPress')
+    await fireEvent.changeText(screen.getByLabelText('Quantité'), '1,5')
+    await fireEvent(screen.getByLabelText('Quantité'), 'blur')
+
+    expect(onChangeItem).not.toHaveBeenCalled()
+
+    await fireEvent.press(screen.getByText('Unité'))
+    await fireEvent.press(screen.getByText('g'))
+
+    expect(onChangeItem).toHaveBeenCalledExactlyOnceWith('i3', { quantity: 1.5, unitCode: 'g' })
+  })
+
+  it('should clear the quantity of an item added by hand', async () => {
+    expect.assertions(1)
+
+    const onChangeItem = vi.fn<(id: string, change: ShoppingItemChange) => void>()
+
+    await render(<ShoppingListScreen items={[butter]} onChangeItem={onChangeItem} units={units} until={until} />)
+    await fireEvent(screen.getByRole('checkbox', { name: /Beurre/u }), 'longPress')
+    await fireEvent.changeText(screen.getByLabelText('Quantité'), '')
+    await fireEvent(screen.getByLabelText('Quantité'), 'blur')
+
+    expect(onChangeItem).toHaveBeenCalledExactlyOnceWith('i2', { quantity: null, unitCode: null })
+  })
+
+  it('should show a change that could not be saved', async () => {
+    expect.assertions(1)
+
+    await render(<ShoppingListScreen changeError="La liste n'a pas pu être modifiée." items={[tomatoes]} until={until} />)
+
+    expect(screen.getByText("La liste n'a pas pu être modifiée.")).toBeOnTheScreen()
   })
 
   it('should remove an item and offer to restore it', async () => {

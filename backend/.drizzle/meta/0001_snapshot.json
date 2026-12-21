@@ -1,6 +1,6 @@
 {
-  "id": "8a27f8e0-51e8-401c-8a61-deab57d26329",
-  "prevId": "5fd9813c-bea5-4027-a11f-9446c0876578",
+  "id": "b161a879-2c6e-45c1-8ac4-725d9904ffa0",
+  "prevId": "5ae571c5-977a-4ef0-98d6-49d8e630f030",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -17,6 +17,12 @@
         "label": {
           "name": "label",
           "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "rank": {
+          "name": "rank",
+          "type": "integer",
           "primaryKey": false,
           "notNull": true
         },
@@ -37,7 +43,15 @@
           ]
         }
       },
-      "uniqueConstraints": {},
+      "uniqueConstraints": {
+        "uq_aisle_kind_rank": {
+          "name": "uq_aisle_kind_rank",
+          "nullsNotDistinct": false,
+          "columns": [
+            "rank"
+          ]
+        }
+      },
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
@@ -1855,24 +1869,18 @@
           "primaryKey": false,
           "notNull": true
         },
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "uuidv7()"
-        },
         "meal_plan_entry_id": {
           "name": "meal_plan_entry_id",
           "type": "uuid",
           "primaryKey": false,
-          "notNull": false
+          "notNull": true
         },
-        "recipe_id": {
-          "name": "recipe_id",
-          "type": "uuid",
+        "status": {
+          "name": "status",
+          "type": "shopping_status",
+          "typeSchema": "public",
           "primaryKey": false,
-          "notNull": false
+          "notNull": true
         },
         "quantity": {
           "name": "quantity",
@@ -1885,6 +1893,12 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true
+        },
+        "changed_at": {
+          "name": "changed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
         }
       },
       "indexes": {
@@ -1893,21 +1907,6 @@
           "columns": [
             {
               "expression": "meal_plan_entry_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "ix_shopping_item_source_recipe_id": {
-          "name": "ix_shopping_item_source_recipe_id",
-          "columns": [
-            {
-              "expression": "recipe_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -1961,19 +1960,6 @@
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
-        "fk_shopping_item_source_recipe_id": {
-          "name": "fk_shopping_item_source_recipe_id",
-          "tableFrom": "shopping_item_source",
-          "tableTo": "recipe",
-          "columnsFrom": [
-            "recipe_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
-        },
         "fk_shopping_item_source_unit_code": {
           "name": "fk_shopping_item_source_unit_code",
           "tableFrom": "shopping_item_source",
@@ -1993,7 +1979,7 @@
           "name": "pk_shopping_item_source",
           "columns": [
             "shopping_item_id",
-            "id"
+            "meal_plan_entry_id"
           ]
         }
       },
@@ -2027,13 +2013,6 @@
           "notNull": true,
           "default": "now()"
         },
-        "version": {
-          "name": "version",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 1
-        },
         "user_id": {
           "name": "user_id",
           "type": "uuid",
@@ -2046,54 +2025,47 @@
           "primaryKey": false,
           "notNull": true
         },
-        "quantity": {
-          "name": "quantity",
-          "type": "numeric(10, 2)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "unit_code": {
-          "name": "unit_code",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "quantity_overridden": {
-          "name": "quantity_overridden",
+        "added": {
+          "name": "added",
           "type": "boolean",
           "primaryKey": false,
           "notNull": true,
           "default": false
         },
-        "checked_at": {
-          "name": "checked_at",
+        "added_quantity": {
+          "name": "added_quantity",
+          "type": "numeric(10, 2)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "added_unit_code": {
+          "name": "added_unit_code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "added_changed_at": {
+          "name": "added_changed_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
         },
-        "removed_at": {
-          "name": "removed_at",
+        "added_status": {
+          "name": "added_status",
+          "type": "shopping_status",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'PENDING'"
+        },
+        "added_status_changed_at": {
+          "name": "added_status_changed_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
         }
       },
       "indexes": {
-        "ix_shopping_item_user_id": {
-          "name": "ix_shopping_item_user_id",
-          "columns": [
-            {
-              "expression": "user_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
         "ix_shopping_item_ingredient_id": {
           "name": "ix_shopping_item_ingredient_id",
           "columns": [
@@ -2109,11 +2081,11 @@
           "method": "btree",
           "with": {}
         },
-        "ix_shopping_item_unit_code": {
-          "name": "ix_shopping_item_unit_code",
+        "ix_shopping_item_added_unit_code": {
+          "name": "ix_shopping_item_added_unit_code",
           "columns": [
             {
-              "expression": "unit_code",
+              "expression": "added_unit_code",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -2152,12 +2124,12 @@
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
-        "fk_shopping_item_unit_code": {
-          "name": "fk_shopping_item_unit_code",
+        "fk_shopping_item_added_unit_code": {
+          "name": "fk_shopping_item_added_unit_code",
           "tableFrom": "shopping_item",
           "tableTo": "unit",
           "columnsFrom": [
-            "unit_code"
+            "added_unit_code"
           ],
           "columnsTo": [
             "code"
@@ -2174,9 +2146,27 @@
           ]
         }
       },
-      "uniqueConstraints": {},
+      "uniqueConstraints": {
+        "uq_shopping_item_user_id_ingredient_id": {
+          "name": "uq_shopping_item_user_id_ingredient_id",
+          "nullsNotDistinct": false,
+          "columns": [
+            "user_id",
+            "ingredient_id"
+          ]
+        }
+      },
       "policies": {},
-      "checkConstraints": {},
+      "checkConstraints": {
+        "ck_shopping_item_added_quantity": {
+          "name": "ck_shopping_item_added_quantity",
+          "value": "(\"shopping_item\".\"added_quantity\" is null or \"shopping_item\".\"added_quantity\" > '0')"
+        },
+        "ck_shopping_item_added_quantity_added_unit_code": {
+          "name": "ck_shopping_item_added_quantity_added_unit_code",
+          "value": "((\"shopping_item\".\"added_quantity\" is null and \"shopping_item\".\"added_unit_code\" is null) or (\"shopping_item\".\"added_quantity\" is not null and \"shopping_item\".\"added_unit_code\" is not null))"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.stock_item": {
@@ -3050,6 +3040,15 @@
       "values": [
         "LUNCH",
         "DINNER"
+      ]
+    },
+    "public.shopping_status": {
+      "name": "shopping_status",
+      "schema": "public",
+      "values": [
+        "PENDING",
+        "CHECKED",
+        "REMOVED"
       ]
     },
     "public.unit_dimension": {

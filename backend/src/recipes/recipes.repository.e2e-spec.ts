@@ -94,7 +94,7 @@ const insertReferences = async (drizzleService: DrizzleService) => {
     { abbreviation: 'ml', code: 'ml', dimension: 'VOLUME' as const, label: 'milliliter', toBase: new Decimal('1') },
     { abbreviation: 'cup', code: 'cup', dimension: 'VOLUME' as const, label: 'cup', retiredAt: RETIREMENT, toBase: new Decimal('240') },
   ]))
-  await database.insert(aisleKindTable).values(insertValues(aisleKindTable, [{ code: 'produce', label: 'Produce' }]))
+  await database.insert(aisleKindTable).values(insertValues(aisleKindTable, [{ code: 'produce', label: 'Produce', rank: 10 }]))
   await database.insert(ingredientTable).values(insertValues(ingredientTable, [
     { id: LEEK, name: 'Leek' },
     { id: CREAM, name: 'Cream' },
