@@ -53,7 +53,7 @@ jobs:
 
       - name: Build ESLint plugin
         id: eslint-plugin
-        if: matrix.check == 'lint'
+        if: contains(fromJSON('["lint", "type-check", "build"]'), matrix.check)
         working-directory: eslint-plugin
         run: |
           yarn install \
@@ -65,6 +65,15 @@ jobs:
         run: |
           yarn install \
             --immutable
+
+      - name: Install Playwright browser
+        id: playwright
+        if: matrix.check == 'test'
+        run: |
+          yarn workspace @food/design-system playwright install \
+            --with-deps \
+            --only-shell \
+            chromium
 
       - name: Run check
         id: check
