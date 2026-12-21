@@ -42,7 +42,8 @@
     "lint:eslint-plugin-drizzle-pg-dialect": "yarn workspace eslint-plugin-drizzle-pg-dialect lint",
     "lint:eslint-plugin-drizzle-pg-extended": "yarn workspace eslint-plugin-drizzle-pg-extended lint",
     "type-check": "yarn workspaces foreach --all --exclude food --parallel run type-check",
-    "i18n:check": "yarn workspace @food/mobile i18n:check"
+    "i18n:check": "yarn workspace @food/mobile i18n:check",
+    "expo:check": "yarn workspace @food/mobile expo install --check && yarn workspace @food/design-system expo install --check"
   },
   "devDependencies": {
     "@cspell/dict-fr-fr": "2.3.3",
