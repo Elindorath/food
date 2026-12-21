@@ -1,0 +1,72 @@
+name: CI
+run-name: CI
+on: [pull_request]
+env:
+  # Commit of Elindorath/eslint-plugin whose dependencies yarn.lock records.
+  ESLINT_PLUGIN_REF: f9c4287f7bd3d88aebeb529cbca594977fa42a7d
+jobs:
+  check:
+    name: ${{ matrix.check }}
+    runs-on: ubuntu-26.04
+    strategy:
+      fail-fast: false
+      matrix:
+        check:
+          - lint
+          - type-check
+          - test
+          - test:e2e
+          - build
+          - i18n:check
+    defaults:
+      run:
+        working-directory: food
+    steps:
+      - name: Checkout repository
+        id: checkout
+        uses: actions/checkout@v7
+        with:
+          path: food
+
+      # Every package resolves @elindorath/eslint-plugin through a portal to ../../eslint-plugin.
+      - name: Checkout ESLint plugin
+        id: checkout-eslint-plugin
+        uses: actions/checkout@v7
+        with:
+          repository: Elindorath/eslint-plugin
+          ref: ${{ env.ESLINT_PLUGIN_REF }}
+          path: eslint-plugin
+
+      - name: Enable Corepack
+        run: corepack enable
+
+      - name: Setup node
+        id: node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: 'food/package.json'
+          check-latest: false
+          cache: 'yarn'
+          cache-dependency-path: |
+            food/yarn.lock
+            eslint-plugin/yarn.lock
+
+      - name: Build ESLint plugin
+        id: eslint-plugin
+        if: matrix.check == 'lint'
+        working-directory: eslint-plugin
+        run: |
+          yarn install \
+            --immutable
+          yarn run build
+
+      - name: Install node modules
+        id: node-modules
+        run: |
+          yarn install \
+            --immutable
+
+      - name: Run check
+        id: check
+        run: |
+          yarn run ${{ matrix.check }}
