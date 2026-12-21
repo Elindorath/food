@@ -18,6 +18,7 @@ jobs:
           - test:e2e
           - build
           - i18n:check
+          - expo:check
     defaults:
       run:
         working-directory: food

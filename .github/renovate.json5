@@ -1,0 +1,127 @@
+{
+  $schema: 'https://docs.renovatebot.com/renovate-schema.json',
+  // One branch per monorepo: storybook, vitest, linguijs, nest, kubb, typescript-eslint...
+  extends: ['group:monorepos'],
+  assignees: ['Elindorath'],
+  dependencyDashboard: {
+    enabled: true,
+  },
+  prHourlyLimit: 0,
+  prConcurrentLimit: 0,
+  labels: ['renovate'],
+  // A major blocked by a peer dependency shouldn't hide the ones before it
+  separateMultipleMajor: true,
+  customManagers: [
+    // The e2e tests start the image of docker-compose.yml
+    {
+      customType: 'regex',
+      managerFilePatterns: ['/^backend/src/testing/database-global-setup\\.ts$/'],
+      matchStrings: ["const IMAGE = '(?<depName>postgres):(?<currentValue>[^']+)'"],
+      datasourceTemplate: 'docker',
+      versioningTemplate: 'docker',
+    },
+  ],
+  packageRules: [
+    // Automerge
+    {
+      matchUpdateTypes: ['minor', 'patch', 'pin', 'digest'],
+      automerge: true,
+      automergeType: 'pr',
+      automergeStrategy: 'squash',
+    },
+    // Labels
+    {
+      matchDepTypes: ['dependencies'],
+      addLabels: ['dependencies'],
+    },
+    {
+      matchDepTypes: ['devDependencies'],
+      addLabels: ['dev-dependencies'],
+    },
+    {
+      matchUpdateTypes: ['major'],
+      addLabels: ['major'],
+    },
+    {
+      matchUpdateTypes: ['minor'],
+      addLabels: ['minor'],
+    },
+    {
+      matchUpdateTypes: ['patch'],
+      addLabels: ['patch'],
+    },
+    {
+      matchUpdateTypes: ['pin', 'digest'],
+      addLabels: ['pin'],
+    },
+    // Expo SDK: the SDK of `expo` sets their versions, which `expo install --fix` applies
+    {
+      matchPackageNames: [
+        '@expo/ui',
+        'expo-blur',
+        'expo-crypto',
+        'expo-font',
+        'expo-keep-awake',
+        'expo-localization',
+        'expo-splash-screen',
+        'expo-status-bar',
+        'react',
+        'react-dom',
+        'react-native',
+        'react-native-gesture-handler',
+        'react-native-keyboard-controller',
+        'react-native-reanimated',
+        'react-native-safe-area-context',
+        'react-native-screens',
+        'react-native-svg',
+        'react-native-web',
+        'react-native-worklets',
+        // Released with react-native
+        '@react-native/normalize-colors',
+      ],
+      enabled: false,
+    },
+    {
+      matchPackageNames: ['expo'],
+      addLabels: ['expo-sdk'],
+      prBodyNotes: [
+        'If `expo:check` fails, run `yarn workspace @food/mobile expo install --fix` and `yarn workspace @food/design-system expo install --fix` on this branch.',
+      ],
+    },
+    // Group
+    {
+      matchPackageNames: ['drizzle-orm', 'drizzle-kit'],
+      groupName: 'drizzle',
+    },
+    // Their native code is built against the version of react-native-nitro-modules
+    {
+      matchPackageNames: ['react-native-nitro-modules', 'react-native-mmkv', 'react-native-unistyles'],
+      groupName: 'nitro modules',
+    },
+    // mise, the `engines` of each package, which the CI reads, and @types/node
+    {
+      matchDepNames: ['node', '@types/node'],
+      groupName: 'node',
+    },
+    // mise and the `packageManager` of each package
+    {
+      matchDepNames: ['yarn'],
+      groupName: 'yarn',
+    },
+    // docker-compose.yml and the e2e tests
+    {
+      matchDepNames: ['postgres'],
+      groupName: 'postgres',
+    },
+    // Keep the latest major only, where the intermediate ones are never the target
+    {
+      matchPackageNames: ['@types/node'],
+      separateMultipleMajor: false,
+    },
+    // Prevent holding broken npm packages
+    {
+      matchDatasources: ['npm'],
+      minimumReleaseAge: '3 days',
+    },
+  ],
+}
