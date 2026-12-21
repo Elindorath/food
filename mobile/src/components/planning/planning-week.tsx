@@ -6,7 +6,7 @@ import { View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
 
 import { MealSlot } from './meal-slot'
-import { formatDay, formatDayNames, mealAt, MEALS, startOfWeek, weekDays } from './planning'
+import { formatDay, formatDayNames, MEALS, mealsAt, startOfWeek, weekDays } from './planning'
 import { PlanningSkeleton } from './planning-skeleton'
 
 import type { PlannedMeal, Slot } from './planning'
@@ -50,7 +50,7 @@ export const PlanningWeek = ({ isLoading, meals, onOpenMeal, onOpenSlot, onShowC
     : []
   const isWeekEmpty = days.every((day) => {
     return MEALS.every(({ key }) => {
-      return mealAt(meals, day, key) === undefined
+      return mealsAt(meals, day, key).length === 0
     })
   })
 
@@ -124,23 +124,24 @@ const PlanningDay = ({ date, isToday, meals, onOpenMeal, onOpenSlot }: PlanningD
       </View>
       {
         MEALS.map(({ key }) => {
-          const planned = mealAt(meals, date, key)
-          const open = planned && (() => {
-            onOpenMeal(planned)
-          })
-
           return (
             <MealSlot
               key={key}
               meal={key}
-              onActions={open}
+              meals={
+                mealsAt(meals, date, key).map((planned) => {
+                  const open = () => {
+                    onOpenMeal(planned)
+                  }
+
+                  return { id: planned.id, onActions: open, onPress: open, recipe: toSlotRecipe(planned) }
+                })
+              }
               onAdd={
                 () => {
                   onOpenSlot({ date, meal: key })
                 }
               }
-              onPress={open}
-              recipe={planned && toSlotRecipe(planned)}
             />
           )
         })
@@ -149,10 +150,11 @@ const PlanningDay = ({ date, isToday, meals, onOpenMeal, onOpenSlot }: PlanningD
   )
 }
 
-const toSlotRecipe = ({ recipe, servings }: PlannedMeal) => {
+const toSlotRecipe = ({ archived, recipe, servings }: PlannedMeal) => {
   const hasTime = recipe.preparationTime !== undefined || recipe.cookingTime !== undefined
 
   return {
+    archived,
     imageUrl: recipe.imageUrl,
     servings,
     title: recipe.title,

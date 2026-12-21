@@ -10,9 +10,8 @@ import { queryCondition } from 'drizzle-pg-dialect/query-condition/query-conditi
 import { conflictDoNothing, insertValues, updateSet } from 'drizzle-pg-dialect/row-values/row-values'
 
 import { DrizzleService } from '../database/drizzle.service.ts'
-import { categoryTable } from '../database/schema/category-table.ts'
+import { dishTypeTable } from '../database/schema/dish-type-table.ts'
 import { ingredientTable } from '../database/schema/ingredient-table.ts'
-import { recipeCategoryTable } from '../database/schema/recipe-category-table.ts'
 import { recipeIngredientTable } from '../database/schema/recipe-ingredient-table.ts'
 import { recipeStepTable } from '../database/schema/recipe-step-table.ts'
 import { recipeTable } from '../database/schema/recipe-table.ts'
@@ -22,11 +21,10 @@ import { Transactions } from '../database/transactions.ts'
 
 import { queryBuilder, recipeSummarySelection } from './recipe-summary-selection.ts'
 
-type ChangeableRecipeColumn = 'cookDuration' | 'description' | 'difficulty' | 'prepDuration' | 'servings' | 'title'
+type ChangeableRecipeColumn = 'cookDuration' | 'description' | 'difficulty' | 'dishTypeCode' | 'prepDuration' | 'servings' | 'title'
 
 // Components in their order: positions start at 1.
 type NewComponents = {
-  categoryIds: string[];
   ingredients: Array<Pick<typeof recipeIngredientTable.$inferInsert, 'ingredientId' | 'quantity' | 'unitCode'>>;
   steps: Array<Pick<typeof recipeStepTable.$inferInsert, 'duration' | 'instruction'>>;
 }
@@ -73,16 +71,8 @@ export class RecipesRepository {
       .from(recipeStepTable)
       .where(queryCondition(eq(recipeStepTable.recipeId, id)))
       .orderBy(sortKeys(asc(recipeStepTable.position)))
-    const categories = await transaction
-      .select({ categoryId: recipeCategoryTable.categoryId })
-      .from(recipeCategoryTable)
-      .where(queryCondition(eq(recipeCategoryTable.recipeId, id)))
-      .orderBy(sortKeys(asc(recipeCategoryTable.categoryId)))
-    const categoryIds = categories.map(({ categoryId }) => {
-      return categoryId
-    })
 
-    return { categoryIds, ingredients, recipe, steps }
+    return { ingredients, recipe, steps }
   }
 
   // Recipes the user wrote or saved, newest first, after `afterId`. A saved recipe its author deleted is left out.
@@ -103,12 +93,12 @@ export class RecipesRepository {
       .limit(page.limit)
   }
 
-  // Among the given references, those a new recipe may use: every ingredient, the units and categories not retired.
-  public async findUsableReferences({ categoryIds, ingredientIds, unitCodes }: { categoryIds: string[]; ingredientIds: string[]; unitCodes: string[]; }) {
+  // Among the given references, those a new recipe may use: every ingredient, the units and dish types not retired.
+  public async findUsableReferences({ dishTypeCodes, ingredientIds, unitCodes }: { dishTypeCodes: string[]; ingredientIds: string[]; unitCodes: string[]; }) {
     const transaction = this.transactions.current
     const listedIngredient = eqAny(ingredientTable.id, ingredientIds)
     const usableUnit = and(eqAny(unitTable.code, unitCodes), isNull(unitTable.retiredAt))
-    const usableCategory = and(eqAny(categoryTable.id, categoryIds), isNull(categoryTable.retiredAt))
+    const usableDishType = and(eqAny(dishTypeTable.code, dishTypeCodes), isNull(dishTypeTable.retiredAt))
     const ingredients = await transaction
       .select({ id: ingredientTable.id })
       .from(ingredientTable)
@@ -117,14 +107,14 @@ export class RecipesRepository {
       .select({ code: unitTable.code })
       .from(unitTable)
       .where(queryCondition(usableUnit))
-    const categories = await transaction
-      .select({ id: categoryTable.id })
-      .from(categoryTable)
-      .where(queryCondition(usableCategory))
+    const dishTypes = await transaction
+      .select({ code: dishTypeTable.code })
+      .from(dishTypeTable)
+      .where(queryCondition(usableDishType))
 
     return {
-      categoryIds: new Set(categories.map(({ id }) => {
-        return id
+      dishTypeCodes: new Set(dishTypes.map(({ code }) => {
+        return code
       })),
       ingredientIds: new Set(ingredients.map(({ id }) => {
         return id
@@ -135,7 +125,7 @@ export class RecipesRepository {
     }
   }
 
-  public async insertComponents(recipeId: string, { categoryIds, ingredients, steps }: NewComponents) {
+  public async insertComponents(recipeId: string, { ingredients, steps }: NewComponents) {
     const transaction = this.transactions.current
 
     if (ingredients.length > 0) {
@@ -147,12 +137,6 @@ export class RecipesRepository {
     if (steps.length > 0) {
       await transaction.insert(recipeStepTable).values(insertValues(recipeStepTable, steps.map((step, index) => {
         return { recipeId, duration: step.duration, instruction: step.instruction, position: positionOf(index) }
-      })))
-    }
-
-    if (categoryIds.length > 0) {
-      await transaction.insert(recipeCategoryTable).values(insertValues(recipeCategoryTable, categoryIds.map((categoryId) => {
-        return { categoryId, recipeId }
       })))
     }
   }
@@ -177,7 +161,7 @@ export class RecipesRepository {
   }
 
   // Replaces the lists given and keeps the others. Cooking methods are not among them.
-  public async replaceComponents(recipeId: string, { categoryIds, ingredients, steps }: { [Key in keyof NewComponents]?: NewComponents[Key] | undefined }) {
+  public async replaceComponents(recipeId: string, { ingredients, steps }: { [Key in keyof NewComponents]?: NewComponents[Key] | undefined }) {
     const transaction = this.transactions.current
 
     if (ingredients !== undefined) {
@@ -188,11 +172,7 @@ export class RecipesRepository {
       await transaction.delete(recipeStepTable).where(queryCondition(eq(recipeStepTable.recipeId, recipeId)))
     }
 
-    if (categoryIds !== undefined) {
-      await transaction.delete(recipeCategoryTable).where(queryCondition(eq(recipeCategoryTable.recipeId, recipeId)))
-    }
-
-    await this.insertComponents(recipeId, { categoryIds: categoryIds ?? [], ingredients: ingredients ?? [], steps: steps ?? [] })
+    await this.insertComponents(recipeId, { ingredients: ingredients ?? [], steps: steps ?? [] })
   }
 
   // Writes `changes` and the next version if the recipe is still at `version`: returns that next version, or none.

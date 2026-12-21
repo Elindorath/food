@@ -11,6 +11,9 @@ export type RecipeDetailFooterProps = {
   readonly stepCount: number;
   readonly bottomInset?: number;
   readonly onFinish?: () => void;
+
+  /** Offered before cooking starts. */
+  readonly onPlan?: () => void;
   readonly onRestart?: () => void;
 
   /** Starts cooking, or resumes it once steps are checked. */
@@ -29,6 +32,7 @@ const Actions = ({
   checkedStepCount,
   isCooking,
   onFinish,
+  onPlan,
   onRestart,
   onStartCooking,
   stepCount,
@@ -70,11 +74,24 @@ const Actions = ({
   }
 
   return (
-    <Button onPress={onStartCooking} fullWidth>
-      <Trans>
-        {'Commencer la recette'}
-      </Trans>
-    </Button>
+    <>
+      {
+        onPlan !== undefined && (
+          <Button onPress={onPlan} variant="secondary">
+            <Trans>
+              {'Planifier'}
+            </Trans>
+          </Button>
+        )
+      }
+      <View style={styles.fill}>
+        <Button onPress={onStartCooking} fullWidth>
+          <Trans>
+            {'Commencer la recette'}
+          </Trans>
+        </Button>
+      </View>
+    </>
   )
 }
 

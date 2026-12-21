@@ -10,7 +10,7 @@ const HERO_HEIGHT = 300
 
 export type RecipeHeroProps = {
   readonly title: string;
-  readonly categories?: string[];
+  readonly dishType?: string;
   readonly imageUrl?: string;
   readonly rating?: number;
 
@@ -18,8 +18,8 @@ export type RecipeHeroProps = {
   readonly topInset?: number;
 }
 
-/** Edge-to-edge recipe photo with its categories and rating, or a placeholder without photo. */
-export const RecipeHero = ({ categories = [], imageUrl, rating, title, topInset = 0 }: RecipeHeroProps) => {
+/** Edge-to-edge recipe photo with its dish type and rating, or a placeholder without photo. */
+export const RecipeHero = ({ dishType, imageUrl, rating, title, topInset = 0 }: RecipeHeroProps) => {
   const { i18n } = useLingui()
 
   const { theme } = useUnistyles()
@@ -35,17 +35,15 @@ export const RecipeHero = ({ categories = [], imageUrl, rating, title, topInset 
           : <Image accessibilityLabel={title} rounded={false} source={{ uri: imageUrl }} style={styles.photo} />
       }
       {
-        (categories.length > 0 || rating !== undefined) && (
+        (dishType !== undefined || rating !== undefined) && (
           <View style={styles.badges}>
-            <View style={styles.categories}>
+            <View style={styles.dishType}>
               {
-                categories.map((category) => {
-                  return (
-                    <OverlayBadge key={category}>
-                      {category}
-                    </OverlayBadge>
-                  )
-                })
+                dishType !== undefined && (
+                  <OverlayBadge>
+                    {dishType}
+                  </OverlayBadge>
+                )
               }
             </View>
             {
@@ -74,11 +72,9 @@ const styles = StyleSheet.create((theme) => {
       position: 'absolute',
       right: spacing['4'],
     },
-    categories: {
+    dishType: {
       flexDirection: 'row',
       flexShrink: 1,
-      flexWrap: 'wrap',
-      gap: spacing['2'],
     },
     photo: {
       height: '100%',

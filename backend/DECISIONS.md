@@ -17,7 +17,7 @@ Le serveur fixe les règles et refuse tout identifiant qui ne les respecte pas.
 
 | Règle                         | Comportement                                                                                                                                           |
 | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Périmètre                     | Champ `id` facultatif sur toutes les créations ; l'application mobile le renseigne toujours. Les créneaux de planning gardent leur clé naturelle (utilisateur, date, repas). |
+| Périmètre                     | Champ `id` facultatif sur toutes les créations ; l'application mobile le renseigne toujours. |
 | Format                        | UUIDv7 (RFC 9562). Tout autre format : 422.                                                                                                           |
 | Horodatage                    | Rejeté s'il dépasse l'heure du serveur de plus de 24 h. Un horodatage ancien est accepté : il correspond à un objet créé hors ligne.                  |
 | Première création             | 201 avec la ressource.                                                                                                                                 |
@@ -124,7 +124,9 @@ l'être.
 | Liste de courses    | Ajouter les ingrédients d'une recette      | Commande : le serveur fusionne avec les articles existants |
 | Élément d'inventaire | Consommer, réapprovisionner               | Opération cumulative : `POST /me/inventory-items/{id}/adjustments` |
 |                     | Saisir la quantité constatée               | Affectation : `PUT /me/inventory-items/{id}/quantity` |
-| Créneau de planning | Assigner une recette, vider                | Affectation : `PUT /me/meal-plan/{date}/{meal}`, sur la clé naturelle |
+| Repas planifié      | Ajouter une recette à un créneau           | Création avec identifiant client : `POST /me/meal-plan-entries` |
+|                     | Changer de jour, de repas, les portions    | Affectation : `PATCH` en `application/json`, un `changedAt` pour le jour et le repas, un pour les portions |
+|                     | Retirer                                    | Suppression                                           |
 | Recette             | Éditer                                     | Document riche                                        |
 | Compte              | Modifier                                   | Document riche                                        |
 
@@ -137,7 +139,7 @@ Les affectations portent un `changedAt` fourni par le client. Le serveur le born
 | Format                       | RFC 3339 en UTC avec millisecondes. Format invalide : 422 `validation-failed`.                     |
 | Plafond                      | Valeur retenue : `min(changedAt, heure du serveur)`. Une horloge en avance ne peut pas l'emporter durablement. |
 | Valeur passée                | Acceptée : elle correspond à une écriture faite hors ligne, et perd face à une écriture plus récente. |
-| Granularité                  | Un horodatage par champ concurrent (`checked_changed_at`, `label_changed_at`…).                    |
+| Granularité                  | Un horodatage par champ concurrent (`checked_changed_at`, `label_changed_at`…), ou par groupe de champs qui changent ensemble (`placement_changed_at` : jour et repas d'un repas planifié). |
 | Application                  | Seulement si la valeur retenue est strictement plus récente que la valeur stockée. À égalité, la valeur stockée reste. |
 | Réponse                      | 200 avec l'état actuel, que l'écriture ait été appliquée ou non ; le client s'y recale.            |
 | Écriture née sur le serveur  | Commandes et éditions en ligne : l'horodatage vaut l'heure du serveur.                             |
@@ -312,7 +314,7 @@ affiché d'après son statut (section « Erreurs »).
 | Même article ajouté depuis deux appareils         | Les deux articles sont conservés ; l'application les regroupe à l'affichage par libellé normalisé.       |
 | Quantité constatée et ajustements d'inventaire    | Quantité = dernier comptage + somme des ajustements dont `occurredAt` est postérieur à ce comptage.       |
 | Somme d'inventaire négative                       | Stockée telle quelle ; l'application affiche 0 et propose un nouveau comptage.                           |
-| Recette supprimée encore référencée               | Suppression logique : le créneau de planning garde sa référence, la recette s'affiche comme archivée.     |
+| Recette supprimée encore référencée               | Suppression logique : le repas planifié garde sa référence, la recette s'affiche comme archivée.     |
 | Recette modifiée pendant le mode cuisine          | La progression enregistre la version de la recette ; elle repart de zéro si la version a changé.          |
 
 Les ajustements d'inventaire portent un `occurredAt` fourni par le client, plafonné à l'heure du serveur
@@ -1359,7 +1361,7 @@ l'horodatage des affectations et le Merge Patch des documents (« Forme des écr
 | Champs et query     | camelCase.                                                                                             |
 | Chemins             | kebab-case, collections au pluriel (`/shopping-items`).                                                |
 | Booléens            | Sans préfixe `is` (`checked`).                                                                         |
-| Valeurs d'enum      | UPPER_SNAKE_CASE (`LUNCH`, `DISH_TYPE`), y compris dans les `pgEnum`, pour n'avoir aucune conversion entre la base et l'API. Exception : le `code` des problèmes reste en kebab-case, identique au dernier segment de son `type`. |
+| Valeurs d'enum      | UPPER_SNAKE_CASE (`LUNCH`, `VOLUME`), y compris dans les `pgEnum`, pour n'avoir aucune conversion entre la base et l'API. Exception : le `code` des problèmes reste en kebab-case, identique au dernier segment de son `type`. |
 | Valeurs absentes    | Une réponse porte tous ses champs, `null` quand il n'y a pas de valeur : obligatoires et nullables dans le contrat. En requête, un champ facultatif absent ou `null` a le même sens ; en Merge Patch, `null` efface le champ. |
 | Champs inconnus     | Un corps de requête qui contient un champ inconnu est refusé : `z.strictObject`, 422 `validation-failed`. |
 | `PATCH`             | JSON Merge Patch (`application/merge-patch+json`) pour les documents riches. Les affectations restent en `application/json` avec `changedAt`, qui n'est pas un champ de la ressource. |
@@ -1545,7 +1547,7 @@ Code vérifié par `tsc` et l'ESLint du backend ; parser testé sur Fastify 5.12
 
 - La pagination par `page` de `paginationSchema` et de `recipeQuerySchema` est remplacée par le curseur.
 - La recherche de recettes triée par note, durée ou pertinence pagine sur `(valeur de tri, id)`.
-- Les `pgEnum` existants (`category_kind`, `meal_slot`, `unit_dimension`) passent en
+- Les `pgEnum` existants (`meal_slot`, `unit_dimension`) passent en
   UPPER_SNAKE_CASE.
 - Rendre nullable un champ existant est cassant (`response-property-became-nullable`, ERR) : la
   nullabilité d'un champ se décide à sa création.
@@ -3241,7 +3243,7 @@ Décidé le 2026-12-11.
 ### Contexte
 
 L'écran de création de recette de l'application est construit, mais aucune route du contrat n'écrit de
-recette. Le formulaire choisit des ingrédients, des unités et des catégories ; les modes de cuisson et la
+recette. Le formulaire choisit des ingrédients, des unités et un type de plat ; les modes de cuisson et la
 photo existent en base sans figurer dans le formulaire ni dans les maquettes.
 
 ### Décision
@@ -3267,27 +3269,26 @@ Corps `CreateRecipe`, en `z.strictObject` : un champ inconnu, `photoUrl` compris
 | `servings`                     | Entier de 1 à 100.                                                                     |
 | `prepDuration`, `cookDuration` | Facultatives (`durationSchema`) ; absentes, `PT0S`.                                    |
 | `difficulty`                   | Entier de 1 à 5.                                                                       |
-| `categoryIds`                  | 20 au plus, sans doublon.                                                              |
+| `dishTypeCode`                 | Obligatoire : code d'un type de plat (section « Classement des recettes »).            |
 | `ingredients`                  | `{ ingredientId, quantity, unitCode }`, 100 au plus, un ingrédient une fois. `quantity` est arrondie à deux décimales, puis doit rester positive. |
 | `steps`                        | `{ instruction, duration }`, 100 au plus ; `instruction` de 1 à 2 000 caractères.       |
 
 Ni ingrédient ni étape ne sont obligatoires, comme dans le formulaire. Les listes gardent leur ordre :
 `position` vaut le rang plus 1.
 
-La réponse `Recipe` porte la ligne et ses composantes (`categoryIds` triés par identifiant,
-`ingredients` et `steps` dans leur ordre) et son auteur (`authorId`) ; l'`ETag` porte la `version`.
+La réponse `Recipe` porte la ligne et ses composantes (`ingredients` et `steps` dans leur ordre) et son auteur (`authorId`) ; l'`ETag` porte la `version`.
 
 Dans une seule transaction (`Transactions.write`) :
 
 1. `insert … on conflict (id) do nothing returning id`. Sans ligne renvoyée, la recette est relue : 200 si
    elle est de l'appelant, 409 `id-conflict` sinon. Un rejeu ne revérifie pas les références.
-2. Les références sont lues en trois requêtes : ingrédients, unités et catégories non retirées. Chaque
+2. Les références sont lues en trois requêtes : ingrédients, unités et types de plat non retirés. Chaque
    référence absente est une erreur de la 422 `validation-failed`, avec son pointeur
-   (`/ingredients/2/unitCode`, `/categoryIds/0`) ; la transaction est annulée.
+   (`/ingredients/2/unitCode`, `/dishTypeCode`) ; la transaction est annulée.
 3. Les composantes sont insérées, puis le document est relu pour la réponse.
 
 Une clé étrangère ne peut plus échouer après l'étape 2 : les ingrédients ne sont jamais supprimés, les
-unités et catégories sont retirées, pas supprimées.
+unités et types de plat sont retirés, pas supprimés.
 
 Nest envoie le résultat d'un handler avec le statut fixe de la route, même après `reply.status()` en mode
 `passthrough` : le contrôleur envoie donc lui-même la réponse (`@Res()`), après `recipeSchema.parse`.
@@ -3308,7 +3309,7 @@ Décidé le 2026-12-11.
 ### Contexte
 
 L'écran de détail d'une recette est construit dans l'application, mais aucune route ne sert une recette. Il
-affiche les noms des ingrédients, les unités et les catégories, alors que la représentation `Recipe` n'en porte
+affiche les noms des ingrédients, les unités et le type de plat, alors que la représentation `Recipe` n'en porte
 que les identifiants (section « Concurrence et cache »).
 
 ### Décision
@@ -3318,11 +3319,11 @@ que les identifiants (section « Concurrence et cache »).
 | Route                      | `GET /recipes/{id}` (`getRecipe`) : toute session lit une recette, quel que soit son auteur (section « Autorisation »). |
 | Réponse                    | `Recipe`, la représentation de la création, avec la `version` en `ETag`.                           |
 | Refus                      | Absente ou supprimée : 404 générique. Un `id` qui n'est pas un UUID : 422 sur le paramètre `id`.   |
-| Noms                       | L'application lit les ingrédients de la recette par `GET /ingredients?ids=…` (section « Référentiels »), les unités et les catégories par leurs listes. |
+| Noms                       | L'application lit les ingrédients de la recette par `GET /ingredients?ids=…` (section « Référentiels »), les unités et les types de plat par leurs listes. |
 | Note                       | Absente du détail : la note moyenne n'est pas couverte par la `version`.                           |
 | Modifier, supprimer        | `PATCH` et `DELETE /recipes/{id}` (section « Modification et suppression de recette »).            |
 | Mode cuisine               | Local à l'écran : la progression est perdue en le quittant.                                        |
-| Unité ou catégorie retirée | L'unité s'affiche par son `code`, la catégorie est omise.                                          |
+| Unité ou type retiré       | L'unité s'affiche par son `code`, le type de plat est omis.                                        |
 
 ### Mise en œuvre
 
@@ -3340,7 +3341,7 @@ recette, que le sérialiseur filtre.
 | ----------------------------- | --------------------------------------------------------------------------------- |
 | Note dans le détail           | La route des notes.                                                               |
 | Progression du mode cuisine   | La session de cuisine (`cooking_session`) et sa route.                            |
-| Unités et catégories retirées | Le premier retrait : leurs listes les incluent avec un champ `retired`, que le formulaire filtre. |
+| Unités et types de plat retirés | Le premier retrait : leurs listes les incluent avec un champ `retired`, que le formulaire filtre. |
 
 ## Modification et suppression de recette
 
@@ -3365,10 +3366,10 @@ l'application ne savait pas si l'appelant en était l'auteur.
 | Membre de `RecipePatch`               | Règle                                                                  |
 | ------------------------------------- | ---------------------------------------------------------------------- |
 | Absent                                | Gardé.                                                                 |
-| `title`, `servings`, `difficulty`     | Règles de `CreateRecipe` ; `null` refusé en 422.                       |
+| `title`, `servings`, `difficulty`, `dishTypeCode` | Règles de `CreateRecipe` ; `null` refusé en 422.           |
 | `description`                         | `null` ou vide : `null`.                                               |
 | `prepDuration`, `cookDuration`        | `null` : `PT0S`.                                                       |
-| `categoryIds`, `ingredients`, `steps` | Remplacent la liste entière ; règles de `CreateRecipe`.                |
+| `ingredients`, `steps`                | Remplacent la liste entière ; règles de `CreateRecipe`.                |
 | `id`, `photoUrl`, autre membre        | Refusés en 422.                                                        |
 
 `authorId` est couvert par la version : `created_by_user_id` ne change jamais. Un booléen « l'appelant est
@@ -3381,10 +3382,10 @@ Dans une seule transaction (`Transactions.write`) :
 
 1. `findDocument` ; absente ou supprimée : 404.
 2. `requireAuthor` : 403.
-3. Les membres du patch sont mis sous la forme de `Recipe` : `categoryIds` triés, durées et quantités comme
+3. Les membres du patch sont mis sous la forme de `Recipe` : durées et quantités comme
    la base les relit. Si `isAlreadyApplied`, la recette est rendue telle qu'elle est.
 4. Version absente de `If-Match` : 412.
-5. Seules les références des listes du patch sont vérifiées (422 avec pointeur) : une liste absente du patch
+5. Seules les références du patch, listes et `dishTypeCode`, sont vérifiées (422 avec pointeur) : une liste absente du patch
    garde ses références, même retirées depuis.
 6. `update recipe set …, version = version + 1 where id = $1 and version = $2 returning version` ; aucune
    ligne : 412.
@@ -3510,10 +3511,10 @@ contre « Tarte aux pommes », sous le seuil.
 | -------------------------------------- | --------------------------------------------------------------------------- |
 | Index de la recherche                  | Un catalogue assez grand pour que le parcours se voie : index trigramme sur une fonction `immutable` qui appelle `unaccent`, pour `recipe.title` comme pour `ingredient.name`. La requête garde `<%`, que l'index sert. |
 | Note moyenne indexée                   | Un tri par note lent : colonne de moyenne entretenue par trigger.           |
-| Ingrédients et catégories dans `q`     | Des recherches qui ne trouvent pas une recette par ce qu'elle contient.     |
-| Catégories, filtres et préférences     | Le panneau Filtres et les tuiles de catégories de l'accueil de Search, qui demandent des images. |
+| Ingrédients et types de plat dans `q`  | Des recherches qui ne trouvent pas une recette par ce qu'elle contient.     |
+| Types de plat, filtres et préférences  | Le panneau Filtres et les tuiles de types de plat de l'accueil de Search. |
 | Recherches récentes                    | L'accueil de Search : la table `user_recent_search` existe côté serveur, FIGMA.md les suppose stockées sur l'appareil. |
-| Suggestions pendant la frappe          | Une route de recherche rapide sur les titres, ingrédients et catégories.    |
+| Suggestions pendant la frappe          | Une route de recherche rapide sur les titres, ingrédients et types de plat. |
 
 ### Alternatives écartées
 
@@ -3535,8 +3536,8 @@ Décidé le 2026-12-11.
 
 ### Contexte
 
-Le formulaire de recette choisit des unités, des catégories et des ingrédients, que l'API ne servait pas.
-Les tables `unit` et `category` sont des référentiels (`kind:reference`, retirés et jamais supprimés) ;
+Le formulaire de recette choisit des unités, un type de plat et des ingrédients, que l'API ne servait pas.
+Les tables `unit` et `dish_type` sont des référentiels (`kind:reference`, retirés et jamais supprimés) ;
 `ingredient` est une entité, qu'un utilisateur pourra créer. Toute session les lit (section
 « Autorisation »).
 
@@ -3545,7 +3546,7 @@ Les tables `unit` et `category` sont des référentiels (`kind:reference`, retir
 | Route                                | Élément                                       | Filtre et tri                                         |
 | ------------------------------------ | --------------------------------------------- | ----------------------------------------------------- |
 | `GET /units` (`listUnits`)           | `abbreviation`, `code`, `dimension`, `label`  | Non retirées, par `code`.                             |
-| `GET /categories` (`listCategories`) | `id`, `kind`, `label`                         | Non retirées, par `(label, id)`.                      |
+| `GET /dish-types` (`listDishTypes`)  | `code`, `label`, `rank`, `imageUrl`           | Non retirés, par `rank`.                              |
 | `GET /ingredients` (`listIngredients`) | `id`, `name`, `defaultUnitCode`             | Parmi `ids`, nom qui contient `q`, sans casse ni accents ; ceux qui commencent par `q` d'abord, puis par `(name, id)`. |
 
 | Sujet        | Règle                                                                                                  |
@@ -3556,11 +3557,11 @@ Les tables `unit` et `category` sont des référentiels (`kind:reference`, retir
 | `ids`        | Facultatif, répété pour chaque identifiant (`?ids=a&ids=b`), 1 à 100 UUID ; un identifiant inconnu est absent de la réponse. Le curseur porte une empreinte SHA-256 des identifiants triés et sans doublon : présenté avec d'autres `ids`, il est refusé en 422. |
 | Abréviation  | Colonne `unit.abbreviation`, écrite après une quantité (« 200 g ») ; vide quand le libellé s'écrit en entier (« 2 pièces »). |
 | Langue       | Libellés en français.                                                                                  |
-| Données      | Le script de développement (`yarn db:seed`) remplit les unités, rayons, catégories et ingrédients, avec des valeurs nutritionnelles indicatives. |
+| Données      | Le script de développement (`yarn db:seed`) remplit les unités, rayons, types de plat et ingrédients, avec des valeurs nutritionnelles indicatives. |
 
 ### Mise en œuvre
 
-Un module par ressource : `units`, `categories`, `ingredients`. Chacun a son dépôt, son service et son
+Un module par ressource : `units`, `dish-types`, `ingredients`. Chacun a son dépôt, son service et son
 contrôleur, sur le modèle de `GET /me/recipes`. `PageCursors` (`src/common/api/page-cursors.ts`) lit la
 position d'un curseur contre un schéma Zod et écrit celle de la dernière ligne d'une page ; chaque module
 le fournit.
@@ -3581,7 +3582,7 @@ const afterPosition = after === undefined
 
 - L'index trigramme d'`ingredient` porte sur `name`, pas sur `unaccent(name)` : la recherche parcourt la
   table.
-- Les unités et les catégories tiennent sur une page ; le client suit quand même `nextCursor`.
+- Les unités et les types de plat tiennent sur une page ; le client suit quand même `nextCursor`.
 - Un environnement sans `yarn db:seed` n'a aucun référentiel.
 - La base est créée en ICU `und` (`POSTGRES_INITDB_ARGS` dans `docker-compose.yml`) : un ordre neutre,
   celui de la racine du CLDR, identique à `fr-x-icu` sur des textes français (« Économique » entre
@@ -3596,7 +3597,7 @@ const afterPosition = after === undefined
 
 | Sujet                                   | Déclencheur                                                                 |
 | --------------------------------------- | --------------------------------------------------------------------------- |
-| Référentiels en production              | Le premier déploiement : migration de données ou autre mécanisme pour les unités, rayons et catégories. |
+| Référentiels en production              | Le premier déploiement : migration de données ou autre mécanisme pour les unités, rayons et types de plat. |
 | Catalogue d'ingrédients                 | Le premier déploiement : une source de valeurs nutritionnelles.             |
 | Tri par langue                          | Une langue d'interface autre que le français. La langue de l'utilisateur choisit une collation dans une liste fermée (`es` → `es-x-icu`…), appliquée au tri et aux comparaisons du curseur par un helper `collate` de `drizzle-pg-dialect` ; le curseur porte la langue. Un tri dans une autre collation que celle de la colonne n'utilise pas son index B-tree. |
 | Traduction des libellés                 | Une langue d'interface autre que le français.                               |
@@ -3611,3 +3612,201 @@ const afterPosition = after === undefined
 - **Collation par colonne** : une seule langue par colonne, et Drizzle ne sait pas la déclarer.
 - **Tri par similarité trigramme** : un score décimal dans le curseur, pour un gain invisible sur un petit
   catalogue.
+
+## Classement des recettes
+
+Décidé le 2026-12-21.
+
+### Contexte
+
+La table `category` mélangeait deux dimensions, distinguées par `kind` : les types de plat (`DISH_TYPE` :
+Apéritif, Entrée, Plat, Dessert, Petit-déjeuner) et des étiquettes (`TAG` : Végétarien, Rapide,
+Réconfortant, Économique, De saison). Une recette pouvait en porter vingt par `recipe_category`. Le planning
+ordonne les recettes d'un créneau par leur type de plat (section « Planning ») : il en faut un seul par
+recette, et la base ne peut pas l'imposer à une partie seulement des lignes d'une table de liaison.
+
+### Décision
+
+Chaque dimension a sa colonne ou sa table, selon sa cardinalité et son ensemble de valeurs. Ce qui se
+calcule n'est pas enregistré.
+
+| Dimension                            | Forme                                                                        | État      |
+| ------------------------------------ | ---------------------------------------------------------------------------- | --------- |
+| Type de plat                         | Une valeur obligatoire, référentiel `dish_type`                              | Existe    |
+| Régime (vegan, végétarien…)          | Calculé : le plus haut `diet_rank` des ingrédients                           | Existe    |
+| Allergènes                           | Calculés : ceux des ingrédients (`ingredient_allergen`)                      | Existe    |
+| Rapide                               | Calculé : durée totale, servie par `ix_recipe_total_duration`                | Existe    |
+| Difficulté                           | Saisie, de 1 à 5                                                             | Existe    |
+| Modes de cuisson                     | Plusieurs, référentiel `cooking_method` (`recipe_cooking_method`)            | Existe    |
+| Cuisine, étiquettes subjectives      | « À différer »                                                               | —         |
+
+| Type de plat   | `code`      | `rank` |
+| -------------- | ----------- | ------ |
+| Entrée         | `STARTER`   | 10     |
+| Plat           | `MAIN`      | 20     |
+| Dessert        | `DESSERT`   | 30     |
+| Petit-déjeuner | `BREAKFAST` | 40     |
+| En-cas         | `SNACK`     | 50     |
+
+`rank` ordonne les repas d'un créneau. Ses valeurs vont de 10 en 10 : un nouveau type s'insère entre deux
+autres sans renuméroter.
+
+### Mise en œuvre
+
+```ts title="Référentiel des types de plat"
+// src/database/schema/dish-type-table.ts
+import { integer, text, unique } from 'drizzle-orm/pg-core'
+
+import { uniqueName } from './table-kinds/object-names.ts'
+import { pgReferenceTable } from './table-kinds/reference.ts'
+
+export const dishTypeTable = pgReferenceTable(
+  'dish_type',
+  {
+    code: text('code').notNull(),
+    label: text('label').notNull(),
+    // Order of meals within a meal plan slot.
+    rank: integer('rank').notNull(),
+    imageUrl: text('image_url'),
+  },
+  {
+    extraConfig: (table) => {
+      return [unique(uniqueName(table.rank)).on(table.rank)]
+    },
+    key: (table) => {
+      return [table.code]
+    },
+  },
+)
+```
+
+- `recipe` reçoit `dishTypeCode: text('dish_type_code').notNull()`, clé étrangère vers `dish_type.code`.
+- `category`, `recipe_category`, `category_kind` et le module `categories` sont supprimés.
+- API : `GET /dish-types` (section « Référentiels ») ; `dishTypeCode` dans `CreateRecipe`, `RecipePatch` et
+  `Recipe` (sections « Création de recette » et « Modification et suppression de recette »).
+- Application : le choix des catégories devient un choix unique parmi les types de plat non retirés ; les
+  tuiles de Search lisent `imageUrl`. La maquette du formulaire (Food — App, `FIGMA.md`) est reprise avant
+  le code.
+
+### Conséquences
+
+- Ajouter un type de plat est une ligne de référentiel : ni migration, ni nouvelle version de l'application,
+  qui lit la liste.
+- Changer le type d'une recette change sa place dans tous les plannings qui l'utilisent, semaines passées
+  comprises.
+- Une contrainte `unique` non différable est vérifiée par PostgreSQL « immediately whenever a row is inserted
+  or modified » : échanger deux rangs passe par un rang libre, en deux temps.
+- Un type retiré reste sur ses recettes ; le formulaire ne le propose plus.
+- L'Apéritif du seed disparaît.
+- Écrit le 2026-12-21 : référentiel, route, `dishTypeCode` dans l'API et choix unique dans le formulaire ;
+  le détail affiche le type sur la photo, sans le type retiré. Les tuiles de Search ne sont pas branchées.
+
+### À différer
+
+| Sujet                                   | Déclencheur                                                                 |
+| --------------------------------------- | --------------------------------------------------------------------------- |
+| Cuisine (française, italienne…)         | Un filtre ou une tuile par cuisine : une valeur par recette, référentiel.   |
+| Étiquettes subjectives (Réconfortant, Économique, De saison) | Un besoin de recherche ; Économique et De saison demandent des prix et une saisonnalité des ingrédients pour être calculés. |
+| Raccourcis calculés de Search (Végétarien, Rapide) | Le panneau Filtres et l'accueil de Search.                       |
+| Images des types de plat et tuiles de Search | L'accueil de Search branché sur l'API.                         |
+| Ordre des types propre à l'utilisateur  | Un utilisateur qui réordonne les types : table par utilisateur en clés fractionnaires (section « Résolution des conflits », « Ordre manuel ») ; `rank` reste l'ordre par défaut. |
+
+### Alternatives écartées
+
+- **Enum PostgreSQL** : ajouter un type demanderait une migration, un enum ouvert dans le contrat et une
+  nouvelle version de l'application pour son libellé et son rang.
+- **Plusieurs catégories par recette, comme Mealie** : rien n'y distingue une catégorie d'une étiquette, et
+  une recette Entrée et Plat n'a pas de place dans un créneau.
+- **Un référentiel `category` avec un `kind`** : l'unicité du type de plat ne s'impose pas en base.
+- **Type de plat choisi pour chaque repas planifié** : une saisie de plus à chaque ajout au planning.
+- **`rank` en clés fractionnaires** : elles servent les ordres modifiés hors ligne sur plusieurs appareils ;
+  le référentiel n'est écrit que par son chargement, et paierait une collation `C`, une validation et des
+  rangs illisibles dans le seed.
+- **Type `OTHER`** : chaque type a son rang.
+
+## Planning
+
+Décidé le 2026-12-21.
+
+### Contexte
+
+Un créneau (date, midi ou soir) ne recevait qu'une recette : l'API écrivait par
+`PUT /me/meal-plan/{date}/{meal}`, l'application affichait un `MealSlot` plein ou vide. La table
+`meal_plan_entry` acceptait déjà plusieurs lignes par créneau, ordonnées par une `position` entière.
+
+### Décision
+
+| Sujet              | Comportement                                                                                   |
+| ------------------ | ---------------------------------------------------------------------------------------------- |
+| Créneau            | Plusieurs repas planifiés, chacun avec sa recette et ses portions.                             |
+| Ordre              | `rank` du type de plat de la recette, puis ordre d'ajout : l'`id`, un UUIDv7.                  |
+| Ajouter            | `POST /me/meal-plan-entries`, identifiant client (section « Identifiants proposés par le client »). |
+| Déplacer, portions | `PATCH /me/meal-plan-entries/{id}` avec `changedAt` : `date` et `slot` ensemble, sous un horodatage ; `servings` sous un autre. Vers un créneau occupé, le repas rejoint les autres. |
+| Retirer            | `DELETE /me/meal-plan-entries/{id}`, suppression logique.                                      |
+| Lire               | `GET /me/meal-plan-entries?from=…&to=…`, 31 jours au plus, paginée ; chaque repas porte le résumé de sa recette et `recipeArchived`. |
+| Création           | Ses horodatages valent l'instant de son UUIDv7, plafonné à l'heure du serveur : un changement fait hors ligne après elle l'emporte sur son rejeu. |
+| Repas introuvable  | Supprimé ou d'un autre utilisateur : 404 sur `PATCH`, `DELETE` et le rejeu d'une création. Un `DELETE` rejoué par son auteur : 204. |
+
+### Mise en œuvre
+
+`position` est supprimée de `meal_plan_entry` ; le commentaire de `slot` devient :
+
+```ts title="Commentaire de slot"
+    // Within a slot, meals are ordered by their recipe's dish type rank, then by creation (UUIDv7 `id`).
+    slot: mealSlotEnum('slot').notNull(),
+```
+
+`meal_plan_entry` reçoit `placement_changed_at`, `servings_changed_at` et `deleted_at`.
+
+Les lectures trient par `date, slot, dish_type.rank, meal_plan_entry.id`, par jointure sur `recipe` puis
+`dish_type`, les types de plat retirés en dernier, comme dans l'application.
+
+Quand elle écrira hors ligne, l'application appliquera le même ordre, repas créés hors ligne compris, avec
+les rangs de `GET /dish-types` en cache :
+
+```ts title="Ordre des repas d'un créneau"
+// Meals of a slot, by their recipe's dish type rank, then in the order they were added (UUIDv7 ids).
+const mealsAt = (meals: PlannedMeal[], date: Temporal.PlainDate, meal: Meal, ranks: ReadonlyMap<string, number>) => {
+  const rankOf = ({ recipe }: PlannedMeal) => {
+    return ranks.get(recipe.dishTypeCode) ?? Number.MAX_SAFE_INTEGER
+  }
+
+  return meals
+    .filter((planned) => {
+      return planned.meal === meal && planned.date.equals(date)
+    })
+    .toSorted((first, second) => {
+      return (rankOf(first) - rankOf(second)) || first.id.localeCompare(second.id)
+    })
+}
+```
+
+`mealsAt` remplace `mealAt` ; `RecipeSummary` reçoit `dishTypeCode`. Tant que ses écritures partent en ligne,
+l'application garde l'ordre de l'API et relit la semaine après chacune. `MealSlot` affiche les repas du créneau, chacun avec ses actions, suivis d'un
+« Ajouter » toujours visible ; sa maquette (Food — App) est reprise avant le code.
+
+### Conséquences
+
+- Un type de plat retiré, absent de la liste en cache, place ses repas en fin de créneau.
+- `shopping_item_source` et `cooking_session` désignent un repas par son `id` : inchangées.
+- La base locale suit le schéma par un `.drizzle` régénéré, tant qu'aucune base n'a de vraies données.
+- API écrite le 2026-12-21 et vérifiée par ses tests e2e ; application branchée le 2026-12-21 (onglet
+  Planning, « Planifier » du Recipe detail). Portions, changement de jour et retrait s'affichent avant la
+  réponse et reviennent en arrière si l'API refuse ; un ajout attend la réponse.
+- « Annuler » après un retrait crée un nouveau repas (même recette, jour, repas et portions) : un repas
+  supprimé ne revient jamais, et aucune route de restauration n'est nécessaire.
+
+### À différer
+
+| Sujet                          | Déclencheur                                                        |
+| ------------------------------ | ------------------------------------------------------------------ |
+| Delta du planning (`sync_version`, `/me/changes`) | La synchronisation par delta (section « Suivi des changements »). |
+| Écritures du planning hors ligne et ordre calculé par l'application (`mealsAt` par rang) | La file d'écritures hors ligne de l'application. |
+| Prochain repas planifié d'une recette (« Prévue {jour}, {repas} », « Replanifier » sur Recipe detail) | Un filtre par recette sur `GET /me/meal-plan-entries`. |
+
+### Alternatives écartées
+
+- **Clé naturelle (utilisateur, date, repas)** : un `PUT` sur le créneau ne désigne plus une recette.
+- **Ordre manuel dans le créneau** : l'ordre Entrée, Plat, Dessert se déduit des recettes.
+- **`position` entière** : les règles d'ordre manuel demandent des clés fractionnaires, et aucun ordre
+  manuel n'est retenu.

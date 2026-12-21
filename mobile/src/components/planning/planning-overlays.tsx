@@ -36,7 +36,7 @@ type PlanningOverlaysProps = {
   readonly topInset?: number;
 }
 
-type PlanningToast = { kind: 'offline'; } | { kind: 'removed'; meal: PlannedMeal; }
+type PlanningToast = { kind: 'error'; message: string; } | { kind: 'offline'; } | { kind: 'removed'; meal: PlannedMeal; }
 
 const UNDO_DURATION = 5_000
 
@@ -67,28 +67,28 @@ const PlanningOverlays = ({
         toast !== undefined && (
           <View pointerEvents="box-none" style={styles.toast}>
             {
-              toast.kind === 'removed'
-                ? (
-                    <Toast
-                      action={
-                        onRestoreMeal && {
-                          label: t`Annuler`,
-                          onPress: () => {
-                            onRestoreMeal(toast.meal)
-                            onDismissToast()
-                          },
-                        }
-                      }
-                      duration={UNDO_DURATION}
-                      key={toast.meal.id}
-                      message={t`Repas retiré du planning`}
-                      onDismiss={onDismissToast}
-                      testID="removed-toast"
-                      variant="success"
-                    />
-                  )
-                : <Toast key="offline" message={t`Indisponible hors ligne`} onDismiss={onDismissToast} variant="warning" />
+              toast.kind === 'removed' && (
+                <Toast
+                  action={
+                    onRestoreMeal && {
+                      label: t`Annuler`,
+                      onPress: () => {
+                        onRestoreMeal(toast.meal)
+                        onDismissToast()
+                      },
+                    }
+                  }
+                  duration={UNDO_DURATION}
+                  key={toast.meal.id}
+                  message={t`Repas retiré du planning`}
+                  onDismiss={onDismissToast}
+                  testID="removed-toast"
+                  variant="success"
+                />
+              )
             }
+            {toast.kind === 'error' && <Toast key={toast.message} message={toast.message} onDismiss={onDismissToast} variant="error" />}
+            {toast.kind === 'offline' && <Toast key="offline" message={t`Indisponible hors ligne`} onDismiss={onDismissToast} variant="warning" />}
           </View>
         )
       }

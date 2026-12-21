@@ -104,6 +104,11 @@ function formatWeekday(i18n: I18n, date: Temporal.PlainDate): string {
   return formatDate(i18n, date, { day: 'numeric', weekday: 'long' })
 }
 
+/** @returns e.g. "mer." */
+function formatWeekdayAbbreviation(i18n: I18n, date: Temporal.PlainDate): string {
+  return formatDate(i18n, date, { weekday: 'short' })
+}
+
 export {
   formatDateTime,
   formatDays,
@@ -117,4 +122,5 @@ export {
   formatShortWeekday,
   formatTime,
   formatWeekday,
+  formatWeekdayAbbreviation,
 }

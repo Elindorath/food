@@ -12,154 +12,169 @@ import type { I18n } from '@lingui/core'
 
 import type { Meal } from './planning'
 
+type MealRowProps = Omit<MealSlotMeal, 'id'> & { readonly meal: Meal; }
+
+type MealSlotMeal = {
+  readonly id: string;
+  readonly recipe: MealSlotRecipe;
+  readonly onActions?: () => void;
+  readonly onPress?: () => void;
+}
+
 type MealSlotProps = {
   readonly meal: Meal;
 
-  readonly onActions?: () => void;
-  readonly onAdd?: () => void;
-  readonly onPress?: () => void;
+  /** In the order they are shown; the slot only offers to add one when there is none. */
+  readonly meals?: MealSlotMeal[];
 
-  /** Leaves the slot empty when undefined. */
-  readonly recipe?: MealSlotRecipe;
+  readonly onAdd?: () => void;
   readonly testID?: string;
 }
 
 type MealSlotRecipe = {
   servings: number;
   title: string;
+
+  /** The recipe was deleted: the meal keeps it, without its photo. */
+  archived?: boolean;
   imageUrl?: string;
 
   /** Preparation and cooking, in minutes. */
   totalTime?: number;
 }
 
-const formatMeta = (i18n: I18n, { servings, totalTime }: MealSlotRecipe) => {
+const formatMeta = (i18n: I18n, { archived = false, servings, totalTime }: MealSlotRecipe) => {
   return [
+    ...(archived ? [i18n._(msg`Recette archivée`)] : []),
     i18n._(msg`${plural(servings, { one: '# portion', other: '# portions' })}`),
-    ...(totalTime === undefined ? [] : [formatTime(i18n, totalTime)]),
+    ...((totalTime === undefined || archived) ? [] : [formatTime(i18n, totalTime)]),
   ].join(' · ')
 }
 
-/** Lunch or dinner of a day: the planned recipe, or a dashed slot to add one. */
-const MealSlot = ({ testID, meal, onActions, onAdd, onPress, recipe }: MealSlotProps) => {
+const MealRow = ({ meal, onActions, onPress, recipe }: MealRowProps) => {
   const { theme } = useUnistyles()
   const { i18n, t } = useLingui()
   const mealName = mealLabel(i18n, meal)
+  const { title } = recipe
+  const meta = formatMeta(i18n, recipe)
 
-  const describe = (slotRecipe: MealSlotRecipe) => {
-    const { title } = slotRecipe
-    const meta = formatMeta(i18n, slotRecipe)
+  return (
+    <Pressable
+      accessibilityLabel={t`${mealName} : ${title}, ${meta}`}
+      accessibilityRole="button"
+      onPress={
+        () => {
+          onPress?.()
+        }
+      }
+      style={
+        ({ pressed }) => {
+          return [styles.slot, styles.filled, pressed && styles.pressed]
+        }
+      }
+    >
+      <View style={styles.thumb}>
+        {
+          (recipe.imageUrl === undefined || recipe.archived === true)
+            ? <Icon color={theme.colors.icon.secondary} name="imageOff" size="small" />
+            // eslint-disable-next-line react-native-a11y/has-valid-accessibility-ignores-invert-colors -- `Image` sets it on the image it renders
+            : <Image accessibilityLabel={title} rounded={false} source={{ uri: recipe.imageUrl }} style={styles.photo} />
+        }
+      </View>
+      <View style={styles.text}>
+        <Text numberOfLines={1} textColor={recipe.archived === true ? 'secondary' : undefined} variant="bodyStrong">
+          {title}
+        </Text>
+        <Text textColor="secondary" variant="caption">
+          {meta}
+        </Text>
+      </View>
+      {
+        onActions !== undefined && (
+          <IconButton
+            accessibilityLabel={t`Actions sur ${title}`}
+            icon="ellipsis"
+            onPress={onActions}
+          />
+        )
+      }
+    </Pressable>
+  )
+}
 
-    return t`${mealName} : ${title}, ${meta}`
-  }
+/** Lunch or dinner of a day: its planned recipes, then a dashed button to add one. */
+const MealSlot = ({ testID, meal, meals = [], onAdd }: MealSlotProps) => {
+  const { theme } = useUnistyles()
+  const { i18n, t } = useLingui()
+  const isEmpty = meals.length === 0
 
   return (
     <View style={styles.row} testID={testID}>
       <View style={styles.meal}>
         <Text textColor="secondary" variant="captionStrong">
-          {mealName}
+          {mealLabel(i18n, meal)}
         </Text>
       </View>
-      {
-        recipe === undefined
-          ? (
-              <Pressable
-                accessibilityLabel={
-                  t({
-                    message: select(meal, { dinner: 'Ajouter le repas du soir', lunch: 'Ajouter le repas du midi', other: 'Ajouter un repas' }),
-                  })
+      <View style={styles.meals}>
+        {
+          meals.map((planned) => {
+            return <MealRow key={planned.id} meal={meal} onActions={planned.onActions} onPress={planned.onPress} recipe={planned.recipe} />
+          })
+        }
+        {
+          (isEmpty || onAdd !== undefined) && (
+            <Pressable
+              accessibilityLabel={
+                t({
+                  message: select(meal, { dinner: 'Ajouter un repas le soir', lunch: 'Ajouter un repas le midi', other: 'Ajouter un repas' }),
+                })
+              }
+              accessibilityRole="button"
+              onPress={
+                () => {
+                  onAdd?.()
                 }
-                accessibilityRole="button"
-                onPress={
-                  () => {
-                    onAdd?.()
-                  }
+              }
+              style={
+                ({ pressed }) => {
+                  return [styles.slot, dashedButtonStyles.add(isEmpty), pressed && styles.pressed]
                 }
-                style={
-                  ({ pressed }) => {
-                    return [styles.slot, styles.empty, pressed && styles.pressed]
-                  }
-                }
-              >
-                <Icon color={theme.colors.icon.secondary} name="plus" size="small" />
-                <Text textColor="secondary" variant="label">
-                  <Trans>
-                    {'Ajouter'}
-                  </Trans>
-                </Text>
-              </Pressable>
-            )
-          : (
-              <Pressable
-                accessibilityLabel={describe(recipe)}
-                accessibilityRole="button"
-                onPress={
-                  () => {
-                    onPress?.()
-                  }
-                }
-                style={
-                  ({ pressed }) => {
-                    return [styles.slot, styles.filled, pressed && styles.pressed]
-                  }
-                }
-              >
-                <View style={styles.thumb}>
-                  {
-                    recipe.imageUrl === undefined
-                      ? <Icon color={theme.colors.icon.secondary} name="imageOff" size="small" />
-                      // eslint-disable-next-line react-native-a11y/has-valid-accessibility-ignores-invert-colors -- `Image` sets it on the image it renders
-                      : <Image accessibilityLabel={recipe.title} rounded={false} source={{ uri: recipe.imageUrl }} style={styles.photo} />
-                  }
-                </View>
-                <View style={styles.text}>
-                  <Text numberOfLines={1} variant="bodyStrong">
-                    {recipe.title}
-                  </Text>
-                  <Text textColor="secondary" variant="caption">
-                    {formatMeta(i18n, recipe)}
-                  </Text>
-                </View>
-                {
-                  onActions !== undefined && (
-                    <IconButton
-                      accessibilityLabel={
-                        t({
-                          message: select(meal, { dinner: 'Actions sur le repas du soir', lunch: 'Actions sur le repas du midi', other: 'Actions sur le repas' }),
-                        })
-                      }
-                      icon="ellipsis"
-                      onPress={onActions}
-                    />
-                  )
-                }
-              </Pressable>
-            )
-      }
+              }
+            >
+              <Icon color={theme.colors.icon.secondary} name="plus" size="small" />
+              <Text textColor="secondary" variant="label">
+                <Trans>
+                  {'Ajouter'}
+                </Trans>
+              </Text>
+            </Pressable>
+          )
+        }
+      </View>
     </View>
   )
 }
 
+const ADD_HEIGHT = 40
 const MEAL_WIDTH = 36
 const SLOT_HEIGHT = 64
 const THUMB_SIZE = 48
 
 const styles = StyleSheet.create((theme) => {
   return {
-    empty: {
-      borderColor: theme.colors.border.default,
-      borderStyle: 'dashed',
-      borderWidth: 1,
-      gap: spacing['2'],
-      justifyContent: 'center',
-    },
     filled: {
       backgroundColor: theme.colors.background.surface,
       gap: spacing['3'],
       padding: spacing['2'],
     },
     meal: {
+      height: SLOT_HEIGHT,
+      justifyContent: 'center',
       width: MEAL_WIDTH,
+    },
+    meals: {
+      flex: 1,
+      gap: spacing['2'],
     },
     photo: {
       height: THUMB_SIZE,
@@ -169,14 +184,13 @@ const styles = StyleSheet.create((theme) => {
       opacity: opacity.pressed,
     },
     row: {
-      alignItems: 'center',
+      alignItems: 'flex-start',
       flexDirection: 'row',
       gap: spacing['3'],
     },
     slot: {
       alignItems: 'center',
       borderRadius: radius.md,
-      flex: 1,
       flexDirection: 'row',
       height: SLOT_HEIGHT,
     },
@@ -195,5 +209,20 @@ const styles = StyleSheet.create((theme) => {
   }
 })
 
+const dashedButtonStyles = StyleSheet.create((theme) => {
+  return {
+    add: (isAlone: boolean) => {
+      return {
+        borderColor: theme.colors.border.default,
+        borderStyle: 'dashed',
+        borderWidth: 1,
+        gap: spacing['2'],
+        height: isAlone ? SLOT_HEIGHT : ADD_HEIGHT,
+        justifyContent: 'center',
+      }
+    },
+  }
+})
+
 export { MealSlot }
-export type { MealSlotProps, MealSlotRecipe }
+export type { MealSlotMeal, MealSlotProps, MealSlotRecipe }

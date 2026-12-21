@@ -2,6 +2,7 @@ import { insertValues } from 'drizzle-pg-dialect/row-values/row-values'
 import { describe, expect } from 'vitest'
 
 import type { DrizzleService } from '../database/drizzle.service.ts'
+import { dishTypeTable } from '../database/schema/dish-type-table.ts'
 import { recipeRatingTable } from '../database/schema/recipe-rating-table.ts'
 import { recipeTable } from '../database/schema/recipe-table.ts'
 import { userTable } from '../database/schema/user-table.ts'
@@ -39,9 +40,11 @@ const insertRecipes = async (drizzleService: DrizzleService) => {
 
   await transactions.write(PRINCIPAL, async () => {
     const { current } = transactions
-    const recipe = { createdByUserId: USER, difficulty: 2 }
+    const recipe = { createdByUserId: USER, difficulty: 2, dishTypeCode: 'PASTA' }
 
     await current.insert(userTable).values(insertValues(userTable, [{ id: USER }]))
+    // Code and rank differ from those of the other e2e files, whose transactions run at the same time.
+    await current.insert(dishTypeTable).values(insertValues(dishTypeTable, [{ code: 'PASTA', label: 'Pasta', rank: 220 }]))
     await current.insert(recipeTable).values(insertValues(recipeTable, [
       { ...recipe, ...CARBONARA, cookDuration: minutes(10), prepDuration: minutes(15) },
       { ...recipe, ...CREME_BRULEE, cookDuration: minutes(40), prepDuration: minutes(20) },

@@ -27,16 +27,20 @@ export type PlanningContentProps = {
 
   /** Called with the first day of the shown week, to load it. */
   readonly onChangeWeek?: (weekStart: Temporal.PlainDate) => void;
+
+  /** First day of the shown week, when the parent decides it; the week of `today` by default. */
+  readonly weekStart?: Temporal.PlainDate;
 }
 
 /** The offline banner, the week navigation and the shown week. */
-export const PlanningContent = ({ isLoading, meals, offlineSince, onChangeWeek, onOpenMeal, onOpenSlot, today }: PlanningContentProps) => {
+export const PlanningContent = ({ isLoading, meals, offlineSince, onChangeWeek, onOpenMeal, onOpenSlot, today, weekStart: decidedWeekStart }: PlanningContentProps) => {
   const { i18n, t } = useLingui()
   const currentWeek = startOfWeek(today)
-  const [weekStart, setWeekStart] = useState(currentWeek)
+  const [ownWeekStart, setOwnWeekStart] = useState(currentWeek)
+  const weekStart = decidedWeekStart ?? ownWeekStart
 
   const showWeek = (start: Temporal.PlainDate) => {
-    setWeekStart(start)
+    setOwnWeekStart(start)
     onChangeWeek?.(start)
   }
 

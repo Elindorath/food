@@ -18,6 +18,9 @@ import type { SearchPanelProps } from '@/components/search/search-panel'
 
 export type PlanningScreenProps = {
 
+  /** A change could not be saved; shown in a Toast until onDismissError. */
+  readonly changeError?: string;
+
   /** The planning could not be loaded. */
   readonly hasError?: boolean;
   readonly isLoading?: boolean;
@@ -32,6 +35,7 @@ export type PlanningScreenProps = {
 
   /** Called with the first day of the shown week, to load it. */
   readonly onChangeWeek?: (weekStart: Temporal.PlainDate) => void;
+  readonly onDismissError?: () => void;
   readonly onOpenRecipe?: (recipeId: string) => void;
 
   /** Called at once; the Toast then offers onRestoreMeal for a few seconds. */
@@ -45,10 +49,14 @@ export type PlanningScreenProps = {
 
   /** Day the week opens on; earlier days of this week start hidden. */
   readonly today?: Temporal.PlainDate;
+
+  /** First day of the shown week, when the parent decides it. */
+  readonly weekStart?: Temporal.PlainDate;
 }
 
 export const PlanningScreen = ({
   testID,
+  changeError,
   hasError = false,
   isLoading = false,
   meals = [],
@@ -56,12 +64,14 @@ export const PlanningScreen = ({
   onAddMeal,
   onChangeMeal,
   onChangeWeek,
+  onDismissError,
   onOpenRecipe,
   onRemoveMeal,
   onRestoreMeal,
   onRetry,
   search,
   today = Temporal.Now.plainDateISO(),
+  weekStart,
 }: PlanningScreenProps) => {
   const insets = useSafeAreaInsets()
   const { t } = useLingui()
@@ -116,6 +126,7 @@ export const PlanningScreen = ({
             }
           }
           today={today}
+          weekStart={weekStart}
         />
       </ScreenLayout>
       <PlanningOverlays
@@ -133,7 +144,11 @@ export const PlanningScreen = ({
         onDismissSlotSheet={slotSheet.close}
         onDismissToast={
           () => {
-            setToast(undefined)
+            if (changeError === undefined) {
+              setToast(undefined)
+            } else {
+              onDismissError?.()
+            }
           }
         }
         onOpenRecipe={onOpenRecipe}
@@ -147,7 +162,7 @@ export const PlanningScreen = ({
         onRestoreMeal={onRestoreMeal}
         search={search}
         slot={slotSheet.content}
-        toast={toast}
+        toast={changeError === undefined ? toast : { kind: 'error', message: changeError }}
         topInset={insets.top}
       />
     </View>

@@ -2,7 +2,7 @@ import { spacing, Toast } from '@food/design-system'
 import { View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
 
-import type { ToastVariant } from '@food/design-system'
+import type { ToastProps, ToastVariant } from '@food/design-system'
 
 type FloatingToastProps = {
   readonly toast: ScreenToast;
@@ -13,13 +13,14 @@ type FloatingToastProps = {
 type ScreenToast = {
   message: string;
   variant: ToastVariant;
+  action?: ToastProps['action'];
 }
 
 /** A Toast over the bottom of its parent. */
 const FloatingToast = ({ onDismiss, toast }: FloatingToastProps) => {
   return (
     <View pointerEvents="box-none" style={styles.toast}>
-      <Toast key={toast.message} message={toast.message} onDismiss={onDismiss} variant={toast.variant} />
+      <Toast action={toast.action} key={toast.message} message={toast.message} onDismiss={onDismiss} variant={toast.variant} />
     </View>
   )
 }

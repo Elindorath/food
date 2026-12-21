@@ -10,13 +10,13 @@ import { RecipeFormFooter } from '@/components/recipe/recipe-form-footer'
 import { useRecipeForm } from '@/components/recipe/use-recipe-form'
 import { useSectionScroll } from '@/hooks/use-section-scroll'
 
-import type { IngredientOption, RecipeFormCategory, RecipeFormData, RecipeFormSection, UnitOption } from '@/components/recipe/recipe-form'
+import type { IngredientOption, RecipeFormData, RecipeFormDishType, RecipeFormSection, UnitOption } from '@/components/recipe/recipe-form'
 
 type RecipeFormScreenProps = {
 
   /** Offers « Créer » for a name without suggestion. */
   readonly canCreateIngredient?: boolean;
-  readonly categories?: RecipeFormCategory[];
+  readonly dishTypes?: RecipeFormDishType[];
 
   /** Suggestions for the typed ingredient name, filtered by the parent. */
   readonly ingredientOptions?: IngredientOption[];
@@ -42,7 +42,7 @@ type RecipeFormScreenProps = {
 const RecipeFormScreen = ({
   testID,
   canCreateIngredient = false,
-  categories = [],
+  dishTypes = [],
   ingredientOptions = [],
   initialValues,
   isSubmitting = false,
@@ -76,7 +76,7 @@ const RecipeFormScreen = ({
       <RecipeFormFields
         bottomInset={insets.bottom}
         canCreateIngredient={canCreateIngredient}
-        categories={categories}
+        dishTypes={dishTypes}
         errors={form.errors}
         ingredientOptions={ingredientOptions}
         onChange={form.update}

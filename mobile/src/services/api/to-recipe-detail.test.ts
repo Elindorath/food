@@ -11,10 +11,10 @@ const SALT_ID = '019b0f7e-0000-7000-8000-0000000000c3'
 const recipe: Recipe = {
   authorId: '019b0f7e-0000-7000-8000-0000000000a1',
   id: '019b0f7e-0000-7000-8000-0000000000b1',
-  categoryIds: ['c-dessert', 'c-retired', 'c-quick'],
   cookDuration: 'PT0S',
   description: 'Pour 12 crêpes.',
   difficulty: 2,
+  dishTypeCode: 'DESSERT',
   ingredients: [
     { ingredientId: FLOUR_ID, quantity: 250, unitCode: 'g' },
     { ingredientId: EGG_ID, quantity: 3, unitCode: 'piece' },
@@ -28,23 +28,27 @@ const recipe: Recipe = {
 }
 
 const references = {
-  categories: [{ id: 'c-dessert', kind: 'DISH_TYPE' as const, label: 'Dessert' }, { id: 'c-quick', kind: 'TAG' as const, label: 'Rapide' }],
+  dishTypes: [{ code: 'DESSERT', imageUrl: null, label: 'Dessert', rank: 30 }],
   ingredientNames: new Map([[EGG_ID, 'Œuf'], [FLOUR_ID, 'Farine'], [SALT_ID, 'Sel']]),
   units: [{ name: 'gramme', abbreviation: 'g', code: 'g' }, { name: 'pièce', abbreviation: '', code: 'piece' }],
 }
 
 describe(toRecipeDetail, () => {
-  it('should read the durations in minutes and the categories by label, leaving out the retired ones', () => {
+  it('should read the durations in minutes and the dish type by label', () => {
     expect(toRecipeDetail(recipe, references)).toMatchObject({
-      categories: ['Dessert', 'Rapide'],
       cookingTime: 0,
       description: 'Pour 12 crêpes.',
       difficulty: 2,
+      dishType: 'Dessert',
       imageUrl: 'https://example.com/crepes.jpg',
       preparationTime: 75,
       servings: 4,
       title: 'Crêpes',
     })
+  })
+
+  it('should show no dish type once it is retired', () => {
+    expect(toRecipeDetail(recipe, { ...references, dishTypes: [] }).dishType).toBeUndefined()
   })
 
   it('should name each ingredient, with the abbreviation of its unit, its label without one, or its code once retired', () => {

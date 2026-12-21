@@ -16,14 +16,14 @@ import type { CreateRecipe, Recipe, RecipePatch } from './recipe-schema.ts'
 
 type RecipeDocument = NonNullable<AsyncReturnType<RecipesRepository['findDocument']>>
 
-const toRecipe = ({ categoryIds, ingredients, recipe, steps }: RecipeDocument): Recipe => {
+const toRecipe = ({ ingredients, recipe, steps }: RecipeDocument): Recipe => {
   return {
     authorId: recipe.createdByUserId,
     id: recipe.id,
-    categoryIds,
     cookDuration: recipe.cookDuration.toString(),
     description: recipe.description,
     difficulty: recipe.difficulty,
+    dishTypeCode: recipe.dishTypeCode,
     ingredients: ingredients.map((line) => {
       return { ingredientId: line.ingredientId, quantity: line.quantity.toNumber(), unitCode: line.unitCode }
     }),
@@ -45,12 +45,10 @@ const orNoDuration = (duration: Temporal.Duration | null | undefined) => {
 // The members `patch` sets, as `toRecipe` gives them, for `isAlreadyApplied`.
 const toRecipeMembers = (patch: RecipePatch) => {
   const members: { [name: string]: Json | undefined; } = {
-    categoryIds: patch.categoryIds?.toSorted((first, second) => {
-      return first.localeCompare(second)
-    }),
     cookDuration: orNoDuration(patch.cookDuration)?.toString(),
     description: patch.description,
     difficulty: patch.difficulty,
+    dishTypeCode: patch.dishTypeCode,
     ingredients: patch.ingredients?.map((line) => {
       return { ingredientId: line.ingredientId, quantity: line.quantity.toNumber(), unitCode: line.unitCode }
     }),
@@ -81,14 +79,15 @@ class RecipesService {
     // Dependencies are parameter properties.
   }
 
-  // Writes `patch` over the recipe read at `version`. A list the patch leaves out keeps its references, even retired since.
+  // Writes `patch` over the recipe read at `version`. A reference the patch leaves out is kept, even retired since.
   private async applyPatch(id: string, version: number, patch: RecipePatch) {
-    await this.rejectUnusableReferences({ categoryIds: patch.categoryIds ?? [], ingredients: patch.ingredients ?? [] })
+    await this.rejectUnusableReferences({ dishTypeCode: patch.dishTypeCode, ingredients: patch.ingredients ?? [] })
 
     const nextVersion = await this.recipesRepository.updateRoot(id, version, {
       cookDuration: orNoDuration(patch.cookDuration),
       description: patch.description,
       difficulty: patch.difficulty,
+      dishTypeCode: patch.dishTypeCode,
       prepDuration: orNoDuration(patch.prepDuration),
       servings: patch.servings,
       title: patch.title,
@@ -126,9 +125,10 @@ class RecipesService {
     return { recipe: toRecipe(document), version: document.recipe.version }
   }
 
-  private async rejectUnusableReferences({ categoryIds, ingredients }: Pick<CreateRecipe, 'categoryIds' | 'ingredients'>) {
+  // `dishTypeCode` left out is not checked.
+  private async rejectUnusableReferences({ dishTypeCode, ingredients }: Pick<CreateRecipe, 'ingredients'> & { dishTypeCode: string | undefined; }) {
     const usable = await this.recipesRepository.findUsableReferences({
-      categoryIds,
+      dishTypeCodes: dishTypeCode === undefined ? [] : [dishTypeCode],
       ingredientIds: ingredients.map((line) => {
         return line.ingredientId
       }),
@@ -136,6 +136,7 @@ class RecipesService {
         return line.unitCode
       }),
     })
+    const isUnknownDishType = dishTypeCode !== undefined && !usable.dishTypeCodes.has(dishTypeCode)
     const errors: ValidationError[] = [
       ...ingredients.flatMap((line, index) => {
         return [
@@ -143,9 +144,7 @@ class RecipesService {
           ...(usable.unitCodes.has(line.unitCode) ? [] : [{ detail: 'Unknown unit', pointer: `/ingredients/${index}/unitCode` }]),
         ]
       }),
-      ...categoryIds.flatMap((categoryId, index) => {
-        return usable.categoryIds.has(categoryId) ? [] : { detail: 'Unknown category', pointer: `/categoryIds/${index}` }
-      }),
+      ...(isUnknownDishType ? [{ detail: 'Unknown dish type', pointer: '/dishTypeCode' }] : []),
     ]
 
     if (errors.length > 0) {
@@ -162,6 +161,7 @@ class RecipesService {
         cookDuration: input.cookDuration ?? undefined,
         description: input.description,
         difficulty: input.difficulty,
+        dishTypeCode: input.dishTypeCode,
         prepDuration: input.prepDuration ?? undefined,
         servings: input.servings,
         title: input.title,

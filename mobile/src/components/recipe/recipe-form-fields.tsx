@@ -3,7 +3,7 @@ import { View } from 'react-native'
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller'
 import { StyleSheet } from 'react-native-unistyles'
 
-import { RecipeCategoryPicker } from './recipe-category-picker'
+import { RecipeDishTypePicker } from './recipe-dish-type-picker'
 import { RecipeInfoFields } from './recipe-info-fields'
 import { RecipeIngredientFields } from './recipe-ingredient-fields'
 import { RecipeMainFields } from './recipe-main-fields'
@@ -15,7 +15,7 @@ import type { KeyboardAwareScrollViewRef } from 'react-native-keyboard-controlle
 
 import type {
   IngredientOption,
-  RecipeFormCategory,
+  RecipeFormDishType,
   RecipeFormErrors,
   RecipeFormSection,
   RecipeFormUpdate,
@@ -25,7 +25,7 @@ import type {
 
 export type RecipeFormFieldsProps = {
   readonly canCreateIngredient: boolean;
-  readonly categories: RecipeFormCategory[];
+  readonly dishTypes: RecipeFormDishType[];
 
   /** Errors to show: none until a submit was tried. */
   readonly errors: RecipeFormErrors;
@@ -49,7 +49,7 @@ export type RecipeFormFieldsProps = {
 export const RecipeFormFields = ({
   bottomInset,
   canCreateIngredient,
-  categories,
+  dishTypes,
   errors,
   ingredientOptions,
   onChange,
@@ -79,15 +79,18 @@ export const RecipeFormFields = ({
       <View onLayout={trackOffset('infos')}>
         <RecipeInfoFields hasDifficultyError={errors.difficulty} onChange={onChange} values={values} />
       </View>
-      <RecipeCategoryPicker
-        categories={categories}
-        onChange={
-          (ids) => {
-            onChange('categoryIds', ids)
+      <View onLayout={trackOffset('dishType')}>
+        <RecipeDishTypePicker
+          dishTypes={dishTypes}
+          hasError={errors.dishType}
+          onChange={
+            (code) => {
+              onChange('dishTypeCode', code)
+            }
           }
-        }
-        selectedIds={values.categoryIds}
-      />
+          selectedCode={values.dishTypeCode}
+        />
+      </View>
       <View onLayout={trackOffset('ingredients')}>
         <RecipeIngredientFields
           bottomInset={bottomInset}

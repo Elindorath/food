@@ -1,5 +1,4 @@
 import { useLingui } from '@lingui/react/macro'
-import { useState } from 'react'
 
 import { PendingRecipe } from '@/components/recipe/pending-recipe'
 import { RecipeDetailScreen } from '@/screens/recipe-detail-screen/recipe-detail-screen'
@@ -10,21 +9,12 @@ import { useRecipeDetail } from '@/services/api/use-recipe-detail'
 
 import type { RootStackParameterList } from '../types'
 
+import { useCookingProgress } from './use-cooking-progress'
+import { useRecipePlanning } from './use-recipe-planning'
+
 import type { NativeStackScreenProps } from '@react-navigation/native-stack'
 
-import type { CookingProgress } from '@/screens/recipe-detail-screen/recipe-detail-screen'
-
-type SavedProgress = {
-  etag: string | undefined;
-  value: CookingProgress;
-}
-
-const NO_PROGRESS: SavedProgress = { etag: undefined, value: { ingredients: [], steps: [] } }
-
-/**
- * Cooking progress lives in memory: leaving the screen drops it. It holds positions in the recipe, so it starts over
- * once the recipe has another version.
- */
+/** The recipe, cooked from it, planned from it, and edited or deleted by its author. */
 export const RecipeDetailRoute = ({ navigation, route }: NativeStackScreenProps<RootStackParameterList, 'recipeDetail'>) => {
   const { t } = useLingui()
   const { authorId, detail, etag, failedQueries, isNotFound } = useRecipeDetail(route.params.recipeId)
@@ -32,8 +22,10 @@ export const RecipeDetailRoute = ({ navigation, route }: NativeStackScreenProps<
   const recipeDeletion = useRecipeDeletion(route.params.recipeId, () => {
     navigation.popTo('tabs', { params: { params: { notice: 'recipeDeleted' }, screen: 'recipeList' }, screen: 'recipes' })
   })
-  const [mode, setMode] = useState<'consultation' | 'cooking'>('consultation')
-  const [progress, setProgress] = useState(NO_PROGRESS)
+  const planning = useRecipePlanning(route.params.recipeId, (date) => {
+    navigation.popTo('tabs', { params: { weekOf: date.toString() }, screen: 'planning' })
+  })
+  const cooking = useCookingProgress(etag)
 
   const goBack = () => {
     navigation.goBack()
@@ -52,10 +44,15 @@ export const RecipeDetailRoute = ({ navigation, route }: NativeStackScreenProps<
   return (
     <RecipeDetailScreen
       {...detail}
-      mode={mode}
+      mode={cooking.mode}
       onBack={goBack}
       onDelete={isAuthor ? recipeDeletion.delete : undefined}
-      onDismissToast={recipeDeletion.dismissError}
+      onDismissToast={
+        () => {
+          recipeDeletion.dismissError()
+          planning.dismissToast()
+        }
+      }
       onEdit={
         isAuthor
           ? () => {
@@ -63,31 +60,15 @@ export const RecipeDetailRoute = ({ navigation, route }: NativeStackScreenProps<
             }
           : undefined
       }
-      onExitCooking={
-        () => {
-          setMode('consultation')
-        }
-      }
-      onFinish={
-        () => {
-          setMode('consultation')
-          setProgress(NO_PROGRESS)
-        }
-      }
-      onProgressChange={
-        (value) => {
-          setProgress({ etag, value })
-        }
-      }
-      onStartCooking={
-        () => {
-          setMode('cooking')
-        }
-      }
-      progress={progress.etag === etag ? progress.value : NO_PROGRESS.value}
+      onExitCooking={cooking.exit}
+      onFinish={cooking.finish}
+      onPlan={planning.plan}
+      onProgressChange={cooking.change}
+      onStartCooking={cooking.start}
+      progress={cooking.progress}
       toast={
         recipeDeletion.error === null
-          ? undefined
+          ? planning.toast
           : {
               message: isRetryable(recipeDeletion.error)
                 ? t`Suppression impossible. Vérifiez la connexion et réessayez.`
@@ -98,3 +79,4 @@ export const RecipeDetailRoute = ({ navigation, route }: NativeStackScreenProps<
     />
   )
 }
+

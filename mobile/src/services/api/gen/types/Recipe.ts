@@ -12,7 +12,6 @@ export type Recipe = {
    * Format: `uuid`
    */
   id: string;
-  categoryIds: string[];
   /**
    * Format: `duration`
    * @pattern ^P(?:(\d+W)|(?!.*W)(?=\d|T\d)(\d+Y)?(\d+M)?(\d+D)?(T(?=\d)(\d+H)?(\d+M)?(\d+([.,]\d+)?S)?)?)$
@@ -24,6 +23,7 @@ export type Recipe = {
    * @maximum 5
    */
   difficulty: number;
+  dishTypeCode: string;
   ingredients: {
     /**
      * Format: `uuid`

@@ -1,14 +1,13 @@
 import { aisleKindTable } from './schema/aisle-kind-table.ts'
 import { aisleTable } from './schema/aisle-table.ts'
 import { allergenTable } from './schema/allergen-table.ts'
-import { categoryTable } from './schema/category-table.ts'
 import { cookingMethodTable } from './schema/cooking-method-table.ts'
 import { cookingSessionTable } from './schema/cooking-session-table.ts'
+import { dishTypeTable } from './schema/dish-type-table.ts'
 import { ingredientAllergenTable } from './schema/ingredient-allergen-table.ts'
 import { ingredientTable } from './schema/ingredient-table.ts'
 import { ingredientUnitTable } from './schema/ingredient-unit-table.ts'
 import { mealPlanEntryTable } from './schema/meal-plan-entry-table.ts'
-import { recipeCategoryTable } from './schema/recipe-category-table.ts'
 import { recipeCookingMethodTable } from './schema/recipe-cooking-method-table.ts'
 import { recipeIngredientTable } from './schema/recipe-ingredient-table.ts'
 import { recipeRatingTable } from './schema/recipe-rating-table.ts'
@@ -16,13 +15,11 @@ import { recipeStepTable } from './schema/recipe-step-table.ts'
 import { recipeTable } from './schema/recipe-table.ts'
 import { aisleRelations } from './schema/relations/aisle-relations.ts'
 import { allergenRelations } from './schema/relations/allergen-relations.ts'
-import { categoryRelations } from './schema/relations/category-relations.ts'
 import { cookingSessionRelations } from './schema/relations/cooking-session-relations.ts'
 import { ingredientAllergenRelations } from './schema/relations/ingredient-allergen-relations.ts'
 import { ingredientRelations } from './schema/relations/ingredient-relations.ts'
 import { ingredientUnitRelations } from './schema/relations/ingredient-unit-relations.ts'
 import { mealPlanEntryRelations } from './schema/relations/meal-plan-entry-relations.ts'
-import { recipeCategoryRelations } from './schema/relations/recipe-category-relations.ts'
 import { recipeCookingMethodRelations } from './schema/relations/recipe-cooking-method-relations.ts'
 import { recipeIngredientRelations } from './schema/relations/recipe-ingredient-relations.ts'
 import { recipeRatingRelations } from './schema/relations/recipe-rating-relations.ts'
@@ -59,11 +56,10 @@ export const schemaTables = {
   aisleTable,
   allergenRelations,
   allergenTable,
-  categoryRelations,
-  categoryTable,
   cookingMethodTable,
   cookingSessionRelations,
   cookingSessionTable,
+  dishTypeTable,
   ingredientAllergenRelations,
   ingredientAllergenTable,
   ingredientRelations,
@@ -72,8 +68,6 @@ export const schemaTables = {
   ingredientUnitTable,
   mealPlanEntryRelations,
   mealPlanEntryTable,
-  recipeCategoryRelations,
-  recipeCategoryTable,
   recipeCookingMethodRelations,
   recipeCookingMethodTable,
   recipeIngredientRelations,

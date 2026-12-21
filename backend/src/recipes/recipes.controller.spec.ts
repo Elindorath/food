@@ -14,10 +14,10 @@ const FUTURE_ID = '0b9b0f7e-0000-7000-8000-0000000000b1'
 const recipe = {
   authorId: DEVELOPMENT_USER_ID,
   id: RECIPE_ID,
-  categoryIds: [],
   cookDuration: 'PT0S',
   description: null,
   difficulty: 2,
+  dishTypeCode: 'MAIN',
   ingredients: [{ ingredientId: INGREDIENT_ID, quantity: 200, unitCode: 'g' }],
   photoUrl: null,
   prepDuration: 'PT20M',
@@ -27,8 +27,8 @@ const recipe = {
 }
 const body = {
   id: RECIPE_ID,
-  categoryIds: [],
   difficulty: 2,
+  dishTypeCode: 'MAIN',
   ingredients: [{ ingredientId: INGREDIENT_ID, quantity: '200', unitCode: 'g' }],
   prepDuration: 'PT20M',
   servings: 4,
@@ -147,7 +147,7 @@ describe(RecipesController, () => {
       { body: { ...body, title: '  ' }, case: 'a blank title', pointer: '/title' },
       { body: { ...body, ingredients: [{ ...body.ingredients[0], quantity: '0.004' }] }, case: 'a quantity rounded to 0', pointer: '/ingredients/0/quantity' },
       { body: { ...body, ingredients: [body.ingredients[0], body.ingredients[0]] }, case: 'an ingredient listed twice', pointer: '/ingredients/1/ingredientId' },
-      { body: { ...body, categoryIds: [INGREDIENT_ID, INGREDIENT_ID] }, case: 'a category listed twice', pointer: '/categoryIds/1' },
+      { body: { ...body, dishTypeCode: undefined }, case: 'no dish type', pointer: '/dishTypeCode' },
       { body: { ...body, steps: [{ instruction: ' ' }] }, case: 'a blank step', pointer: '/steps/0/instruction' },
     ])('should refuse $case', async ({ body: invalidBody, pointer }, { app }) => {
       expect.assertions(3)

@@ -11,6 +11,7 @@ import { RecipeIntro } from '@/components/recipe/recipe-intro'
 import { RecipeStepsSection } from '@/components/recipe/recipe-steps-section'
 
 import type { ScreenToast } from '@/components/floating-toast'
+import type { Slot } from '@/components/planning/planning'
 import type { Ingredient } from '@/components/recipe/ingredient-list'
 import type { Step } from '@/components/recipe/step-list'
 
@@ -27,12 +28,12 @@ type RecipeDetailScreenProps = {
   readonly ingredients: Ingredient[];
   readonly steps: Step[];
   readonly title: string;
-  readonly categories?: string[];
   readonly cookingTime?: number;
   readonly description?: string;
 
   /** From 1 (très facile) to 5 (expert). */
   readonly difficulty?: number;
+  readonly dishType?: string;
   readonly imageUrl?: string;
 
   /** Cooking turns ingredients and steps into checklists and keeps the screen awake. */
@@ -47,6 +48,9 @@ type RecipeDetailScreenProps = {
   /** Leaves cooking; asks first when steps are checked. */
   readonly onExitCooking?: () => void;
   readonly onFinish?: () => void;
+
+  /** Called once a day, a meal and the servings are chosen in « Ajouter au planning ». */
+  readonly onPlan?: (slot: Slot, servings: number) => void;
   readonly onProgressChange?: (progress: CookingProgress) => void;
 
   /** Starts cooking, or resumes it. */
@@ -65,10 +69,10 @@ const NO_PROGRESS: CookingProgress = { ingredients: [], steps: [] }
 
 const RecipeDetailScreen = ({
   testID,
-  categories,
   cookingTime = 0,
   description,
   difficulty,
+  dishType,
   imageUrl,
   ingredients,
   mode = 'consultation',
@@ -78,6 +82,7 @@ const RecipeDetailScreen = ({
   onEdit,
   onExitCooking,
   onFinish,
+  onPlan,
   onProgressChange,
   onStartCooking,
   preparationTime = 0,
@@ -96,7 +101,7 @@ const RecipeDetailScreen = ({
       {isCooking && <KeepAwake />}
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <RecipeHero
-          categories={categories}
+          dishType={dishType}
           imageUrl={imageUrl}
           rating={rating}
           title={title}
@@ -143,12 +148,14 @@ const RecipeDetailScreen = ({
         onEdit={onEdit}
         onExitCooking={onExitCooking}
         onFinish={onFinish}
+        onPlan={onPlan}
         onRestart={
           () => {
             onProgressChange?.(NO_PROGRESS)
           }
         }
         onStartCooking={onStartCooking}
+        servings={servings}
         stepCount={steps.length}
         toast={toast}
         topInset={insets.top}

@@ -12,16 +12,16 @@ COMMENT ON TABLE "aisle" IS 'kind:entity';
 COMMENT ON TABLE "allergen" IS 'kind:reference';
 --> statement-breakpoint
 
--- "category"
-COMMENT ON TABLE "category" IS 'kind:reference';
---> statement-breakpoint
-
 -- "cooking_method"
 COMMENT ON TABLE "cooking_method" IS 'kind:reference';
 --> statement-breakpoint
 
 -- "cooking_session"
 COMMENT ON TABLE "cooking_session" IS 'kind:entity';
+--> statement-breakpoint
+
+-- "dish_type"
+COMMENT ON TABLE "dish_type" IS 'kind:reference';
 --> statement-breakpoint
 
 -- "ingredient_allergen"
@@ -38,10 +38,6 @@ COMMENT ON TABLE "ingredient_unit" IS 'kind:component';
 
 -- "meal_plan_entry"
 COMMENT ON TABLE "meal_plan_entry" IS 'kind:entity';
---> statement-breakpoint
-
--- "recipe_category"
-COMMENT ON TABLE "recipe_category" IS 'kind:component';
 --> statement-breakpoint
 
 -- "recipe_cooking_method"

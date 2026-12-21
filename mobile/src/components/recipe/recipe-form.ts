@@ -8,16 +8,11 @@ type IngredientOption = {
   defaultUnitCode?: string;
 }
 
-type RecipeFormCategory = {
-  id: string;
-  label: string;
-}
-
 type RecipeFormData = {
-  categoryIds: string[];
 
   /** From 1 (très facile) to 5 (expert). */
   difficulty: number;
+  dishTypeCode: string;
   ingredients: RecipeFormIngredient[];
   servings: number;
   steps: Array<{ instruction: string; duration?: number; }>;
@@ -32,8 +27,14 @@ type RecipeFormData = {
   preparationTime?: number;
 }
 
+type RecipeFormDishType = {
+  code: string;
+  label: string;
+}
+
 type RecipeFormErrors = {
   difficulty: boolean;
+  dishType: boolean;
 
   /** Positions of the ingredients without a positive quantity. */
   quantities: number[];
@@ -54,7 +55,7 @@ type RecipeFormIngredient = {
 }
 
 /** The sections that hold a field to check. */
-type RecipeFormSection = 'infos' | 'ingredients' | 'title'
+type RecipeFormSection = 'dishType' | 'infos' | 'ingredients' | 'title'
 
 /** Sets one of the values of the form. */
 type RecipeFormUpdate = <Key extends keyof RecipeFormValues>(key: Key, value: RecipeFormValues[Key]) => void
@@ -64,10 +65,10 @@ type RecipeFormUpdate = <Key extends keyof RecipeFormValues>(key: Key, value: Re
  * `key` identifies an ingredient or a step while it is moved or removed; it is not submitted.
  */
 type RecipeFormValues = {
-  categoryIds: string[];
   cookingTime: string;
   description: string;
   difficulty: string;
+  dishTypeCode: string;
   ingredients: Array<{ key: string; name: string; quantity: string; unitCode: string; ingredientId?: string; }>;
   preparationTime: string;
   servings: number;
@@ -106,7 +107,7 @@ const MAX_DESCRIPTION_LENGTH = 5_000
 const MAX_INSTRUCTION_LENGTH = 2_000
 
 const countErrors = (errors: RecipeFormErrors) => {
-  return Number(errors.title) + Number(errors.difficulty) + errors.quantities.length + errors.units.length
+  return Number(errors.title) + Number(errors.difficulty) + Number(errors.dishType) + errors.quantities.length + errors.units.length
 }
 
 const createEmptyStep = () => {
@@ -121,6 +122,10 @@ const firstErrorSection = (errors: RecipeFormErrors): RecipeFormSection | undefi
 
   if (errors.difficulty) {
     return 'infos'
+  }
+
+  if (errors.dishType) {
+    return 'dishType'
   }
 
   return errors.quantities.length + errors.units.length > 0 ? 'ingredients' : undefined
@@ -149,10 +154,10 @@ const positionsWhere = <Item>(items: Item[], isMatch: (item: Item) => boolean) =
 /** Expects valid values; steps without text are left out. */
 const toFormData = (values: RecipeFormValues): RecipeFormData => {
   return {
-    categoryIds: values.categoryIds,
     cookingTime: parseMinutes(values.cookingTime),
     description: values.description.trim() === '' ? undefined : values.description.trim(),
     difficulty: Number(values.difficulty),
+    dishTypeCode: values.dishTypeCode,
     ingredients: values.ingredients.map(({ ingredientId, name, quantity, unitCode }) => {
       return { ingredientId, name, quantity: parseQuantity(quantity) ?? 0, unitCode }
     }),
@@ -173,10 +178,10 @@ const toFormData = (values: RecipeFormValues): RecipeFormData => {
 /** A new recipe starts with one empty step. */
 const toFormValues = (formData?: RecipeFormData): RecipeFormValues => {
   return {
-    categoryIds: formData?.categoryIds ?? [],
     cookingTime: toText(formData?.cookingTime),
     description: formData?.description ?? '',
     difficulty: toText(formData?.difficulty),
+    dishTypeCode: formData?.dishTypeCode ?? '',
     ingredients: (formData?.ingredients ?? []).map((ingredient) => {
       return { ...ingredient, key: generateId(), quantity: toText(ingredient.quantity) }
     }),
@@ -199,6 +204,7 @@ const toText = (value?: number) => {
 const validate = (values: RecipeFormValues): RecipeFormErrors => {
   return {
     difficulty: values.difficulty === '',
+    dishType: values.dishTypeCode === '',
     quantities: positionsWhere(values.ingredients, (ingredient) => {
       return parseQuantity(ingredient.quantity) === undefined
     }),
@@ -226,8 +232,8 @@ export {
 }
 export type {
   IngredientOption,
-  RecipeFormCategory,
   RecipeFormData,
+  RecipeFormDishType,
   RecipeFormErrors,
   RecipeFormIngredient,
   RecipeFormSection,

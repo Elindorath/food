@@ -16,6 +16,7 @@ const row = {
   averageRating: new Decimal('4.5'),
   cookDuration: Temporal.Duration.from({ minutes: 10 }),
   difficulty: 2,
+  dishTypeCode: 'MAIN',
   photoUrl: null,
   prepDuration: Temporal.Duration.from({ minutes: 15 }),
   ratingCount: 2,
@@ -45,7 +46,7 @@ describe(RecipeSearchService, () => {
     const { count, service } = await createService()
     const { items, total } = await service.search({ limit: 1, q: 'pasta', sort: 'RELEVANCE' })
 
-    expect(items).toStrictEqual([{ id: ID, cookDuration: 'PT10M', difficulty: 2, photoUrl: null, prepDuration: 'PT15M', ratingAverage: 4.5, ratingCount: 2, title: 'Spaghetti' }])
+    expect(items).toStrictEqual([{ id: ID, cookDuration: 'PT10M', difficulty: 2, dishTypeCode: 'MAIN', photoUrl: null, prepDuration: 'PT15M', ratingAverage: 4.5, ratingCount: 2, title: 'Spaghetti' }])
     expect(total).toBe(7)
     expect(count.mock.calls).toStrictEqual([['pasta']])
   })

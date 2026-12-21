@@ -1,9 +1,9 @@
 {
   "openapi": "3.1.0",
   "paths": {
-    "/categories": {
+    "/dish-types": {
       "get": {
-        "operationId": "listCategories",
+        "operationId": "listDishTypes",
         "parameters": [
           {
             "name": "cursor",
@@ -32,7 +32,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/CategoryPage"
+                  "$ref": "#/components/schemas/DishTypePage"
                 }
               }
             }
@@ -48,9 +48,9 @@
             }
           }
         },
-        "summary": "List the categories, by label",
+        "summary": "List the dish types, by rank",
         "tags": [
-          "categories"
+          "dish-types"
         ]
       }
     },
@@ -132,6 +132,226 @@
         "summary": "List the ingredients whose name contains a text, those starting with it first",
         "tags": [
           "ingredients"
+        ]
+      }
+    },
+    "/me/meal-plan-entries": {
+      "post": {
+        "operationId": "createMealPlanEntry",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateMealPlanEntry"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Already created by the caller",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MealPlanEntry"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MealPlanEntry"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreateMealPlanEntryProblem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Plan a recipe for a meal. Sent again with the same id, returns the meal as it is now",
+        "tags": [
+          "meal-plan"
+        ]
+      },
+      "get": {
+        "operationId": "listMealPlanEntries",
+        "parameters": [
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Page size, 20 by default. A value above 100 is brought down to 100.",
+            "schema": {
+              "description": "Page size, 20 by default. A value above 100 is brought down to 100.",
+              "default": 20,
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "from",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            }
+          },
+          {
+            "name": "to",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MealPlanEntryPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "List the planned meals of the caller between two dates, in the order of their days and slots",
+        "tags": [
+          "meal-plan"
+        ]
+      }
+    },
+    "/me/meal-plan-entries/{id}": {
+      "delete": {
+        "operationId": "deleteMealPlanEntry",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Removed"
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Remove a planned meal of the caller. Sent again, succeeds",
+        "tags": [
+          "meal-plan"
+        ]
+      },
+      "patch": {
+        "operationId": "updateMealPlanEntry",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MealPlanEntryPatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The meal as it is now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MealPlanEntry"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Move a planned meal of the caller or change its servings. A change older than the stored one is ignored; returns the meal as it is now",
+        "tags": [
+          "meal-plan"
         ]
       }
     },
@@ -616,13 +836,13 @@
       }
     },
     "schemas": {
-      "CategoryPage": {
+      "DishTypePage": {
         "type": "object",
         "properties": {
           "items": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/Category"
+              "$ref": "#/components/schemas/DishType"
             }
           },
           "nextCursor": {
@@ -637,29 +857,30 @@
           "nextCursor"
         ]
       },
-      "Category": {
+      "DishType": {
         "type": "object",
         "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          "code": {
+            "type": "string"
           },
-          "kind": {
-            "type": "string",
-            "enum": [
-              "DISH_TYPE",
-              "TAG"
+          "imageUrl": {
+            "type": [
+              "string",
+              "null"
             ]
           },
           "label": {
             "type": "string"
+          },
+          "rank": {
+            "type": "integer"
           }
         },
         "required": [
-          "id",
-          "kind",
-          "label"
+          "code",
+          "imageUrl",
+          "label",
+          "rank"
         ]
       },
       "ValidationProblem": {
@@ -754,25 +975,82 @@
           "defaultUnitCode"
         ]
       },
-      "RecipeSummaryPage": {
+      "CreateMealPlanEntry": {
         "type": "object",
         "properties": {
-          "items": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/RecipeSummary"
-            }
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
           },
-          "nextCursor": {
-            "type": [
-              "string",
-              "null"
-            ]
+          "recipeId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "servings": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "slot": {
+            "$ref": "#/components/schemas/MealSlot"
           }
         },
         "required": [
-          "items",
-          "nextCursor"
+          "recipeId",
+          "date",
+          "servings",
+          "slot"
+        ],
+        "additionalProperties": false
+      },
+      "MealSlot": {
+        "type": "string",
+        "enum": [
+          "LUNCH",
+          "DINNER"
+        ]
+      },
+      "MealPlanEntry": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "recipe": {
+            "$ref": "#/components/schemas/RecipeSummary"
+          },
+          "recipeArchived": {
+            "type": "boolean"
+          },
+          "servings": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "slot": {
+            "$ref": "#/components/schemas/MealSlot"
+          }
+        },
+        "required": [
+          "id",
+          "date",
+          "recipe",
+          "recipeArchived",
+          "servings",
+          "slot"
         ]
       },
       "RecipeSummary": {
@@ -792,6 +1070,9 @@
             "type": "integer",
             "minimum": 1,
             "maximum": 5
+          },
+          "dishTypeCode": {
+            "type": "string"
           },
           "photoUrl": {
             "type": [
@@ -822,11 +1103,117 @@
           "id",
           "cookDuration",
           "difficulty",
+          "dishTypeCode",
           "photoUrl",
           "prepDuration",
           "ratingAverage",
           "ratingCount",
           "title"
+        ]
+      },
+      "CreateMealPlanEntryProblem": {
+        "type": "object",
+        "properties": {
+          "detail": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "id-conflict"
+                ]
+              },
+              {
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "required": [
+          "status",
+          "title",
+          "type",
+          "code"
+        ]
+      },
+      "MealPlanEntryPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MealPlanEntry"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
+        ]
+      },
+      "MealPlanEntryPatch": {
+        "type": "object",
+        "properties": {
+          "changedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d\\.\\d{3}(?:Z))$"
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "servings": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "slot": {
+            "$ref": "#/components/schemas/MealSlot"
+          }
+        },
+        "required": [
+          "changedAt"
+        ],
+        "additionalProperties": false
+      },
+      "RecipeSummaryPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecipeSummary"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
         ]
       },
       "CreateRecipe": {
@@ -836,15 +1223,6 @@
             "type": "string",
             "format": "uuid",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
-          },
-          "categoryIds": {
-            "maxItems": 20,
-            "type": "array",
-            "items": {
-              "type": "string",
-              "format": "uuid",
-              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-            }
           },
           "cookDuration": {
             "type": [
@@ -867,6 +1245,10 @@
             "type": "integer",
             "minimum": 1,
             "maximum": 5
+          },
+          "dishTypeCode": {
+            "type": "string",
+            "minLength": 1
           },
           "ingredients": {
             "maxItems": 100,
@@ -944,8 +1326,8 @@
           }
         },
         "required": [
-          "categoryIds",
           "difficulty",
+          "dishTypeCode",
           "ingredients",
           "servings",
           "steps",
@@ -966,14 +1348,6 @@
             "format": "uuid",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
-          "categoryIds": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "format": "uuid",
-              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-            }
-          },
           "cookDuration": {
             "type": "string",
             "format": "duration",
@@ -989,6 +1363,9 @@
             "type": "integer",
             "minimum": 1,
             "maximum": 5
+          },
+          "dishTypeCode": {
+            "type": "string"
           },
           "ingredients": {
             "type": "array",
@@ -1063,10 +1440,10 @@
         "required": [
           "authorId",
           "id",
-          "categoryIds",
           "cookDuration",
           "description",
           "difficulty",
+          "dishTypeCode",
           "ingredients",
           "photoUrl",
           "prepDuration",
@@ -1150,15 +1527,6 @@
       "RecipePatch": {
         "type": "object",
         "properties": {
-          "categoryIds": {
-            "maxItems": 20,
-            "type": "array",
-            "items": {
-              "type": "string",
-              "format": "uuid",
-              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-            }
-          },
           "cookDuration": {
             "type": [
               "string",
@@ -1180,6 +1548,10 @@
             "type": "integer",
             "minimum": 1,
             "maximum": 5
+          },
+          "dishTypeCode": {
+            "type": "string",
+            "minLength": 1
           },
           "ingredients": {
             "maxItems": 100,

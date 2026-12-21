@@ -8,10 +8,10 @@ import type { Recipe } from './gen/types/Recipe'
 const recipe: Recipe = {
   authorId: '019b0f7e-0000-7000-8000-0000000000a1',
   id: '019b0f7e-0000-7000-8000-0000000000b1',
-  categoryIds: ['c1'],
   cookDuration: 'PT1H30M',
   description: null,
   difficulty: 3,
+  dishTypeCode: 'MAIN',
   ingredients: [{ ingredientId: 'i1', quantity: 800, unitCode: 'g' }, { ingredientId: 'i2', quantity: 1, unitCode: 'piece' }],
   photoUrl: null,
   prepDuration: 'PT0S',
@@ -25,10 +25,10 @@ const ingredientNames = new Map([['i1', 'Potimarron']])
 describe(toRecipeFormData, () => {
   it('should give the durations in minutes, and leave no time and no description empty', () => {
     expect(toRecipeFormData(recipe, ingredientNames)).toStrictEqual({
-      categoryIds: ['c1'],
       cookingTime: 90,
       description: undefined,
       difficulty: 3,
+      dishTypeCode: 'MAIN',
       ingredients: [
         { ingredientId: 'i1', name: 'Potimarron', quantity: 800, unitCode: 'g' },
         { ingredientId: 'i2', name: '', quantity: 1, unitCode: 'piece' },
@@ -42,10 +42,10 @@ describe(toRecipeFormData, () => {
 
   it('should give back the recipe once sent unchanged as a patch', () => {
     expect(toRecipePatch(toRecipeFormData(recipe, ingredientNames))).toStrictEqual({
-      categoryIds: recipe.categoryIds,
       cookDuration: 'PT90M',
       description: null,
       difficulty: recipe.difficulty,
+      dishTypeCode: recipe.dishTypeCode,
       ingredients: recipe.ingredients,
       prepDuration: null,
       servings: recipe.servings,

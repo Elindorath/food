@@ -5,10 +5,10 @@ import { toRecipePatch } from './to-recipe-patch'
 import type { RecipeFormData } from '@/components/recipe/recipe-form'
 
 const formData: RecipeFormData = {
-  categoryIds: ['c1'],
   cookingTime: 25,
   description: 'Doux',
   difficulty: 2,
+  dishTypeCode: 'MAIN',
   ingredients: [
     { ingredientId: 'i1', name: 'Potimarron', quantity: 800, unitCode: 'g' },
     { name: 'Nouveau', quantity: 1, unitCode: 'g' },
@@ -23,10 +23,10 @@ const formData: RecipeFormData = {
 describe(toRecipePatch, () => {
   it('should send every member of the form, without id, photo, ingredient names or ingredients without id', () => {
     expect(toRecipePatch(formData)).toStrictEqual({
-      categoryIds: ['c1'],
       cookDuration: 'PT25M',
       description: 'Doux',
       difficulty: 2,
+      dishTypeCode: 'MAIN',
       ingredients: [{ ingredientId: 'i1', quantity: 800, unitCode: 'g' }],
       prepDuration: 'PT15M',
       servings: 4,

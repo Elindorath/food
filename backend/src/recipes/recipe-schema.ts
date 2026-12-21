@@ -12,7 +12,6 @@ const MAX_DESCRIPTION_LENGTH = 5_000
 const MAX_INSTRUCTION_LENGTH = 2_000
 const MAX_INGREDIENTS = 100
 const MAX_STEPS = 100
-const MAX_CATEGORIES = 20
 
 // One issue per item whose key an earlier item already has, located at `pathOf(index)` within the array.
 const rejectRepeats = <Item>(keyOf: (item: Item) => string, pathOf: (index: number) => PropertyKey[], message: string) => {
@@ -50,13 +49,8 @@ const instructionSchema = z.string().trim()
 
 const stepSchema = z.strictObject({ duration: durationSchema.nullish(), instruction: instructionSchema })
 
-// eslint-disable-next-line zod/prefer-tuple-over-array-length -- A maximum, not a fixed length.
-const categoryIdsSchema = z.array(z.uuid()).max(MAX_CATEGORIES)
-  .superRefine(rejectRepeats((id) => {
-    return id
-  }, (index) => {
-    return [index]
-  }, 'Category already listed'))
+// Code of a dish type not retired.
+const dishTypeCodeSchema = z.string().min(1)
 
 // In the order shown; an ingredient appears once.
 // eslint-disable-next-line zod/prefer-tuple-over-array-length -- A maximum, not a fixed length.
@@ -80,13 +74,13 @@ const titleSchema = z.string().trim()
 
 const createRecipeSchema = z.strictObject({
   id: clientIdSchema.optional(),
-  categoryIds: categoryIdsSchema,
   cookDuration: durationSchema.nullish(),
   // An empty description is no description.
   description: descriptionSchema.nullish().transform((value) => {
     return value === '' ? undefined : (value ?? undefined)
   }),
   difficulty: difficultySchema,
+  dishTypeCode: dishTypeCodeSchema,
   ingredients: ingredientsSchema,
   prepDuration: durationSchema.nullish(),
   servings: servingsSchema,
@@ -96,7 +90,6 @@ const createRecipeSchema = z.strictObject({
 
 // JSON Merge Patch of a recipe: a member left out is kept, `null` clears it, a list replaces the whole list.
 const recipePatchSchema = z.strictObject({
-  categoryIds: categoryIdsSchema,
   // `null`: no duration, `PT0S`.
   cookDuration: durationSchema.nullable(),
   // `null` or empty: no description.
@@ -104,6 +97,7 @@ const recipePatchSchema = z.strictObject({
     return value === '' ? null : value
   }),
   difficulty: difficultySchema,
+  dishTypeCode: dishTypeCodeSchema,
   ingredients: ingredientsSchema,
   prepDuration: durationSchema.nullable(),
   servings: servingsSchema,
@@ -121,10 +115,10 @@ const recipeSchema = z.object({
   // Only the author changes or deletes the recipe.
   authorId: z.uuid(),
   id: z.uuid(),
-  categoryIds: z.array(z.uuid()),
   cookDuration: z.iso.duration(),
   description: z.string().nullable(),
   difficulty: difficultySchema,
+  dishTypeCode: z.string(),
   ingredients: z.array(recipeIngredientSchema),
   photoUrl: z.string().nullable(),
   prepDuration: z.iso.duration(),

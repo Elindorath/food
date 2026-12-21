@@ -83,7 +83,7 @@ describe(PlanningScreen, () => {
     const onAddMeal = vi.fn<(date: Temporal.PlainDate, meal: Meal, recipe: RecipeSummary) => void>()
 
     await render(<PlanningScreen onAddMeal={onAddMeal} search={{ results: [{ id: 'r2', title: 'Curry' }] }} today={today} />)
-    await fireEvent.press(screen.getAllByLabelText('Ajouter le repas du midi')[0])
+    await fireEvent.press(screen.getAllByLabelText('Ajouter un repas le midi')[0])
     await fireEvent.press(screen.getByText('Curry'))
 
     expect(onAddMeal).toHaveBeenCalledWith(today, 'lunch', { id: 'r2', title: 'Curry' })
@@ -95,7 +95,7 @@ describe(PlanningScreen, () => {
     const onChangeMeal = vi.fn<(id: string, change: PlannedMealChange) => void>()
 
     await render(<PlanningScreen meals={[risotto]} onChangeMeal={onChangeMeal} today={today} />)
-    await fireEvent.press(screen.getByLabelText('Actions sur le repas du soir'))
+    await fireEvent.press(screen.getByLabelText('Actions sur Risotto'))
     await fireEvent.press(screen.getByLabelText('Augmenter'))
 
     expect(onChangeMeal).toHaveBeenLastCalledWith('m1', { servings: 5 })
@@ -116,7 +116,7 @@ describe(PlanningScreen, () => {
     const onRestoreMeal = vi.fn<(meal: PlannedMeal) => void>()
 
     await render(<PlanningScreen meals={[risotto]} onRemoveMeal={onRemoveMeal} onRestoreMeal={onRestoreMeal} today={today} />)
-    await fireEvent.press(screen.getByLabelText('Actions sur le repas du soir'))
+    await fireEvent.press(screen.getByLabelText('Actions sur Risotto'))
     await fireEvent.press(screen.getByText('Retirer du planning'))
 
     expect(onRemoveMeal).toHaveBeenCalledWith('m1')
@@ -133,7 +133,7 @@ describe(PlanningScreen, () => {
 
     expect(screen.getByText('Hors ligne · planning du 11 nov., 8:05')).toBeOnTheScreen()
 
-    await fireEvent.press(screen.getByLabelText('Actions sur le repas du soir'))
+    await fireEvent.press(screen.getByLabelText('Actions sur Risotto'))
 
     expect(screen.getByText('Indisponible hors ligne')).toBeOnTheScreen()
     expect(screen.queryByText('Retirer du planning')).toBeNull()

@@ -7,6 +7,8 @@ import { StyleSheet } from 'react-native-unistyles'
 
 import { FloatingToast } from '../floating-toast'
 import type { ScreenToast } from '../floating-toast'
+import { AddToPlanningSheet } from '../planning/add-to-planning-sheet'
+import type { Slot } from '../planning/planning'
 
 import { RecipeActions } from './recipe-actions'
 import { RecipeDetailFooter } from './recipe-detail-footer'
@@ -29,11 +31,15 @@ export type RecipeDetailControlsProps = {
   readonly onExitCooking?: () => void;
   readonly onFinish?: () => void;
 
+  /** Called once a day, a meal and the servings are chosen. */
+  readonly onPlan?: (slot: Slot, servings: number) => void;
+
   /** Unchecks every step, once confirmed. */
   readonly onRestart?: () => void;
 
   /** Starts cooking, or resumes it. */
   readonly onStartCooking?: () => void;
+  readonly servings?: number;
   readonly toast?: ScreenToast;
   readonly topInset?: number;
 }
@@ -49,14 +55,17 @@ export const RecipeDetailControls = ({
   onEdit,
   onExitCooking,
   onFinish,
+  onPlan,
   onRestart,
   onStartCooking,
+  servings = DEFAULT_SERVINGS,
   stepCount,
   toast,
   topInset = 0,
 }: RecipeDetailControlsProps) => {
   const { i18n, t } = useLingui()
   const [areActionsVisible, setAreActionsVisible] = useState(false)
+  const [isPlanningVisible, setIsPlanningVisible] = useState(false)
   const [dialog, setDialog] = useState<'exit' | 'restart'>()
   const handleBack = isCooking ? onExitCooking : onBack
   const hasActions = !isCooking && (onEdit !== undefined || onDelete !== undefined)
@@ -114,6 +123,11 @@ export const RecipeDetailControls = ({
         checkedStepCount={checkedStepCount}
         isCooking={isCooking}
         onFinish={onFinish}
+        onPlan={
+          onPlan && (() => {
+            setIsPlanningVisible(true)
+          })
+        }
         onRestart={
           () => {
             setDialog('restart')
@@ -122,6 +136,23 @@ export const RecipeDetailControls = ({
         onStartCooking={onStartCooking}
         stepCount={stepCount}
       />
+      {
+        onPlan !== undefined && (
+          <AddToPlanningSheet
+            bottomInset={bottomInset}
+            onAdd={onPlan}
+            onDismiss={
+              () => {
+                setIsPlanningVisible(false)
+              }
+            }
+            servings={servings}
+            today={Temporal.Now.plainDateISO()}
+            topInset={topInset}
+            visible={isPlanningVisible}
+          />
+        )
+      }
       <RecipeActions
         bottomInset={bottomInset}
         onDelete={onDelete}
@@ -187,6 +218,8 @@ const formatRestartMessage = (i18n: I18n, checked: number) => {
     other: 'Les # étapes cochées seront décochées. Cette action est définitive.',
   })}`)
 }
+
+const DEFAULT_SERVINGS = 4
 
 // The back and actions buttons sit 6 below the status bar, 4 from the edges.
 const TOP_ACTIONS_OFFSET = 6

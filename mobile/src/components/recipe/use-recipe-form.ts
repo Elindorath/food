@@ -4,7 +4,7 @@ import { countErrors, firstErrorSection, toFormData, toFormValues, validate } fr
 
 import type { RecipeFormData, RecipeFormErrors, RecipeFormValues } from './recipe-form'
 
-const NO_ERRORS: RecipeFormErrors = { difficulty: false, quantities: [], title: false, units: [] }
+const NO_ERRORS: RecipeFormErrors = { difficulty: false, dishType: false, quantities: [], title: false, units: [] }
 
 /** The values of the recipe form, and their errors once a submit was tried. */
 export const useRecipeForm = (initialValues?: RecipeFormData) => {

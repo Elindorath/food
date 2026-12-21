@@ -4,16 +4,16 @@ import { isoDurationToMinutes } from '@/utils/durations'
 import type { UnitOption } from '@/components/recipe/recipe-form'
 import type { RecipeDetailScreenProps } from '@/screens/recipe-detail-screen/recipe-detail-screen'
 
-import type { Category } from './gen/types/Category'
+import type { DishType } from './gen/types/DishType'
 import type { Recipe } from './gen/types/Recipe'
 
 export type RecipeDetail = Pick<
   RecipeDetailScreenProps,
-  'categories' | 'cookingTime' | 'description' | 'difficulty' | 'imageUrl' | 'ingredients' | 'preparationTime' | 'servings' | 'steps' | 'title'
+  'cookingTime' | 'description' | 'difficulty' | 'dishType' | 'imageUrl' | 'ingredients' | 'preparationTime' | 'servings' | 'steps' | 'title'
 >
 
 type References = {
-  categories: Category[];
+  dishTypes: DishType[];
 
   /** By ingredient id. */
   ingredientNames: Map<string, string>;
@@ -21,17 +21,15 @@ type References = {
 }
 
 /** The recipe of `GET /recipes/{id}`, as the detail screen shows it. */
-export function toRecipeDetail(recipe: Recipe, { categories, ingredientNames, units }: References): RecipeDetail {
+export function toRecipeDetail(recipe: Recipe, { dishTypes, ingredientNames, units }: References): RecipeDetail {
   return {
-    // In the order of the list, by label; a retired category is no longer listed.
-    categories: categories.filter(({ id }) => {
-      return recipe.categoryIds.includes(id)
-    }).map(({ label }) => {
-      return label
-    }),
     cookingTime: isoDurationToMinutes(recipe.cookDuration),
     description: recipe.description ?? undefined,
     difficulty: recipe.difficulty,
+    // A retired dish type is no longer listed: the recipe shows none.
+    dishType: dishTypes.find(({ code }) => {
+      return code === recipe.dishTypeCode
+    })?.label,
     imageUrl: recipe.photoUrl ?? undefined,
     ingredients: recipe.ingredients.map(({ ingredientId, quantity, unitCode }) => {
       return {

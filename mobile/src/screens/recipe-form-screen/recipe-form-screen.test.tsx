@@ -11,22 +11,29 @@ const units = [
   { name: 'kilogramme', abbreviation: 'kg', code: 'kg' },
 ]
 
+const dishTypes = [
+  { code: 'STARTER', label: 'Entrée' },
+  { code: 'MAIN', label: 'Plat' },
+]
+
 const fillRequiredFields = async () => {
   await fireEvent.changeText(screen.getByPlaceholderText('Ex. Cookies aux pépites de chocolat'), 'Cookies')
   await fireEvent.press(screen.getByText('2'))
+  await fireEvent.press(screen.getByText('Plat'))
 }
 
 describe(RecipeFormScreen, () => {
   it('should flag the missing fields on submit', async () => {
-    expect.assertions(3)
+    expect.assertions(4)
 
     const onSubmit = vi.fn<(formData: RecipeFormData) => void>()
 
-    await render(<RecipeFormScreen onSubmit={onSubmit} />)
+    await render(<RecipeFormScreen dishTypes={dishTypes} onSubmit={onSubmit} />)
     await fireEvent.press(screen.getByText('Enregistrer'))
 
     expect(screen.getByText('Indiquez le nom de la recette.')).toBeOnTheScreen()
-    expect(screen.getByText('2 champs à corriger')).toBeOnTheScreen()
+    expect(screen.getByText('Choisissez un type de plat.')).toBeOnTheScreen()
+    expect(screen.getByText('3 champs à corriger')).toBeOnTheScreen()
     expect(onSubmit).not.toHaveBeenCalled()
   })
 
@@ -35,17 +42,29 @@ describe(RecipeFormScreen, () => {
 
     const onSubmit = vi.fn<(formData: RecipeFormData) => void>()
 
-    await render(<RecipeFormScreen onSubmit={onSubmit} />)
+    await render(<RecipeFormScreen dishTypes={dishTypes} onSubmit={onSubmit} />)
     await fillRequiredFields()
     await fireEvent.press(screen.getByText('Enregistrer'))
 
     expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({
       difficulty: 2,
+      dishTypeCode: 'MAIN',
       ingredients: [],
       servings: 4,
       steps: [],
       title: 'Cookies',
     }))
+  })
+
+  it('should keep a single dish type selected', async () => {
+    expect.assertions(2)
+
+    await render(<RecipeFormScreen dishTypes={dishTypes} />)
+    await fireEvent.press(screen.getByText('Entrée'))
+    await fireEvent.press(screen.getByText('Plat'))
+
+    expect(screen.getByRole('button', { name: 'Plat', selected: true })).toBeOnTheScreen()
+    expect(screen.getByRole('button', { name: 'Entrée', selected: false })).toBeOnTheScreen()
   })
 
   it('should add a suggested ingredient with its default unit', async () => {
@@ -68,8 +87,8 @@ describe(RecipeFormScreen, () => {
       <RecipeFormScreen
         initialValues={
           {
-            categoryIds: [],
             difficulty: 2,
+            dishTypeCode: 'MAIN',
             ingredients: [{ name: 'Farine', quantity: 250, unitCode: '' }],
             servings: 12,
             steps: [],
@@ -90,7 +109,7 @@ describe(RecipeFormScreen, () => {
 
     const onClose = vi.fn<() => void>()
 
-    await render(<RecipeFormScreen onClose={onClose} />)
+    await render(<RecipeFormScreen dishTypes={dishTypes} onClose={onClose} />)
     await fillRequiredFields()
     await fireEvent.press(screen.getAllByLabelText('Fermer')[0])
 
@@ -154,8 +173,8 @@ describe(RecipeFormScreen, () => {
       <RecipeFormScreen
         initialValues={
           {
-            categoryIds: [],
             difficulty: 1,
+            dishTypeCode: 'MAIN',
             ingredients: [{ ingredientId: 'i1', name: 'Œuf', quantity: 2, unitCode: 'piece' }],
             servings: 4,
             steps: [],

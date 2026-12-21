@@ -8,6 +8,7 @@ const recipe: RecipeSummary = {
   id: '019b0f7e-0000-7000-8000-00000000000a',
   cookDuration: 'PT1H',
   difficulty: 2,
+  dishTypeCode: 'MAIN',
   photoUrl: 'https://example.com/tarte.jpg',
   prepDuration: 'PT20M',
   ratingAverage: 4.5,
