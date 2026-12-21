@@ -11,6 +11,7 @@ import { IngredientsModule } from './ingredients/ingredients.module.ts'
 import { getLoggerParameters } from './logger/logger-parameters.ts'
 import { RecipesModule } from './recipes/recipes.module.ts'
 import { UnitsModule } from './units/units.module.ts'
+import { UsersModule } from './users/users.module.ts'
 
 const loggerParameters = getLoggerParameters(getLogConfig())
 
@@ -30,6 +31,7 @@ const loggerParameters = getLoggerParameters(getLogConfig())
     LoggerModule.forRoot(loggerParameters),
     RecipesModule,
     UnitsModule,
+    UsersModule,
   ],
   controllers: [],
   providers: GLOBAL_PROVIDERS,

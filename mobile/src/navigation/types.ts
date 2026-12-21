@@ -11,13 +11,15 @@ type HomeStackParameterList = {
 }
 
 type RecipesStackParameterList = {
-  recipeList: undefined;
+  // `notice`: a message to show once, about what happened before coming back to the list.
+  recipeList: { notice?: 'recipeDeleted'; } | undefined;
   search: undefined;
 }
 
 type RootStackParameterList = {
   recipeDetail: { recipeId: string; };
-  recipeForm: undefined;
+  // A new recipe without `recipeId`.
+  recipeForm: { recipeId: string; } | undefined;
   tabs: NavigatorScreenParams<TabParameterList>;
 }
 

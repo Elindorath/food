@@ -1,0 +1,31 @@
+import { isoDurationToMinutes } from '@/utils/durations'
+
+import type { RecipeFormData } from '@/components/recipe/recipe-form'
+
+import type { Recipe } from './gen/types/Recipe'
+
+/** The form of a recipe; `ingredientNames` holds the name of each of its ingredients, by id. */
+export function toRecipeFormData(recipe: Recipe, ingredientNames: ReadonlyMap<string, string>): RecipeFormData {
+  return {
+    categoryIds: recipe.categoryIds,
+    cookingTime: minutesOf(recipe.cookDuration),
+    description: recipe.description ?? undefined,
+    difficulty: recipe.difficulty,
+    ingredients: recipe.ingredients.map(({ ingredientId, quantity, unitCode }) => {
+      return { ingredientId, name: ingredientNames.get(ingredientId) ?? '', quantity, unitCode }
+    }),
+    preparationTime: minutesOf(recipe.prepDuration),
+    servings: recipe.servings,
+    steps: recipe.steps.map(({ duration, instruction }) => {
+      return { duration: duration === null ? undefined : minutesOf(duration), instruction }
+    }),
+    title: recipe.title,
+  }
+}
+
+/** `PT0S` and a duration under half a minute are no time, as the form leaves them empty. */
+const minutesOf = (duration: string) => {
+  const minutes = isoDurationToMinutes(duration)
+
+  return minutes === 0 ? undefined : minutes
+}

@@ -24,6 +24,17 @@ describe(SearchScreen, () => {
     expect(onRecentSearchPress).toHaveBeenCalledWith('carbonara')
   })
 
+  it('should pass the typed text', async () => {
+    expect.assertions(1)
+
+    const onQueryChange = vi.fn<(query: string) => void>()
+
+    await render(<SearchScreen onQueryChange={onQueryChange} />)
+    await fireEvent.changeText(screen.getByPlaceholderText('Recette, ingrédient, catégorie'), 'carbo')
+
+    expect(onQueryChange).toHaveBeenCalledExactlyOnceWith('carbo')
+  })
+
   it('should render the result count and rows', async () => {
     expect.assertions(2)
 

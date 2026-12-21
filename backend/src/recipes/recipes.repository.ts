@@ -1,54 +1,28 @@
 import { Injectable } from '@nestjs/common'
-import { QueryBuilder } from 'drizzle-orm/pg-core'
+import { add } from 'drizzle-pg-dialect/arithmetic/arithmetic'
 import { asc, desc, sortKeys } from 'drizzle-pg-dialect/asc-desc/asc-desc'
-import { avg } from 'drizzle-pg-dialect/avg/avg'
 import { eq, lt } from 'drizzle-pg-dialect/comparison/comparison'
-import { count } from 'drizzle-pg-dialect/count/count'
 import { eqAny } from 'drizzle-pg-dialect/eq-any/eq-any'
 import { isNull } from 'drizzle-pg-dialect/is-null/is-null'
 import { and, or } from 'drizzle-pg-dialect/logical/logical'
+import { now } from 'drizzle-pg-dialect/now/now'
 import { queryCondition } from 'drizzle-pg-dialect/query-condition/query-condition'
-import { conflictDoNothing, insertValues } from 'drizzle-pg-dialect/row-values/row-values'
-import { aggregateSubquery } from 'drizzle-pg-dialect/scalar-subquery/scalar-subquery'
+import { conflictDoNothing, insertValues, updateSet } from 'drizzle-pg-dialect/row-values/row-values'
 
 import { DrizzleService } from '../database/drizzle.service.ts'
 import { categoryTable } from '../database/schema/category-table.ts'
 import { ingredientTable } from '../database/schema/ingredient-table.ts'
 import { recipeCategoryTable } from '../database/schema/recipe-category-table.ts'
 import { recipeIngredientTable } from '../database/schema/recipe-ingredient-table.ts'
-import { recipeRatingTable } from '../database/schema/recipe-rating-table.ts'
 import { recipeStepTable } from '../database/schema/recipe-step-table.ts'
 import { recipeTable } from '../database/schema/recipe-table.ts'
 import { savedRecipeTable } from '../database/schema/saved-recipe-table.ts'
 import { unitTable } from '../database/schema/unit-table.ts'
 import { Transactions } from '../database/transactions.ts'
 
-const queryBuilder = new QueryBuilder({ casing: 'snake_case' })
+import { queryBuilder, recipeSummarySelection } from './recipe-summary-selection.ts'
 
-// Computed per recipe from recipe_rating; the (recipe_id, user_id) primary key serves as index.
-const ratingOfRecipe = eq(recipeRatingTable.recipeId, recipeTable.id)
-// `null` while the recipe has no rating.
-const averageRating = aggregateSubquery(
-  queryBuilder
-    .select({ value: avg(recipeRatingTable.value) })
-    .from(recipeRatingTable)
-    .where(queryCondition(ratingOfRecipe))
-)
-const ratingCount = aggregateSubquery(
-  queryBuilder.select({ value: count() }).from(recipeRatingTable)
-    .where(queryCondition(ratingOfRecipe))
-)
-
-const recipeSummarySelection = {
-  id: recipeTable.id,
-  averageRating,
-  cookDuration: recipeTable.cookDuration,
-  difficulty: recipeTable.difficulty,
-  photoUrl: recipeTable.photoUrl,
-  prepDuration: recipeTable.prepDuration,
-  ratingCount,
-  title: recipeTable.title,
-}
+type ChangeableRecipeColumn = 'cookDuration' | 'description' | 'difficulty' | 'prepDuration' | 'servings' | 'title'
 
 // Components in their order: positions start at 1.
 type NewComponents = {
@@ -58,6 +32,9 @@ type NewComponents = {
 }
 
 type NewRecipe = typeof recipeTable.$inferInsert
+
+// The columns of the recipe row a change may set; those left `undefined` are kept.
+type RecipeChanges = { [Key in ChangeableRecipeColumn]?: NewRecipe[Key] | undefined }
 
 const positionOf = (index: number) => {
   return index + 1
@@ -189,6 +166,44 @@ export class RecipesRepository {
       .returning({ id: recipeTable.id })
 
     return row?.id
+  }
+
+  // Marks the recipe deleted; a deleted recipe keeps the time of its first deletion.
+  public async markDeleted(id: string) {
+    await this.transactions.current
+      .update(recipeTable)
+      .set(updateSet(recipeTable, { deletedAt: now() }))
+      .where(queryCondition(and(eq(recipeTable.id, id), isNull(recipeTable.deletedAt))))
+  }
+
+  // Replaces the lists given and keeps the others. Cooking methods are not among them.
+  public async replaceComponents(recipeId: string, { categoryIds, ingredients, steps }: { [Key in keyof NewComponents]?: NewComponents[Key] | undefined }) {
+    const transaction = this.transactions.current
+
+    if (ingredients !== undefined) {
+      await transaction.delete(recipeIngredientTable).where(queryCondition(eq(recipeIngredientTable.recipeId, recipeId)))
+    }
+
+    if (steps !== undefined) {
+      await transaction.delete(recipeStepTable).where(queryCondition(eq(recipeStepTable.recipeId, recipeId)))
+    }
+
+    if (categoryIds !== undefined) {
+      await transaction.delete(recipeCategoryTable).where(queryCondition(eq(recipeCategoryTable.recipeId, recipeId)))
+    }
+
+    await this.insertComponents(recipeId, { categoryIds: categoryIds ?? [], ingredients: ingredients ?? [], steps: steps ?? [] })
+  }
+
+  // Writes `changes` and the next version if the recipe is still at `version`: returns that next version, or none.
+  public async updateRoot(id: string, version: number, changes: RecipeChanges) {
+    const [row] = await this.transactions.current
+      .update(recipeTable)
+      .set(updateSet(recipeTable, { ...changes, version: add(recipeTable.version, 1) }))
+      .where(queryCondition(and(eq(recipeTable.id, id), eq(recipeTable.version, version))))
+      .returning({ version: recipeTable.version })
+
+    return row?.version
   }
 
 }

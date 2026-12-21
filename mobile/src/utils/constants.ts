@@ -5,7 +5,7 @@ import { Platform } from 'react-native'
  * The Android emulator reaches the development machine at 10.0.2.2.
  */
 // eslint-disable-next-line unicorn/string-content, sonarjs/no-clear-text-protocols -- The local development API serves HTTP
-const DEFAULT_API_BASE_URL = Platform.OS === 'android' ? 'http://10.0.2.2:9000' : 'http://localhost:9000'
+const DEFAULT_API_BASE_URL = Platform.OS === 'android' ? 'http://10.0.2.2:10000' : 'http://localhost:10000'
 
 const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL ?? DEFAULT_API_BASE_URL
 

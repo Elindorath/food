@@ -1,9 +1,10 @@
 import { describe, expect, it, vi } from 'vitest'
 
 import { client } from '@/services/api/gen/.kubb/client'
-import { fireEvent, screen } from '@/test-utilities'
+import { versionedRecipeQueryOptions } from '@/services/api/versioned-recipe'
+import { fireEvent, screen, waitFor } from '@/test-utilities'
 
-import { renderNavigator } from '../render-navigator'
+import { createQueryClient, renderNavigator } from '../render-navigator'
 
 import { RecipeDetailRoute } from './recipe-detail-route'
 
@@ -13,8 +14,11 @@ const API_URL = 'https://api.test'
 const RECIPE_ID = '019b0f7e-0000-7000-8000-0000000000b1'
 const FLOUR_ID = '019b0f7e-0000-7000-8000-0000000000c1'
 const EGG_ID = '019b0f7e-0000-7000-8000-0000000000c2'
+const AUTHOR_ID = '019b0f7e-0000-7000-8000-0000000000a1'
+const OTHER_USER_ID = '019b0f7e-0000-7000-8000-0000000000a2'
 
 const recipe = {
+  authorId: AUTHOR_ID,
   id: RECIPE_ID,
   categoryIds: ['c1'],
   cookDuration: 'PT10M',
@@ -28,6 +32,12 @@ const recipe = {
   title: 'Crêpes',
 }
 
+const deleteRecipe = async () => {
+  await fireEvent.press(await screen.findByLabelText('Actions sur la recette'))
+  await fireEvent.press(screen.getByText('Supprimer la recette'))
+  await fireEvent.press(screen.getByText('Supprimer'))
+}
+
 const notFoundResponse = () => {
   return Response.json({ status: 404, title: 'Not Found', type: 'about:blank' }, {
     headers: { 'Content-Type': 'application/problem+json' },
@@ -35,17 +45,21 @@ const notFoundResponse = () => {
   })
 }
 
-const renderDetail = async () => {
-  await renderNavigator({ initialState: { routes: [{ name: 'tabs' }, { name: 'recipeDetail', params: { recipeId: RECIPE_ID } }] } })
+const recipeResponse = () => {
+  return Response.json(recipe, { headers: [['ETag', '"1"']] })
 }
 
-/** Points the client at `API_URL` and answers each request by `METHOD /path`; the recipe and its references by default. */
+const renderDetail = async (queryClient = createQueryClient()) => {
+  await renderNavigator({ initialState: { routes: [{ name: 'tabs' }, { name: 'recipeDetail', params: { recipeId: RECIPE_ID } }] }, queryClient })
+}
+
+/** Points the client at `API_URL` and answers each request by `METHOD /path`; by default, the recipe of the caller and its references. */
 const stubApi = (handlers: { [route: string]: Handler; } = {}) => {
   client.setConfig({ baseURL: API_URL })
 
   const routes = new Map<string, Handler>(Object.entries({
     [`GET /recipes/${RECIPE_ID}`]: () => {
-      return Response.json(recipe)
+      return recipeResponse()
     },
     'GET /categories': () => {
       return Response.json({ items: [{ id: 'c1', kind: 'DISH_TYPE', label: 'Dessert' }], nextCursor: null })
@@ -55,6 +69,12 @@ const stubApi = (handlers: { [route: string]: Handler; } = {}) => {
         items: [{ id: FLOUR_ID, name: 'Farine', defaultUnitCode: 'g' }, { id: EGG_ID, name: 'Œuf', defaultUnitCode: 'piece' }],
         nextCursor: null,
       })
+    },
+    'GET /me': () => {
+      return Response.json({ id: AUTHOR_ID })
+    },
+    'GET /me/recipes': () => {
+      return Response.json({ items: [], nextCursor: null })
     },
     'GET /units': () => {
       return Response.json({
@@ -137,7 +157,7 @@ describe(RecipeDetailRoute, () => {
           throw new TypeError('Network request failed')
         }
 
-        return Response.json(recipe)
+        return recipeResponse()
       },
     })
 
@@ -172,5 +192,89 @@ describe(RecipeDetailRoute, () => {
     await fireEvent.press(screen.getByText('Terminer'))
 
     expect(screen.getByText('Commencer la recette')).toBeOnTheScreen()
+  })
+
+  it.for([
+    { userId: AUTHOR_ID, actionsCount: 1 },
+    { userId: OTHER_USER_ID, actionsCount: 0 },
+  ])('should offer the actions on the recipe to its author only', async ({ userId, actionsCount }) => {
+    expect.assertions(1)
+
+    stubApi({
+      'GET /me': () => {
+        return Response.json({ id: userId })
+      },
+    })
+
+    await renderDetail()
+    await screen.findByText('Farine')
+
+    expect(screen.queryAllByLabelText('Actions sur la recette')).toHaveLength(actionsCount)
+  })
+
+  it('should open the form of the recipe from « Modifier la recette »', async () => {
+    expect.assertions(1)
+
+    stubApi()
+
+    await renderDetail()
+    await fireEvent.press(await screen.findByLabelText('Actions sur la recette'))
+    await fireEvent.press(screen.getByText('Modifier la recette'))
+
+    await expect(screen.findByDisplayValue('Crêpes')).resolves.toBeVisible()
+  })
+
+  it('should delete the recipe once confirmed, then say so on Mes recettes', async () => {
+    expect.assertions(2)
+
+    const fetchStub = stubApi({
+      [`DELETE /recipes/${RECIPE_ID}`]: () => {
+        return new Response(null, { status: 204 })
+      },
+    })
+
+    await renderDetail()
+    await deleteRecipe()
+
+    await expect(screen.findByText('Recette supprimée')).resolves.toBeVisible()
+    expect(fetchStub.mock.calls.map(([request]) => {
+      return `${request.method} ${request.url.replace(API_URL, '')}`
+    })).toContain(`DELETE /recipes/${RECIPE_ID}`)
+  })
+
+  it('should stay on the recipe and say why when the deletion fails', async () => {
+    expect.assertions(2)
+
+    stubApi({
+      [`DELETE /recipes/${RECIPE_ID}`]: () => {
+        throw new TypeError('Network request failed')
+      },
+    })
+
+    await renderDetail()
+    await deleteRecipe()
+
+    await expect(screen.findByText('Suppression impossible. Vérifiez la connexion et réessayez.')).resolves.toBeVisible()
+    expect(screen.getAllByText('Crêpes').length).toBeGreaterThan(0)
+  })
+
+  it('should start the cooking progress over once the recipe has another version', async () => {
+    expect.assertions(2)
+
+    const queryClient = createQueryClient()
+
+    stubApi()
+
+    await renderDetail(queryClient)
+    await fireEvent.press(await screen.findByText('Commencer la recette'))
+    await fireEvent.press(screen.getByText('Mélanger la farine et les œufs.'))
+
+    expect(screen.getByText('1 / 1 étapes')).toBeOnTheScreen()
+
+    queryClient.setQueryData(versionedRecipeQueryOptions(RECIPE_ID).queryKey, { etag: '"2"', recipe })
+
+    await waitFor(() => {
+      expect(screen.getByText('0 / 1 étapes')).toBeOnTheScreen()
+    })
   })
 })
