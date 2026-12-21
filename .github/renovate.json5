@@ -81,6 +81,12 @@
       ],
       enabled: false,
     },
+    // The Expo SDK requires Babel 7 (`expo install --check` expects `@babel/core` ^7)
+    {
+      matchPackageNames: ['@babel/**'],
+      matchUpdateTypes: ['major'],
+      enabled: false,
+    },
     {
       matchPackageNames: ['expo'],
       addLabels: ['expo-sdk'],
