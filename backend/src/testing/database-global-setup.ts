@@ -8,7 +8,7 @@ import { Pool } from 'pg'
 import type { TestProject } from 'vitest/node'
 
 // Same image and initialization as `docker-compose.yml`.
-const IMAGE = 'postgres:18.7-alpine3.24'
+const IMAGE = 'postgres:19.0-alpine3.24'
 const DATABASE = 'food_test'
 const ROLES_SCRIPT = fileURLToPath(new URL('../../../docker/postgres/initdb/01-roles.sh', import.meta.url))
 const MIGRATIONS_FOLDER = fileURLToPath(new URL('../../.drizzle', import.meta.url))
