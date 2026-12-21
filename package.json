@@ -21,9 +21,11 @@
     "dev:mobile": "yarn workspace @food/mobile start",
     "build:backend": "yarn workspace @food/backend build",
     "build:mobile": "yarn workspace @food/mobile build",
-    "test": "vitest run",
+    "build": "yarn workspaces foreach --all --exclude food --parallel run build",
+    "test": "yarn workspaces foreach --all --exclude food --parallel run test",
     "test:watch": "vitest",
     "test:cov": "vitest run --coverage",
+    "test:e2e": "yarn workspace @food/backend test:e2e",
     "test:backend": "yarn workspace @food/backend test",
     "test:mobile": "yarn workspace @food/mobile test",
     "test:design-system": "yarn workspace @food/design-system test",
@@ -38,7 +40,9 @@
     "lint:drizzle-pg-dialect": "yarn workspace drizzle-pg-dialect lint",
     "lint:drizzle-pg-extended": "yarn workspace drizzle-pg-extended lint",
     "lint:eslint-plugin-drizzle-pg-dialect": "yarn workspace eslint-plugin-drizzle-pg-dialect lint",
-    "lint:eslint-plugin-drizzle-pg-extended": "yarn workspace eslint-plugin-drizzle-pg-extended lint"
+    "lint:eslint-plugin-drizzle-pg-extended": "yarn workspace eslint-plugin-drizzle-pg-extended lint",
+    "type-check": "yarn workspaces foreach --all --exclude food --parallel run type-check",
+    "i18n:check": "yarn workspace @food/mobile i18n:check"
   },
   "devDependencies": {
     "@cspell/dict-fr-fr": "2.3.3",
