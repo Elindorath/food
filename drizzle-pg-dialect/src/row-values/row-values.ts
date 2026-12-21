@@ -124,3 +124,4 @@ function updateSet<T extends PgTable, V extends PgUpdateSetSource<T>>(
 }
 
 export { conflictDoNothing, conflictUpdate, excluded, insertValues, updateSet }
+export type { ConflictTarget }
