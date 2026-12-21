@@ -25,6 +25,6 @@ export const spacing = {
   48: 192,
   56: 224,
   64: 256,
-} as const;
+} as const
 
-export type Spacing = typeof spacing;
+export type Spacing = typeof spacing

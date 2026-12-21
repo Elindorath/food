@@ -1,0 +1,105 @@
+import { Banner, EmptyState } from '@food/design-system'
+import { ph } from '@lingui/core/macro'
+import { useLingui } from '@lingui/react/macro'
+
+import { formatDateTime } from '@/utils/formatters'
+
+import { InventoryLists } from './inventory-lists'
+import { InventorySkeleton } from './inventory-skeleton'
+import { StockItemAutocomplete } from './stock-item-autocomplete'
+
+import type { UnitOption } from '@/components/recipe/recipe-form'
+
+import type { PendingStockItem, StockItem, StockSuggestion } from './stock'
+
+export type InventoryContentProps = {
+  readonly isLoading: boolean;
+  readonly items: StockItem[];
+  readonly onOpenItem: (item: StockItem) => void;
+  readonly onRemoveBasic: (item: StockItem) => void;
+
+  /** Called with the item to complete before it is added. */
+  readonly onStartItem: (item: PendingStockItem) => void;
+
+  /** Day the dates are compared with. */
+  readonly today: Temporal.PlainDate;
+  readonly units: UnitOption[];
+
+  /** Date of the shown stock while offline. */
+  readonly offlineSince?: Temporal.Instant;
+  readonly onCookWithStock?: () => void;
+
+  /** Called instead of adding while offline. */
+  readonly onOfflinePress?: () => void;
+  readonly onOpenShoppingList?: () => void;
+  readonly onQueryChange?: (query: string) => void;
+
+  /** Known ingredients matching the typed text. */
+  readonly suggestions?: StockSuggestion[];
+}
+
+/** The offline banner, the empty state, the field to add an item, and the items. */
+export const InventoryContent = ({
+  isLoading,
+  items,
+  offlineSince,
+  onCookWithStock,
+  onOfflinePress,
+  onOpenItem,
+  onOpenShoppingList,
+  onQueryChange,
+  onRemoveBasic,
+  onStartItem,
+  suggestions,
+  today,
+  units,
+}: InventoryContentProps) => {
+  const { i18n, t } = useLingui()
+
+  return (
+    <>
+      {
+        offlineSince !== undefined && (
+          <Banner
+            message={t`Le stock se consulte sans réseau. Les modifications reprendront au retour du réseau.`}
+            title={t`Hors ligne · stock du ${ph({ date: formatDateTime(i18n, offlineSince) })}`}
+            variant="warning"
+          />
+        )
+      }
+      {
+        !isLoading && items.length === 0 && (
+          <EmptyState
+            actionLabel={onOpenShoppingList && t`Ouvrir les courses`}
+            icon="package"
+            message={t`Rangez vos courses ou ajoutez ce que vous avez déjà. Le stock est déduit de la liste de courses.`}
+            onAction={onOpenShoppingList}
+            size="inline"
+            title={t`Votre stock est vide`}
+          />
+        )
+      }
+      <StockItemAutocomplete
+        isOffline={offlineSince !== undefined}
+        onOfflinePress={onOfflinePress}
+        onQueryChange={onQueryChange}
+        onStart={onStartItem}
+        suggestions={suggestions}
+      />
+      {
+        isLoading
+          ? <InventorySkeleton />
+          : (
+              <InventoryLists
+                items={items}
+                onCookWithStock={onCookWithStock}
+                onOpenItem={onOpenItem}
+                onRemoveBasic={onRemoveBasic}
+                today={today}
+                units={units}
+              />
+            )
+      }
+    </>
+  )
+}

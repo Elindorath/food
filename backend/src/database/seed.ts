@@ -1,7 +1,7 @@
 import { drizzle } from 'drizzle-orm/node-postgres'
-import { Decimal } from 'drizzle-pg-dialect/columns/decimalColumns'
-import { PostgresClient } from 'drizzle-pg-dialect/postgresClient'
-import { insertValues } from 'drizzle-pg-dialect/rowValues/rowValues'
+import { Decimal } from 'drizzle-pg-dialect/columns/decimal-columns'
+import { PostgresClient } from 'drizzle-pg-dialect/postgres-client'
+import { insertValues } from 'drizzle-pg-dialect/row-values/row-values'
 import { Pool } from 'pg'
 
 import { getDatabaseConfig, getMigrationCredentials } from '../config/database-config.ts'

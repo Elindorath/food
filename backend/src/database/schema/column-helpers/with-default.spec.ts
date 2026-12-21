@@ -1,8 +1,8 @@
 import { is, SQL, sql } from 'drizzle-orm'
 import { getTableConfig, integer, pgTable, text, uuid } from 'drizzle-orm/pg-core'
-import { instant, plainTime } from 'drizzle-pg-dialect/columns/temporalColumns'
+import { instant, plainTime } from 'drizzle-pg-dialect/columns/temporal-columns'
 import { now } from 'drizzle-pg-dialect/now/now'
-import { render } from 'drizzle-pg-dialect/testUtils'
+import { render } from 'drizzle-pg-dialect/test-utilities'
 import { describe, expect, it } from 'vitest'
 
 import { withDefault } from './with-default.ts'

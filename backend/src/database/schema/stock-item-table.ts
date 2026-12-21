@@ -1,6 +1,6 @@
 import { index, text, uuid } from 'drizzle-orm/pg-core'
-import { decimal } from 'drizzle-pg-dialect/columns/decimalColumns'
-import { plainDate } from 'drizzle-pg-dialect/columns/temporalColumns'
+import { decimal } from 'drizzle-pg-dialect/columns/decimal-columns'
+import { plainDate } from 'drizzle-pg-dialect/columns/temporal-columns'
 
 import { ingredientTable } from './ingredient-table.ts'
 import { storageLocationTable } from './storage-location-table.ts'

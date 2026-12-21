@@ -35,7 +35,7 @@ dans les schémas de lecture.
 
 Validation de l'identifiant proposé :
 
-```ts
+```ts title="Validation de l'identifiant"
 import { z } from 'zod';
 
 const MAX_CLOCK_SKEW_MS = 24 * 60 * 60 * 1000;
@@ -52,7 +52,7 @@ export const clientProvidedId = z
 
 Création idempotente :
 
-```sql
+```sql title="Création idempotente"
 insert into shopping_item (id, user_id, label)
 values ($1, $2, $3)
 on conflict (id) do nothing
@@ -65,7 +65,7 @@ même utilisateur, refusée en 409 sinon.
 Côté application mobile :
 
 - l'identifiant est un UUIDv7 de `uuid`, dont les octets aléatoires viennent de `getRandomValues`
-  d'`expo-crypto` par l'option `rng` (`src/services/api/newId.ts`) : Hermes ne fournit pas
+  d'`expo-crypto` par l'option `rng` (`src/services/api/generate-id.ts`) : Hermes ne fournit pas
   `crypto.getRandomValues`, et l'objet global n'est pas modifié ;
 - l'identifiant est enregistré dans la mutation persistée avant le premier envoi, pour qu'un rejeu réutilise
   le même.
@@ -143,7 +143,7 @@ Les affectations portent un `changedAt` fourni par le client. Le serveur le born
 | Écriture née sur le serveur  | Commandes et éditions en ligne : l'horodatage vaut l'heure du serveur.                             |
 | Objet supprimé               | La suppression l'emporte : une écriture rejouée ne fait pas revivre l'objet.                       |
 
-```sql
+```sql title="Écriture d'un horodatage client"
 update shopping_item
 set checked = $2,
     checked_changed_at = least($3::timestamptz, now())
@@ -200,7 +200,7 @@ elles départagent les écritures, elles ne servent pas de curseur.
 Chaque utilisateur porte un compteur de version, incrémenté par toute transaction qui écrit dans ses
 données :
 
-```sql
+```sql title="Incrément de la version de synchronisation"
 update "user"
 set sync_version = sync_version + 1
 where id = $1
@@ -217,7 +217,7 @@ composantes, couvertes par leur racine.
 Le delta est lu dans une transaction `repeatable read`, pour que la version courante et les lignes viennent
 du même instantané :
 
-```sql
+```sql title="Lecture du delta"
 select sync_version from "user" where id = $1;
 
 select * from shopping_item
@@ -226,7 +226,7 @@ where user_id = $1 and sync_version > $cursor and sync_version <= $current;
 
 ### Endpoint
 
-```
+```text title="GET /me/changes"
 GET /me/changes?cursor=<opaque>&limit=200
 → 200 { "changes": [{ "type": "SHOPPING_ITEM", "id": "…", "op": "UPSERT" | "DELETE", "data": {…} }],
         "cursor": "<opaque>", "hasMore": true }
@@ -389,8 +389,7 @@ Les schémas Zod sont la source du contrat.
 
 La construction du document est partagée entre `main.ts` et le script de génération de la CI :
 
-```ts
-// src/openapi/document.ts
+```ts title="src/openapi/document.ts"
 import { DocumentBuilder, SwaggerModule, type SwaggerDocumentOptions } from '@nestjs/swagger';
 import { createSchema } from 'zod-openapi';
 
@@ -418,7 +417,7 @@ export const createOpenApiDocument = (app: INestApplication) =>
   SwaggerModule.createDocument(app, new DocumentBuilder().setOpenAPIVersion(OPENAPI_VERSION).build(), documentOptions);
 ```
 
-```bash
+```bash title="Installation de zod-openapi"
 yarn workspace @food/backend add zod-openapi
 ```
 
@@ -492,8 +491,7 @@ En mode `preview`, Nest construit le graphe des modules sans instancier les prov
 produit sans base de données. Le code exécuté à l'import d'un module ou dans un `forRoot(...)` tourne quand
 même, avec les variables d'environnement qu'il lit.
 
-```ts
-// src/openapi/generate.ts
+```ts title="src/openapi/generate.ts"
 import { writeFile } from 'node:fs/promises';
 
 import { NestFactory } from '@nestjs/core';
@@ -507,7 +505,7 @@ await writeFile(process.argv[2], `${JSON.stringify(createOpenApiDocument(app), n
 await app.close();
 ```
 
-```bash
+```bash title="Vérification du document en CI"
 yarn workspace @food/backend build
 node backend/dist/openapi/generate.js backend/openapi.json
 git diff --exit-code backend/openapi.json
@@ -515,12 +513,11 @@ git diff --exit-code backend/openapi.json
 
 ### Lint
 
-```bash
+```bash title="Installation de Redocly"
 yarn workspace @food/backend add --dev --exact @redocly/cli
 ```
 
-```yaml
-# backend/redocly.yaml
+```yaml title="backend/redocly.yaml"
 extends:
   - recommended-strict
 ```
@@ -530,7 +527,7 @@ les avertissements en erreurs. Les règles vérifient aussi les exemples contre 
 
 ### Diff cassant
 
-```yaml
+```yaml title="Diff cassant en CI"
 - uses: actions/checkout@v7
 - run: git fetch --depth=1 origin ${{ github.base_ref }}
 - uses: oasdiff/oasdiff-action/breaking@v0
@@ -595,7 +592,7 @@ Comportements vérifiés avec les versions de la mise en œuvre ci-dessous :
 
 ### Mise en œuvre
 
-```bash
+```bash title="Installation de Kubb"
 yarn workspace @food/mobile add --dev --exact kubb@5.41.0 @kubb/adapter-oas@5.41.0 @kubb/plugin-ts@6.0.13 @kubb/plugin-fetch@6.9.0 @kubb/plugin-react-query@5.14.11 @kubb/plugin-client@6.8.0
 ```
 
@@ -615,8 +612,7 @@ que React Native type `RequestInit.signal` comme `AbortSignal | undefined` ; le 
 s'il existe. Le `fetch` de React Native (`whatwg-fetch`) accepte les deux. Le patch est à reporter à chaque
 mise à jour de `@kubb/plugin-client`.
 
-```ts
-// mobile/kubb.config.ts
+```ts title="mobile/kubb.config.ts"
 import { adapterOas } from '@kubb/adapter-oas'
 import { pluginFetch } from '@kubb/plugin-fetch'
 import { pluginReactQuery } from '@kubb/plugin-react-query'
@@ -632,14 +628,14 @@ export default defineConfig({
 })
 ```
 
-```bash
+```bash title="Génération du client"
 yarn workspace @food/mobile kubb generate
 ```
 
 L'URL de l'API et les en-têtes d'identification de l'application (section « Évolution de l'API ») sont
 fixés au démarrage :
 
-```ts
+```ts title="Configuration du client"
 import { client } from './services/api/gen/.kubb/client'
 
 client.setConfig({
@@ -650,7 +646,7 @@ client.setConfig({
 
 Un enum de réponse appelé à recevoir de nouvelles valeurs s'écrit côté serveur :
 
-```ts
+```ts title="Enum ouvert"
 const Unit = z.union([z.enum(['g', 'kg', 'ml', 'l', 'unit']), z.string()]).meta({ id: 'Unit' })
 ```
 
@@ -730,16 +726,15 @@ Le code applicatif garde le `Logger` de `@nestjs/common`.
 
 ### Mise en œuvre
 
-```bash
+```bash title="Installation de pino"
 yarn workspace @food/backend add --exact nestjs-pino@5.3.2 pino@10.4.0 pino-http@11.0.0
 ```
 
-```bash
+```bash title="Installation de pino-pretty"
 yarn workspace @food/backend add --dev --exact pino-pretty@13.2.0
 ```
 
-```ts
-// src/config/config.ts
+```ts title="src/config/config.ts"
 export const getConfig = () => ({
   environment: process.env.ENV ?? 'development',
   app: {
@@ -755,8 +750,7 @@ export const getConfig = () => ({
 
 Les paramètres de pino sont construits par une seule fonction :
 
-```ts
-// src/logger/logger-parameters.ts
+```ts title="src/logger/logger-parameters.ts"
 const FIRST_SERVER_ERROR_STATUS = 500
 
 export const getLoggerParameters = (config: Config): Params => {
@@ -785,16 +779,14 @@ export const getLoggerParameters = (config: Config): Params => {
 `pinoHttp`. Les deux reçoivent donc le résultat de `getLoggerParameters`, calculé depuis `getConfig()`
 plutôt que depuis `ConfigService`, qui n'existe pas encore.
 
-```ts
-// src/app.module.ts
+```ts title="src/app.module.ts"
 const loggerParameters = getLoggerParameters(getConfig())
 
 // dans imports
 LoggerModule.forRoot(loggerParameters),
 ```
 
-```ts
-// src/main.ts
+```ts title="src/main.ts"
 import { generateRequestId } from './logger/request-id.ts'
 
 const loggerParameters = getLoggerParameters(getConfig())
@@ -833,7 +825,7 @@ une promesse rejetée que NestJS n'attrape pas : le `try/catch` la journalise.
 
 `Logger` vient de `nestjs-pino` dans `main.ts`, de `@nestjs/common` partout ailleurs :
 
-```ts
+```ts title="Journalisation dans un service"
 private readonly logger = new Logger(RecipesService.name)
 
 this.logger.log({ msg: 'recipe loaded', recipeId })
@@ -849,8 +841,7 @@ voir les erreurs des guards, et remplirait `res.err` aussi pour les 4xx, journal
 
 Les requêtes SQL passent par le `Logger` de NestJS, qui leur ajoute le `reqId` :
 
-```ts
-// src/database/drizzle-logger.ts
+```ts title="src/database/drizzle-logger.ts"
 import { Logger } from '@nestjs/common'
 
 import type { Logger as QueryLogger } from 'drizzle-orm/logger'
@@ -868,8 +859,7 @@ export class DrizzleLogger implements QueryLogger {
 }
 ```
 
-```ts
-// src/database/drizzle.service.ts
+```ts title="src/database/drizzle.service.ts"
 this.database = drizzle(this.pool, {
   casing: 'snake_case',
   logger: new DrizzleLogger(),
@@ -882,8 +872,7 @@ Le pool `pg` émet sur `error` l'erreur d'une connexion inactive coupée (redém
 attache le client à l'erreur ; il est retiré avant le log, qui contiendrait sinon le socket et la clé
 d'annulation de la connexion :
 
-```ts
-// src/database/drizzle.service.ts
+```ts title="src/database/drizzle.service.ts"
 private readonly logIdleClientError = (error: Error) => {
   // `pg` attaches the client, with its socket and cancel key, to the error.
   Reflect.deleteProperty(error, 'client')
@@ -903,8 +892,7 @@ morceau de texte. Le sérialiseur `err`, appliqué à la ligne de requête de `p
 `Logger.error`, retire cette ligne et `params`. Il reçoit l'erreur déjà sérialisée par pino, et l'erreur
 d'origine dans `raw` :
 
-```ts
-// src/logger/serialize-error.ts
+```ts title="src/logger/serialize-error.ts"
 // Query parameters stay out of the logs: they can hold personal data.
 export const serializeError = (serialized: SerializedError): SerializedError => {
   // DrizzleQueryError appends this line to its message, hence to the stack and to the messages of the errors it causes.
@@ -1006,7 +994,7 @@ Toute réponse 4xx ou 5xx est un Problem Details (RFC 9457), servi en `applicati
 | Évolution                | Ajouter un code est additif (`response-property-enum-value-added` en `info` dans oasdiff). Retirer un code ou changer un `type` est cassant. |
 | Identifiant de requête   | Absent de la réponse. Le `reqId` des logs peut y être ajouté plus tard sans rien casser : un client ignore les membres qu'il ne connaît pas. |
 
-```json
+```json title="Problème de validation"
 {
   "code": "validation-failed",
   "status": 422,
@@ -1044,8 +1032,7 @@ La 403 `recipe-author-required` ne révèle rien : une recette est lisible par t
 
 ### Mise en œuvre
 
-```ts
-// src/problems/problem.ts
+```ts title="src/problems/problem.ts"
 import { HttpException, HttpStatus } from '@nestjs/common'
 import * as z from 'zod'
 
@@ -1112,8 +1099,7 @@ Le pipe reprend la validation de `StandardSchemaValidationPipe` pour situer chaq
 d'exception du pipe de NestJS reçoit les issues, mais pas la partie de la requête validée ni le nom du
 paramètre.
 
-```ts
-// src/problems/problem-validation.pipe.ts
+```ts title="src/problems/problem-validation.pipe.ts"
 import { Injectable, StandardSchemaValidationPipe } from '@nestjs/common'
 
 import { MAX_VALIDATION_ERRORS, ProblemException } from './problem.ts'
@@ -1171,8 +1157,7 @@ export class ProblemValidationPipe extends StandardSchemaValidationPipe {
 }
 ```
 
-```ts
-// src/problems/problem.filter.ts
+```ts title="src/problems/problem.filter.ts"
 import { STATUS_CODES } from 'node:http'
 
 import { Catch, HttpException, HttpStatus, Logger } from '@nestjs/common'
@@ -1235,8 +1220,7 @@ export class ProblemFilter implements ExceptionFilter {
 Le pipe et le filtre sont globaux, déclarés dans `AppModule` pour s'appliquer aussi aux tests qui montent
 le module. Le `app.useGlobalPipes(new ValidationPipe())` de `main.ts` est retiré.
 
-```ts
-// src/app.module.ts, dans @Module
+```ts title="src/app.module.ts, dans @Module"
 providers: [
   { provide: APP_PIPE, useClass: ProblemValidationPipe },
   { provide: APP_FILTER, useClass: ProblemFilter },
@@ -1247,8 +1231,7 @@ providers: [
 `@ApiResponse({ standardSchema })` remplace un `content` fourni. Le document est donc corrigé après
 génération :
 
-```ts
-// src/openapi/problem-media-type.ts
+```ts title="src/openapi/problem-media-type.ts"
 import { PROBLEM_MEDIA_TYPE } from '../problems/problem.ts'
 
 import type { OpenAPIObject } from '@nestjs/swagger'
@@ -1285,7 +1268,7 @@ export const useProblemMediaType = (document: OpenAPIObject) => {
 
 Dans `src/openapi/document.ts` (section « Chaîne de contrat ») :
 
-```ts
+```ts title="src/openapi/document.ts"
 export const createOpenApiDocument = (app: INestApplication) =>
   useProblemMediaType(
     SwaggerModule.createDocument(app, new DocumentBuilder().setOpenAPIVersion(OPENAPI_VERSION).build(), documentOptions),
@@ -1294,7 +1277,7 @@ export const createOpenApiDocument = (app: INestApplication) =>
 
 Une route déclare ses problèmes et lève ses codes métier :
 
-```ts
+```ts title="Route déclarant ses problèmes"
 @Post('shopping-items')
 @ApiResponse({ status: 201, standardSchema: shoppingItemSchema })
 @ApiResponse({ status: 409, standardSchema: createProblemSchema('CreateShoppingItemProblem', ['id-conflict']) })
@@ -1421,8 +1404,7 @@ appliquent.
 
 ### Mise en œuvre
 
-```ts
-// src/common/zod/pagination-schema.ts
+```ts title="src/common/zod/pagination-schema.ts"
 import * as z from 'zod'
 
 const DEFAULT_PAGE_SIZE = 20
@@ -1447,8 +1429,7 @@ const createPageSchema = <Item extends z.ZodType>(id: string, item: Item) => {
 export { createPageSchema, paginationSchema }
 ```
 
-```ts
-// src/common/api/cursor.ts
+```ts title="src/common/api/cursor.ts"
 import { Buffer } from 'node:buffer'
 import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto'
 
@@ -1499,8 +1480,7 @@ export { decodeCursor, encodeCursor }
 
 Le contenu déchiffré est validé par un schéma Zod propre à la route avant usage.
 
-```ts
-// src/common/zod/instant-schema.ts
+```ts title="src/common/zod/instant-schema.ts"
 import * as z from 'zod'
 
 const FRACTIONAL_SECOND_DIGITS = 3
@@ -1526,7 +1506,7 @@ déclare `instantSchema` et `z.number()`.
 Fastify ne lit pas `application/merge-patch+json` par défaut. Dans `main.ts`, il reçoit le parser JSON de
 Fastify, avec la même protection contre `__proto__` et `constructor` :
 
-```ts
+```ts title="src/main.ts"
 const fastify = app.getHttpAdapter().getInstance()
 
 fastify.addContentTypeParser('application/merge-patch+json', { parseAs: 'string' }, fastify.getDefaultJsonParser('error', 'error'))
@@ -1629,7 +1609,7 @@ adopté pour être compris des clients qui connaissent le brouillon.
 
 La clé est enregistrée dans la transaction de la commande, en Read Committed :
 
-```sql
+```sql title="Table idempotency_key"
 create table idempotency_key (
   user_id uuid not null references "user" (id),
   key uuid not null,
@@ -1641,7 +1621,7 @@ create table idempotency_key (
 );
 ```
 
-```sql
+```sql title="Enregistrement de la clé"
 -- First statement of the command transaction.
 insert into idempotency_key (user_id, key, fingerprint)
 values ($1, $2, $3)
@@ -1671,7 +1651,7 @@ doit rester en Read Committed.
 
 Une tâche quotidienne efface les lignes de plus de 90 jours :
 
-```sql
+```sql title="Purge quotidienne"
 delete from idempotency_key where created_at < now() - interval '90 days';
 ```
 
@@ -1679,7 +1659,7 @@ Avec PostgreSQL 19, `on conflict … do select` remplace l'insertion et la lectu
 ligne existante est renvoyée, après attente d'une transaction concurrente en Read Committed. `RETURNING` y
 est obligatoire ; `old` est nul quand la ligne vient d'être insérée.
 
-```sql
+```sql title="Avec PostgreSQL 19"
 insert into idempotency_key (user_id, key, fingerprint)
 values ($1, $2, $3)
 on conflict (user_id, key) do select
@@ -1693,8 +1673,7 @@ Le projet est sur PostgreSQL 18.7 (`docker-compose.yml`), où `do select` n'exis
 NestJS n'applique pas les pipes à `@Headers()` (`isPipeable` les exclut) : la clé est lue et validée par un
 décorateur de paramètre, qui la passe au service avec l'empreinte.
 
-```ts
-// src/idempotency/idempotency-key.decorator.ts
+```ts title="src/idempotency/idempotency-key.decorator.ts"
 import { createHash } from 'node:crypto'
 
 import { createParamDecorator } from '@nestjs/common'
@@ -1761,14 +1740,14 @@ export type { IdempotentRequest }
 
 Dans `problemTypes` (section « Erreurs ») :
 
-```ts
+```ts title="problemTypes"
 'idempotency-key-required': { status: HttpStatus.BAD_REQUEST, title: 'Valid Idempotency-Key header required' },
 'idempotency-key-reused': { status: HttpStatus.UNPROCESSABLE_ENTITY, title: 'Idempotency-Key already used for another request' },
 ```
 
 Une commande déclare l'en-tête et ses problèmes ; la 422 réunit la validation et la clé réutilisée :
 
-```ts
+```ts title="Commande idempotente"
 @Post('shopping-lists/:id/add-recipe-ingredients')
 @ApiHeader({
   description: 'UUID, also accepted as a Structured Field string. Kept 90 days.',
@@ -1880,7 +1859,7 @@ est un refus définitif, puisqu'elle trahit un bug du client.
 
 La mise à jour est conditionnée par la version lue, sans verrou :
 
-```sql
+```sql title="Mise à jour conditionnelle"
 -- 1. État courant ; aucune ligne : 404.
 select * from recipe where id = $1;
 
@@ -1900,7 +1879,7 @@ composantes sont réécrites dans la même transaction, que la version de la rac
 
 `src/concurrency/if-match.decorator.ts` :
 
-```ts
+```ts title="src/concurrency/if-match.decorator.ts"
 import { createParamDecorator, HttpException, HttpStatus } from '@nestjs/common'
 
 import type { ExecutionContext } from '@nestjs/common'
@@ -1937,7 +1916,7 @@ export { IfMatch }
 
 `src/concurrency/merge-patch.ts`, qui sert aussi au service pour calculer le document modifié :
 
-```ts
+```ts title="src/concurrency/merge-patch.ts"
 import { isDeepStrictEqual } from 'node:util'
 
 type Json = boolean | number | string | Json[] | { [key: string]: Json; } | null
@@ -1969,7 +1948,7 @@ export type { Json }
 
 `src/concurrency/etag.ts` :
 
-```ts
+```ts title="src/concurrency/etag.ts"
 const toEtag = (version: number) => {
   return `"${version}"`
 }
@@ -1981,7 +1960,7 @@ export { toEtag }
 l'initialisation, car Fastify refuse un hook une fois l'app prête. `onRequest` passe avant le routage, le guard et
 le filtre : l'en-tête couvre aussi les 401, les 404 de route inconnue et les 500.
 
-```ts
+```ts title="src/common/http/no-store.ts"
 // Every response, errors included, tells clients and native HTTP caches not to store it. Fastify refuses a hook once the app is initialized.
 const useNoStore = (app: NestFastifyApplication) => {
   app.getHttpAdapter().getInstance()
@@ -1994,7 +1973,7 @@ const useNoStore = (app: NestFastifyApplication) => {
 
 Route (extrait) : l'en-tête `If-Match` et l'ETag de la réponse sont déclarés dans le contrat.
 
-```ts
+```ts title="Route PATCH"
 @Patch(':id')
 @ApiHeader({ description: 'ETag of the version read.', name: 'If-Match', required: true, schema: { type: 'string' } })
 @ApiResponse({ headers: { ETag: { required: true, schema: { type: 'string' } } }, standardSchema: recipeSchema, status: 200 })
@@ -2131,11 +2110,11 @@ mutation. Le `code` existe donc dès la première version publiée.
 
 Dans l'application :
 
-```bash
+```bash title="Installation d'expo-application"
 cd mobile && npx expo install expo-application
 ```
 
-```ts
+```ts title="Identification de l'application"
 import * as Application from 'expo-application'
 import { Platform } from 'react-native'
 
@@ -2150,13 +2129,13 @@ client.setConfig({
 
 Dans `problemTypes` (section « Erreurs ») :
 
-```ts
+```ts title="problemTypes"
 'app-version-unsupported': { status: HttpStatus.BAD_REQUEST, title: 'App version no longer supported' },
 ```
 
 `src/app-version/app-version.hook.ts` :
 
-```ts
+```ts title="src/app-version/app-version.hook.ts"
 import { createProblemSchema, PROBLEM_MEDIA_TYPE, ProblemException } from '../problems/problem.ts'
 import type { ProblemCode } from '../problems/problem.ts'
 
@@ -2230,7 +2209,7 @@ requête quand un hook `async` a appelé `reply.send()` avant de se terminer.
 
 Dans `src/config/config.ts`, sous `app` :
 
-```ts
+```ts title="src/config/config.ts"
 minimumVersions: {
   android: process.env.MIN_APP_VERSION_ANDROID,
   ios: process.env.MIN_APP_VERSION_IOS,
@@ -2240,7 +2219,7 @@ minimumVersions: {
 Dans `main.ts`, après le hook `Cache-Control` (section « Concurrence et cache »), pour que la réponse
 refusée porte aussi `no-store` :
 
-```ts
+```ts title="src/main.ts"
 fastify.addHook('onRequest', rejectUnsupportedAppVersion(configService.getOrThrow('app.minimumVersions', { infer: true })))
 ```
 
@@ -2249,7 +2228,7 @@ Un minimum mal formé arrête le démarrage.
 Le problème est déclaré sur chaque opération après génération du document. Une route qui déclare
 elle-même une 400 ajoute `app-version-unsupported` aux codes de son schéma :
 
-```ts
+```ts title="Route déclarant une 400"
 @ApiResponse({
   status: 400,
   standardSchema: createProblemSchema('AddRecipeIngredientsBadRequestProblem', ['app-version-unsupported', 'idempotency-key-required']),
@@ -2258,7 +2237,7 @@ elle-même une 400 ajoute `app-version-unsupported` aux codes de son schéma :
 
 `src/openapi/app-version-problem.ts` :
 
-```ts
+```ts title="src/openapi/app-version-problem.ts"
 import { PROBLEM_MEDIA_TYPE } from '../problems/problem.ts'
 
 import type { OpenAPIObject, ReferenceObject, SchemaObject } from '@nestjs/swagger'
@@ -2289,7 +2268,7 @@ export const declareAppVersionProblem = (document: OpenAPIObject, problem: Conve
 `src/openapi/document.ts` remplace la version des sections « Chaîne de contrat » et « Erreurs » : le
 schéma du problème passe par le même convertisseur que ceux des routes.
 
-```ts
+```ts title="src/openapi/document.ts"
 import { DocumentBuilder, SwaggerModule, type SwaggerDocumentOptions } from '@nestjs/swagger';
 import { createSchema } from 'zod-openapi';
 
@@ -2330,11 +2309,11 @@ export const createOpenApiDocument = (app: INestApplication) =>
 
 Marquer un élément déprécié :
 
-```ts
+```ts title="Opération dépréciée"
 @ApiOperation({ deprecated: true })
 ```
 
-```ts
+```ts title="Propriété dépréciée"
 const recipeSchema = z.object({ servings: z.int().meta({ deprecated: true }) })
 ```
 
@@ -2564,22 +2543,21 @@ Google Play exige en plus une page web de demande de suppression, déclarée dan
 
 ### Mise en œuvre
 
-```bash
+```bash title="Installation de SimpleWebAuthn"
 yarn workspace @food/backend add @simplewebauthn/server@14.2.0
 ```
 
-```bash
+```bash title="Retrait de JWT et Passport"
 yarn workspace @food/backend remove @nestjs/jwt @nestjs/passport bcrypt passport passport-jwt @types/bcrypt @types/passport-jwt
 ```
 
 Type de problème, dans `problemTypes` :
 
-```ts
+```ts title="problemTypes"
 'authentication-required': { status: HttpStatus.UNAUTHORIZED, title: 'Valid access token required' },
 ```
 
-```ts
-// src/auth/session-tokens.ts
+```ts title="src/auth/session-tokens.ts"
 import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto'
 
 import * as z from 'zod'
@@ -2618,8 +2596,7 @@ const parseToken = (token: string) => {
 export { createSessionId, createToken, isVerifierOf, parseToken }
 ```
 
-```ts
-// src/auth/sessions.ts
+```ts title="src/auth/sessions.ts"
 type SessionPrincipal = { sessionId: string; userId: string; }
 
 type Sessions = { authenticate: (token: string) => Promise<SessionPrincipal | undefined>; }
@@ -2627,8 +2604,7 @@ type Sessions = { authenticate: (token: string) => Promise<SessionPrincipal | un
 export type { SessionPrincipal, Sessions }
 ```
 
-```ts
-// src/auth/session.guard.ts
+```ts title="src/auth/session.guard.ts"
 import { Inject, Injectable } from '@nestjs/common'
 import { Reflector } from '@nestjs/core'
 
@@ -2695,13 +2671,13 @@ export { publicRoute, SessionGuard, SESSIONS }
 Le guard est global ; les routes d'inscription, de connexion, de récupération et de refresh portent
 `@publicRoute()` :
 
-```ts
+```ts title="Guard global"
 providers: [{ provide: APP_GUARD, useClass: SessionGuard }],
 ```
 
 Consommation du défi d'une connexion :
 
-```ts
+```ts title="Consommation du défi"
 const verification = await verifyAuthenticationResponse({
   credential: passkey,
   expectedChallenge: async (challenge) => { return await challenges.consume(challenge, 'authentication') },
@@ -2714,7 +2690,7 @@ const verification = await verifyAuthenticationResponse({
 
 Hash d'un code e-mail :
 
-```ts
+```ts title="Hash d'un code e-mail"
 const hashEmailCode = (code: string, key: Uint8Array) => {
   return createHmac('sha256', key).update(code)
     .digest()
@@ -2850,15 +2826,14 @@ La recette d'un autre auteur est lisible : une 404 sur son écriture contredirai
 
 Type de problème, dans `problemTypes` :
 
-```ts
+```ts title="problemTypes"
 'recipe-author-required': { status: HttpStatus.FORBIDDEN, title: 'Only the recipe author can do this' },
 ```
 
 `SessionGuard` pose le principal sur la requête (section « Authentification ») ; un décorateur le passe aux
 contrôleurs, qui le transmettent aux services :
 
-```ts
-// src/auth/current-principal.ts
+```ts title="src/auth/current-principal.ts"
 import { createParamDecorator } from '@nestjs/common'
 
 import type { ExecutionContext } from '@nestjs/common'
@@ -2874,8 +2849,7 @@ const currentPrincipal = createParamDecorator((_data: unknown, context: Executio
 export { currentPrincipal }
 ```
 
-```ts
-// src/recipes/recipe-policy.ts
+```ts title="src/recipes/recipe-policy.ts"
 import { ProblemException } from '../problems/problem.ts'
 
 import type { SessionPrincipal } from '../auth/sessions.ts'
@@ -2892,7 +2866,7 @@ export { requireAuthor }
 Les contrôleurs des données de l'utilisateur portent le préfixe `me` ; les chemins des exemples de route
 des autres sections (`@Post('shopping-items')`…) sont relatifs à ce préfixe :
 
-```ts
+```ts title="Préfixe me"
 @Controller('me')
 class ShoppingItemsController {
 
@@ -2969,12 +2943,11 @@ ni s'il peut servir.
 
 ### Mise en œuvre
 
-```bash
+```bash title="Installation d'OpenTelemetry"
 yarn workspace @food/backend add --exact @opentelemetry/api@1.10.0 @opentelemetry/sdk-node@0.302.0 @opentelemetry/instrumentation-http@0.302.0 @fastify/otel@1.0.3 @opentelemetry/instrumentation-pg@0.79.1 @opentelemetry/instrumentation-pino@0.72.1
 ```
 
-```ts
-// src/telemetry.ts
+```ts title="src/telemetry.ts"
 // Loaded with `node --import` before the app, so the instrumented modules are patched when first loaded.
 import { env } from 'node:process'
 
@@ -3018,15 +2991,13 @@ if (env.OTEL_EXPORTER_OTLP_ENDPOINT !== undefined) {
 }
 ```
 
-```dockerfile
-# Dockerfile
+```dockerfile title="Dockerfile"
 CMD ["node", "--import", "./dist/telemetry.js", "dist/main.js"]
 ```
 
 L'identifiant de requête est celui de la trace active :
 
-```ts
-// src/logger/request-id.ts
+```ts title="src/logger/request-id.ts"
 import { randomUUID } from 'node:crypto'
 
 import { trace } from '@opentelemetry/api'
@@ -3046,8 +3017,7 @@ rejoint la transaction en cours : un intercepteur, celui de la clé d'idempotenc
 avant le service. L'identifiant de trace se lit sur le span actif, sans faire remonter la requête jusqu'au
 dépôt ; sans trace, la chaîne vide devient `null` par le `nullif` des colonnes.
 
-```ts
-// src/database/transactions.ts
+```ts title="src/database/transactions.ts"
 type Transaction = Parameters<Parameters<DrizzleService['database']['transaction']>[0]>[0]
 
 @Injectable()
@@ -3105,8 +3075,7 @@ class Transactions {
 
 Les sondes sont exclues du middleware de `nestjs-pino`, dans `getLoggerParameters` :
 
-```ts
-// src/logger/logger-parameters.ts
+```ts title="src/logger/logger-parameters.ts"
 return {
   // Probes are neither logged nor given a request id.
   exclude: [{ method: RequestMethod.GET, path: 'health/{*probe}' }],
@@ -3116,8 +3085,7 @@ return {
 }
 ```
 
-```ts
-// src/health/health.controller.ts
+```ts title="src/health/health.controller.ts"
 import { setTimeout as sleep } from 'node:timers/promises'
 
 import { Controller, Get, HttpCode, HttpStatus, ServiceUnavailableException } from '@nestjs/common'
@@ -3168,8 +3136,7 @@ export class HealthController {
 }
 ```
 
-```ts
-// src/health/health.module.ts
+```ts title="src/health/health.module.ts"
 import { Module } from '@nestjs/common'
 
 import { DrizzleModule } from '../database/drizzle.module.ts'
@@ -3189,7 +3156,7 @@ export class HealthModule {
 
 Dans l'application, Sentry ne propage la trace qu'à l'API, et en `traceparent` en plus de `sentry-trace` :
 
-```ts
+```ts title="Sentry dans l'application"
 Sentry.init({
   dsn: …,
   tracePropagationTargets: [/^https:\/\/api\.…\//],
@@ -3421,7 +3388,7 @@ le fournit.
 La position de la recherche d'ingrédients est `(id, isPrefix, name, q)`, où `isPrefix` est calculé par la
 requête :
 
-```ts
+```ts title="Position de la recherche d'ingrédients"
 const prefixMatch = ilike(unaccentedName, unaccent(startsWithPattern(text)))
 const afterPosition = after === undefined
   ? undefined

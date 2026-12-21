@@ -1,8 +1,8 @@
-import { asc, sortKeys } from 'drizzle-pg-dialect/ascDesc/ascDesc'
-import { Decimal } from 'drizzle-pg-dialect/columns/decimalColumns'
+import { asc, sortKeys } from 'drizzle-pg-dialect/asc-desc/asc-desc'
+import { Decimal } from 'drizzle-pg-dialect/columns/decimal-columns'
 import { eq } from 'drizzle-pg-dialect/comparison/comparison'
-import { queryCondition } from 'drizzle-pg-dialect/queryCondition/queryCondition'
-import { insertValues, updateSet } from 'drizzle-pg-dialect/rowValues/rowValues'
+import { queryCondition } from 'drizzle-pg-dialect/query-condition/query-condition'
+import { insertValues, updateSet } from 'drizzle-pg-dialect/row-values/row-values'
 import { describe, expect } from 'vitest'
 
 import type { DrizzleService } from '../database/drizzle.service.ts'

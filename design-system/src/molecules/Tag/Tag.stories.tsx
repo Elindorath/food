@@ -1,72 +1,73 @@
-import type { Meta, StoryObj } from '@storybook/react';
-import { View } from 'react-native';
-import { Tag } from './Tag';
+import { View } from 'react-native'
+import { StyleSheet } from 'react-native-unistyles'
+import { fn } from 'storybook/test'
 
-const meta: Meta<typeof Tag> = {
-  title: 'Molecules/Tag',
+import { Tag } from './tag'
+
+import type { Meta, StoryObj } from '@storybook/react-native-web-vite'
+
+const meta = {
+  argTypes: {
+    selected: {
+      control: 'boolean',
+    },
+  },
   component: Tag,
   parameters: {
     layout: 'centered',
   },
   tags: ['autodocs'],
-  argTypes: {
-    variant: {
-      control: 'select',
-      options: ['default', 'primary', 'success', 'error', 'warning', 'info'],
-    },
-    selected: {
-      control: 'boolean',
-    },
-  },
-};
+  title: 'Molecules/Tag',
+} satisfies Meta<typeof Tag>
 
-export default meta;
+export default meta
 
-type Story = StoryObj<typeof Tag>;
+type Story = StoryObj<typeof Tag>
 
-export const Default: Story = {
+const Default: Story = {
   args: {
     children: 'Tag',
-    variant: 'default',
   },
-};
+}
 
-export const Primary: Story = {
-  args: {
-    children: 'Primary Tag',
-    variant: 'primary',
-  },
-};
-
-export const Selected: Story = {
+const Selected: Story = {
   args: {
     children: 'Selected Tag',
     selected: true,
   },
-};
+}
 
-export const Clickable: Story = {
+const Clickable: Story = {
   args: {
     children: 'Clickable Tag',
-    onPress: () => {
-       
-      console.log('Tag clicked');
-    },
+    onPress: fn<() => void>(),
   },
-};
+}
 
-export const AllVariants: Story = {
-  render: () => (
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-      <Tag variant="default">Default</Tag>
-      <Tag variant="primary">Primary</Tag>
-      <Tag variant="success">Success</Tag>
-      <Tag variant="error">Error</Tag>
-      <Tag variant="warning">Warning</Tag>
-      <Tag variant="info">Info</Tag>
-    </View>
-  ),
+const States: Story = {
   parameters: {
     layout: 'padded',
   },
-};
+  render: () => {
+    return (
+      <View style={styles.row}>
+        <Tag>
+          {'Default'}
+        </Tag>
+        <Tag selected>
+          {'Selected'}
+        </Tag>
+      </View>
+    )
+  },
+}
+
+const styles = StyleSheet.create({
+  row: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+})
+
+export { Clickable, Default, Selected, States }

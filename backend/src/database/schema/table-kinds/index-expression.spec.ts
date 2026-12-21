@@ -1,7 +1,7 @@
 import { is, SQL } from 'drizzle-orm'
 import { getTableConfig, index, pgTable, text } from 'drizzle-orm/pg-core'
 import { coalesce } from 'drizzle-pg-dialect/coalesce/coalesce'
-import { render } from 'drizzle-pg-dialect/testUtils'
+import { render } from 'drizzle-pg-dialect/test-utilities'
 import { describe, expect, it } from 'vitest'
 
 import { indexExpression } from './index-expression.ts'

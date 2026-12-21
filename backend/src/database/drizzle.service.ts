@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common'
 import { ConfigService } from '@nestjs/config'
 import { drizzle } from 'drizzle-orm/node-postgres'
-import { PostgresClient } from 'drizzle-pg-dialect/postgresClient'
+import { PostgresClient } from 'drizzle-pg-dialect/postgres-client'
 import { Pool } from 'pg'
 
 import type { Config } from '../config/config.ts'

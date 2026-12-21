@@ -1,10 +1,10 @@
 import { Injectable } from '@nestjs/common'
-import { asc, desc, sortKeys } from 'drizzle-pg-dialect/ascDesc/ascDesc'
+import { asc, desc, sortKeys } from 'drizzle-pg-dialect/asc-desc/asc-desc'
 import { eq, gt, lt } from 'drizzle-pg-dialect/comparison/comparison'
-import { eqAny } from 'drizzle-pg-dialect/eqAny/eqAny'
+import { eqAny } from 'drizzle-pg-dialect/eq-any/eq-any'
 import { containsPattern, ilike, startsWithPattern } from 'drizzle-pg-dialect/like/like'
 import { and, or } from 'drizzle-pg-dialect/logical/logical'
-import { queryCondition } from 'drizzle-pg-dialect/queryCondition/queryCondition'
+import { queryCondition } from 'drizzle-pg-dialect/query-condition/query-condition'
 import { unaccent } from 'drizzle-pg-dialect/unaccent/unaccent'
 
 import { DrizzleService } from '../database/drizzle.service.ts'

@@ -1,6 +1,6 @@
 // eslint-disable-next-line no-restricted-imports -- The check constraint this module types.
 import { check } from 'drizzle-orm/pg-core'
-import { inlineValues } from 'drizzle-pg-dialect/inlineValues/inlineValues'
+import { inlineValues } from 'drizzle-pg-dialect/inline-values/inline-values'
 
 import type { SQL } from 'drizzle-orm'
 import type { ConditionArgument } from 'drizzle-pg-dialect/logical/logical'

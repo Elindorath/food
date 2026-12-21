@@ -1,4 +1,4 @@
-import { insertValues } from 'drizzle-pg-dialect/rowValues/rowValues'
+import { insertValues } from 'drizzle-pg-dialect/row-values/row-values'
 import { describe, expect } from 'vitest'
 
 import { categoryTable } from '../database/schema/category-table.ts'

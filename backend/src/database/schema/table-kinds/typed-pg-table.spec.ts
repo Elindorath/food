@@ -1,8 +1,8 @@
 import { getTableConfig, integer, text } from 'drizzle-orm/pg-core'
 import { add } from 'drizzle-pg-dialect/arithmetic/arithmetic'
 import { between, gt } from 'drizzle-pg-dialect/comparison/comparison'
-import { lower } from 'drizzle-pg-dialect/lowerUpper/lowerUpper'
-import { render } from 'drizzle-pg-dialect/testUtils'
+import { lower } from 'drizzle-pg-dialect/lower-upper/lower-upper'
+import { render } from 'drizzle-pg-dialect/test-utilities'
 import { describe, expect, it } from 'vitest'
 
 import { checkConstraint } from './check-constraint.ts'

@@ -1,0 +1,67 @@
+import { describe, expect, it } from 'vitest'
+
+import { toRecipeDetail } from './to-recipe-detail'
+
+import type { Recipe } from './gen/types/Recipe'
+
+const FLOUR_ID = '019b0f7e-0000-7000-8000-0000000000c1'
+const EGG_ID = '019b0f7e-0000-7000-8000-0000000000c2'
+const SALT_ID = '019b0f7e-0000-7000-8000-0000000000c3'
+
+const recipe: Recipe = {
+  id: '019b0f7e-0000-7000-8000-0000000000b1',
+  categoryIds: ['c-dessert', 'c-retired', 'c-quick'],
+  cookDuration: 'PT0S',
+  description: 'Pour 12 crêpes.',
+  difficulty: 2,
+  ingredients: [
+    { ingredientId: FLOUR_ID, quantity: 250, unitCode: 'g' },
+    { ingredientId: EGG_ID, quantity: 3, unitCode: 'piece' },
+    { ingredientId: SALT_ID, quantity: 1, unitCode: 'pinch' },
+  ],
+  photoUrl: 'https://example.com/crepes.jpg',
+  prepDuration: 'PT1H15M',
+  servings: 4,
+  steps: [{ duration: 'PT10M', instruction: 'Mélanger.' }, { duration: null, instruction: 'Cuire.' }],
+  title: 'Crêpes',
+}
+
+const references = {
+  categories: [{ id: 'c-dessert', kind: 'DISH_TYPE' as const, label: 'Dessert' }, { id: 'c-quick', kind: 'TAG' as const, label: 'Rapide' }],
+  ingredientNames: new Map([[EGG_ID, 'Œuf'], [FLOUR_ID, 'Farine'], [SALT_ID, 'Sel']]),
+  units: [{ name: 'gramme', abbreviation: 'g', code: 'g' }, { name: 'pièce', abbreviation: '', code: 'piece' }],
+}
+
+describe(toRecipeDetail, () => {
+  it('should read the durations in minutes and the categories by label, leaving out the retired ones', () => {
+    expect(toRecipeDetail(recipe, references)).toMatchObject({
+      categories: ['Dessert', 'Rapide'],
+      cookingTime: 0,
+      description: 'Pour 12 crêpes.',
+      difficulty: 2,
+      imageUrl: 'https://example.com/crepes.jpg',
+      preparationTime: 75,
+      servings: 4,
+      title: 'Crêpes',
+    })
+  })
+
+  it('should name each ingredient, with the abbreviation of its unit, its label without one, or its code once retired', () => {
+    expect(toRecipeDetail(recipe, references).ingredients).toStrictEqual([
+      { name: 'Farine', quantity: 250, unit: 'g' },
+      { name: 'Œuf', quantity: 3, unit: 'pièce' },
+      { name: 'Sel', quantity: 1, unit: 'pinch' },
+    ])
+  })
+
+  it('should give a duration only to the steps that have one', () => {
+    expect(toRecipeDetail(recipe, references).steps).toStrictEqual([
+      { duration: 10, instruction: 'Mélanger.' },
+      { duration: undefined, instruction: 'Cuire.' },
+    ])
+  })
+
+  it('should have no description nor photo when the API has none', () => {
+    expect(toRecipeDetail({ ...recipe, description: null, photoUrl: null }, references)).toMatchObject({ description: undefined, imageUrl: undefined })
+  })
+})

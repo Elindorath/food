@@ -13,7 +13,6 @@ const importSchemaModules = async () => {
   return Promise.all(files.filter((file) => {
     return file.endsWith('.ts') && !file.endsWith('.spec.ts')
   }).map(async (file) => {
-    // eslint-disable-next-line no-unsanitized/method -- Imports a file of the schema.
     const module: unknown = await import(pathToFileURL(path.join(SCHEMA_DIRECTORY, file)).href)
 
     assert(isModule(module))

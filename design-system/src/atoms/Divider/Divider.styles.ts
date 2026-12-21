@@ -1,20 +1,23 @@
 import { StyleSheet } from 'react-native-unistyles'
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars -- TODO: use colors from theme
-export const styles = StyleSheet.create((theme) => ({
-  container: (backgroundColor: string) => ({
-    backgroundColor,
-    variants: {
-      orientation: {
-        horizontal: {
-          height: 1,
-          width: '100%',
+export const styles = StyleSheet.create((theme) => {
+  return {
+    container: (color: string = theme.colors.border.subtle) => {
+      return {
+        backgroundColor: color,
+        variants: {
+          orientation: {
+            horizontal: {
+              height: 1,
+              width: '100%',
+            },
+            vertical: {
+              height: '100%',
+              width: 1,
+            },
+          },
         },
-        vertical: {
-          width: 1,
-          height: '100%',
-        },
-      },
+      }
     },
-  }),
-}))
+  }
+})

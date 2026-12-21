@@ -1,6 +1,6 @@
 import { getTableConfig, index, integer, pgTable } from 'drizzle-orm/pg-core'
-import { isNotNull, isNull } from 'drizzle-pg-dialect/isNull/isNull'
-import { render } from 'drizzle-pg-dialect/testUtils'
+import { isNotNull, isNull } from 'drizzle-pg-dialect/is-null/is-null'
+import { render } from 'drizzle-pg-dialect/test-utilities'
 import { describe, expect } from 'vitest'
 
 import { it, primaryKeyColumns, violations } from '../testing/schema-fixture.ts'

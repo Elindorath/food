@@ -1,9 +1,9 @@
 import { index, integer, uuid } from 'drizzle-orm/pg-core'
-import { arrayPosition } from 'drizzle-pg-dialect/arrayFunctions/arrayFunctions'
+import { arrayPosition } from 'drizzle-pg-dialect/array-functions/array-functions'
 import { coalesce } from 'drizzle-pg-dialect/coalesce/coalesce'
 import { gte } from 'drizzle-pg-dialect/comparison/comparison'
-import { ltAll } from 'drizzle-pg-dialect/eqAny/eqAny'
-import { isNull } from 'drizzle-pg-dialect/isNull/isNull'
+import { ltAll } from 'drizzle-pg-dialect/eq-any/eq-any'
+import { isNull } from 'drizzle-pg-dialect/is-null/is-null'
 
 import { buildTimestamp } from './column-helpers/build-timestamp.ts'
 import { withDefault } from './column-helpers/with-default.ts'

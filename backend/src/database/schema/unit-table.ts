@@ -1,5 +1,5 @@
 import { pgEnum, text } from 'drizzle-orm/pg-core'
-import { decimal } from 'drizzle-pg-dialect/columns/decimalColumns'
+import { decimal } from 'drizzle-pg-dialect/columns/decimal-columns'
 
 import { pgReferenceTable } from './table-kinds/reference.ts'
 

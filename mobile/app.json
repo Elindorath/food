@@ -1,34 +1,43 @@
 {
   "expo": {
-    "name": "Food Recipes",
-    "slug": "food-recipes",
-    "version": "1.0.0",
-    "orientation": "portrait",
-    "icon": "./assets/images/icon.png",
-    "scheme": "food",
-    "userInterfaceStyle": "automatic",
-    "splash": {
-      "image": "./assets/images/splash.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#ffffff"
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#ffffff",
+        "foregroundImage": "./assets/images/adaptive-icon.png"
+      },
+      "package": "com.food.recipes"
     },
     "assetBundlePatterns": [
       "**/*"
     ],
+    "experiments": {
+      "reactCompiler": true
+    },
+    "icon": "./assets/images/icon.png",
     "ios": {
-      "supportsTablet": true,
-      "bundleIdentifier": "com.food.recipes"
+      "bundleIdentifier": "com.food.recipes",
+      "supportsTablet": true
     },
-    "android": {
-      "adaptiveIcon": {
-        "foregroundImage": "./assets/images/adaptive-icon.png",
-        "backgroundColor": "#ffffff"
-      },
-      "package": "com.food.recipes"
-    },
+    "name": "Food Recipes",
+    "orientation": "portrait",
+    "plugins": [
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#ffffff",
+          "image": "./assets/images/splash.png",
+          "resizeMode": "contain"
+        }
+      ],
+      "expo-localization"
+    ],
+    "scheme": "food",
+    "slug": "food-recipes",
+    "userInterfaceStyle": "automatic",
+    "version": "1.0.0",
     "web": {
-      "favicon": "./assets/images/favicon.png",
-      "bundler": "metro"
+      "bundler": "metro",
+      "favicon": "./assets/images/favicon.png"
     }
   }
 }

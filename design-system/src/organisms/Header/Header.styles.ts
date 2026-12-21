@@ -1,32 +1,30 @@
 import { StyleSheet } from 'react-native-unistyles'
+
+import { size } from '../../tokens/size/size'
 import { spacing } from '../../tokens/spacing/spacing'
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars -- TODO: use colors from theme
-export const styles = StyleSheet.create((theme) => ({
-  container: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: spacing[4],
-    paddingVertical: spacing[3],
-    minHeight: 56,
-  },
-  leftActions: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flex: 1,
-  },
-  rightActions: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'flex-end',
-    flex: 1,
-  },
-  title: {
-    flex: 2,
-    textAlign: 'center',
-  },
-  actionButton: {
-    marginHorizontal: spacing[1],
-  },
-}))
+export const styles = StyleSheet.create((theme) => {
+  return {
+    container: {
+      alignItems: 'center',
+      backgroundColor: theme.colors.background.default,
+      flexDirection: 'row',
+      minHeight: size.header,
+      padding: spacing['1'],
+    },
+    leftActions: {
+      alignItems: 'center',
+      flex: 1,
+      flexDirection: 'row',
+    },
+    rightActions: {
+      alignItems: 'center',
+      flex: 1,
+      flexDirection: 'row',
+      justifyContent: 'flex-end',
+    },
+    title: {
+      flex: 2,
+    },
+  }
+})

@@ -1,9 +1,9 @@
 import { fileURLToPath, URL } from 'node:url'
 
 import elindorathPlugin from '@elindorath/eslint-plugin'
-import drizzlePgDialect from 'drizzle-pg-dialect/eslint-plugin'
-import drizzlePgExtended from 'drizzle-pg-extended/eslint-plugin'
 import { defineConfig, includeIgnoreFile } from 'eslint/config'
+import drizzlePgDialect from 'eslint-plugin-drizzle-pg-dialect'
+import drizzlePgExtended from 'eslint-plugin-drizzle-pg-extended'
 
 import type { Linter } from 'eslint'
 
@@ -57,6 +57,7 @@ const drizzleCheck = {
 
 const e2eTestFiles = ['**/*.e2e-spec.ts']
 const testFiles = ['**/*.test.ts', '**/*.spec.ts', ...e2eTestFiles]
+const testSupportFiles = ['src/testing/**/*.ts']
 const libraries = [
   'drizzle' as const,
   'nestjs' as const,
@@ -65,18 +66,21 @@ const libraries = [
   'zod' as const,
 ]
 
+const TYPESCRIPT_FILE_GLOB = '**/*.ts'
+
 const gitignorePath = fileURLToPath(new URL('.gitignore', import.meta.url))
 
 const projectConfigs = elindorathPlugin.defineProject({
   environment: ['node'],
-  files: ['**/*.ts'],
+  files: [TYPESCRIPT_FILE_GLOB],
   layout: true,
   library: libraries,
   overrides: [
     { files: testFiles, fileType: 'test', library: [...libraries, 'vitest'] },
+    { files: testSupportFiles, fileType: 'test-support', library: [...libraries, 'vitest'] },
     { files: ['*.config.ts'], fileType: 'tooling' },
     { files: ['**/*.d.ts'], fileType: 'declaration' },
-    { files: ['src/main.ts', 'src/database/seed.ts', 'src/openapi/generate.ts'], fileType: 'entrypoint' },
+    { files: ['src/main.ts', 'src/database/seed.ts', 'src/openapi/generate.ts'], fileType: 'executable' },
   ],
   project: {
     names: {
@@ -132,10 +136,33 @@ function restrictSyntax(...selectors: typeof restrictedSyntax): Linter.RuleEntry
   return [ERROR, ...pluginRestrictedSyntax, ...selectors]
 }
 
+const jsonConfigs = elindorathPlugin.defineProject({
+  files: ['**/*.json'],
+  language: 'json',
+  layout: true,
+  overrides: [{
+    files: ['**/package.json'],
+    fileType: 'package-json',
+    rules: {
+      // OFF as it rejects Yarn's `portal:` protocol, which links @elindorath/eslint-plugin
+      'package-json/valid-devDependencies': [OFF],
+    },
+  }],
+})
+
+const markdownConfigs = elindorathPlugin.defineProject({ files: ['**/*.md'], language: 'markdown', layout: true })
+
 export default defineConfig(
   includeIgnoreFile(gitignorePath, 'Imported .gitignore patterns'),
+  // Generated files
+  { ignores: ['.drizzle/**', 'openapi.json'] },
   ...projectConfigs,
+  ...jsonConfigs,
+  ...markdownConfigs,
+  // The code blocks of a Markdown file are excerpts and examples, some of them wrong on purpose
+  { ignores: ['**/*.md/**'] },
   {
+    files: [TYPESCRIPT_FILE_GLOB],
     rules: {
       '@typescript-eslint/naming-convention': allowPropertyNames(
         // Option of `pg`
@@ -184,10 +211,8 @@ export default defineConfig(
     ...drizzlePgDialect.configs.recommended,
   },
   {
-    // Helpers of the tests, which take their runner from the devDependencies.
-    files: ['src/testing/**/*.ts'],
+    files: testSupportFiles,
     rules: {
-      'import-x/no-extraneous-dependencies': elindorathPlugin.utilities.getRuleConfigOverride('import-x/no-extraneous-dependencies', projectConfig, { devDependencies: true }),
       // A Vitest fixture that uses its second argument takes an object pattern as its first: `async ({}, use) => {}`.
       'no-empty-pattern': elindorathPlugin.utilities.getRuleConfigOverride('no-empty-pattern', projectConfig, { allowObjectPatternsAsParameters: true }),
     },

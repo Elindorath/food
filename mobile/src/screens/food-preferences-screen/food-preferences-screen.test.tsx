@@ -1,0 +1,41 @@
+import { describe, expect, it, vi } from 'vitest'
+
+import { DEFAULT_SETTINGS } from '@/account/settings'
+import { fireEvent, render, screen } from '@/test-utilities'
+
+import { FoodPreferencesScreen } from './food-preferences-screen'
+
+import type { FoodPreferences } from './food-preferences-screen'
+
+describe(FoodPreferencesScreen, () => {
+  it('should pick a single diet and toggle a restriction', async () => {
+    expect.assertions(1)
+
+    const onChange = vi.fn<(patch: Partial<FoodPreferences>) => void>()
+
+    await render(<FoodPreferencesScreen onChange={onChange} value={{ ...DEFAULT_SETTINGS, restrictions: ['glutenFree'] }} />)
+    await fireEvent.press(screen.getByText('Végétalien'))
+    await fireEvent.press(screen.getByText('Sans gluten'))
+
+    expect(onChange.mock.calls).toStrictEqual([[{ diet: 'vegan' }], [{ restrictions: [] }]])
+  })
+
+  it('should add and remove an ingredient to avoid', async () => {
+    expect.assertions(1)
+
+    const onChange = vi.fn<(patch: Partial<FoodPreferences>) => void>()
+    const value = { ...DEFAULT_SETTINGS, avoidedIngredients: [{ id: 'i1', name: 'Arachide' }] }
+
+    await render(
+      <FoodPreferencesScreen ingredientOptions={[{ id: 'i2', name: 'Céleri' }]} onChange={onChange} value={value} />,
+    )
+    await fireEvent.press(screen.getByLabelText('Retirer Sans arachide'))
+    await fireEvent.changeText(screen.getByLabelText('Ajouter un ingrédient à éviter'), 'cél')
+    await fireEvent.press(screen.getByText('Céleri'))
+
+    expect(onChange.mock.calls).toStrictEqual([
+      [{ avoidedIngredients: [] }],
+      [{ avoidedIngredients: [{ id: 'i1', name: 'Arachide' }, { id: 'i2', name: 'Céleri' }] }],
+    ])
+  })
+})

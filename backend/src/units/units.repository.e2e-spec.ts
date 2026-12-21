@@ -1,5 +1,5 @@
-import { Decimal } from 'drizzle-pg-dialect/columns/decimalColumns'
-import { insertValues } from 'drizzle-pg-dialect/rowValues/rowValues'
+import { Decimal } from 'drizzle-pg-dialect/columns/decimal-columns'
+import { insertValues } from 'drizzle-pg-dialect/row-values/row-values'
 import { describe, expect } from 'vitest'
 
 import type { DrizzleService } from '../database/drizzle.service.ts'

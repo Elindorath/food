@@ -1,33 +1,56 @@
 /**
- * Tag component - Badge + Text (pour catégories et filtres)
+ * Tag component - Pressable filter chip
  */
 
-import { TouchableOpacity } from 'react-native';
-import { Badge } from '../../atoms/Badge/Badge';
-import type { TagProps } from './Tag.types';
+import { Pressable } from 'react-native'
+import { useUnistyles } from 'react-native-unistyles'
+
+import { Icon } from '../../atoms/icon/icon'
+import { Text } from '../../atoms/text/text'
+import { half } from '../../technical/half/half'
+import { size } from '../../tokens/size/size'
+
+import { styles as stylesheet } from './tag.styles'
+
+import type { TagProps } from './tag.types'
+
+// Extends the 32 px chip to the 44 px touch target.
+const HIT_SLOP = half(size.touchTarget - size.control.sm)
 
 export const Tag = ({
+  testID,
   children,
-  selected = false,
   onPress,
-  variant = 'primary',
-  ...props
+  selected = false,
 }: TagProps) => {
-  const displayVariant = selected ? 'primary' : variant;
+  const { theme } = useUnistyles()
 
-  if (onPress) {
-    return (
-      <TouchableOpacity onPress={onPress} activeOpacity={0.7}>
-        <Badge variant={displayVariant} {...props}>
-          {children}
-        </Badge>
-      </TouchableOpacity>
-    );
-  }
+  const styles = stylesheet.useVariants({ selected })
 
   return (
-    <Badge variant={displayVariant} {...props}>
-      {children}
-    </Badge>
-  );
-};
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected }}
+      hitSlop={{ bottom: HIT_SLOP, top: HIT_SLOP }}
+      onPress={
+        () => {
+          onPress?.()
+        }
+      }
+      style={
+        ({ pressed }) => {
+          return styles.container(pressed)
+        }
+      }
+      testID={testID}
+    >
+      {selected && <Icon color={theme.colors.icon.onDefault} name="check" size="small" />}
+      <Text
+        textColor={selected ? 'onDefault' : 'primary'}
+        variant={selected ? 'labelStrong' : 'label'}
+      >
+        {children}
+      </Text>
+    </Pressable>
+  )
+}

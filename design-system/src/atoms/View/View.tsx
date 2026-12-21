@@ -4,12 +4,13 @@
 
 import { View as RNView } from 'react-native'
 
-import type { ViewProps } from './View.types'
-import { styles } from './View.styles'
+import { styles } from './view.styles'
 
-export const View = ({ children, ...props }: ViewProps) => {
+import type { ViewProps } from './view.types'
+
+export const View = ({ children, style, ...props }: ViewProps) => {
   return (
-    <RNView style={styles.default} {...props}>
+    <RNView {...props} style={[styles.default, style]}>
       {children}
     </RNView>
   )

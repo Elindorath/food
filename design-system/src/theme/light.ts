@@ -2,78 +2,90 @@
  * Light theme configuration
  */
 
-import { colors } from '../tokens/colors/colors';
-import type { Theme } from './types';
+import { colors } from '../tokens/colors/colors'
+
+import type { Theme } from './types'
 
 export const lightTheme = {
   colors: {
     // Backgrounds (surfaces)
     background: {
-      default: colors.neutral[50], // Main screen background
-      surface: colors.neutral[100], // Cards, search bars
-      defaultStrong: colors.neutral[200],
-      primary: colors.primary[500], // "Health" or success sections
-      primaryWeak: colors.primary[400],
-      primaryStrong: colors.primary[600],
-      accent: colors.secondary[500], // "Favorites" or inspirational sections
-      accentWeak: colors.secondary[400],
-      accentStrong: colors.secondary[600],
-      success: colors.success[100],
-      successWeak: colors.success[50],
-      successStrong: colors.success[200],
-      error: colors.error[100],
-      errorWeak: colors.error[50],
-      errorStrong: colors.error[200],
-      warning: colors.warning[100],
-      warningWeak: colors.warning[50],
-      warningStrong: colors.warning[200],
-      info: colors.info[100],
-      infoWeak: colors.info[50],
-      infoStrong: colors.info[200],
+      accent: colors.secondary['500'],
+      accentStrong: colors.secondary['300'],
+      accentWeak: colors.secondary['400'],
+      default: colors.neutral['50'],
+      defaultStrong: colors.neutral['200'],
+      destructive: colors.error['600'],
+      destructiveStrong: colors.error['700'],
+      error: colors.error['100'],
+      errorStrong: colors.error['200'],
+      errorWeak: colors.error['50'],
+      info: colors.info['100'],
+      infoStrong: colors.info['200'],
+      infoWeak: colors.info['50'],
+      primary: colors.primary['500'],
+      primaryStrong: colors.primary['600'],
+      primaryWeak: colors.primary['400'],
+      success: colors.success['100'],
+      successStrong: colors.success['200'],
+      successWeak: colors.success['50'],
+      surface: colors.neutral['100'],
+      warning: colors.warning['100'],
+      warningStrong: colors.warning['200'],
+      warningWeak: colors.warning['50'],
     },
 
     // Borders
     border: {
-      subtle: colors.neutral[200],   // Separators, card borders
-      default: colors.neutral[300],  // Input borders, secondary buttons
-      active: colors.primary[500],   // Focus, selection
-      action: colors.secondary[500], // Focus on action buttons
-      error: colors.error[500],
-      success: colors.success[500],
-    },
-
-    // Texts
-    text: {
-      primary: colors.neutral[900],   // Main text titles and body
-      secondary: colors.neutral[600], // Subtitles, reading time, dates
-      tertiary: colors.neutral[400],  // Placeholders, legal mentions
-      onDefault: colors.neutral[900],           // Text on green buttons
-      onAccent: colors.neutral[50],   // Text on terracotta buttons (CTA)
-      success: colors.success[700],   // Alert text (AA accessible)
-      error: colors.error[700],       // Error text (AA accessible)
-      warning: colors.warning[700],   // Warning text
-      info: colors.info[700],         // Info text
+      action: colors.secondary['500'],
+      active: colors.primary['600'],
+      default: colors.neutral['600'],
+      elevation: 'transparent',
+      error: colors.error['500'],
+      subtle: colors.neutral['200'],
+      success: colors.success['500'],
     },
 
     // Icons
     icon: {
-      default: colors.neutral[700],   // Standard icons (trash, settings)
-      secondary: colors.neutral[500], // Purely decorative icons
-      active: colors.primary[500],    // Active state icons
-      heart: colors.secondary[500],   // Favorite icon (Terracotta)
-      success: colors.success[500],
-      error: colors.error[500],
-      warning: colors.warning[500],
-      info: colors.info[500],
+      active: colors.primary['600'],
+      default: colors.neutral['700'],
+      error: colors.error['500'],
+      heart: colors.secondary['500'],
+      info: colors.info['500'],
+      onAccent: colors.neutral['900'],
+      onDefault: colors.neutral['900'],
+      secondary: colors.neutral['600'],
+      success: colors.success['500'],
+      // 1.9:1 on background.default
+      tertiary: colors.neutral['400'],
+      warning: colors.warning['500'],
     },
 
     // Overlays (Modals, tooltips, images)
     overlay: {
-      scrim: 'rgba(45, 52, 54, 0.4)', // Modal background (Anthracite 900 at 40%)
-      image: 'linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0.6) 100%)', // Text on white photo
-      frost: 'rgba(249, 251, 247, 0.8)', // Frost effect on white broken background
+      frost: 'rgba(249, 251, 247, 0.8)',
+      image: 'linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0.6) 100%)',
+      scrim: 'rgba(45, 52, 54, 0.4)',
+    },
+
+    // Texts
+    text: {
+      // AA contrast
+      error: colors.error['700'],
+      info: colors.info['700'],
+      link: colors.primary['700'],
+      onAccent: colors.neutral['900'],
+      onDefault: colors.neutral['900'],
+      onDestructive: colors.neutral['50'],
+      primary: colors.neutral['900'],
+      secondary: colors.neutral['700'],
+      // AA contrast
+      success: colors.success['700'],
+      tertiary: colors.neutral['600'],
+      warning: colors.warning['800'],
     },
   },
-} as const satisfies Theme;
+} as const satisfies Theme
 
-export type LightTheme = typeof lightTheme;
+export type LightTheme = typeof lightTheme

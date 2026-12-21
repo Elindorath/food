@@ -1,111 +1,95 @@
-import type { Meta, StoryObj } from '@storybook/react';
-import { Header } from './Header';
+import { fn } from 'storybook/test'
 
-const meta: Meta<typeof Header> = {
-  title: 'Organisms/Header',
-  component: Header,
-  parameters: {
-    layout: 'fullscreen',
-  },
-  tags: ['autodocs'],
+import { Header } from './header'
+
+import type { Meta, StoryObj } from '@storybook/react-native-web-vite'
+
+const meta = {
   argTypes: {
     title: {
       control: 'text',
     },
   },
-};
+  component: Header,
+  parameters: {
+    layout: 'fullscreen',
+  },
+  tags: ['autodocs'],
+  title: 'Organisms/Header',
+} satisfies Meta<typeof Header>
 
-export default meta;
+export default meta
 
-type Story = StoryObj<typeof Header>;
+type Story = StoryObj<typeof Header>
 
-export const Simple: Story = {
+const Simple: Story = {
   args: {
     title: 'Recipes',
   },
-};
+}
 
-export const WithLeftAction: Story = {
+const WithLeftAction: Story = {
   args: {
-    title: 'Recipe Details',
     leftActions: [
       {
-        icon: 'arrow-left',
-        onPress: () => {
-           
-          console.log('Back pressed');
-        },
+        icon: 'arrowLeft',
+        onPress: fn<() => void>(),
       },
     ],
+    title: 'Recipe Details',
   },
-};
+}
 
-export const WithRightAction: Story = {
+const WithRightAction: Story = {
   args: {
-    title: 'My Recipes',
     rightActions: [
       {
         icon: 'search',
-        onPress: () => {
-           
-          console.log('Search pressed');
-        },
+        onPress: fn<() => void>(),
       },
     ],
+    title: 'My Recipes',
   },
-};
+}
 
-export const WithMultipleActions: Story = {
+const WithMultipleActions: Story = {
   args: {
-    title: 'Recipe Editor',
     leftActions: [
       {
-        icon: 'arrow-left',
-        onPress: () => {
-           
-          console.log('Back pressed');
-        },
+        icon: 'arrowLeft',
+        onPress: fn<() => void>(),
       },
     ],
     rightActions: [
       {
         icon: 'save',
-        onPress: () => {
-           
-          console.log('Save pressed');
-        },
+        onPress: fn<() => void>(),
       },
       {
-        icon: 'more',
-        onPress: () => {
-           
-          console.log('More pressed');
-        },
+        icon: 'ellipsis',
+        onPress: fn<() => void>(),
       },
     ],
+    title: 'Recipe Editor',
   },
-};
+}
 
-export const WithButtonActions: Story = {
+const WithButtonActions: Story = {
   args: {
-    title: 'Settings',
     leftActions: [
       {
         label: 'Cancel',
-        onPress: () => {
-           
-          console.log('Cancel pressed');
-        },
+        onPress: fn<() => void>(),
       },
     ],
     rightActions: [
       {
         label: 'Save',
-        onPress: () => {
-           
-          console.log('Save pressed');
-        },
+        onPress: fn<() => void>(),
       },
     ],
+    title: 'Settings',
   },
-};
+}
+
+export { Simple, WithButtonActions, WithLeftAction, WithMultipleActions, WithRightAction }

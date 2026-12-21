@@ -1,4 +1,4 @@
-import { inlineValues } from 'drizzle-pg-dialect/inlineValues/inlineValues'
+import { inlineValues } from 'drizzle-pg-dialect/inline-values/inline-values'
 
 import type { SQL } from 'drizzle-orm'
 import type { ConditionArgument } from 'drizzle-pg-dialect/logical/logical'

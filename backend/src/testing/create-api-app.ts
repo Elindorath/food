@@ -4,6 +4,7 @@ import { NestFactory } from '@nestjs/core'
 import { FastifyAdapter } from '@nestjs/platform-fastify'
 
 import { useNoStore } from '../common/http/no-store.ts'
+import { useSecurityHeaders } from '../common/http/security-headers.ts'
 import { GLOBAL_PROVIDERS } from '../global-providers.ts'
 
 import type { Provider, Type } from '@nestjs/common'
@@ -27,6 +28,7 @@ const createApiApp = async (controller: Type, providers: Provider[]) => {
   const app = await NestFactory.create<NestFastifyApplication>(TestModule, new FastifyAdapter(), { logger: false })
 
   useNoStore(app)
+  useSecurityHeaders(app)
   await app.init()
   await app.getHttpAdapter().getInstance()
     .ready()

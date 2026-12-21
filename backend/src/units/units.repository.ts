@@ -1,9 +1,9 @@
 import { Injectable } from '@nestjs/common'
-import { asc, sortKeys } from 'drizzle-pg-dialect/ascDesc/ascDesc'
+import { asc, sortKeys } from 'drizzle-pg-dialect/asc-desc/asc-desc'
 import { gt } from 'drizzle-pg-dialect/comparison/comparison'
-import { isNull } from 'drizzle-pg-dialect/isNull/isNull'
+import { isNull } from 'drizzle-pg-dialect/is-null/is-null'
 import { and } from 'drizzle-pg-dialect/logical/logical'
-import { queryCondition } from 'drizzle-pg-dialect/queryCondition/queryCondition'
+import { queryCondition } from 'drizzle-pg-dialect/query-condition/query-condition'
 
 import { DrizzleService } from '../database/drizzle.service.ts'
 import { unitTable } from '../database/schema/unit-table.ts'

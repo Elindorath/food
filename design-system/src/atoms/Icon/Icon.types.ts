@@ -2,13 +2,18 @@
  * Icon component types
  */
 
-import type { IconName } from '@/tokens/icons/icons';
+import type { IconName } from '../../tokens/icons/icons'
 
-export type IconSize = 'small' | 'medium' | 'large' | 'xlarge';
-
-export type IconProps = {
+type IconProps = {
   name: IconName;
-  size?: IconSize;
   color?: string;
+
+  /** Fills the glyph with its color (active star of Rating). */
+  filled?: boolean;
+  size?: IconSize;
   testID?: string;
-};
+}
+
+type IconSize = 'large' | 'medium' | 'small' | 'xlarge'
+
+export type { IconProps, IconSize }

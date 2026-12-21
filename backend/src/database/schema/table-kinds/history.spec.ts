@@ -1,8 +1,8 @@
 import { is, SQL } from 'drizzle-orm'
 import { bigint, foreignKey, getTableConfig, integer, pgTable, primaryKey, serial, text, uuid } from 'drizzle-orm/pg-core'
-import { Decimal, decimal } from 'drizzle-pg-dialect/columns/decimalColumns'
-import { instant } from 'drizzle-pg-dialect/columns/temporalColumns'
-import { databaseReturning, render } from 'drizzle-pg-dialect/testUtils'
+import { Decimal, decimal } from 'drizzle-pg-dialect/columns/decimal-columns'
+import { instant } from 'drizzle-pg-dialect/columns/temporal-columns'
+import { databaseReturning, render } from 'drizzle-pg-dialect/test-utilities'
 import { createFunctionSql, isPgFunctionDefinition } from 'drizzle-pg-extended'
 import { assert, describe, expect, expectTypeOf, it } from 'vitest'
 

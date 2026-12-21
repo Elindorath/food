@@ -1,6 +1,6 @@
 import { is, SQL } from 'drizzle-orm'
 import { getTableConfig, pgTable, text, uuid } from 'drizzle-orm/pg-core'
-import { render } from 'drizzle-pg-dialect/testUtils'
+import { render } from 'drizzle-pg-dialect/test-utilities'
 import { assert, describe, expect, expectTypeOf, it } from 'vitest'
 
 import { buildIdentity } from '../column-helpers/build-identity.ts'

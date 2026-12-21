@@ -1,4 +1,4 @@
-import { plainDate } from 'drizzle-pg-dialect/columns/temporalColumns'
+import { plainDate } from 'drizzle-pg-dialect/columns/temporal-columns'
 
 import { createdAtColumn } from './common-columns.ts'
 import { primaryKeyConstraint } from './object-names.ts'

@@ -1,32 +1,47 @@
-import { z } from 'zod';
+import * as z from 'zod'
+
+const MAX_DIFFICULTY = 5
+const MAX_NAME_LENGTH = 255
+const MAX_RATING = 5
+const MAX_TAG_NAME_LENGTH = 100
+const MAX_TITLE_LENGTH = 255
+
+const DIFFICULTY_RANGE_MESSAGE = `Difficulty must be between 1 and ${MAX_DIFFICULTY}`
+
+const nameSchema = (maxLength: number) => {
+  return z.string().min(1, 'Name is required').max(maxLength, 'Name is too long')
+}
 
 // Recipe validators
-export const createRecipeSchema = z.object({
-  title: z.string().min(1, 'Title is required').max(255, 'Title is too long'),
+const createRecipeSchema = z.object({
+  cookingTime: z.int().min(0, 'Cooking time must be positive'),
   description: z.string().optional(),
-  preparationTime: z.number().int().min(0, 'Preparation time must be positive'),
-  cookingTime: z.number().int().min(0, 'Cooking time must be positive'),
-  servings: z.number().int().min(1, 'Servings must be at least 1'),
-  difficulty: z.number().int().min(1, 'Difficulty must be between 1 and 5').max(5, 'Difficulty must be between 1 and 5'),
-  rating: z.number().int().min(1).max(5).optional(),
-});
+  difficulty: z.int().min(1, DIFFICULTY_RANGE_MESSAGE).max(MAX_DIFFICULTY, DIFFICULTY_RANGE_MESSAGE),
+  preparationTime: z.int().min(0, 'Preparation time must be positive'),
+  rating: z.int().min(1).max(MAX_RATING).optional(),
+  servings: z.int().min(1, 'Servings must be at least 1'),
+  title: z.string().min(1, 'Title is required').max(MAX_TITLE_LENGTH, 'Title is too long'),
+})
 
-export type CreateRecipeFormData = z.infer<typeof createRecipeSchema>;
+type CreateRecipeFormData = z.output<typeof createRecipeSchema>
 
-export const updateRecipeSchema = createRecipeSchema.partial();
+const updateRecipeSchema = createRecipeSchema.partial()
 
-export type UpdateRecipeFormData = z.infer<typeof updateRecipeSchema>;
+type UpdateRecipeFormData = z.output<typeof updateRecipeSchema>
 
 // Ingredient validators
-export const createIngredientSchema = z.object({
-  name: z.string().min(1, 'Name is required').max(255, 'Name is too long'),
-});
+const createIngredientSchema = z.object({
+  name: nameSchema(MAX_NAME_LENGTH),
+})
 
-export type CreateIngredientFormData = z.infer<typeof createIngredientSchema>;
+type CreateIngredientFormData = z.output<typeof createIngredientSchema>
 
 // Tag validators
-export const createTagSchema = z.object({
-  name: z.string().min(1, 'Name is required').max(100, 'Name is too long'),
-});
+const createTagSchema = z.object({
+  name: nameSchema(MAX_TAG_NAME_LENGTH),
+})
 
-export type CreateTagFormData = z.infer<typeof createTagSchema>;
+type CreateTagFormData = z.output<typeof createTagSchema>
+
+export { createIngredientSchema, createRecipeSchema, createTagSchema, updateRecipeSchema }
+export type { CreateIngredientFormData, CreateRecipeFormData, CreateTagFormData, UpdateRecipeFormData }

@@ -1,15 +1,6 @@
 {
   "$schema": "https://swc.rs/schema.json",
   "jsc": {
-    "parser": {
-      "syntax": "typescript",
-      "decorators": true,
-      "dynamicImport": true
-    },
-    "transform": {
-      "legacyDecorator": true,
-      "decoratorMetadata": true
-    },
     "baseUrl": "./",
     "experimental": {
       "plugins": [
@@ -17,21 +8,30 @@
           "@swc/plugin-transform-imports",
           {
             "^(.*?)(\\.ts)$": {
-              "skipDefaultConversion": true,
-              "preventFullImport": true,
               "handleDefaultImport": true,
               "handleNamespaceImport": true,
+              "preventFullImport": true,
+              "skipDefaultConversion": true,
               "transform": "{{matches.[1]}}.js"
             }
           }
         ]
       ]
+    },
+    "parser": {
+      "decorators": true,
+      "dynamicImport": true,
+      "syntax": "typescript"
+    },
+    "transform": {
+      "decoratorMetadata": true,
+      "legacyDecorator": true
     }
   },
+  "minify": false,
   "module": {
-    "type": "nodenext",
+    "outFileExtension": "js",
     "resolveFully": true,
-    "outFileExtension": "js"
-  },
-  "minify": false
+    "type": "nodenext"
+  }
 }

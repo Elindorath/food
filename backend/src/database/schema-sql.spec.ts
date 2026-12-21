@@ -1,7 +1,7 @@
 import { Buffer } from 'node:buffer'
 
 import { is, SQL } from 'drizzle-orm'
-import { render } from 'drizzle-pg-dialect/testUtils'
+import { render } from 'drizzle-pg-dialect/test-utilities'
 import { describe, expect } from 'vitest'
 
 import { it } from '../testing/schema-fixture.ts'

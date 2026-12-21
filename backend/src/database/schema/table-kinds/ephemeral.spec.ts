@@ -1,6 +1,6 @@
 import { drizzle } from 'drizzle-orm/node-postgres'
 import { getTableConfig, text } from 'drizzle-orm/pg-core'
-import { databaseReturning } from 'drizzle-pg-dialect/testUtils'
+import { databaseReturning } from 'drizzle-pg-dialect/test-utilities'
 import { describe, expect, it, vi } from 'vitest'
 
 import { FakeClient } from '../../../testing/fake-client.ts'

@@ -1,23 +1,22 @@
 import { StyleSheet } from 'react-native-unistyles'
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars -- TODO: use colors from theme
-export const styles = StyleSheet.create((theme) => ({
+export const styles = StyleSheet.create({
   spinner: {
     variants: {
       size: {
-        small: {
-          width: 20,
-          height: 20,
+        large: {
+          height: 48,
+          width: 48,
         },
         medium: {
-          width: 32,
           height: 32,
+          width: 32,
         },
-        large: {
-          width: 48,
-          height: 48,
+        small: {
+          height: 20,
+          width: 20,
         },
       },
     },
   },
-}))
+})

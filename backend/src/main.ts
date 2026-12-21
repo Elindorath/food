@@ -9,6 +9,7 @@ import { Logger, PinoLogger } from 'nestjs-pino'
 
 import { AppModule } from './app.module.ts'
 import { useNoStore } from './common/http/no-store.ts'
+import { useSecurityHeaders } from './common/http/security-headers.ts'
 import { getLogConfig } from './config/log-config.ts'
 import { getLoggerParameters } from './logger/logger-parameters.ts'
 import { createOpenApiDocument } from './openapi/document.ts'
@@ -42,6 +43,7 @@ async function bootstrap() {
   )
 
   useNoStore(app)
+  useSecurityHeaders(app)
 
   try {
     await serve(app, logger)

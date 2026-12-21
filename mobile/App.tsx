@@ -1,28 +1,28 @@
-import { StatusBar } from 'expo-status-bar';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { NavigationContainer } from '@react-navigation/native';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { HomeScreen } from './src/screens/HomeScreen';
+import { BottomSheetModalProvider } from '@gorhom/bottom-sheet'
+import { NavigationContainer } from '@react-navigation/native'
+import { StatusBar } from 'expo-status-bar'
 
-// Create a client for React Query
-const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: {
-      retry: 1,
-      refetchOnWindowFocus: false,
-    },
-  },
-});
+import { RootNavigator } from './src/navigation/root-navigator/root-navigator'
+import { DataProviders } from './src/providers/data-providers'
+import { NativeProviders } from './src/providers/native-providers'
+import { StartupProviders } from './src/providers/startup-providers'
 
-export default function App() {
+const App = () => {
   return (
-    <SafeAreaProvider>
-      <QueryClientProvider client={queryClient}>
-        <NavigationContainer>
-          <HomeScreen />
-        </NavigationContainer>
-        <StatusBar style="auto" />
-      </QueryClientProvider>
-    </SafeAreaProvider>
-  );
+    <StartupProviders>
+      <NativeProviders>
+        <DataProviders>
+          <NavigationContainer>
+            {/* Inside the container, so sheet content can use navigation. */}
+            <BottomSheetModalProvider>
+              <RootNavigator />
+            </BottomSheetModalProvider>
+          </NavigationContainer>
+          <StatusBar style="auto" />
+        </DataProviders>
+      </NativeProviders>
+    </StartupProviders>
+  )
 }
+
+export { App }

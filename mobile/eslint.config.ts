@@ -1,174 +1,199 @@
 import { fileURLToPath, URL } from 'node:url'
 
-/**
- * TODO: fix it when this plugin exposes types.
- * @see: https://github.com/eslint-community/eslint-plugin-eslint-comments/issues/214
- */
-// @ts-expect-error: TS7016 because this plugin doesn't expose types.
-import eslintComments from '@eslint-community/eslint-plugin-eslint-comments'
+import elindorathPlugin from '@elindorath/eslint-plugin'
+import { defineConfig, includeIgnoreFile } from 'eslint/config'
 
-import { includeIgnoreFile } from '@eslint/compat'
-import eslint from '@eslint/js';
-import tseslint from 'typescript-eslint';
-import react from 'eslint-plugin-react';
-// @ts-expect-error: TS7016 because this plugin doesn't expose typings
-import reactNative from 'eslint-plugin-react-native';
-import { defineConfig } from 'eslint/config';
+import type { Linter } from 'eslint'
 
-/* eslint-disable @typescript-eslint/no-unused-vars -- Available constants to set eslint rule level */
-const OFF = 'off'
-const WARN = 'warn'
 const ERROR = 'error'
-/* eslint-enable */
+const OFF = 'off'
+
+const TYPESCRIPT_FILES = ['**/*.ts', '**/*.tsx', '**/*.mts']
+const TEST_FILES = ['**/*.test.ts', '**/*.test.tsx']
+const TEST_SUPPORT_FILES = ['src/test-setup.ts', 'src/test-utilities.tsx', 'src/navigation/render-navigator.tsx']
+const TOOLING_FILES = ['*.config.ts', '*.config.mts']
+const COMMONJS_CONFIG_FILE_GLOB = '*.config.js'
+const LIBRARIES = ['react', 'react-compiler', 'react-native', 'tanstack-query', 'zod'] as const
 
 const gitignorePath = fileURLToPath(new URL('.gitignore', import.meta.url))
 
+const projectConfigs = elindorathPlugin.defineProject({
+  environment: ['native'],
+  files: TYPESCRIPT_FILES,
+  layout: true,
+  library: [...LIBRARIES],
+  overrides: [
+    { files: ['**/*.d.ts'], fileType: 'declaration' },
+    { files: ['main.ts'], fileType: 'executable' },
+  ],
+  project: { root: import.meta.dirname, tsconfig: 'tsconfig.app.json' },
+  syntax: ['typescript', 'jsx'],
+})
+const [projectConfig = {}] = projectConfigs
+
+const testConfigs = elindorathPlugin.defineProject({
+  environment: ['native'],
+  files: [...TEST_FILES, ...TEST_SUPPORT_FILES],
+  layout: true,
+  library: [...LIBRARIES, 'vitest'],
+  overrides: [
+    { files: TEST_FILES, fileType: 'test' },
+    { files: TEST_SUPPORT_FILES, fileType: 'test-support' },
+  ],
+  project: { root: import.meta.dirname, tsconfig: 'tsconfig.test.json' },
+  syntax: ['typescript', 'jsx'],
+})
+
+const toolingConfigs = elindorathPlugin.defineProject({
+  environment: ['node'],
+  files: TOOLING_FILES,
+  fileType: 'tooling',
+  layout: true,
+  project: { root: import.meta.dirname, tsconfig: 'tsconfig.tooling.json' },
+  syntax: ['typescript', 'jsx'],
+})
+
+// Names that libraries impose, on top of the plugin's list
+function allowNames(names: { [name: string]: true; }) {
+  const rule = 'unicorn/name-replacements'
+  const [, options] = elindorathPlugin.utilities.getRuleConfig(rule, projectConfig)
+  const pluginNames = (typeof options === 'object' && 'allowList' in options) ? options.allowList : undefined
+
+  return elindorathPlugin.utilities.getRuleConfigOverride(rule, projectConfig, {
+    allowList: { ...(typeof pluginNames === 'object' && pluginNames), ...names },
+  })
+}
+
+// Property names that libraries impose, on top of the plugin's formats
+function allowPropertyNames(...names: string[]): Linter.RuleEntry {
+  const [, ...options] = elindorathPlugin.utilities.getRuleConfig('@typescript-eslint/naming-convention', projectConfig)
+
+  return [ERROR, {
+    selector: 'objectLiteralProperty',
+    filter: { match: true, regex: `^(${names.join('|')})$` },
+    format: null,
+  }, ...options]
+}
+
+// Library components that take a `style` prop, on top of the plugin's React Native ones
+function allowStyleFor(components: string[]) {
+  const rule = 'react/forbid-component-props'
+  const [, options] = elindorathPlugin.utilities.getRuleConfig(rule, projectConfig)
+  const forbiddenProps: unknown[] = (typeof options === 'object' && 'forbid' in options && Array.isArray(options.forbid)) ? options.forbid : []
+
+  return elindorathPlugin.utilities.getRuleConfigOverride(rule, projectConfig, {
+    forbid: forbiddenProps.map((forbidden) => {
+      if (typeof forbidden !== 'object' || !forbidden || !('propName' in forbidden) || forbidden.propName !== 'style') {
+        return forbidden
+      }
+
+      const allowedFor: unknown[] = ('allowedFor' in forbidden && Array.isArray(forbidden.allowedFor)) ? forbidden.allowedFor : []
+
+      return { ...forbidden, allowedFor: [...allowedFor, ...components] }
+    }),
+  })
+}
+
+const commonJsConfigs = elindorathPlugin.defineProject({
+  environment: ['node'],
+  files: [COMMONJS_CONFIG_FILE_GLOB],
+  fileType: 'tooling',
+  layout: true,
+  sourceType: 'commonjs',
+})
+
+const jsonConfigs = elindorathPlugin.defineProject({
+  files: ['**/*.json'],
+  language: 'json',
+  layout: true,
+  overrides: [{
+    files: ['**/package.json'],
+    fileType: 'package-json',
+    rules: {
+      // OFF as it rejects Yarn's `portal:` protocol, which links @elindorath/eslint-plugin
+      'package-json/valid-devDependencies': [OFF],
+    },
+  }],
+})
+
+const markdownConfigs = elindorathPlugin.defineProject({ files: ['**/*.md'], language: 'markdown', layout: true })
+
 export default defineConfig(
   includeIgnoreFile(gitignorePath, 'Imported .gitignore patterns'),
-  eslint.configs.recommended,
-  ...tseslint.configs.strictTypeChecked,
-  ...tseslint.configs.stylisticTypeChecked,
+  // Generated by Kubb from the API contract
+  { ignores: ['src/services/api/gen/**', 'kubb-lock.json'] },
+  ...projectConfigs,
+  ...testConfigs,
+  ...toolingConfigs,
+  ...commonJsConfigs,
+  ...jsonConfigs,
+  ...markdownConfigs,
+  // The code blocks of a Markdown file are excerpts and examples
+  { ignores: ['**/*.md/**'] },
   {
-    files: ['**/*.{js,jsx,ts,tsx}'],
-    languageOptions: {
-      parserOptions: {
-        ecmaVersion: 2022,
-        sourceType: 'module',
-        ecmaFeatures: {
-          jsx: true,
-        },
-        projectService: true,
-        tsconfigRootDir: import.meta.dirname,
-      },
-    },
-    plugins: {
-      react: react,
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- Caused by the absence of types.
-      'react-native': reactNative,
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- Caused by the absence ot types.
-      'eslint-comments': eslintComments,
-    },
+    files: ['src/**/*.ts', 'src/**/*.tsx'],
     rules: {
-      '@typescript-eslint/strict-boolean-expressions': [ERROR],
-      '@typescript-eslint/consistent-type-imports': [
-        ERROR,
-        {
-          prefer: 'type-imports',
-          fixStyle: 'separate-type-imports',
-          disallowTypeAnnotations: true,
-        },
-      ],
-      '@typescript-eslint/no-unused-vars': [
-        ERROR,
-        { ignoreRestSiblings: true },
-      ],
-      '@typescript-eslint/restrict-template-expressions': [
-        ERROR,
-        {
-          allowNumber: true,
-          allowBoolean: false,
-          allowAny: false,
-          allowNullish: false,
-          allowRegExp: false,
-          allowNever: false,
-          allowArray: false,
-          // Default value
-          allow: [{ name: ['Error', 'URL', 'URLSearchParams'], from: 'lib' }],
-        },
-      ],
-      '@typescript-eslint/no-extraneous-class': [
-        ERROR,
-        {
-          // Required for declaring NestJS modules.
-          allowEmpty: true,
-        },
-      ],
-      '@typescript-eslint/consistent-type-definitions': [ERROR, 'type'],
-      '@typescript-eslint/array-type': [
-        ERROR,
-        { default: 'array-simple', readonly: 'array-simple' },
-      ],
-      '@typescript-eslint/consistent-indexed-object-style': [
-        ERROR,
-        'index-signature',
-      ],
-      eqeqeq: [ERROR, 'always', { null: 'always' }],
-      'no-restricted-syntax': [
-        ERROR,
-        {
-          selector: 'ImportSpecifier[importKind=type]',
-          message: `Type imports should be separated from value imports. Please use the form "import type { Type } from 'module'"`,
-        },
-        // {
-        //   selector:
-        //     'CallExpression > MemberExpression[object.name=Object][property.name=keys]',
-        //   message: `"Object.keys" is poorly typed. Please use "import { objectKeys } from 'src/common/lib/object/betterTypes.ts'" instead.`,
-        // },
-        // {
-        //   selector:
-        //     'CallExpression > MemberExpression[object.name=Object][property.name=entries]',
-        //   message: `"Object.entries" is poorly typed. Please use "import { objectEntries } from 'src/common/lib/object/betterTypes.ts'" instead.`,
-        // },
-        // {
-        //   selector:
-        //     'CallExpression > MemberExpression[object.name=Object][property.name=fromEntries]',
-        //   message: `"Object.fromEntries" is poorly typed. Please use "import { objectFromEntries } from 'src/common/lib/object/betterTypes.ts'" instead.`,
-        // },
-        // {
-        //   selector:
-        //     'CallExpression > MemberExpression[object.name=z][property.name=enum]',
-        //   message: `"z.enum" doesn't work well with our enums. Please use "createZodEnumValidator" instead.`,
-        // },
-        {
-          selector: 'TSEnumDeclaration',
-          message: `Don't declare enums. Please use "import { Enum } from 'src/common/enums/Enum'" instead.`,
-        },
-      ],
-      'padding-line-between-statements': [
-        ERROR,
-        { blankLine: 'always', prev: 'directive', next: '*' },
-        { blankLine: 'any', prev: 'directive', next: 'directive' },
-
-        { blankLine: 'always', prev: '*', next: ['const', 'let', 'var'] },
-        { blankLine: 'always', prev: ['const', 'let', 'var'], next: '*' },
-        {
-          blankLine: 'any',
-          prev: ['const', 'let', 'var'],
-          next: ['const', 'let', 'var'],
-        },
-
-        { blankLine: 'always', prev: '*', next: 'if' },
-        { blankLine: 'always', prev: 'if', next: '*' },
-
-        { blankLine: 'always', prev: '*', next: 'block-like' },
-        { blankLine: 'always', prev: 'block-like', next: '*' },
-
-        { blankLine: 'always', prev: '*', next: 'export' },
-        { blankLine: 'always', prev: 'export', next: '*' },
-        { blankLine: 'any', prev: 'export', next: 'export' },
-
-        { blankLine: 'always', prev: '*', next: 'return' },
-      ],
-      ...react.configs.recommended.rules,
-      'react/react-in-jsx-scope': OFF,
-      'react-native/no-inline-styles': ERROR,
-      'eslint-comments/disable-enable-pair': ERROR,
-      'eslint-comments/no-duplicate-disable': ERROR,
-      'eslint-comments/no-unlimited-disable': ERROR,
-      'eslint-comments/no-unused-disable': ERROR,
-      'eslint-comments/no-unused-enable': ERROR,
-      'eslint-comments/require-description': [
-        ERROR,
-        { ignore: ['eslint-enable'] },
-      ],
-    },
-    settings: {
-      react: {
-        version: 'detect',
-      },
+      '@typescript-eslint/naming-convention': allowPropertyNames(
+        // Unistyles key for the styles that only apply on the web
+        '_web',
+      ),
     },
   },
   {
-    ignores: ['node_modules/**', '.expo/**', 'dist/**', 'web-build/**', '*.config.js'],
+    files: ['**/*.tsx'],
+    rules: {
+      'react-native/no-raw-text': elindorathPlugin.utilities.getRuleConfigOverride('react-native/no-raw-text', projectConfig, {
+        // Design-system components that render their children in a `Text`
+        skip: ['Button', 'ListItem'],
+      }),
+      'react/forbid-component-props': allowStyleFor([
+        'GestureHandlerRootView',
+        'KeyboardAwareScrollView',
+        // Its `style` sets the color of the status bar content
+        'StatusBar',
+      ]),
+      'react/style-prop-object': elindorathPlugin.utilities.getRuleConfigOverride('react/style-prop-object', projectConfig, {
+        // Its `style` names the color scheme of the status bar content
+        allow: ['StatusBar'],
+      }),
+    },
   },
-);
+  {
+    files: ['src/intl-polyfills.ts'],
+    rules: {
+      'import-x/no-unassigned-import': elindorathPlugin.utilities.getRuleConfigOverride('import-x/no-unassigned-import', projectConfig, {
+        // Polyfills install their API when imported
+        // cspell:words formatjs
+        allow: ['@formatjs/*/polyfill.js', '@formatjs/*/locale-data/*.js', 'temporal-polyfill/global'],
+      }),
+    },
+  },
+  {
+    files: TYPESCRIPT_FILES,
+    rules: {
+      'import-x/avoid-importing-barrel-files': elindorathPlugin.utilities.getRuleConfigOverride('import-x/avoid-importing-barrel-files', projectConfig, {
+        allowList: [
+          // The design system's public entry point
+          '@food/design-system',
+          // Testing Library's custom render module, which re-exports the queries and events tests use
+          '@/test-utilities',
+        ],
+      }),
+    },
+  },
+  {
+    files: [...TYPESCRIPT_FILES, COMMONJS_CONFIG_FILE_GLOB],
+    rules: {
+      'unicorn/name-replacements': allowNames({
+        // React Navigation route field
+        params: true,
+        // TanStack Query option
+        queryFn: true,
+        // Metro resolver option
+        sourceExts: true,
+      }),
+      // OFF as the API contract, expo-localization, TanStack Query and React use `null`
+      'unicorn/no-null': OFF,
+    },
+  },
+)

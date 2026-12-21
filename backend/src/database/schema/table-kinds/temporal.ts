@@ -1,5 +1,5 @@
 import { getTableColumns } from 'drizzle-orm'
-import { instantRange, plainDateRange } from 'drizzle-pg-dialect/columns/rangeColumns'
+import { instantRange, plainDateRange } from 'drizzle-pg-dialect/columns/range-columns'
 import { withoutOverlaps } from 'drizzle-pg-extended'
 
 import { buildIdentity } from '../column-helpers/build-identity.ts'

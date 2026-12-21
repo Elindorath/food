@@ -1,47 +1,59 @@
-import type { Meta, StoryObj } from '@storybook/react-native-web-vite';
-import { Card } from './Card';
-import { Text } from '../../atoms/Text/Text';
+import { Text } from '../../atoms/text/text'
 
-const meta: Meta<typeof Card> = {
-  title: 'Molecules/Card',
+import { Card } from './card'
+
+import type { Meta, StoryObj } from '@storybook/react-native-web-vite'
+
+const meta = {
   component: Card,
   parameters: {
     layout: 'centered',
   },
   tags: ['autodocs'],
-};
+  title: 'Molecules/Card',
+} satisfies Meta<typeof Card>
 
-export default meta;
+export default meta
 
-type Story = StoryObj<typeof Card>;
+type Story = StoryObj<typeof Card>
 
-export const Default: Story = {
+const Default: Story = {
   args: {
-    children: <Text>Card content</Text>,
+    children: <Text>
+      {'Card content'}
+    </Text>,
   },
-};
+}
 
-export const WithMultipleChildren: Story = {
+const WithMultipleChildren: Story = {
   args: {
     children: (
       <>
-        <Text variant="h3">Card Title</Text>
-        <Text variant="body">This is the card content with multiple elements.</Text>
-        <Text variant="caption">Footer text</Text>
+        <Text variant="h3">
+          {'Card Title'}
+        </Text>
+        <Text variant="body">
+          {'This is the card content with multiple elements.'}
+        </Text>
+        <Text variant="caption">
+          {'Footer text'}
+        </Text>
       </>
     ),
   },
-};
+}
 
-export const WithLongContent: Story = {
+const WithLongContent: Story = {
   args: {
     children: (
       <>
-        <Text variant="h3">Long Content Card</Text>
+        <Text variant="h3">
+          {'Long Content Card'}
+        </Text>
         <Text variant="body">
-          Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor
-          incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud
-          exercitation ullamco laboris.
+          {'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor'}
+          {'incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud'}
+          {'exercitation ullamco laboris.'}
         </Text>
       </>
     ),
@@ -49,4 +61,6 @@ export const WithLongContent: Story = {
   parameters: {
     layout: 'padded',
   },
-};
+}
+
+export { Default, WithLongContent, WithMultipleChildren }

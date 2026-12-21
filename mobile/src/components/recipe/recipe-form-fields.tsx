@@ -1,0 +1,130 @@
+import { spacing } from '@food/design-system'
+import { View } from 'react-native'
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller'
+import { StyleSheet } from 'react-native-unistyles'
+
+import { RecipeCategoryPicker } from './recipe-category-picker'
+import { RecipeInfoFields } from './recipe-info-fields'
+import { RecipeIngredientFields } from './recipe-ingredient-fields'
+import { RecipeMainFields } from './recipe-main-fields'
+import { RecipeStepFields } from './recipe-step-fields'
+
+import type { RefObject } from 'react'
+import type { LayoutChangeEvent } from 'react-native'
+import type { KeyboardAwareScrollViewRef } from 'react-native-keyboard-controller'
+
+import type {
+  IngredientOption,
+  RecipeFormCategory,
+  RecipeFormErrors,
+  RecipeFormSection,
+  RecipeFormUpdate,
+  RecipeFormValues,
+  UnitOption,
+} from './recipe-form'
+
+export type RecipeFormFieldsProps = {
+  readonly canCreateIngredient: boolean;
+  readonly categories: RecipeFormCategory[];
+
+  /** Errors to show: none until a submit was tried. */
+  readonly errors: RecipeFormErrors;
+
+  /** Suggestions for the typed ingredient name, filtered by the parent. */
+  readonly ingredientOptions: IngredientOption[];
+  readonly onChange: RecipeFormUpdate;
+  readonly scrollRef: RefObject<KeyboardAwareScrollViewRef | null>;
+  readonly trackOffset: (section: RecipeFormSection) => (event: LayoutChangeEvent) => void;
+  readonly units: UnitOption[];
+  readonly values: RecipeFormValues;
+  readonly bottomInset?: number;
+  readonly onIngredientQueryChange?: (query: string) => void;
+
+  /** Resolves with the picked photo, or undefined when cancelled. Without it, the form has no photo. */
+  readonly onPickPhoto?: () => Promise<string | undefined>;
+  readonly topInset?: number;
+}
+
+/** The sections of the recipe form, in a scroll view that keeps the focused field above the keyboard. */
+export const RecipeFormFields = ({
+  bottomInset,
+  canCreateIngredient,
+  categories,
+  errors,
+  ingredientOptions,
+  onChange,
+  onIngredientQueryChange,
+  onPickPhoto,
+  scrollRef,
+  topInset,
+  trackOffset,
+  units,
+  values,
+}: RecipeFormFieldsProps) => {
+  return (
+    <KeyboardAwareScrollView
+      contentContainerStyle={styles.content}
+      keyboardShouldPersistTaps="handled"
+      ref={scrollRef}
+      showsVerticalScrollIndicator={false}
+      style={styles.scroll}
+    >
+      <RecipeMainFields
+        hasTitleError={errors.title}
+        onChange={onChange}
+        onPickPhoto={onPickPhoto}
+        onTitleLayout={trackOffset('title')}
+        values={values}
+      />
+      <View onLayout={trackOffset('infos')}>
+        <RecipeInfoFields hasDifficultyError={errors.difficulty} onChange={onChange} values={values} />
+      </View>
+      <RecipeCategoryPicker
+        categories={categories}
+        onChange={
+          (ids) => {
+            onChange('categoryIds', ids)
+          }
+        }
+        selectedIds={values.categoryIds}
+      />
+      <View onLayout={trackOffset('ingredients')}>
+        <RecipeIngredientFields
+          bottomInset={bottomInset}
+          canCreateIngredient={canCreateIngredient}
+          ingredients={values.ingredients}
+          onChange={
+            (ingredients) => {
+              onChange('ingredients', ingredients)
+            }
+          }
+          onQueryChange={onIngredientQueryChange}
+          options={ingredientOptions}
+          quantityErrors={errors.quantities}
+          topInset={topInset}
+          unitErrors={errors.units}
+          units={units}
+        />
+      </View>
+      <RecipeStepFields
+        onChange={
+          (steps) => {
+            onChange('steps', steps)
+          }
+        }
+        steps={values.steps}
+      />
+    </KeyboardAwareScrollView>
+  )
+}
+
+const styles = StyleSheet.create({
+  content: {
+    gap: spacing['6'],
+    padding: spacing['4'],
+    paddingBottom: spacing['8'],
+  },
+  scroll: {
+    flex: 1,
+  },
+})

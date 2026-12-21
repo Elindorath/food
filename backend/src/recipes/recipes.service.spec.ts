@@ -1,5 +1,5 @@
 import { NotFoundException } from '@nestjs/common'
-import { Decimal } from 'drizzle-pg-dialect/columns/decimalColumns'
+import { Decimal } from 'drizzle-pg-dialect/columns/decimal-columns'
 import { assert, describe, expect, it, vi } from 'vitest'
 
 import { Transactions } from '../database/transactions.ts'

@@ -1,103 +1,103 @@
 /**
  * Design tokens for colors
- * Defines the color palette for the application
+ * Defines the color palette for the app
  */
 
 /*
-Palette
-#87A382
-#E49079
-#F9FBF7
-#2D3436
-*/
+ * Palette
+ * #87A382
+ * #E49079
+ * #F9FBF7
+ * #2D3436
+ */
 
 export const colors = {
-  // Primary colors
-  primary: {
-    50: '#F3F6F2', // Very light backgrounds, success alerts.
-    100: '#E8F0E6', // Badge backgrounds, hover on light elements.
-    200: '#D1E1CE', // Light borders, colored separators.
-    300: '#B9D1B6', // Secondary icons, illustrations.
-    400: '#A0C29E', // Decorative elements.
-    500: '#87A382', // Your main brand color.
-    600: '#6B8268', // Hover state of primary elements.
-    700: '#4F614E', // Text on light background (AA Accessibility).
-    800: '#333F32', // Text on very light background (AAA Accessibility).
-    900: '#181E18', // Darkest shades for contrast.
-  },
-  // Secondary colors
-  secondary: {
-    50: '#FDF4F2', // Notification background, subtle highlight.
-    100: '#FAE9E4', // "Favorite" badge, light hover.
-    200: '#F6D3C9', // Interaction borders.
-    300: '#F1BDAD', // Gradients, illustrations.
-    400: '#EAA793', // Secondary buttons.
-    500: '#E49079', // Your main action button (CTA).
-    600: '#B67361', // Button hover state.
-    700: '#895649', // Action text on white background.
-    800: '#5B3A30', // Pressed state or very dark text.
-    900: '#2D1D18', // Maximum contrast details.
-  },
-  // Semantic colors
-  success: {
-    50: '#F3F6F2', // "Recipe saved" banner background.
-    100: '#E8F0E6', // "Healthy" or "Organic" badge background.
-    200: '#D1E1CE', // Light success border.
-    300: '#B9D1B6', // Secondary validation icons.
-    400: '#A0C29E', // –
-    500: '#87A382', // Check icon, validated step.
-    600: '#6B8268', // Hover state on success elements.
-    700: '#4F614E', // Success text on light background.
-    800: '#333F32', // Success text (High contrast).
-    900: '#181E18', // Dark text on green 50 background.
-  },
   error: {
-    50: '#FEF5F5', // Invalid form field background.
-    100: '#FDE8E7', // "Missing ingredient" alert background.
-    200: '#FAD1D0', // Error border.
-    300: '#F6A9A6', // –
-    400: '#EE817C', // –
-    500: '#E25A53', // "Delete" button, error icon.
-    600: '#BD4B46', // Hover on critical button.
-    700: '#973C38', // Error text (AA Accessibility).
-    800: '#712D2A', // Error text (AAA Accessibility).
-    900: '#4C1D1C', // Dark text on red alert.
-  },
-  warning: {
-    50: '#FFF9F2', // Soft warning background.
-    100: '#FFF2E3', // "Allergens" badge background.
-    200: '#FFE2C2', // Warning border.
-    300: '#FFCD99', // –
-    400: '#F9B77E', // –
-    500: '#F4A261', // "Attention" icon, timer almost finished.
-    600: '#CC8751', // Hover on attention elements.
-    700: '#A46C41', // Warning text on light background.
-    800: '#7B5131', // –
-    900: '#523621', // Dark text on ochre alert.
+    50: '#FEF5F5',
+    100: '#FDE8E7',
+    200: '#FAD1D0',
+    300: '#F6A9A6',
+    400: '#EE817C',
+    500: '#E25A53',
+    600: '#BD4B46',
+    700: '#973C38',
+    800: '#712D2A',
+    900: '#4C1D1C',
   },
   info: {
-    50: '#F4F9FB', // "Chef's tip" bubble background.
-    100: '#E9F3F7', // Neutral information background.
-    200: '#D3E6F0', // Information border.
-    300: '#A9CDE1', // –
-    400: '#7EB4D1', // –
-    500: '#6096BA', // "Did you know?" icon, Nutrition info.
-    600: '#507D9B', // Hover on information links.
-    700: '#40647D', // Info text on light background.
-    800: '#304B5E', // –
-    900: '#20323E', // Dark text on blue alert.
+    50: '#F4F9FB',
+    100: '#E9F3F7',
+    200: '#D3E6F0',
+    300: '#A9CDE1',
+    400: '#7EB4D1',
+    500: '#6096BA',
+    600: '#507D9B',
+    700: '#40647D',
+    800: '#304B5E',
+    900: '#20323E',
   },
   // Neutral colors
   neutral: {
-    50: '#F9FBF7', // Your main application background.
-    100: '#F2F4EE', // Card backgrounds, search bars.
-    200: '#E5E9DF', // Card borders, dividers.
-    300: '#D0D6C9', // Form borders (input).
-    400: '#B2B9AB', // Disabled icons, placeholder text.
-    500: '#939C8E', // Caption text, secondary metadata.
-    600: '#747B70', // Secondary text (e.g., reading time).
-    700: '#555A52', // Readable text on light background.
-    800: '#363A35', // Important subtitles.
-    900: '#2D3436', // Your main text (Anthracite).
+    50: '#F9FBF7',
+    100: '#F2F4EE',
+    200: '#E5E9DF',
+    300: '#D0D6C9',
+    400: '#B2B9AB',
+    500: '#9CA497',
+    600: '#6B7167',
+    700: '#555A52',
+    800: '#363A35',
+    900: '#2D3436',
   },
-} as const;
+  // Primary colors
+  primary: {
+    50: '#F3F6F2',
+    100: '#E8F0E6',
+    200: '#D1E1CE',
+    300: '#B9D1B6',
+    400: '#A0C29E',
+    500: '#87A382',
+    600: '#6B8268',
+    700: '#4F614E',
+    800: '#333F32',
+    900: '#181E18',
+  },
+  // Secondary colors
+  secondary: {
+    50: '#FDF4F2',
+    100: '#FAE9E4',
+    200: '#F6D3C9',
+    300: '#F1BDAD',
+    400: '#EAA793',
+    500: '#E49079',
+    600: '#B67361',
+    700: '#895649',
+    800: '#5B3A30',
+    900: '#2D1D18',
+  },
+  // Semantic colors
+  success: {
+    50: '#F3F6F2',
+    100: '#E8F0E6',
+    200: '#D1E1CE',
+    300: '#B9D1B6',
+    400: '#A0C29E',
+    500: '#87A382',
+    600: '#6B8268',
+    700: '#4F614E',
+    800: '#333F32',
+    900: '#181E18',
+  },
+  warning: {
+    50: '#FFF9F2',
+    100: '#FFF2E3',
+    200: '#FFE2C2',
+    300: '#FFCD99',
+    400: '#F9B77E',
+    500: '#F4A261',
+    600: '#CC8751',
+    700: '#A46C41',
+    800: '#7B5131',
+    900: '#523621',
+  },
+} as const

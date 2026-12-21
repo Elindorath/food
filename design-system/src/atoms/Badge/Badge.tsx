@@ -4,20 +4,24 @@
 
 import { View } from 'react-native'
 
-import { Text } from '../Text/Text'
-import type { BadgeProps } from './Badge.types'
-import { styles } from './Badge.styles'
+import { Text } from '../text/text'
+
+import { styles as stylesheet } from './badge.styles'
+
+import type { BadgeProps } from './badge.types'
 
 export const Badge = ({
   children,
-  variant,
   size = 'medium',
+  variant,
 }: BadgeProps) => {
-  styles.useVariants({ color: variant, size })
+  const styles = stylesheet.useVariants({ color: variant, size })
 
   return (
     <View style={styles.container}>
-      <Text variant="label">{children}</Text>
+      <Text variant="label">
+        {children}
+      </Text>
     </View>
   )
 }

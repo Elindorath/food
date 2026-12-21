@@ -2,15 +2,19 @@
  * Header component types
  */
 
-export type HeaderAction = {
-  label?: string;
-  icon?: string;
-  onPress: () => void;
-};
+import type { IconName } from '../../tokens/icons/icons'
 
-export type HeaderProps = {
+type HeaderAction = {
+  onPress: () => void;
+  icon?: IconName;
+  label?: string;
+}
+
+type HeaderProps = {
   title: string;
   leftActions?: HeaderAction[];
   rightActions?: HeaderAction[];
   testID?: string;
-};
+}
+
+export type { HeaderAction, HeaderProps }

@@ -2,12 +2,17 @@
  * Badge component types
  */
 
-export type BadgeVariant = 'primary' | 'success' | 'error' | 'warning' | 'info';
-export type BadgeSize = 'small' | 'medium' | 'large';
+import type { ReactNode } from 'react'
 
-export type BadgeProps = {
-  children: React.ReactNode;
-  variant?: BadgeVariant;
+type BadgeProps = {
+  children: ReactNode;
   size?: BadgeSize;
   testID?: string;
-};
+  variant?: BadgeVariant;
+}
+
+type BadgeSize = 'large' | 'medium' | 'small'
+
+type BadgeVariant = 'error' | 'info' | 'primary' | 'success' | 'warning'
+
+export type { BadgeProps, BadgeSize, BadgeVariant }

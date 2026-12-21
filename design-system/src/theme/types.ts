@@ -1,67 +1,134 @@
-export type BackgroundColor = keyof Theme['colors']['background'];
-export type BorderColor = keyof Theme['colors']['border'];
-export type TextColor = keyof Theme['colors']['text'];
-export type IconColor = keyof Theme['colors']['icon'];
-export type OverlayColor = keyof Theme['colors']['overlay'];
+type BackgroundColor = keyof Theme['colors']['background']
+type BorderColor = keyof Theme['colors']['border']
+type IconColor = keyof Theme['colors']['icon']
+type OverlayColor = keyof Theme['colors']['overlay']
+type TextColor = keyof Theme['colors']['text']
 
-export type Theme = {
+type Theme = {
   colors: {
     background: {
-      default: string;
-      surface: string;
-      defaultStrong: string;
-      primary: string;
-      primaryWeak: string;
-      primaryStrong: string;
+      /** "Favorites" or inspirational sections */
       accent: string;
-      accentWeak: string;
       accentStrong: string;
-      success: string;
-      successWeak: string;
-      successStrong: string;
+      accentWeak: string;
+
+      /** Main screen background */
+      default: string;
+      defaultStrong: string;
+
+      /** Destructive buttons */
+      destructive: string;
+
+      /** Destructive buttons, hovered or pressed */
+      destructiveStrong: string;
       error: string;
-      errorWeak: string;
       errorStrong: string;
-      warning: string;
-      warningWeak: string;
-      warningStrong: string;
+      errorWeak: string;
       info: string;
-      infoWeak: string;
       infoStrong: string;
+      infoWeak: string;
+
+      /** "Health" or success sections */
+      primary: string;
+      primaryStrong: string;
+      primaryWeak: string;
+
+      /** Discrete banners */
+      success: string;
+      successStrong: string;
+      successWeak: string;
+
+      /** Cards, menus, search bars */
+      surface: string;
+      warning: string;
+      warningStrong: string;
+      warningWeak: string;
     };
     border: {
-      subtle: string;
-      default: string;
-      active: string;
+      /** Focus on action buttons */
       action: string;
+
+      /** Focus, selection */
+      active: string;
+
+      /** Input borders, secondary buttons */
+      default: string;
+
+      /** Outline of raised surfaces, where their shadow does not show */
+      elevation: string;
       error: string;
+
+      /** Separators, card borders */
+      subtle: string;
       success: string;
-    };
-    text: {
-      primary: string;
-      secondary: string;
-      tertiary: string;
-      onDefault: string;
-      onAccent: string;
-      success: string;
-      error: string;
-      warning: string;
-      info: string;
     };
     icon: {
-      default: string;
-      secondary: string;
+      /** Active state icons */
       active: string;
-      heart: string;
-      success: string;
+
+      /** Standard icons (trash, settings) */
+      default: string;
       error: string;
-      warning: string;
+
+      /** Favorite icon */
+      heart: string;
       info: string;
+
+      /** Icons on `background.accent` */
+      onAccent: string;
+
+      /** Icons on `background.primary` */
+      onDefault: string;
+
+      /** Chevrons, inactive tabs */
+      secondary: string;
+      success: string;
+
+      /** Decorative icons only */
+      tertiary: string;
+      warning: string;
     };
     overlay: {
-      scrim: string;
-      image: string;
+      /** Frost effect, tinted with `background.default` */
       frost: string;
+
+      /** Gradient behind text laid over a photo */
+      image: string;
+
+      /** Modal background */
+      scrim: string;
+    };
+    text: {
+      /** Error text */
+      error: string;
+
+      /** Info text */
+      info: string;
+      link: string;
+
+      /** Text on `background.accent` (call to action) */
+      onAccent: string;
+
+      /** Text on `background.primary` */
+      onDefault: string;
+      onDestructive: string;
+
+      /** Titles and body text */
+      primary: string;
+
+      /** Subtitles, metadata (reading time, dates) */
+      secondary: string;
+
+      /** Success text */
+      success: string;
+
+      /** Placeholders, legal mentions */
+      tertiary: string;
+
+      /** Warning text */
+      warning: string;
     };
   };
-};
+}
+
+export type { BackgroundColor, BorderColor, IconColor, OverlayColor, TextColor, Theme }

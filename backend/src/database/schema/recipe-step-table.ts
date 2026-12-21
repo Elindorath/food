@@ -1,5 +1,5 @@
 import { integer, text, uuid } from 'drizzle-orm/pg-core'
-import { duration } from 'drizzle-pg-dialect/columns/temporalColumns'
+import { duration } from 'drizzle-pg-dialect/columns/temporal-columns'
 import { gt } from 'drizzle-pg-dialect/comparison/comparison'
 
 import { recipeTable } from './recipe-table.ts'

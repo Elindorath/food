@@ -1,65 +1,73 @@
-import type { Meta, StoryObj } from '@storybook/react';
-import { ScrollView, Text as RNText, View as RNView } from 'react-native';
-import { StyleSheet } from 'react-native-unistyles';
+import { ScrollView, Text as RNText, View as RNView } from 'react-native'
+import { StyleSheet } from 'react-native-unistyles'
 
-import { colors } from '../colors/colors';
-import { spacing } from '../spacing/spacing';
+import { colors } from '../colors/colors'
+import { spacing } from '../spacing/spacing'
 
-import type { Typography } from './typography';
-import { typography } from './typography';
+import { typography } from './typography'
 
-const SAMPLE_TEXT = 'The quick brown fox jumps over the lazy dog';
+import type { Meta, StoryObj } from '@storybook/react-native-web-vite'
 
-function getTypographyDescription(style: Typography[keyof Typography]): string {
-  return `${style.fontFamily} · ${style.fontSize}px · ${style.fontWeight}`;
-}
+import type { Typography } from './typography'
+
+const SAMPLE_TEXT = 'The quick brown fox jumps over the lazy dog'
 
 type TypographyCardProps = {
-  name: string;
-  style: Typography[keyof Typography];
-};
+  readonly name: string;
+  readonly token: Typography[keyof Typography];
+}
 
-function TypographyCard({ name, style }: TypographyCardProps) {
-  const description = getTypographyDescription(style);
+function getTypographyDescription(token: Typography[keyof Typography]): string {
+  return `${token.fontFamily} · ${token.fontSize}/${token.lineHeight}px`
+}
+
+const TypographyCard = ({ name, token }: TypographyCardProps) => {
+  const description = getTypographyDescription(token)
 
   return (
     <RNView style={styles.card}>
       <RNView style={styles.cardHeader}>
-        <RNText style={styles.cardName}>{name}</RNText>
-        <RNText style={styles.cardDescription}>{description}</RNText>
+        <RNText style={styles.cardName}>
+          {name}
+        </RNText>
+        <RNText style={styles.cardDescription}>
+          {description}
+        </RNText>
       </RNView>
-      <RNText style={[styles.sample, style]} numberOfLines={3}>
+      <RNText numberOfLines={3} style={[styles.sample, token]}>
         {SAMPLE_TEXT}
       </RNText>
     </RNView>
-  );
+  )
 }
 
-function TypographyPalette() {
-  const entries = Object.entries(typography) as unknown as Array<
-    [keyof Typography, Typography[keyof Typography]]
-  >;
+const TypographyPalette = () => {
+  const entries = Object.entries(typography)
 
   return (
     <ScrollView
-      style={styles.scroll}
       contentContainerStyle={styles.scrollContent}
+      style={styles.scroll}
     >
-      <RNText style={styles.title}>Typography</RNText>
+      <RNText style={styles.title}>
+        {'Typography'}
+      </RNText>
       <RNView style={styles.list}>
-        {entries.map(([name, style]) => (
-          <TypographyCard key={name} name={name} style={style} />
-        ))}
+        {
+          entries.map(([name, token]) => {
+            return <TypographyCard key={name} name={name} token={token} />
+          })
+        }
       </RNView>
     </ScrollView>
-  );
+  )
 }
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: colors.neutral[50],
-    borderRadius: spacing[2],
-    padding: spacing[4],
+    backgroundColor: colors.neutral['50'],
+    borderRadius: spacing['2'],
+    padding: spacing['4'],
   },
   cardDescription: {
     fontSize: typography.caption.fontSize,
@@ -67,44 +75,44 @@ const styles = StyleSheet.create({
   cardHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    marginBottom: spacing[2],
+    marginBottom: spacing['2'],
   },
   cardName: {
+    fontFamily: typography.h4.fontFamily,
     fontSize: typography.caption.fontSize,
-    fontWeight: typography.h4.fontWeight,
     textTransform: 'uppercase',
   },
   list: {
-    gap: spacing[6],
+    gap: spacing['6'],
   },
   sample: {
-    color: colors.neutral[900],
+    color: colors.neutral['900'],
   },
   scroll: {
     flex: 1,
   },
   scrollContent: {
-    padding: spacing[6],
-    paddingBottom: spacing[12],
+    padding: spacing['6'],
+    paddingBottom: spacing['12'],
   },
   title: {
+    fontFamily: typography.h1.fontFamily,
     fontSize: typography.h3.fontSize,
-    fontWeight: typography.h1.fontWeight,
-    marginBottom: spacing[6],
+    marginBottom: spacing['6'],
   },
-});
+})
 
-const meta: Meta<typeof TypographyPalette> = {
-  title: 'Tokens/Typography',
+const meta = {
   component: TypographyPalette,
   parameters: {
     layout: 'padded',
   },
   tags: ['autodocs'],
-};
+  title: 'Tokens/Typography',
+} satisfies Meta<typeof TypographyPalette>
 
-export default meta;
+export default meta
 
-type Story = StoryObj<typeof TypographyPalette>;
+type Story = StoryObj<typeof TypographyPalette>
 
-export const Palette: Story = {};
+export const Palette: Story = {}

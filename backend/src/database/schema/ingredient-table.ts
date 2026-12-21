@@ -1,5 +1,5 @@
 import { index, integer, text, uuid } from 'drizzle-orm/pg-core'
-import { decimal } from 'drizzle-pg-dialect/columns/decimalColumns'
+import { decimal } from 'drizzle-pg-dialect/columns/decimal-columns'
 import { between } from 'drizzle-pg-dialect/comparison/comparison'
 
 import { aisleKindTable } from './aisle-kind-table.ts'

@@ -1,5 +1,5 @@
 import { is, SQL } from 'drizzle-orm'
-import { inlineValues, sqlLiteral } from 'drizzle-pg-dialect/inlineValues/inlineValues'
+import { inlineValues, sqlLiteral } from 'drizzle-pg-dialect/inline-values/inline-values'
 
 import type { HasDefault } from 'drizzle-orm'
 import type { PgColumnBuilderBase } from 'drizzle-orm/pg-core'

@@ -2,10 +2,11 @@
  * Card component types
  */
 
-import type { ViewStyle, ViewProps } from 'react-native';
+import type { ReactNode } from 'react'
+import type { ViewProps, ViewStyle } from 'react-native'
 
 export type CardProps = ViewProps & {
-  children: React.ReactNode;
+  children: ReactNode;
   style?: ViewStyle;
   testID?: string;
-};
+}

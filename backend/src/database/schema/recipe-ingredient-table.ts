@@ -1,5 +1,5 @@
 import { integer, text, unique, uuid } from 'drizzle-orm/pg-core'
-import { Decimal, decimal } from 'drizzle-pg-dialect/columns/decimalColumns'
+import { Decimal, decimal } from 'drizzle-pg-dialect/columns/decimal-columns'
 import { gt } from 'drizzle-pg-dialect/comparison/comparison'
 
 import { ingredientTable } from './ingredient-table.ts'

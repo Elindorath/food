@@ -1,34 +1,36 @@
-import type { Ingredient } from './ingredient';
-import type { Tag } from './tag';
+import type { Ingredient } from './ingredient'
+import type { Tag } from './tag'
 
-export type Recipe = {
-  id: string;
-  title: string;
-  description?: string;
-  preparationTime: number;
+type Recipe = {
   cookingTime: number;
-  servings: number;
   difficulty: number;
-  rating?: number;
+  id: string;
+  preparationTime: number;
+  servings: number;
+  title: string;
   updatedAt: string;
+  description?: string;
   ingredients?: RecipeIngredient[];
+  rating?: number;
   steps?: Step[];
   tags?: Tag[];
-};
+}
 
-export type RecipeIngredient = {
+type RecipeIngredient = {
   id: string;
-  recipeId: string;
   ingredientId: string;
   quantity: number;
+  recipeId: string;
   unit: string;
   ingredient?: Ingredient;
-};
+}
 
-export type Step = {
+type Step = {
   id: string;
+  instruction: string;
   recipeId: string;
   stepOrder: number;
-  instruction: string;
   duration?: number;
-};
+}
+
+export type { Recipe, RecipeIngredient, Step }

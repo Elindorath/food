@@ -1,12 +1,12 @@
 import { ConfigService } from '@nestjs/config'
 import { TransactionRollbackError } from 'drizzle-orm'
-import { inject, test as baseTest } from 'vitest'
+import { inject, it as baseIt } from 'vitest'
 
 import type { DatabaseConfig } from '../config/database-config.ts'
 import { DrizzleService } from '../database/drizzle.service.ts'
 
 // A test whose `drizzleService` reads and writes in a transaction rolled back at its end.
-const it = baseTest.extend<{ drizzleService: DrizzleService; }>({
+const it = baseIt.extend<{ drizzleService: DrizzleService; }>({
   drizzleService: async ({}, use) => {
     const database: DatabaseConfig = { ...inject('database'), poolSize: 10, useTLS: false }
     const drizzleService = new DrizzleService(new ConfigService({ database }))

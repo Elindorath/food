@@ -1,5 +1,5 @@
 import { boolean, integer, uuid } from 'drizzle-orm/pg-core'
-import { plainDate, plainTime, timeZoneId } from 'drizzle-pg-dialect/columns/temporalColumns'
+import { plainDate, plainTime, timeZoneId } from 'drizzle-pg-dialect/columns/temporal-columns'
 import { gte } from 'drizzle-pg-dialect/comparison/comparison'
 
 import { buildTimestamp } from './column-helpers/build-timestamp.ts'

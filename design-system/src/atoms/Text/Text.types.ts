@@ -2,14 +2,20 @@
  * Text component types
  */
 
-import type { TextProps as RNTextProps } from 'react-native';
-import type { Typography } from '../../tokens/typography/typography';
-import type { TextColor } from '../../theme/types';
+import type { TextColor } from '../../theme/types'
+import type { Typography } from '../../tokens/typography/typography'
 
-export type TextVariant = keyof Typography;
+import type { TextProps as RNTextProps } from 'react-native'
 
-export type TextProps = Omit<RNTextProps, 'style'> & {
-  variant?: TextVariant;
-  textColor?: TextColor;
+type TextAlign = 'center' | 'left' | 'right'
+
+type TextProps = Omit<RNTextProps, 'style'> & {
+  align?: TextAlign;
   testID?: string;
-};
+  textColor?: TextColor;
+  variant?: TextVariant;
+}
+
+type TextVariant = keyof Typography
+
+export type { TextAlign, TextProps, TextVariant }

@@ -1,74 +1,78 @@
-import { View } from 'react-native';
-import { StyleSheet } from 'react-native-unistyles';
+import { View } from 'react-native'
+import { StyleSheet } from 'react-native-unistyles'
 
-import { Spinner } from './Spinner';
+import { Spinner } from './spinner'
 
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/react-native-web-vite'
 
-const meta: Meta<typeof Spinner> = {
-  title: 'Atoms/Spinner',
+const meta = {
+  argTypes: {
+    color: {
+      control: 'color',
+    },
+    size: {
+      control: 'select',
+      options: ['small', 'medium', 'large'],
+    },
+  },
   component: Spinner,
   parameters: {
     layout: 'centered',
   },
   tags: ['autodocs'],
-  argTypes: {
-    size: {
-      control: 'select',
-      options: ['small', 'medium', 'large'],
-    },
-    color: {
-      control: 'color',
-    },
-  },
-};
+  title: 'Atoms/Spinner',
+} satisfies Meta<typeof Spinner>
 
-export default meta;
+export default meta
 
-type Story = StoryObj<typeof Spinner>;
+type Story = StoryObj<typeof Spinner>
 
-export const Small: Story = {
+const Small: Story = {
   args: {
     size: 'small',
   },
-};
+}
 
-export const Medium: Story = {
+const Medium: Story = {
   args: {
     size: 'medium',
   },
-};
+}
 
-export const Large: Story = {
+const Large: Story = {
   args: {
     size: 'large',
   },
-};
+}
 
-export const CustomColor: Story = {
+const CustomColor: Story = {
   args: {
-    size: 'medium',
     color: '#3B82F6',
+    size: 'medium',
   },
-};
+}
 
-export const AllSizes: Story = {
-  render: () => (
-    <View style={styles.container}>
-      <Spinner size="small" />
-      <Spinner size="medium" />
-      <Spinner size="large" />
-    </View>
-  ),
+const AllSizes: Story = {
   parameters: {
     layout: 'padded',
   },
-};
+  render: () => {
+    return (
+      <View style={styles.container}>
+        <Spinner size="small" />
+        <Spinner size="medium" />
+        <Spinner size="large" />
+      </View>
+    )
+  },
+}
 
 const styles = StyleSheet.create({
   container: {
+    alignItems: 'center',
     flexDirection: 'row',
     gap: 24,
-    alignItems: 'center',
   },
-});
+})
+
+export { AllSizes, CustomColor, Large, Medium, Small }

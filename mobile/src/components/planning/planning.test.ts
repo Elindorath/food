@@ -1,0 +1,55 @@
+import { i18n } from '@lingui/core'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
+
+import { endOfWeek, formatDayNames, formatShortSlot, formatSlot, formatWeekRange, mealAt, startOfWeek, weekDays } from './planning'
+
+import type { PlannedMeal } from './planning'
+
+const region = vi.hoisted(() => {
+  return { locale: 'fr-FR' }
+})
+
+vi.mock(import('@/i18n'), async (importOriginal) => {
+  return { ...(await importOriginal()), regionalLocale: () => {
+    return region.locale
+  } }
+})
+
+describe('planning', () => {
+  it('should start the week on Monday in France', () => {
+    expect(startOfWeek(Temporal.PlainDate.from('2026-11-11'))).toStrictEqual(Temporal.PlainDate.from('2026-11-09'))
+    expect(startOfWeek(Temporal.PlainDate.from('2026-11-15'))).toStrictEqual(Temporal.PlainDate.from('2026-11-09'))
+    expect(weekDays(Temporal.PlainDate.from('2026-11-09')).at(-1)).toStrictEqual(Temporal.PlainDate.from('2026-11-15'))
+    expect(endOfWeek(Temporal.PlainDate.from('2026-11-11'))).toStrictEqual(Temporal.PlainDate.from('2026-11-15'))
+  })
+
+  it('should start the week on Sunday in the United States', () => {
+    region.locale = 'en-US'
+    onTestFinished(() => {
+      region.locale = 'fr-FR'
+    })
+
+    expect(startOfWeek(Temporal.PlainDate.from('2026-11-11'))).toStrictEqual(Temporal.PlainDate.from('2026-11-08'))
+    expect(endOfWeek(Temporal.PlainDate.from('2026-11-11'))).toStrictEqual(Temporal.PlainDate.from('2026-11-14'))
+  })
+
+  it('should name the month once unless the week spans two', () => {
+    expect(formatWeekRange(i18n, Temporal.PlainDate.from('2026-11-09'))).toBe('9 – 15 novembre')
+    expect(formatWeekRange(i18n, Temporal.PlainDate.from('2026-11-30'))).toBe('30 novembre – 6 décembre')
+  })
+
+  it('should format the slots and the hidden days', () => {
+    expect(formatSlot(i18n, Temporal.PlainDate.from('2026-11-12'), 'dinner')).toBe('Jeudi 12 · Soir')
+    expect(formatShortSlot(i18n, Temporal.PlainDate.from('2026-11-13'), 'lunch')).toBe('ven. 13 · Midi')
+    expect(formatDayNames(i18n, [Temporal.PlainDate.from('2026-11-09')])).toBe('lundi')
+    expect(formatDayNames(i18n, [Temporal.PlainDate.from('2026-11-09'), Temporal.PlainDate.from('2026-11-10')])).toBe('lundi et mardi')
+    expect(formatDayNames(i18n, weekDays(Temporal.PlainDate.from('2026-11-09')).slice(0, 3))).toBe('lundi, mardi et mercredi')
+  })
+
+  it('should find the meal of a slot', () => {
+    const meal: PlannedMeal = { id: 'm1', date: Temporal.PlainDate.from('2026-11-12'), meal: 'dinner', recipe: { id: 'r1', title: 'Risotto' }, servings: 2 }
+
+    expect(mealAt([meal], Temporal.PlainDate.from('2026-11-12'), 'dinner')).toBe(meal)
+    expect(mealAt([meal], Temporal.PlainDate.from('2026-11-12'), 'lunch')).toBeUndefined()
+  })
+})

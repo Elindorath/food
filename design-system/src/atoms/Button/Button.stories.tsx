@@ -1,101 +1,112 @@
-import type { Meta, StoryObj } from '@storybook/react-native-web-vite';
-import { Button } from './Button';
+import { Button } from './button'
+
+import type { Meta, StoryObj } from '@storybook/react-native-web-vite'
 
 const meta = {
-  title: 'Atoms/Button',
-  component: Button,
-  parameters: {
-    layout: 'centered',
-  },
-  tags: ['autodocs'],
   argTypes: {
-    variant: {
-      control: 'select',
-      options: ['primary', 'secondary', 'tertiary', 'outline'],
-    },
-    size: {
-      control: 'select',
-      options: ['small', 'medium', 'large'],
-    },
     disabled: {
-      control: 'boolean',
-    },
-    loading: {
       control: 'boolean',
     },
     fullWidth: {
       control: 'boolean',
     },
+    loading: {
+      control: 'boolean',
+    },
+    size: {
+      control: 'select',
+      options: ['small', 'medium', 'large'],
+    },
+    variant: {
+      control: 'select',
+      options: ['primary', 'secondary', 'ghost', 'destructive'],
+    },
   },
-} satisfies Meta<typeof Button>;
+  component: Button,
+  parameters: {
+    layout: 'centered',
+  },
+  tags: ['autodocs'],
+  title: 'Atoms/Button',
+} satisfies Meta<typeof Button>
 
-export default meta;
+export default meta
 
-type Story = StoryObj<typeof Button>;
+type Story = StoryObj<typeof Button>
 
-export const Primary: Story = {
+const Primary: Story = {
   args: {
     children: 'Button',
+    size: 'medium',
     variant: 'primary',
-    size: 'medium',
   },
-};
+}
 
-export const Secondary: Story = {
+const Secondary: Story = {
   args: {
     children: 'Button',
+    size: 'medium',
     variant: 'secondary',
-    size: 'medium',
   },
-};
+}
 
-export const Ghost: Story = {
+const Ghost: Story = {
   args: {
     children: 'Button',
-    variant: 'ghost',
     size: 'medium',
+    variant: 'ghost',
   },
-};
+}
 
-export const Small: Story = {
+const Destructive: Story = {
+  args: {
+    children: 'Button',
+    size: 'medium',
+    variant: 'destructive',
+  },
+}
+
+const Small: Story = {
   args: {
     children: 'Small Button',
-    variant: 'primary',
     size: 'small',
+    variant: 'primary',
   },
-};
+}
 
-export const Large: Story = {
+const Large: Story = {
   args: {
     children: 'Large Button',
-    variant: 'primary',
     size: 'large',
+    variant: 'primary',
   },
-};
+}
 
-export const Disabled: Story = {
+const Disabled: Story = {
   args: {
     children: 'Disabled Button',
-    variant: 'primary',
     disabled: true,
+    variant: 'primary',
   },
-};
+}
 
-export const Loading: Story = {
+const Loading: Story = {
   args: {
     children: 'Loading Button',
-    variant: 'primary',
     loading: true,
+    variant: 'primary',
   },
-};
+}
 
-export const FullWidth: Story = {
+const FullWidth: Story = {
   args: {
     children: 'Full Width Button',
-    variant: 'primary',
     fullWidth: true,
+    variant: 'primary',
   },
   parameters: {
     layout: 'padded',
   },
-};
+}
+
+export { Destructive, Disabled, FullWidth, Ghost, Large, Loading, Primary, Secondary, Small }

@@ -4,16 +4,16 @@
 
 import { View } from 'react-native'
 
-import type { DividerProps } from './Divider.types'
-import { colors } from '../../tokens/colors/colors'
-import { styles } from './Divider.styles'
+import { styles as stylesheet } from './divider.styles'
+
+import type { DividerProps } from './divider.types'
 
 export const Divider = ({
+  color,
   orientation = 'horizontal',
-  color = colors.neutral[200],
   ...props
 }: DividerProps) => {
-  styles.useVariants({ orientation })
+  const styles = stylesheet.useVariants({ orientation })
 
   return <View style={styles.container(color)} {...props} />
 }

@@ -1,4 +1,4 @@
-import { Decimal } from 'drizzle-pg-dialect/columns/decimalColumns'
+import { Decimal } from 'drizzle-pg-dialect/columns/decimal-columns'
 import { describe, expect, it } from 'vitest'
 
 import { decimalSchema } from './decimal-schema.ts'

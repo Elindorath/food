@@ -1,19 +1,11 @@
-import type { Meta, StoryObj } from '@storybook/react-native-web-vite';
-import { Input } from './Input';
+import { Input } from './input'
 
-const meta: Meta<typeof Input> = {
-  title: 'Atoms/Input',
-  component: Input,
-  parameters: {
-    layout: 'centered',
-  },
-  tags: ['autodocs'],
+import type { Meta, StoryObj } from '@storybook/react-native-web-vite'
+
+const meta = {
   argTypes: {
-    placeholder: {
-      control: 'text',
-    },
-    label: {
-      control: 'text',
+    editable: {
+      control: 'boolean',
     },
     error: {
       control: 'text',
@@ -21,58 +13,86 @@ const meta: Meta<typeof Input> = {
     helperText: {
       control: 'text',
     },
-    disabled: {
-      control: 'boolean',
+    label: {
+      control: 'text',
+    },
+    placeholder: {
+      control: 'text',
     },
   },
-};
+  component: Input,
+  parameters: {
+    layout: 'centered',
+  },
+  tags: ['autodocs'],
+  title: 'Atoms/Input',
+} satisfies Meta<typeof Input>
 
-export default meta;
+export default meta
 
-type Story = StoryObj<typeof Input>;
+type Story = StoryObj<typeof Input>
 
-export const Default: Story = {
+const Default: Story = {
   args: {
     placeholder: 'Enter text...',
   },
-};
+}
 
-export const WithLabel: Story = {
+const WithLabel: Story = {
   args: {
     label: 'Email',
     placeholder: 'Enter your email',
   },
-};
+}
 
-export const WithError: Story = {
+const WithError: Story = {
   args: {
-    label: 'Email',
-    placeholder: 'Enter your email',
     error: 'This field is required',
+    label: 'Email',
+    placeholder: 'Enter your email',
   },
-};
+}
 
-export const WithHelperText: Story = {
+const WithHelperText: Story = {
   args: {
+    helperText: 'Must be at least 8 characters',
     label: 'Password',
     placeholder: 'Enter your password',
-    helperText: 'Must be at least 8 characters',
   },
-};
+}
 
-export const Disabled: Story = {
+const Disabled: Story = {
   args: {
+    defaultValue: 'Disabled value',
+    editable: false,
     label: 'Disabled Input',
     placeholder: 'Cannot edit',
-    disabled: true,
-    defaultValue: 'Disabled value',
   },
-};
+}
 
-export const Password: Story = {
+const WithSuffix: Story = {
+  args: {
+    keyboardType: 'numeric',
+    label: 'Quantité',
+    placeholder: '0',
+    suffix: 'g',
+  },
+}
+
+const Multiline: Story = {
+  args: {
+    label: 'Description',
+    multiline: true,
+    placeholder: 'Décrivez la recette',
+  },
+}
+
+const Password: Story = {
   args: {
     label: 'Password',
     placeholder: 'Enter your password',
     secureTextEntry: true,
   },
-};
+}
+
+export { Default, Disabled, Multiline, Password, WithError, WithHelperText, WithLabel, WithSuffix }

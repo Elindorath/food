@@ -1,0 +1,76 @@
+{
+  "name": "drizzle-pg-extended",
+  "version": "0.0.0",
+  "description": "Writes what drizzle-kit cannot express into Drizzle migrations: Postgres extensions, functions, triggers, table privileges and WITHOUT OVERLAPS constraints",
+  "keywords": [
+    "drizzle",
+    "drizzle-kit",
+    "migrations",
+    "postgresql"
+  ],
+  "homepage": "https://github.com/elindorath/food/tree/HEAD/drizzle-pg-extended",
+  "bugs": "https://github.com/elindorath/food/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/elindorath/food.git",
+    "directory": "drizzle-pg-extended"
+  },
+  "license": "UNLICENSED",
+  "author": {
+    "name": "Elindorath",
+    "email": "Elindorath@users.noreply.github.com"
+  },
+  "sideEffects": false,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./package.json": "./package.json"
+  },
+  "bin": "./src/cli.ts",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "prepack": "yarn build",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "type-check": "tsc --pretty"
+  },
+  "dependencies": {
+    "jiti": "2.7.0"
+  },
+  "devDependencies": {
+    "@elindorath/eslint-plugin": "portal:../../eslint-plugin",
+    "@types/node": "26.6.12",
+    "@vitest/eslint-plugin": "1.6.28",
+    "drizzle-kit": "0.31.11",
+    "drizzle-orm": "0.45.4",
+    "eslint": "10.17.0",
+    "typescript": "6.0.3",
+    "vite": "8.4.4",
+    "vitest": "5.1.2"
+  },
+  "peerDependencies": {
+    "drizzle-kit": ">=0.31.11",
+    "drizzle-orm": ">=0.45.4"
+  },
+  "packageManager": "yarn@4.19.0",
+  "engines": {
+    "node": ">=26.14.0"
+  },
+  "publishConfig": {
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "./package.json": "./package.json"
+    },
+    "bin": {
+      "drizzle-pg-extended": "./dist/cli.js"
+    }
+  }
+}

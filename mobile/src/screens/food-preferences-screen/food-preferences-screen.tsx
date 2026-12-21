@@ -1,0 +1,195 @@
+import { ContentSection, InputChip, ScreenLayout, spacing, Stepper, Tag, Text, TokenField } from '@food/design-system'
+import { ph } from '@lingui/core/macro'
+import { Trans, useLingui } from '@lingui/react/macro'
+import { useState } from 'react'
+import { View } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { StyleSheet } from 'react-native-unistyles'
+
+import { dietOptions, restrictionOptions } from '@/account/settings'
+
+import type { AvoidedIngredient, Settings } from '@/account/settings'
+
+type FoodPreferences = Pick<Settings, 'avoidedIngredients' | 'defaultServings' | 'diet' | 'restrictions'>
+
+type FoodPreferencesScreenProps = {
+  readonly onChange: (patch: Partial<FoodPreferences>) => void;
+  readonly value: FoodPreferences;
+
+  /** Suggestions for the typed ingredient name, filtered by the parent. */
+  readonly ingredientOptions?: AvoidedIngredient[];
+  readonly onBack?: () => void;
+  readonly onIngredientQueryChange?: (query: string) => void;
+  readonly testID?: string;
+}
+
+const FoodPreferencesScreen = ({
+  testID,
+  ingredientOptions = [],
+  onBack,
+  onChange,
+  onIngredientQueryChange,
+  value,
+}: FoodPreferencesScreenProps) => {
+  const insets = useSafeAreaInsets()
+  const { i18n, t } = useLingui()
+  const [ingredientQuery, setIngredientQuery] = useState('')
+
+  const avoidedIds = new Set(value.avoidedIngredients.map(({ id }) => {
+    return id
+  }))
+
+  return (
+    <ScreenLayout
+      bottomInset={insets.bottom}
+      header={
+        {
+          leftActions: onBack === undefined ? [] : [{ icon: 'chevronLeft', label: t`Retour`, onPress: onBack }],
+          title: t`Préférences culinaires`,
+        }
+      }
+      testID={testID}
+      topInset={insets.top}
+    >
+      <Text textColor="secondary" variant="bodySmall">
+        <Trans>
+          {'Elles s’appliquent d’office dans la recherche et le planning. Vous pouvez les retirer le temps d’une recherche.'}
+        </Trans>
+      </Text>
+      <ContentSection title={t`Régime`}>
+        <View style={styles.tags}>
+          {
+            dietOptions(i18n).map((diet) => {
+              return (
+                <Tag
+                  key={diet.value}
+                  onPress={
+                    () => {
+                      onChange({ diet: diet.value })
+                    }
+                  }
+                  selected={diet.value === value.diet}
+                >
+                  {diet.label}
+                </Tag>
+              )
+            })
+          }
+        </View>
+        <Text textColor="secondary" variant="bodySmall">
+          <Trans>
+            {'Végétarien inclut les recettes végétaliennes, pescétarien les recettes végétariennes.'}
+          </Trans>
+        </Text>
+      </ContentSection>
+      <ContentSection title={t`Restrictions`}>
+        <View style={styles.tags}>
+          {
+            restrictionOptions(i18n).map((restriction) => {
+              const isSelected = value.restrictions.includes(restriction.value)
+
+              return (
+                <Tag
+                  key={restriction.value}
+                  onPress={
+                    () => {
+                      onChange({
+                        restrictions: isSelected
+                          ? value.restrictions.filter((selected) => {
+                              return selected !== restriction.value
+                            })
+                          : [...value.restrictions, restriction.value],
+                      })
+                    }
+                  }
+                  selected={isSelected}
+                >
+                  {restriction.label}
+                </Tag>
+              )
+            })
+          }
+        </View>
+      </ContentSection>
+      <ContentSection title={t`Ingrédients à éviter`}>
+        <TokenField
+          helperText={t`Exclus des recherches, signalés sur les recettes.`}
+          onChangeText={
+            (query) => {
+              setIngredientQuery(query)
+              onIngredientQueryChange?.(query)
+            }
+          }
+          onSelectOption={
+            ({ key, label }) => {
+              onChange({ avoidedIngredients: [...value.avoidedIngredients, { id: key, name: label }] })
+              setIngredientQuery('')
+            }
+          }
+          options={
+            ingredientOptions
+              .filter(({ id }) => {
+                return !avoidedIds.has(id)
+              })
+              .map(({ id, name }) => {
+                return { key: id, label: name }
+              })
+          }
+          placeholder={t`Ajouter un ingrédient à éviter`}
+          tokens={
+            value.avoidedIngredients.map((ingredient) => {
+              return (
+                <InputChip
+                  key={ingredient.id}
+                  onRemove={
+                    () => {
+                      onChange({ avoidedIngredients: value.avoidedIngredients.filter(({ id }) => {
+                        return id !== ingredient.id
+                      }) })
+                    }
+                  }
+                  tone="exclude"
+                >
+                  {t`Sans ${ph({ ingredient: lowerFirst(ingredient.name) })}`}
+                </InputChip>
+              )
+            })
+          }
+          value={ingredientQuery}
+        />
+      </ContentSection>
+      <ContentSection title={t`Portions par défaut`}>
+        <Stepper
+          min={1}
+          onChange={
+            (defaultServings) => {
+              onChange({ defaultServings })
+            }
+          }
+          suffix={t`pers.`}
+          value={value.defaultServings}
+        />
+        <Text textColor="secondary" variant="bodySmall">
+          <Trans>
+            {'Proposées quand vous planifiez une recette.'}
+          </Trans>
+        </Text>
+      </ContentSection>
+    </ScreenLayout>
+  )
+}
+
+const lowerFirst = (name: string) => {
+  return `${name.charAt(0).toLowerCase()}${name.slice(1)}`
+}
+
+const styles = StyleSheet.create({
+  tags: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing['2'],
+  },
+})
+
+export { FoodPreferencesScreen }
+export type { FoodPreferences, FoodPreferencesScreenProps }

@@ -1,72 +1,90 @@
 import { View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
 
-import { Text } from '@/atoms/Text/Text'
+import { Text } from '../text/text'
 
-import { Divider } from './Divider'
+import { Divider } from './divider'
 
-import type { Meta, StoryObj } from '@storybook/react'
+import type { Meta, StoryObj } from '@storybook/react-native-web-vite'
 
-const meta: Meta<typeof Divider> = {
-  title: 'Atoms/Divider',
+const meta = {
+  argTypes: {
+    color: {
+      control: 'color',
+    },
+    orientation: {
+      control: 'select',
+      options: ['horizontal', 'vertical'],
+    },
+  },
   component: Divider,
   parameters: {
     layout: 'centered',
   },
   tags: ['autodocs'],
-  argTypes: {
-    orientation: {
-      control: 'select',
-      options: ['horizontal', 'vertical'],
-    },
-    color: {
-      control: 'color',
-    },
-  },
-}
+  title: 'Atoms/Divider',
+} satisfies Meta<typeof Divider>
 
 export default meta
 
 type Story = StoryObj<typeof Divider>
 
-export const Horizontal: Story = {
+const Horizontal: Story = {
   args: {
     orientation: 'horizontal',
   },
-  render: (args) => (
-    <View style={styles.horizontalContainer}>
-      <Text>Content above</Text>
-      <Divider {...args} />
-      <Text>Content below</Text>
-    </View>
-  ),
+  render: (args) => {
+    return (
+      <View style={styles.horizontalContainer}>
+        <Text>
+          {'Content above'}
+        </Text>
+        <Divider {...args} />
+        <Text>
+          {'Content below'}
+        </Text>
+      </View>
+    )
+  },
 }
 
-export const Vertical: Story = {
+const Vertical: Story = {
   args: {
     orientation: 'vertical',
   },
-  render: (args) => (
-    <View style={styles.verticalContainer}>
-      <Text>Left</Text>
-      <Divider {...args} />
-      <Text>Right</Text>
-    </View>
-  ),
+  render: (args) => {
+    return (
+      <View style={styles.verticalContainer}>
+        <Text>
+          {'Left'}
+        </Text>
+        <Divider {...args} />
+        <Text>
+          {'Right'}
+        </Text>
+      </View>
+    )
+  },
 }
 
-export const CustomColor: Story = {
+const CustomColor: Story = {
   args: {
-    orientation: 'horizontal',
     color: '#3B82F6',
+    orientation: 'horizontal',
   },
-  render: (args) => (
-    <View style={styles.horizontalContainer}>
-      <Text>Custom color divider</Text>
-      <Divider {...args} />
-      <Text>Below divider</Text>
-    </View>
-  ),
+  render: (args) => {
+    return (
+      <View style={styles.horizontalContainer}>
+        <Text>
+          {'Custom color divider'}
+        </Text>
+        <Divider {...args} />
+        <Text>
+          {'Below divider'}
+        </Text>
+      </View>
+    )
+  },
 }
 
 const styles = StyleSheet.create({
@@ -74,8 +92,10 @@ const styles = StyleSheet.create({
     width: 300,
   },
   verticalContainer: {
+    alignItems: 'center',
     flexDirection: 'row',
     height: 100,
-    alignItems: 'center',
   },
 })
+
+export { CustomColor, Horizontal, Vertical }

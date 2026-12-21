@@ -1,5 +1,5 @@
 import BigNumber from 'bignumber.js'
-import { Decimal } from 'drizzle-pg-dialect/columns/decimalColumns'
+import { Decimal } from 'drizzle-pg-dialect/columns/decimal-columns'
 import * as z from 'zod'
 
 // Plain decimal notation, e.g. `-12.50`: no exponent, no other base.

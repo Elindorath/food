@@ -12,7 +12,7 @@ Backend API pour l'application de recettes de cuisine.
 
 ## Installation
 
-```bash
+```bash title="Installation"
 # Installer les dépendances avec Yarn 4
 yarn install
 ```
@@ -25,7 +25,7 @@ une variable manquante ou invalide l'arrête. `.env.example` les liste toutes.
 En local, `.env` les fournit ; `yarn start:dev`, `yarn db:seed` et drizzle-kit le chargent. Une
 variable déjà définie dans le shell l'emporte sur le fichier.
 
-```bash
+```bash title="Configuration locale"
 cp .env.example .env
 ```
 
@@ -33,7 +33,7 @@ Hors du poste de développement, les variables viennent de la plateforme ; aucun
 
 ## Développement
 
-```bash
+```bash title="Commandes de développement"
 # Démarrer en mode développement
 yarn start:dev
 
@@ -46,7 +46,7 @@ yarn lint
 
 ## Structure
 
-```
+```text title="Arborescence"
 backend/
 ├── src/
 │   ├── recipes/         # Module recettes

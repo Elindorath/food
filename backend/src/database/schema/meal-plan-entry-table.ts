@@ -1,5 +1,5 @@
 import { index, integer, pgEnum, uuid } from 'drizzle-orm/pg-core'
-import { plainDate } from 'drizzle-pg-dialect/columns/temporalColumns'
+import { plainDate } from 'drizzle-pg-dialect/columns/temporal-columns'
 import { gte } from 'drizzle-pg-dialect/comparison/comparison'
 
 import { recipeTable } from './recipe-table.ts'

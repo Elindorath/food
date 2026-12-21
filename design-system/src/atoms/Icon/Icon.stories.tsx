@@ -1,92 +1,96 @@
-import { View } from 'react-native';
-import { StyleSheet } from 'react-native-unistyles';
+import { View } from 'react-native'
+import { StyleSheet } from 'react-native-unistyles'
 
-import { icons } from '@/tokens/icons/icons';
+import { iconNames } from '../../tokens/icons/icons'
 
-import { Icon } from './Icon';
+import { Icon } from './icon'
 
-import type { Meta, StoryObj } from '@storybook/react';
+import type { Meta, StoryObj } from '@storybook/react-native-web-vite'
 
-const meta: Meta<typeof Icon> = {
-  title: 'Atoms/Icon',
-  component: Icon,
-  parameters: {
-    layout: 'centered',
-  },
-  tags: ['autodocs'],
+const meta = {
   argTypes: {
     name: {
       control: 'select',
-      options: Object.keys(icons),
+      options: iconNames,
+    },
+    color: {
+      control: 'color',
     },
     size: {
       control: 'select',
       options: ['small', 'medium', 'large', 'xlarge'],
     },
-    color: {
-      control: 'color',
-    },
   },
-};
+  component: Icon,
+  parameters: {
+    layout: 'centered',
+  },
+  tags: ['autodocs'],
+  title: 'Atoms/Icon',
+} satisfies Meta<typeof Icon>
 
-export default meta;
+export default meta
 
-type Story = StoryObj<typeof Icon>;
+type Story = StoryObj<typeof Icon>
 
-export const Small: Story = {
+const Small: Story = {
   args: {
     name: 'user',
     size: 'small',
   },
-};
+}
 
-export const Medium: Story = {
+const Medium: Story = {
   args: {
     name: 'user',
     size: 'medium',
   },
-};
+}
 
-export const Large: Story = {
+const Large: Story = {
   args: {
     name: 'user',
     size: 'large',
   },
-};
+}
 
-export const XLarge: Story = {
+const XLarge: Story = {
   args: {
     name: 'user',
     size: 'xlarge',
   },
-};
+}
 
-export const CustomColor: Story = {
+const CustomColor: Story = {
   args: {
     name: 'user',
-    size: 'medium',
     color: '#3B82F6',
+    size: 'medium',
   },
-};
+}
 
-export const AllSizes: Story = {
-  render: () => (
-    <View style={styles.container}>
-      <Icon name="user" size="small" />
-      <Icon name="user" size="medium" />
-      <Icon name="user" size="large" />
-      <Icon name="user" size="xlarge" />
-    </View>
-  ),
+const AllSizes: Story = {
   parameters: {
     layout: 'padded',
   },
-};
+  render: () => {
+    return (
+      <View style={styles.container}>
+        <Icon name="user" size="small" />
+        <Icon name="user" size="medium" />
+        <Icon name="user" size="large" />
+        <Icon name="user" size="xlarge" />
+      </View>
+    )
+  },
+}
 
 const styles = StyleSheet.create({
   container: {
+    alignItems: 'center',
     flexDirection: 'row',
     gap: 16,
-    alignItems: 'center',
   },
-});
+})
+
+export { AllSizes, CustomColor, Large, Medium, Small, XLarge }

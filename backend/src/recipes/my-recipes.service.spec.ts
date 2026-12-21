@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto'
 
 import { ConfigService } from '@nestjs/config'
-import { Decimal } from 'drizzle-pg-dialect/columns/decimalColumns'
+import { Decimal } from 'drizzle-pg-dialect/columns/decimal-columns'
 import { describe, expect, it, vi } from 'vitest'
 
 import { decodeCursor, encodeCursor } from '../common/api/cursor.ts'

@@ -1,0 +1,207 @@
+import { msg, select } from '@lingui/core/macro'
+import { useLingui } from '@lingui/react/macro'
+import { createContext, use, useMemo, useState } from 'react'
+
+import { DEFAULT_SERVINGS } from '@/components/recipe/recipe-form'
+import { deviceLocale, isLocale, measurementSystem } from '@/i18n'
+import { device } from '@/utils/device'
+
+import type { I18n, MessageDescriptor } from '@lingui/core'
+import type { ReactNode } from 'react'
+
+import type { Locale } from '@/i18n'
+
+type AvoidedIngredient = {
+  id: string;
+  name: string;
+}
+
+type Diet = 'omnivore' | 'pescatarian' | 'vegan' | 'vegetarian'
+
+type LanguagePreference = 'system' | Locale
+
+type Option<Value extends string> = {
+  label: string;
+  value: Value;
+  caption?: string;
+}
+
+/** An Option whose texts are translated when read, with translateOptions. */
+type OptionMessages<Value extends string> = {
+  label: MessageDescriptor;
+  value: Value;
+  caption?: MessageDescriptor;
+}
+
+type Reminder = {
+  daysBefore: number;
+  enabled: boolean;
+
+  /** Hour of the daily summary, 0 to 23. */
+  hour: number;
+}
+
+type Restriction = 'glutenFree' | 'lactoseFree'
+
+type Settings = {
+  avoidedIngredients: AvoidedIngredient[];
+  defaultServings: number;
+  diet: Diet;
+  language: LanguagePreference;
+  reminder: Reminder;
+  restrictions: Restriction[];
+  theme: ThemePreference;
+  unitSystem: UnitSystem;
+}
+
+type ThemePreference = 'dark' | 'light' | 'system'
+
+type UnitSystem = 'imperial' | 'metric'
+
+const translateOptions = <Value extends string>(i18n: I18n, options: Array<OptionMessages<Value>>): Array<Option<Value>> => {
+  return options.map(({ caption, label, value }) => {
+    return { caption: caption && i18n._(caption), label: i18n._(label), value }
+  })
+}
+
+const DIETS: Array<OptionMessages<Diet>> = [
+  { label: msg`Omnivore`, value: 'omnivore' },
+  { label: msg`Pescétarien`, value: 'pescatarian' },
+  { label: msg`Végétarien`, value: 'vegetarian' },
+  { label: msg`Végétalien`, value: 'vegan' },
+]
+
+const RESTRICTIONS: Array<OptionMessages<Restriction>> = [
+  { label: msg`Sans gluten`, value: 'glutenFree' },
+  { label: msg`Sans lactose`, value: 'lactoseFree' },
+]
+
+const UNIT_SYSTEMS: Array<OptionMessages<UnitSystem>> = [
+  { caption: msg`g, kg, ml, l, °C`, label: msg`Métrique`, value: 'metric' },
+  { caption: msg`oz, lb, cups, °F`, label: msg`Impérial`, value: 'imperial' },
+]
+
+const THEMES: Array<OptionMessages<ThemePreference>> = [
+  {
+    caption: msg`${select(device, {
+      ipad: 'Suit le réglage de l’iPad',
+      iphone: 'Suit le réglage de l’iPhone',
+      other: 'Suit le réglage de l’appareil',
+    })}`,
+    label: msg`Système`,
+    value: 'system',
+  },
+  { label: msg`Clair`, value: 'light' },
+  { label: msg`Sombre`, value: 'dark' },
+]
+
+/** Each language under its own name, then under its name in the active locale. */
+const LANGUAGES: { [L in Locale]: { endonym: string; name: MessageDescriptor; } } = {
+  en: { name: msg`Anglais`, endonym: 'English' },
+  fr: { name: msg`Français`, endonym: 'Français' },
+}
+
+const dietOptions = (i18n: I18n) => {
+  return translateOptions(i18n, DIETS)
+}
+
+const languageOptions = (i18n: I18n): Array<Option<LanguagePreference>> => {
+  const deviceLanguage = i18n._(LANGUAGES[deviceLocale()].name)
+  const locales = Object.keys(LANGUAGES).filter(isLocale)
+
+  return [
+    {
+      caption: i18n._(msg`${deviceLanguage} en ce moment`),
+      label: i18n._(msg`${select(device, { ipad: 'Langue de l’iPad', iphone: 'Langue de l’iPhone', other: 'Langue de l’appareil' })}`),
+      value: 'system',
+    },
+    ...locales.map((locale) => {
+      const { name, endonym } = LANGUAGES[locale]
+      const translatedName = i18n._(name)
+
+      return { caption: translatedName === endonym ? undefined : translatedName, label: endonym, value: locale }
+    }),
+  ]
+}
+
+const localeOf = (language: LanguagePreference): Locale => {
+  return language === 'system' ? deviceLocale() : language
+}
+
+const restrictionOptions = (i18n: I18n) => {
+  return translateOptions(i18n, RESTRICTIONS)
+}
+
+const themeOptions = (i18n: I18n) => {
+  return translateOptions(i18n, THEMES)
+}
+
+const unitSystemOptions = (i18n: I18n) => {
+  return translateOptions(i18n, UNIT_SYSTEMS)
+}
+
+const DEFAULT_SETTINGS: Settings = {
+  avoidedIngredients: [],
+  defaultServings: DEFAULT_SERVINGS,
+  diet: 'omnivore',
+  language: 'system',
+  reminder: { daysBefore: 3, enabled: true, hour: 17 },
+  restrictions: [],
+  theme: 'system',
+  // British recipes weigh in grams: only US customary units call for imperial.
+  unitSystem: measurementSystem === 'us' ? 'imperial' : 'metric',
+}
+
+type SettingsContextValue = {
+  settings: Settings;
+  updateSettings: (patch: Partial<Settings>) => void;
+}
+
+const labelOf = <Value extends string>(options: Array<Option<Value>>, value: Value) => {
+  return options.find((option) => {
+    return option.value === value
+  })?.label ?? ''
+}
+
+const SettingsContext = createContext<SettingsContextValue | undefined>(undefined)
+
+SettingsContext.displayName = 'SettingsContext'
+
+/** Keeps the settings in memory for the session; they are not stored, and only the language is applied. */
+const SettingsProvider = ({ children }: { readonly children: ReactNode; }) => {
+  const { i18n } = useLingui()
+  const [settings, setSettings] = useState(DEFAULT_SETTINGS)
+  const value = useMemo(() => {
+    return {
+      settings,
+      updateSettings: (patch: Partial<Settings>) => {
+        if (patch.language !== undefined) {
+          i18n.activate(localeOf(patch.language))
+        }
+
+        setSettings((current) => {
+          return { ...current, ...patch }
+        })
+      },
+    }
+  }, [i18n, settings])
+
+  return (
+    <SettingsContext value={value}>
+      {children}
+    </SettingsContext>
+  )
+}
+
+const useSettings = () => {
+  const context = use(SettingsContext)
+
+  if (context === undefined) {
+    throw new Error('useSettings must be used inside a SettingsProvider')
+  }
+
+  return context
+}
+
+export { DEFAULT_SETTINGS, dietOptions, labelOf, languageOptions, localeOf, restrictionOptions, SettingsProvider, themeOptions, translateOptions, unitSystemOptions, useSettings }
+export type { AvoidedIngredient, Diet, LanguagePreference, Option, OptionMessages, Reminder, Restriction, Settings, ThemePreference, UnitSystem }

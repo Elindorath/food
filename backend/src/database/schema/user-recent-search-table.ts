@@ -1,5 +1,5 @@
 import { text, uuid } from 'drizzle-orm/pg-core'
-import { cardinality } from 'drizzle-pg-dialect/arrayFunctions/arrayFunctions'
+import { cardinality } from 'drizzle-pg-dialect/array-functions/array-functions'
 import { lte } from 'drizzle-pg-dialect/comparison/comparison'
 
 import { withDefault } from './column-helpers/with-default.ts'

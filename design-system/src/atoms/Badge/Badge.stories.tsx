@@ -1,96 +1,111 @@
-import type { Meta, StoryObj } from '@storybook/react-native-web-vite';
-import { Badge } from './Badge';
+import { Badge } from './badge'
+
+import type { Meta, StoryObj } from '@storybook/react-native-web-vite'
 
 const meta = {
-  title: 'Atoms/Badge',
+  argTypes: {
+    size: {
+      control: 'select',
+      options: ['small', 'medium', 'large'],
+    },
+    variant: {
+      control: 'select',
+      options: ['primary', 'success', 'error', 'warning', 'info'],
+    },
+  },
   component: Badge,
   parameters: {
     layout: 'centered',
   },
   tags: ['autodocs'],
-  argTypes: {
-    variant: {
-      control: 'select',
-      options: ['primary', 'success', 'error', 'warning', 'info'],
-    },
-    size: {
-      control: 'select',
-      options: ['small', 'medium', 'large'],
-    },
-  },
-} satisfies Meta<typeof Badge>;
+  title: 'Atoms/Badge',
+} satisfies Meta<typeof Badge>
 
-export default meta;
+export default meta
 
-type Story = StoryObj<typeof Badge>;
+type Story = StoryObj<typeof Badge>
 
-export const Primary: Story = {
+const Primary: Story = {
   args: {
     children: 'Primary',
-    variant: 'primary',
     size: 'medium',
+    variant: 'primary',
   },
-};
+}
 
-export const Success: Story = {
+const Success: Story = {
   args: {
     children: 'Success',
-    variant: 'success',
     size: 'medium',
+    variant: 'success',
   },
-};
+}
 
-export const Error: Story = {
+const ErrorStory: Story = {
   args: {
     children: 'Error',
-    variant: 'error',
     size: 'medium',
+    variant: 'error',
   },
-};
+}
 
-export const Warning: Story = {
+const Warning: Story = {
   args: {
     children: 'Warning',
-    variant: 'warning',
     size: 'medium',
+    variant: 'warning',
   },
-};
+}
 
-export const Info: Story = {
+const Info: Story = {
   args: {
     children: 'Info',
-    variant: 'info',
     size: 'medium',
+    variant: 'info',
   },
-};
+}
 
-export const Small: Story = {
+const Small: Story = {
   args: {
     children: 'Small',
-    variant: 'primary',
     size: 'small',
+    variant: 'primary',
   },
-};
+}
 
-export const Large: Story = {
+const Large: Story = {
   args: {
     children: 'Large',
-    variant: 'primary',
     size: 'large',
+    variant: 'primary',
   },
-};
+}
 
-export const AllVariants: Story = {
-  render: () => (
-    <>
-      <Badge variant="primary">Primary</Badge>
-      <Badge variant="success">Success</Badge>
-      <Badge variant="error">Error</Badge>
-      <Badge variant="warning">Warning</Badge>
-      <Badge variant="info">Info</Badge>
-    </>
-  ),
+const AllVariants: Story = {
   parameters: {
     layout: 'padded',
   },
-};
+  render: () => {
+    return (
+      <>
+        <Badge variant="primary">
+          {'Primary'}
+        </Badge>
+        <Badge variant="success">
+          {'Success'}
+        </Badge>
+        <Badge variant="error">
+          {'Error'}
+        </Badge>
+        <Badge variant="warning">
+          {'Warning'}
+        </Badge>
+        <Badge variant="info">
+          {'Info'}
+        </Badge>
+      </>
+    )
+  },
+}
+
+export { AllVariants, ErrorStory as Error, Info, Large, Primary, Small, Success, Warning }

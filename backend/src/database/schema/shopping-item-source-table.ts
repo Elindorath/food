@@ -1,5 +1,5 @@
 import { text, uuid } from 'drizzle-orm/pg-core'
-import { decimal } from 'drizzle-pg-dialect/columns/decimalColumns'
+import { decimal } from 'drizzle-pg-dialect/columns/decimal-columns'
 import { uuidv7 } from 'drizzle-pg-dialect/uuidv7/uuidv7'
 
 import { withDefault } from './column-helpers/with-default.ts'

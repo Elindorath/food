@@ -1,8 +1,8 @@
 import { getTableColumns, getTableName, sql } from 'drizzle-orm'
 import { customType, getTableConfig, index, text } from 'drizzle-orm/pg-core'
-import { eqAny } from 'drizzle-pg-dialect/eqAny/eqAny'
+import { eqAny } from 'drizzle-pg-dialect/eq-any/eq-any'
 import { jsonValueDecoder } from 'drizzle-pg-dialect/expression/expression'
-import { parseJson } from 'drizzle-pg-dialect/parseJson/parseJson'
+import { parseJson } from 'drizzle-pg-dialect/parse-json/parse-json'
 import { pgFunction, pgTrigger } from 'drizzle-pg-extended'
 
 import { buildIdentity } from '../column-helpers/build-identity.ts'

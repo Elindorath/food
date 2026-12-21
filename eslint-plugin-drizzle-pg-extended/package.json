@@ -1,0 +1,75 @@
+{
+  "name": "eslint-plugin-drizzle-pg-extended",
+  "version": "0.0.0",
+  "description": "ESLint rules for the schema files drizzle-pg-extended reads: collected definitions, quoted SQL identifiers and secure SECURITY DEFINER functions",
+  "keywords": [
+    "drizzle",
+    "eslint",
+    "eslint-plugin",
+    "eslintplugin",
+    "postgresql"
+  ],
+  "homepage": "https://github.com/elindorath/food/tree/HEAD/eslint-plugin-drizzle-pg-extended",
+  "bugs": "https://github.com/elindorath/food/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/elindorath/food.git",
+    "directory": "eslint-plugin-drizzle-pg-extended"
+  },
+  "license": "UNLICENSED",
+  "author": {
+    "name": "Elindorath",
+    "email": "Elindorath@users.noreply.github.com"
+  },
+  "sideEffects": false,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "prepack": "yarn build",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "type-check": "tsc --pretty"
+  },
+  "devDependencies": {
+    "@elindorath/eslint-plugin": "portal:../../eslint-plugin",
+    "@types/node": "26.6.12",
+    "@typescript-eslint/parser": "8.76.0",
+    "@typescript-eslint/utils": "8.76.0",
+    "@vitest/eslint-plugin": "1.6.28",
+    "drizzle-orm": "0.45.4",
+    "drizzle-pg-extended": "workspace:*",
+    "eslint": "10.17.0",
+    "jiti": "2.7.0",
+    "typescript": "6.0.3",
+    "vite": "8.4.4",
+    "vitest": "5.1.2"
+  },
+  "peerDependencies": {
+    "@typescript-eslint/utils": ">=8.0.0",
+    "drizzle-pg-extended": ">=0.0.0",
+    "eslint": ">=9.0.0",
+    "typescript": ">=5.0.0"
+  },
+  "packageManager": "yarn@4.19.0",
+  "engines": {
+    "node": ">=26.14.0"
+  },
+  "publishConfig": {
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "./package.json": "./package.json"
+    }
+  }
+}
