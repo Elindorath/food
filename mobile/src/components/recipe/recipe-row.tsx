@@ -4,11 +4,13 @@ import { StyleSheet, useUnistyles } from 'react-native-unistyles'
 
 import { RecipeMeta } from './recipe-meta'
 
+import type { Except } from 'type-fest'
+
 import type { RecipeSummary } from './recipe'
 
 const THUMBNAIL_SIZE = 72
 
-export type RecipeRowProps = Omit<RecipeSummary, 'id'> & {
+export type RecipeRowProps = Except<RecipeSummary, 'id'> & {
   readonly onPress?: () => void;
   readonly testID?: string;
 }

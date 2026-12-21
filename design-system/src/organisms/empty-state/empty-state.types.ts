@@ -2,14 +2,14 @@
  * EmptyState component types
  */
 
+import type { Action } from '../../technical/action/action.types'
 import type { IconName } from '../../tokens/icons/icons'
 
 type EmptyStateProps = {
   title: string;
-  actionLabel?: string;
+  action?: Action;
   icon?: IconName;
   message?: string;
-  onAction?: () => void;
   size?: EmptyStateSize;
   testID?: string;
 }

@@ -25,10 +25,9 @@ const statusIconMap: { [key in BannerVariant]: IconName } = {
 
 export const Banner = ({
   testID,
-  actionLabel,
+  action,
   closeLabel,
   message,
-  onAction,
   onClose,
   title,
   variant = 'info',
@@ -58,10 +57,10 @@ export const Banner = ({
           {message}
         </Text>
         {
-          actionLabel !== undefined && (
+          action !== undefined && (
             <View style={styles.action}>
-              <Button onPress={onAction} size="small" variant="ghost">
-                {actionLabel}
+              <Button onPress={action.onPress} size="small" variant="ghost">
+                {action.label}
               </Button>
             </View>
           )

@@ -14,26 +14,23 @@ export const HomeWelcome = ({ onAddRecipe, onOpenInventory, onOpenPlanning }: Ho
   return (
     <>
       <EmptyState
-        actionLabel={t`Ajouter une recette`}
+        action={onAddRecipe && { label: t`Ajouter une recette`, onPress: onAddRecipe }}
         icon="chefHat"
         message={t`Saisissez-la ou importez-la ; elle sera disponible même sans réseau.`}
-        onAction={onAddRecipe}
         size="inline"
         title={t`Ajoutez votre première recette`}
       />
       <EmptyState
-        actionLabel={t`Ouvrir le planning`}
+        action={onOpenPlanning && { label: t`Ouvrir le planning`, onPress: onOpenPlanning }}
         icon="calendar"
         message={t`Choisissez une recette pour un midi ou un soir de la semaine.`}
-        onAction={onOpenPlanning}
         size="inline"
         title={t`Planifiez vos repas`}
       />
       <EmptyState
-        actionLabel={t`Ouvrir le stock`}
+        action={onOpenInventory && { label: t`Ouvrir le stock`, onPress: onOpenInventory }}
         icon="package"
         message={t`Ajoutez ce que vous avez déjà pour cuisiner avec et être prévenu avant la date.`}
-        onAction={onOpenInventory}
         size="inline"
         title={t`Remplissez votre stock`}
       />

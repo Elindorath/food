@@ -17,5 +17,4 @@ export type InputProps = RNTextInputProps & {
 
   /** Unit shown after the value, e.g. "min" or "g". */
   suffix?: string;
-  testID?: string;
 }

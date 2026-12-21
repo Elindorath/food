@@ -29,10 +29,9 @@ const DEFAULT_DURATION = 4_000
 
 export const Toast = ({
   testID,
-  actionLabel,
+  action,
   duration = DEFAULT_DURATION,
   message,
-  onAction,
   onDismiss,
   variant = 'info',
 }: ToastProps) => {
@@ -66,9 +65,9 @@ export const Toast = ({
         </Text>
       </View>
       {
-        actionLabel !== undefined && (
-          <Button onPress={onAction} size="small" variant="ghost">
-            {actionLabel}
+        action !== undefined && (
+          <Button onPress={action.onPress} size="small" variant="ghost">
+            {action.label}
           </Button>
         )
       }

@@ -63,7 +63,12 @@ export const RemindersScreen = ({
       {
         notificationsDenied && (
           <Banner
-            actionLabel={t`${select(device, { android: 'Ouvrir les paramètres', other: 'Ouvrir les réglages' })}`}
+            action={
+              onOpenSystemSettings && {
+                label: t`${select(device, { android: 'Ouvrir les paramètres', other: 'Ouvrir les réglages' })}`,
+                onPress: onOpenSystemSettings,
+              }
+            }
             message={
               t`${select(device, {
                 android: 'Autorisez les notifications de Food dans les paramètres de l’appareil pour recevoir les rappels.',
@@ -72,7 +77,6 @@ export const RemindersScreen = ({
                 other: 'Autorisez les notifications de Food dans les réglages de l’appareil pour recevoir les rappels.',
               })}`
             }
-            onAction={onOpenSystemSettings}
             title={t`Notifications désactivées`}
             variant="warning"
           />

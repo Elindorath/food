@@ -70,13 +70,6 @@ const oneHour = Temporal.Duration.from({ hours: 1 })
 
 const dialect = new PgDialect()
 
-/** `true` only when each type is assignable to the other. */
-type Equal<A, B> = [A] extends [B]
-  ? [B] extends [A]
-      ? true
-      : false
-  : false
-
 /** A node-postgres client that never connects: each query returns the rows `rows` resolves to. */
 class FakeClient extends Client {
 
@@ -109,4 +102,3 @@ function render(expression: SQL): { parameters: unknown[]; text: string; } {
 }
 
 export { databaseReturning, event, FakeClient, mood, oneHour, recipe, render, schedule }
-export type { Equal }

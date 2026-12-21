@@ -2,10 +2,12 @@ import { pgEntityTable } from './entity.ts'
 import { withTableKind } from './table-kind.ts'
 import { toIndexedForeignKey } from './table-options.ts'
 
+import type { Except } from 'type-fest'
+
 import type { EntityColumns, EntityTableOptions } from './entity.ts'
 import type { Columns, ConfigColumns, Reference } from './table-options.ts'
 
-export type AssociationTableOptions<TName extends string, TColumns extends Columns, TVersioned extends boolean> = Omit<
+export type AssociationTableOptions<TName extends string, TColumns extends Columns, TVersioned extends boolean> = Except<
   EntityTableOptions<TName, TColumns, TVersioned>,
   'businessKey'
 > & {

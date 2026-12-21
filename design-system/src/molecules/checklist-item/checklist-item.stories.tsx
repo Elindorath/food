@@ -58,8 +58,7 @@ const WithLongPress: Story = {
     caption: 'Pour : Ratatouille',
     checked: false,
     children: 'Tomates',
-    longPressLabel: 'Modifier',
-    onLongPress: fn<() => void>(),
+    longPressAction: { label: 'Modifier', onPress: fn<() => void>() },
     value: '6',
   },
 }

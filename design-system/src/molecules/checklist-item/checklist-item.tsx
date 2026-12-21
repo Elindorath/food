@@ -17,27 +17,26 @@ export const ChecklistItem = ({
   caption,
   checked,
   children,
-  longPressLabel,
+  longPressAction,
   onChange,
-  onLongPress,
   showDivider = false,
   value,
 }: ChecklistItemProps) => {
   return (
     <Pressable
-      accessibilityActions={(onLongPress && longPressLabel !== undefined) ? [{ name: 'longpress', label: longPressLabel }] : undefined}
+      accessibilityActions={longPressAction === undefined ? undefined : [{ name: 'longpress', label: longPressAction.label }]}
       accessibilityRole="checkbox"
       accessibilityState={{ checked }}
       onAccessibilityAction={
         ({ nativeEvent }) => {
           if (nativeEvent.actionName === 'longpress') {
-            onLongPress?.()
+            longPressAction?.onPress()
           }
         }
       }
       onLongPress={
         () => {
-          onLongPress?.()
+          longPressAction?.onPress()
         }
       }
       onPress={

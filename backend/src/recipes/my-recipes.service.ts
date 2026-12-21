@@ -7,10 +7,12 @@ import type { paginationSchema } from '../common/zod/pagination-schema.ts'
 
 import { RecipesRepository } from './recipes.repository.ts'
 
+import type { AsyncReturnType } from 'type-fest'
+
 import type { RecipeSummary, RecipeSummaryPage } from './recipe-summary-schema.ts'
 
 type Pagination = z.output<typeof paginationSchema>
-type RecipeSummaryRow = Awaited<ReturnType<RecipesRepository['findSummariesOf']>>[number]
+type RecipeSummaryRow = AsyncReturnType<RecipesRepository['findSummariesOf']>[number]
 
 const positionSchema = z.object({ lastId: z.uuid() })
 

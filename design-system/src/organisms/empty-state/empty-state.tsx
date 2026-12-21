@@ -14,10 +14,9 @@ import { styles as stylesheet } from './empty-state.styles'
 import type { EmptyStateProps } from './empty-state.types'
 
 export const EmptyState = ({
-  actionLabel,
+  action,
   icon = 'search',
   message,
-  onAction,
   size = 'page',
   title,
   ...props
@@ -54,17 +53,17 @@ export const EmptyState = ({
           }
         </View>
         {
-          (actionLabel === undefined || onAction === undefined)
+          action === undefined
             ? null
             : (
                 <View style={styles.action}>
                   <Button
                     fullWidth={isPage}
-                    onPress={onAction}
+                    onPress={action.onPress}
                     size={isPage ? 'medium' : 'small'}
                     variant={isPage ? 'primary' : 'ghost'}
                   >
-                    {actionLabel}
+                    {action.label}
                   </Button>
                 </View>
               )

@@ -1,6 +1,7 @@
 import { stockLocationOptions } from '@/components/shopping/shopping'
 
 import type { I18n } from '@lingui/core'
+import type { Except } from 'type-fest'
 
 import type { Aisle, StockLocation } from '@/components/shopping/shopping'
 
@@ -30,7 +31,7 @@ type StockItem = {
 
 type StockItemChange = Partial<StockItemDraft>
 
-type StockItemDraft = Omit<StockItem, 'id'>
+type StockItemDraft = Except<StockItem, 'id'>
 
 /** A known ingredient that can be added to the stock. */
 type StockSuggestion = {

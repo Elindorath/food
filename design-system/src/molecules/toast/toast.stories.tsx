@@ -32,9 +32,8 @@ const Success: Story = {
 
 const WithAction: Story = {
   args: {
-    actionLabel: 'Annuler',
+    action: { label: 'Annuler', onPress: fn<() => void>() },
     message: 'Article retiré de la liste.',
-    onAction: fn<() => void>(),
     variant: 'info',
   },
 }

@@ -64,15 +64,17 @@ const ShoppingChecklistItem = ({ isLast, item, onCheck, onOpen, units }: Shoppin
     <ChecklistItem
       caption={formatItemSource(i18n, item)}
       checked={item.checked}
-      longPressLabel={t`Modifier`}
+      longPressAction={
+        {
+          label: t`Modifier`,
+          onPress: () => {
+            onOpen(item)
+          },
+        }
+      }
       onChange={
         (checked) => {
           onCheck?.(item.id, checked)
-        }
-      }
-      onLongPress={
-        () => {
-          onOpen(item)
         }
       }
       showDivider={item.checked || !isLast}
@@ -211,10 +213,9 @@ const ShoppingListContent = ({
       {
         !isLoading && items.length === 0 && (
           <EmptyState
-            actionLabel={onOpenPlanning && t`Ouvrir le planning`}
+            action={onOpenPlanning && { label: t`Ouvrir le planning`, onPress: onOpenPlanning }}
             icon="shoppingBasket"
             message={t`Les ingrédients des repas planifiés s’ajoutent ici automatiquement. Vous pouvez aussi ajouter des articles à la main.`}
-            onAction={onOpenPlanning}
             size="inline"
             title={t`Votre liste est vide`}
           />

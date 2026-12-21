@@ -8,6 +8,8 @@ import { SearchPanel } from '@/components/search/search-panel'
 import { MealSheet } from './meal-sheet'
 import { formatSlot } from './planning'
 
+import type { Except } from 'type-fest'
+
 import type { RecipeSummary } from '@/components/recipe/recipe'
 import type { SearchPanelProps } from '@/components/search/search-panel'
 
@@ -28,7 +30,7 @@ type PlanningOverlaysProps = {
   readonly onRestoreMeal?: (meal: PlannedMeal) => void;
 
   /** Search of the sheet that fills an empty slot. */
-  readonly search?: Omit<SearchPanelProps, 'onRecipePress'>;
+  readonly search?: Except<SearchPanelProps, 'onRecipePress'>;
   readonly slot?: Slot;
   readonly toast?: PlanningToast;
   readonly topInset?: number;
@@ -68,16 +70,18 @@ const PlanningOverlays = ({
               toast.kind === 'removed'
                 ? (
                     <Toast
-                      actionLabel={onRestoreMeal && t`Annuler`}
+                      action={
+                        onRestoreMeal && {
+                          label: t`Annuler`,
+                          onPress: () => {
+                            onRestoreMeal(toast.meal)
+                            onDismissToast()
+                          },
+                        }
+                      }
                       duration={UNDO_DURATION}
                       key={toast.meal.id}
                       message={t`Repas retiré du planning`}
-                      onAction={
-                        () => {
-                          onRestoreMeal?.(toast.meal)
-                          onDismissToast()
-                        }
-                      }
                       onDismiss={onDismissToast}
                       testID="removed-toast"
                       variant="success"

@@ -4,13 +4,12 @@ import { StyleSheet } from 'react-native-unistyles'
 
 import { StepIndicator } from './step-indicator'
 
+import type { Except, SetOptional } from 'type-fest'
+
 import type { StepIndicatorProps } from './step-indicator'
 
-type Step = Omit<StepIndicatorProps, 'stepNumber' | 'testID'> & {
-
-  /** Defaults to the step's position, starting at 1. */
-  stepNumber?: number;
-}
+/** `stepNumber` defaults to the step's position, starting at 1. */
+type Step = SetOptional<Except<StepIndicatorProps, 'testID'>, 'stepNumber'>
 
 type StepListProps = {
   readonly steps: Step[];

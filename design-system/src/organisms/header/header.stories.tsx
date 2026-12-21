@@ -33,6 +33,7 @@ const WithLeftAction: Story = {
     leftActions: [
       {
         icon: 'arrowLeft',
+        label: 'Back',
         onPress: fn<() => void>(),
       },
     ],
@@ -45,6 +46,7 @@ const WithRightAction: Story = {
     rightActions: [
       {
         icon: 'search',
+        label: 'Search',
         onPress: fn<() => void>(),
       },
     ],
@@ -57,16 +59,19 @@ const WithMultipleActions: Story = {
     leftActions: [
       {
         icon: 'arrowLeft',
+        label: 'Back',
         onPress: fn<() => void>(),
       },
     ],
     rightActions: [
       {
         icon: 'save',
+        label: 'Save',
         onPress: fn<() => void>(),
       },
       {
         icon: 'ellipsis',
+        label: 'More',
         onPress: fn<() => void>(),
       },
     ],

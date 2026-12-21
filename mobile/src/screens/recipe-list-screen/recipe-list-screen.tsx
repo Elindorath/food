@@ -41,10 +41,9 @@ export const RecipeListScreen = ({
       bottomInset={insets.bottom}
       empty={
         {
-          actionLabel: recipeAdditionLabel,
+          action: onAddRecipe && { label: recipeAdditionLabel, onPress: onAddRecipe },
           icon: 'chefHat',
           message: t`Ajoutez votre première recette pour la retrouver ici.`,
-          onAction: onAddRecipe,
           title: t`Aucune recette`,
         }
       }

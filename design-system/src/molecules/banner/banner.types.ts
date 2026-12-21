@@ -2,13 +2,14 @@
  * Banner component types
  */
 
+import type { Action } from '../../technical/action/action.types'
+
 type BannerProps = {
   message: string;
-  actionLabel?: string;
+  action?: Action;
 
   /** The LabelsProvider's by default. */
   closeLabel?: string;
-  onAction?: () => void;
 
   /** Shows the close button. */
   onClose?: () => void;

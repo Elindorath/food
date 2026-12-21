@@ -34,9 +34,8 @@ const Info: Story = {
 
 const Warning: Story = {
   args: {
-    actionLabel: 'Voir le stock',
+    action: { label: 'Voir le stock', onPress: fn<() => void>() },
     message: '3 ingrédients expirent dans les 3 jours.',
-    onAction: fn<() => void>(),
     variant: 'warning',
   },
 }

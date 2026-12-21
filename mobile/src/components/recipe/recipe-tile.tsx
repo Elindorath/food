@@ -7,9 +7,11 @@ import { formatRating } from '@/utils/formatters'
 
 import { RecipeMeta } from './recipe-meta'
 
+import type { Except } from 'type-fest'
+
 import type { RecipeSummary } from './recipe'
 
-export type RecipeTileProps = Omit<RecipeSummary, 'id'> & {
+export type RecipeTileProps = Except<RecipeSummary, 'id'> & {
   readonly onPress?: () => void;
   readonly testID?: string;
 }

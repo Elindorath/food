@@ -1,9 +1,8 @@
 import { sql } from 'drizzle-orm'
-import { assert, describe, expect, it } from 'vitest'
+import { assert, describe, expect, expectTypeOf, it } from 'vitest'
 
 import { distinct } from '../distinct/distinct.ts'
 import { event, recipe } from '../test-utilities.ts'
-import type { Equal } from '../test-utilities.ts'
 
 import {
   sqlTypeOf,
@@ -19,17 +18,13 @@ import type { ElementOf } from './expression.ts'
 describe('expression', () => {
   describe('type ElementOf', () => {
     it('should type the values of an expression', () => {
-      const typeChecks: [
-        Equal<ElementOf<typeof recipe.title>, string>,
-        Equal<ElementOf<typeof recipe.authorId>, number | null>,
-        Equal<ElementOf<typeof recipe.tags>, string[]>,
-        Equal<ElementOf<typeof event.day>, Temporal.PlainDate | null>,
-        Equal<ElementOf<ReturnType<typeof distinct<typeof recipe.title>>>, string>,
-        Equal<ElementOf<SQL<{ id: number; }>>, { id: number; }>,
-        Equal<ElementOf<SQL>, unknown>
-      ] = [true, true, true, true, true, true, true]
-
-      expect(typeChecks).not.toContain(false)
+      expectTypeOf<ElementOf<typeof recipe.title>>().toEqualTypeOf<string>()
+      expectTypeOf<ElementOf<typeof recipe.authorId>>().toEqualTypeOf<number | null>()
+      expectTypeOf<ElementOf<typeof recipe.tags>>().toEqualTypeOf<string[]>()
+      expectTypeOf<ElementOf<typeof event.day>>().toEqualTypeOf<Temporal.PlainDate | null>()
+      expectTypeOf<ElementOf<ReturnType<typeof distinct<typeof recipe.title>>>>().toEqualTypeOf<string>()
+      expectTypeOf<ElementOf<SQL<{ id: number; }>>>().toEqualTypeOf<{ id: number; }>()
+      expectTypeOf<ElementOf<SQL>>().toEqualTypeOf<unknown>()
     })
   })
 

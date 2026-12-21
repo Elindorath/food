@@ -9,9 +9,11 @@ import { compileService } from '../testing/compile-service.ts'
 import { RecipesRepository } from './recipes.repository.ts'
 import { RecipesService } from './recipes.service.ts'
 
+import type { AsyncReturnType } from 'type-fest'
+
 import type { CreateRecipe } from './recipe-schema.ts'
 
-type RecipeDocument = NonNullable<Awaited<ReturnType<RecipesRepository['findDocument']>>>
+type RecipeDocument = NonNullable<AsyncReturnType<RecipesRepository['findDocument']>>
 
 const AUTHOR = { sessionId: 'session', userId: '019b0f7e-0000-7000-8000-000000000001' }
 const OTHER_USER = { sessionId: 'other', userId: '019b0f7e-0000-7000-8000-000000000002' }

@@ -70,10 +70,9 @@ export const InventoryContent = ({
       {
         !isLoading && items.length === 0 && (
           <EmptyState
-            actionLabel={onOpenShoppingList && t`Ouvrir les courses`}
+            action={onOpenShoppingList && { label: t`Ouvrir les courses`, onPress: onOpenShoppingList }}
             icon="package"
             message={t`Rangez vos courses ou ajoutez ce que vous avez déjà. Le stock est déduit de la liste de courses.`}
-            onAction={onOpenShoppingList}
             size="inline"
             title={t`Votre stock est vide`}
           />

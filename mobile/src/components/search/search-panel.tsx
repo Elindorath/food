@@ -9,9 +9,11 @@ import { RecipeRowListSkeleton } from '@/components/recipe/recipe-row-list'
 import { formatResultCount, SearchFilterRow } from './search-filter-row'
 import { SearchHome } from './search-home'
 
+import type { Except } from 'type-fest'
+
 import type { SearchScreenProps } from '@/screens/search-screen/search-screen'
 
-export type SearchPanelProps = Omit<SearchScreenProps, 'autoFocus' | 'onBack' | 'testID'>
+export type SearchPanelProps = Except<SearchScreenProps, 'autoFocus' | 'onBack' | 'testID'>
 
 /** The search of SearchScreen inside a sheet, which scrolls it: the results are not a list of their own. */
 export const SearchPanel = ({

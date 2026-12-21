@@ -8,7 +8,9 @@ import { createPageCursors } from '../testing/page-cursors.ts'
 import { UnitsRepository } from './units.repository.ts'
 import { UnitsService } from './units.service.ts'
 
-type Row = Awaited<ReturnType<UnitsRepository['findPage']>>[number]
+import type { AsyncReturnType } from 'type-fest'
+
+type Row = AsyncReturnType<UnitsRepository['findPage']>[number]
 
 const createRow = (code: string): Row => {
   return { abbreviation: code, code, dimension: 'MASS', label: code }
