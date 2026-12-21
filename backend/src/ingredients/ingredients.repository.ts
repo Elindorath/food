@@ -1,127 +1,45 @@
 import { Injectable } from '@nestjs/common'
-import { eq, and, sql, ilike, desc } from 'drizzle-orm'
-import { DrizzleService } from '../database/drizzle.service.ts'
-import { ingredientTable } from '../database/schema/ingredientTable.ts'
-import type { CreateIngredientDto } from './dto/create-ingredient.dto.ts'
-import type { UpdateIngredientDto } from './dto/update-ingredient.dto.ts'
-import type { IngredientQueryDto } from './dto/ingredient-query.dto.ts'
-import { unaccent } from '../database/sqlHelpers/unaccent.ts'
+import { asc, desc, sortKeys } from 'drizzle-pg-dialect/asc-desc/asc-desc'
+import { eq, gt, lt } from 'drizzle-pg-dialect/comparison/comparison'
+import { eqAny } from 'drizzle-pg-dialect/eq-any/eq-any'
+import { containsPattern, ilike, startsWithPattern } from 'drizzle-pg-dialect/like/like'
+import { and, or } from 'drizzle-pg-dialect/logical/logical'
+import { queryCondition } from 'drizzle-pg-dialect/query-condition/query-condition'
+import { unaccent } from 'drizzle-pg-dialect/unaccent/unaccent'
 
-export type Ingredient = {
-  id: string
-  name: string
-}
+import { DrizzleService } from '../database/drizzle.service.ts'
+import { ingredientTable } from '../database/schema/ingredient-table.ts'
+
+type IngredientPosition = { id: string; isPrefix: boolean; name: string; }
 
 @Injectable()
-export class IngredientsRepository {
-  constructor(private drizzleService: DrizzleService) {}
+class IngredientsRepository {
 
-  async findAll(query: IngredientQueryDto): Promise<{ ingredients: Ingredient[]; total: number }> {
-    const { page, limit, q } = query
+  public constructor(private readonly drizzleService: DrizzleService) {
+    // Dependencies are parameter properties.
+  }
 
-    const offset = (page - 1) * limit
+  // Ingredients among `ids` whose name contains `text`, case and accents ignored: those starting with it first, then by name, after `after`.
+  public async search({ ids, text }: { ids: string[] | undefined; text: string; }, page: { after: IngredientPosition | undefined; limit: number; }) {
+    const { after } = page
+    const { id, name } = ingredientTable
+    const unaccentedName = unaccent(name)
+    const nameMatch = ilike(unaccentedName, unaccent(containsPattern(text)))
+    const listed = ids === undefined ? undefined : eqAny(id, ids)
+    const prefixMatch = ilike(unaccentedName, unaccent(startsWithPattern(text)))
+    const afterName = after === undefined ? undefined : or(gt(name, after.name), and(eq(name, after.name), gt(id, after.id)))
+    const afterPosition = after === undefined
+      ? undefined
+      : or(lt(prefixMatch, after.isPrefix), and(eq(prefixMatch, after.isPrefix), afterName))
 
-    // Build where conditions
-    const conditions = []
-
-    // Text search
-    if (q !== undefined && q !== '') {
-      conditions.push(ilike(unaccent(ingredientTable.name), `%${q}%`))
-    }
-
-    const whereClause = conditions.length > 0 ? and(...conditions) : undefined
-
-    // Get total count
-    const totalResult = await this.drizzleService.db
-      .select({ count: sql<number>`count(*)` })
+    return this.drizzleService.database
+      .select({ id, name, defaultUnitCode: ingredientTable.defaultUnitCode, isPrefix: prefixMatch })
       .from(ingredientTable)
-      .where(whereClause)
-
-    const total = totalResult[0]?.count ?? 0
-
-    // Get ingredients
-    const ingredients = await this.drizzleService.db
-      .select({
-        id: ingredientTable.id,
-        name: ingredientTable.name,
-      })
-      .from(ingredientTable)
-      .where(whereClause)
-      .orderBy(desc(ingredientTable.name))
-      .limit(limit)
-      .offset(offset)
-
-    return { ingredients, total }
+      .where(queryCondition(and(listed, nameMatch, afterPosition)))
+      .orderBy(sortKeys(desc(prefixMatch), asc(name), asc(id)))
+      .limit(page.limit)
   }
 
-  async findOne(id: string): Promise<Ingredient | null> {
-    const result = await this.drizzleService.db
-      .select({
-        id: ingredientTable.id,
-        name: ingredientTable.name,
-      })
-      .from(ingredientTable)
-      .where(eq(ingredientTable.id, id))
-      .limit(1)
-
-    if (result.length === 0 || result[0] === undefined) {
-      return null
-    }
-
-    return result[0]
-  }
-
-  async create(data: CreateIngredientDto): Promise<Ingredient> {
-    const [ingredient] = await this.drizzleService.db
-      .insert(ingredientTable)
-      .values({
-        name: data.name,
-      })
-      .returning()
-
-    if (!ingredient) {
-      throw new Error('Failed to create ingredient')
-    }
-
-    return ingredient
-  }
-
-  async update(id: string, data: UpdateIngredientDto): Promise<Ingredient | null> {
-    // Check if ingredient exists
-    const existing = await this.drizzleService.db
-      .select()
-      .from(ingredientTable)
-      .where(eq(ingredientTable.id, id))
-      .limit(1)
-
-    if (existing.length === 0) {
-      return null
-    }
-
-    // Update ingredient
-    if (data.name !== undefined) {
-      const [updated] = await this.drizzleService.db
-        .update(ingredientTable)
-        .set({ name: data.name })
-        .where(eq(ingredientTable.id, id))
-        .returning()
-
-      if (!updated) {
-        return null
-      }
-
-      return updated
-    }
-
-    return existing[0] as Ingredient
-  }
-
-  async delete(id: string): Promise<boolean> {
-    const result = await this.drizzleService.db
-      .delete(ingredientTable)
-      .where(eq(ingredientTable.id, id))
-      .returning({ id: ingredientTable.id })
-
-    return result.length > 0
-  }
 }
+
+export { IngredientsRepository }

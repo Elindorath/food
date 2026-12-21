@@ -2,19 +2,22 @@
  * Button component types
  */
 
-import type { ViewStyle, TextStyle, TouchableOpacityProps, StyleProp } from 'react-native';
+import type { ReactNode } from 'react'
+import type { PressableProps } from 'react-native'
 
-export type ButtonVariant = 'primary' | 'secondary' | 'tertiary' | 'outline';
-export type ButtonSize = 'small' | 'medium' | 'large';
-
-export type ButtonProps = Omit<TouchableOpacityProps, 'style'> & {
-  children: React.ReactNode;
-  variant?: ButtonVariant;
-  size?: ButtonSize;
-  fullWidth?: boolean;
+type ButtonProps = Omit<PressableProps, 'onPress' | 'style'> & {
+  children: ReactNode;
   disabled?: boolean;
+  fullWidth?: boolean;
   loading?: boolean;
-  style?: StyleProp<ViewStyle>;
-  textStyle?: StyleProp<TextStyle>;
+  onPress?: () => void;
+  size?: ButtonSize;
   testID?: string;
-};
+  variant?: ButtonVariant;
+}
+
+type ButtonSize = 'large' | 'medium' | 'small'
+
+type ButtonVariant = 'destructive' | 'ghost' | 'primary' | 'secondary'
+
+export type { ButtonProps, ButtonSize, ButtonVariant }

@@ -1,17 +1,23 @@
 services:
   postgres:
-    image: postgres:18.1-alpine3.23
+    image: postgres:18.7-alpine3.24
     container_name: food-postgres
     restart: unless-stopped
     environment:
       POSTGRES_USER: elindorath
       POSTGRES_PASSWORD: password
       POSTGRES_DB: food
+      # Language-neutral sort order (CLDR root); a language's own order is chosen per query.
+      POSTGRES_INITDB_ARGS: --locale-provider=icu --icu-locale=und
+      APP_MIGRATOR_PASSWORD: migrator
+      APP_RUNTIME_PASSWORD: runtime
+      APP_READONLY_PASSWORD: readonly
       TZ: GMT
     ports:
-      - "5432:5432"
+      - "5433:5432"
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      - postgres_data:/var/lib/postgresql
+      - ./docker/postgres/initdb:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U elindorath -d food"]
       interval: 10s

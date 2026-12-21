@@ -1,41 +1,71 @@
-import { Injectable } from '@nestjs/common'
-import type { OnModuleInit, OnModuleDestroy } from '@nestjs/common'
+import { Injectable, Logger } from '@nestjs/common'
 import { ConfigService } from '@nestjs/config'
 import { drizzle } from 'drizzle-orm/node-postgres'
+import { PostgresClient } from 'drizzle-pg-dialect/postgres-client'
 import { Pool } from 'pg'
-import { schemaTables } from './schemaTables.ts'
-import type { Configuration } from '../config/configuration.ts'
+
+import type { Config } from '../config/config.ts'
+
+import { DrizzleLogger } from './drizzle-logger.ts'
+import { schemaTables } from './schema-tables.ts'
+
+import type { OnModuleDestroy, OnModuleInit } from '@nestjs/common'
+import type { NodePgQueryResultHKT } from 'drizzle-orm/node-postgres'
+import type { PgDatabase } from 'drizzle-orm/pg-core'
 
 @Injectable()
-export class DrizzleService implements OnModuleInit, OnModuleDestroy {
-  private pool: Pool
-  public db: ReturnType<typeof drizzle>
+export class DrizzleService implements OnModuleDestroy, OnModuleInit {
 
-  constructor(private configService: ConfigService<Configuration>) {
+  private readonly logger = new Logger(DrizzleService.name)
+
+  private readonly logIdleClientError = (error: Error) => {
+    // `pg` attaches the client, with its socket and cancel key, to the error.
+    Reflect.deleteProperty(error, 'client')
+    this.logger.error(error)
+  }
+
+  private readonly pool: Pool
+
+  // The pool's database, or a transaction of it in a test.
+  public database: PgDatabase<NodePgQueryResultHKT, typeof schemaTables>
+
+  public constructor(private readonly configService: ConfigService<Config>) {
     this.pool = new Pool({
-      host: this.configService.getOrThrow('database.host', { infer: true }),
-      port: this.configService.getOrThrow('database.port', { infer: true }),
-      user: this.configService.getOrThrow('database.username', { infer: true }),
-      password: this.configService.getOrThrow('database.password', { infer: true }),
+      Client: PostgresClient,
       database: this.configService.getOrThrow('database.database', { infer: true }),
+      host: this.configService.getOrThrow('database.host', { infer: true }),
+      max: this.configService.getOrThrow('database.poolSize', { infer: true }),
+      // The column decoders read dates and intervals in these output formats.
+      options: '-c DateStyle=ISO -c IntervalStyle=postgres',
+      password: this.configService.getOrThrow('database.password', { infer: true }),
+      port: this.configService.getOrThrow('database.port', { infer: true }),
       ssl: this.configService.getOrThrow('database.useTLS', { infer: true })
         ? { rejectUnauthorized: false }
         : false,
-      max: this.configService.getOrThrow('database.poolSize', { infer: true }),
+      user: this.configService.getOrThrow('database.username', { infer: true }),
     })
 
-    this.db = drizzle(this.pool, {
+    /*
+     * The pool emits the errors of its idle clients, already discarded.
+     * Without a listener, Node stops the process.
+     */
+    this.pool.on('error', this.logIdleClientError)
+
+    this.database = drizzle(this.pool, {
       casing: 'snake_case',
+      logger: new DrizzleLogger(),
       schema: schemaTables,
     })
   }
 
-  async onModuleInit() {
+  public async onModuleDestroy() {
+    await this.pool.end()
+    this.pool.off('error', this.logIdleClientError)
+  }
+
+  public async onModuleInit() {
     // Test connection
     await this.pool.query('SELECT 1')
   }
 
-  async onModuleDestroy() {
-    await this.pool.end()
-  }
 }

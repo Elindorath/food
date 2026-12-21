@@ -1,0 +1,172 @@
+import { ErrorState, Header, ScreenLayout } from '@food/design-system'
+import { useLingui } from '@lingui/react/macro'
+import { useState } from 'react'
+import { View } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { StyleSheet } from 'react-native-unistyles'
+
+import { PlanningContent } from '@/components/planning/planning-content'
+import { PlanningOverlays } from '@/components/planning/planning-overlays'
+import { useSheet } from '@/hooks/use-sheet'
+
+import type { Meal, PlannedMeal, PlannedMealChange, Slot } from '@/components/planning/planning'
+import type { PlanningToast } from '@/components/planning/planning-overlays'
+import type { RecipeSummary } from '@/components/recipe/recipe'
+import type { SearchPanelProps } from '@/components/search/search-panel'
+
+export type PlanningScreenProps = {
+
+  /** The planning could not be loaded. */
+  readonly hasError?: boolean;
+  readonly isLoading?: boolean;
+
+  /** Planned meals of any week: the screen shows those of the shown week. */
+  readonly meals?: PlannedMeal[];
+
+  /** Date of the shown planning while offline: the screen is read-only. */
+  readonly offlineSince?: Temporal.Instant;
+  readonly onAddMeal?: (date: Temporal.PlainDate, meal: Meal, recipe: RecipeSummary) => void;
+  readonly onChangeMeal?: (id: string, change: PlannedMealChange) => void;
+
+  /** Called with the first day of the shown week, to load it. */
+  readonly onChangeWeek?: (weekStart: Temporal.PlainDate) => void;
+  readonly onOpenRecipe?: (recipeId: string) => void;
+
+  /** Called at once; the Toast then offers onRestoreMeal for a few seconds. */
+  readonly onRemoveMeal?: (id: string) => void;
+  readonly onRestoreMeal?: (meal: PlannedMeal) => void;
+  readonly onRetry?: () => void;
+
+  /** Search of the sheet that fills an empty slot. */
+  readonly search?: Omit<SearchPanelProps, 'onRecipePress'>;
+  readonly testID?: string;
+
+  /** Day the week opens on; earlier days of this week start hidden. */
+  readonly today?: Temporal.PlainDate;
+}
+
+export const PlanningScreen = ({
+  testID,
+  hasError = false,
+  isLoading = false,
+  meals = [],
+  offlineSince,
+  onAddMeal,
+  onChangeMeal,
+  onChangeWeek,
+  onOpenRecipe,
+  onRemoveMeal,
+  onRestoreMeal,
+  onRetry,
+  search,
+  today = Temporal.Now.plainDateISO(),
+}: PlanningScreenProps) => {
+  const insets = useSafeAreaInsets()
+  const { t } = useLingui()
+  const slotSheet = useSheet<Slot>()
+  const mealSheet = useSheet<PlannedMeal>()
+  const [toast, setToast] = useState<PlanningToast>()
+
+  if (hasError) {
+    return (
+      <View style={styles.errorScreen(insets.top)} testID={testID}>
+        <Header title={t`Planning`} />
+        <View style={styles.error}>
+          <ErrorState
+            message={t`Vérifiez votre connexion, puis réessayez.`}
+            onRetry={onRetry}
+            title={t`Impossible de charger le planning`}
+          />
+        </View>
+      </View>
+    )
+  }
+
+  /** Read-only offline: the controls stay visible and explain why they do nothing. */
+  const unlessOffline = (action: () => void) => {
+    if (offlineSince === undefined) {
+      action()
+    } else {
+      setToast({ kind: 'offline' })
+    }
+  }
+
+  return (
+    <View style={styles.screen} testID={testID}>
+      <ScreenLayout bottomInset={insets.bottom} header={{ title: t`Planning` }} topInset={insets.top}>
+        <PlanningContent
+          isLoading={isLoading}
+          meals={meals}
+          offlineSince={offlineSince}
+          onChangeWeek={onChangeWeek}
+          onOpenMeal={
+            (meal) => {
+              unlessOffline(() => {
+                mealSheet.open(meal)
+              })
+            }
+          }
+          onOpenSlot={
+            (slot) => {
+              unlessOffline(() => {
+                slotSheet.open(slot)
+              })
+            }
+          }
+          today={today}
+        />
+      </ScreenLayout>
+      <PlanningOverlays
+        bottomInset={insets.bottom}
+        isMealSheetVisible={mealSheet.visible}
+        isSlotSheetVisible={slotSheet.visible}
+        meal={
+          meals.find(({ id }) => {
+            return id === mealSheet.content?.id
+          }) ?? mealSheet.content
+        }
+        onAddMeal={onAddMeal}
+        onChangeMeal={onChangeMeal}
+        onDismissMealSheet={mealSheet.close}
+        onDismissSlotSheet={slotSheet.close}
+        onDismissToast={
+          () => {
+            setToast(undefined)
+          }
+        }
+        onOpenRecipe={onOpenRecipe}
+        onRemoveMeal={
+          (meal) => {
+            mealSheet.close()
+            onRemoveMeal?.(meal.id)
+            setToast({ kind: 'removed', meal })
+          }
+        }
+        onRestoreMeal={onRestoreMeal}
+        search={search}
+        slot={slotSheet.content}
+        toast={toast}
+        topInset={insets.top}
+      />
+    </View>
+  )
+}
+
+const styles = StyleSheet.create((theme) => {
+  return {
+    error: {
+      flex: 1,
+      justifyContent: 'center',
+    },
+    screen: {
+      flex: 1,
+    },
+    errorScreen: (topInset: number) => {
+      return {
+        backgroundColor: theme.colors.background.default,
+        flex: 1,
+        paddingTop: topInset,
+      }
+    },
+  }
+})

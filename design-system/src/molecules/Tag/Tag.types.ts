@@ -2,9 +2,9 @@
  * Tag component types
  */
 
-import type { BadgeProps } from '../../atoms/Badge/Badge.types';
-
-export type TagProps = BadgeProps & {
+export type TagProps = {
+  children: string;
   onPress?: () => void;
   selected?: boolean;
-};
+  testID?: string;
+}

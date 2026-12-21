@@ -1,0 +1,185 @@
+import { Divider, spacing } from '@food/design-system'
+import { ScrollView, View } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { StyleSheet } from 'react-native-unistyles'
+
+import { KeepAwake } from '@/components/keep-awake'
+import { RecipeDetailControls } from '@/components/recipe/recipe-detail-controls'
+import { RecipeHero } from '@/components/recipe/recipe-hero'
+import { RecipeIngredientsSection } from '@/components/recipe/recipe-ingredients-section'
+import { RecipeIntro } from '@/components/recipe/recipe-intro'
+import { RecipeStepsSection } from '@/components/recipe/recipe-steps-section'
+
+import type { Ingredient } from '@/components/recipe/ingredient-list'
+import type { Step } from '@/components/recipe/step-list'
+
+type CookingProgress = {
+
+  /** Positions of the checked ingredients. */
+  ingredients: number[];
+
+  /** Positions of the checked steps. */
+  steps: number[];
+}
+
+type RecipeDetailScreenProps = {
+  readonly ingredients: Ingredient[];
+  readonly steps: Step[];
+  readonly title: string;
+  readonly categories?: string[];
+  readonly cookingTime?: number;
+  readonly description?: string;
+
+  /** From 1 (très facile) to 5 (expert). */
+  readonly difficulty?: number;
+  readonly imageUrl?: string;
+
+  /** Cooking turns ingredients and steps into checklists and keeps the screen awake. */
+  readonly mode?: 'consultation' | 'cooking';
+  readonly onBack?: () => void;
+
+  /** Called once the deletion is confirmed. */
+  readonly onDelete?: () => void;
+  readonly onEdit?: () => void;
+
+  /** Leaves cooking; asks first when steps are checked. */
+  readonly onExitCooking?: () => void;
+  readonly onFinish?: () => void;
+  readonly onProgressChange?: (progress: CookingProgress) => void;
+
+  /** Starts cooking, or resumes it. */
+  readonly onStartCooking?: () => void;
+  readonly preparationTime?: number;
+
+  /** Kept between sessions: consultation offers to resume once steps are checked. */
+  readonly progress?: CookingProgress;
+  readonly rating?: number;
+  readonly servings?: number;
+  readonly testID?: string;
+}
+
+const NO_PROGRESS: CookingProgress = { ingredients: [], steps: [] }
+
+const RecipeDetailScreen = ({
+  testID,
+  categories,
+  cookingTime = 0,
+  description,
+  difficulty,
+  imageUrl,
+  ingredients,
+  mode = 'consultation',
+  onBack,
+  onDelete,
+  onEdit,
+  onExitCooking,
+  onFinish,
+  onProgressChange,
+  onStartCooking,
+  preparationTime = 0,
+  progress = NO_PROGRESS,
+  rating,
+  servings,
+  steps,
+  title,
+}: RecipeDetailScreenProps) => {
+  const insets = useSafeAreaInsets()
+  const isCooking = mode === 'cooking'
+
+  return (
+    <View style={styles.screen} testID={testID}>
+      {isCooking && <KeepAwake />}
+      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        <RecipeHero
+          categories={categories}
+          imageUrl={imageUrl}
+          rating={rating}
+          title={title}
+          topInset={insets.top}
+        />
+        <RecipeIntro
+          cookingTime={cookingTime}
+          description={description}
+          difficulty={difficulty}
+          preparationTime={preparationTime}
+          servings={servings}
+          title={title}
+        />
+        <SectionDivider />
+        <RecipeIngredientsSection
+          checked={progress.ingredients}
+          ingredients={ingredients}
+          isCooking={isCooking}
+          onToggle={
+            (index) => {
+              onProgressChange?.({ ...progress, ingredients: toggle(progress.ingredients, index) })
+            }
+          }
+        />
+        <SectionDivider />
+        <RecipeStepsSection
+          checked={progress.steps}
+          isCooking={isCooking}
+          onToggle={
+            (index) => {
+              onProgressChange?.({ ...progress, steps: toggle(progress.steps, index) })
+            }
+          }
+          steps={steps}
+        />
+      </ScrollView>
+      <RecipeDetailControls
+        bottomInset={insets.bottom}
+        checkedStepCount={progress.steps.length}
+        isCooking={isCooking}
+        onBack={onBack}
+        onDelete={onDelete}
+        onEdit={onEdit}
+        onExitCooking={onExitCooking}
+        onFinish={onFinish}
+        onRestart={
+          () => {
+            onProgressChange?.(NO_PROGRESS)
+          }
+        }
+        onStartCooking={onStartCooking}
+        stepCount={steps.length}
+        topInset={insets.top}
+      />
+    </View>
+  )
+}
+
+const SectionDivider = () => {
+  return (
+    <View style={styles.divider}>
+      <Divider />
+    </View>
+  )
+}
+
+const toggle = (positions: number[], index: number) => {
+  return positions.includes(index)
+    ? positions.filter((position) => {
+        return position !== index
+      })
+    : [...positions, index]
+}
+
+const styles = StyleSheet.create((theme) => {
+  return {
+    content: {
+      paddingBottom: spacing['4'],
+    },
+    divider: {
+      paddingVertical: spacing['4'],
+    },
+    screen: {
+      backgroundColor: theme.colors.background.default,
+      flex: 1,
+    },
+  }
+})
+
+export { RecipeDetailScreen }
+export type { CookingProgress, RecipeDetailScreenProps }

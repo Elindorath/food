@@ -2,23 +2,27 @@
  * Text component - Typography component with variants
  */
 
-import { Text as RNText } from 'react-native';
-import type { TextProps } from './Text.types';
-import { styles } from './Text.styles';
+import { Text as RNText } from 'react-native'
+
+import { styles as stylesheet } from './text.styles'
+
+import type { TextProps } from './text.types'
 
 export const Text = ({
-  variant = 'body',
-  color,
+  align,
   children,
+  textColor = 'primary',
+  variant = 'body',
   ...props
 }: TextProps) => {
-  styles.useVariants({
+  const styles = stylesheet.useVariants({
+    align,
     variant,
   })
 
   return (
-    <RNText style={styles.text(color)} {...props}>
+    <RNText style={styles.text(textColor)} {...props}>
       {children}
     </RNText>
-  );
-};
+  )
+}

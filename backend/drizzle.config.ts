@@ -1,24 +1,36 @@
+import { existsSync } from 'node:fs'
+import process from 'node:process'
+
 import { defineConfig } from 'drizzle-kit'
 
-import { getDatabaseConfiguration } from './src/config/databaseConfiguration.ts'
+import { getDatabaseConfig, getMigrationCredentials } from './src/config/database-config.ts'
 
-const databaseConfiguration = getDatabaseConfiguration()
+// drizzle-kit takes no Node option: the local `.env` is loaded here. A variable already set wins over it.
+// eslint-disable-next-line n/no-sync -- drizzle-kit reads this module synchronously.
+if (existsSync('.env')) {
+  process.loadEnvFile('.env')
+}
+
+const databaseConfig = getDatabaseConfig()
+const migrationCredentials = getMigrationCredentials()
 
 export default defineConfig({
-  dialect: 'postgresql',
-  schema: './src/database/schema/**/*',
-  out: './.drizzle',
   dbCredentials: {
-    host: databaseConfiguration.host,
-    port: databaseConfiguration.port,
-    user: databaseConfiguration.username,
-    password: databaseConfiguration.password,
-    database: databaseConfiguration.database,
-    ssl: databaseConfiguration.useTLS,
+    /* eslint-disable perfectionist/sort-objects -- For better readability */
+    host: databaseConfig.host,
+    port: databaseConfig.port,
+    user: migrationCredentials.username,
+    password: migrationCredentials.password,
+    database: databaseConfig.database,
+    ssl: databaseConfig.useTLS,
+    /* eslint-enable */
   },
+  dialect: 'postgresql',
   introspect: {
     casing: 'camel',
   },
-  verbose: true,
+  out: './.drizzle',
+  schema: './src/database/schema/**/!(*.spec).ts',
   strict: true,
+  verbose: true,
 })

@@ -1,6 +1,5 @@
-import { StyleSheet } from 'react-native-unistyles';
+import { StyleSheet } from 'react-native-unistyles'
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars -- TODO: use colors from theme
-export const styles = StyleSheet.create((theme) => ({
+export const styles = StyleSheet.create({
   default: {},
-}));
+})

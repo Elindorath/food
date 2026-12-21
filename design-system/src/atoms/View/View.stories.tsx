@@ -1,50 +1,83 @@
-import type { Meta, StoryObj } from '@storybook/react';
-import { View } from './View';
-import { Text } from '../Text/Text';
+import { StyleSheet } from 'react-native-unistyles'
 
-const meta: Meta<typeof View> = {
-  title: 'Atoms/View',
+import { Text } from '../text/text'
+
+import { View } from './view'
+
+import type { Meta, StoryObj } from '@storybook/react-native-web-vite'
+
+const meta = {
   component: View,
   parameters: {
     layout: 'centered',
   },
   tags: ['autodocs'],
-};
+  title: 'Atoms/View',
+} satisfies Meta<typeof View>
 
-export default meta;
+export default meta
 
-type Story = StoryObj<typeof View>;
+type Story = StoryObj<typeof View>
 
-export const Default: Story = {
+const Default: Story = {
   args: {
-    children: <Text>View content</Text>,
+    children: <Text>
+      {'View content'}
+    </Text>,
   },
-};
+}
 
-export const WithBackground: Story = {
+const WithBackground: Story = {
   args: {
-    children: <Text>View with background color</Text>,
-    style: { backgroundColor: '#F3F4F6', padding: 16, borderRadius: 8 },
+    children: <Text>
+      {'View with background color'}
+    </Text>,
+    style: { backgroundColor: '#F3F4F6', borderRadius: 8, padding: 16 },
   },
-};
+}
 
-export const WithBorder: Story = {
+const WithBorder: Story = {
   args: {
-    children: <Text>View with border</Text>,
-    style: { borderWidth: 1, borderColor: '#E5E7EB', padding: 16, borderRadius: 8 },
+    children: <Text>
+      {'View with border'}
+    </Text>,
+    style: { borderColor: '#E5E7EB', borderRadius: 8, borderWidth: 1, padding: 16 },
   },
-};
+}
 
-export const Nested: Story = {
-  render: () => (
-    <View style={{ padding: 16, backgroundColor: '#F9FAFB' }}>
-      <Text variant="h4" style={{ marginBottom: 8 }}>Parent View</Text>
-      <View style={{ padding: 12, backgroundColor: '#FFFFFF', borderRadius: 4 }}>
-        <Text>Nested View</Text>
-      </View>
-    </View>
-  ),
+const Nested: Story = {
   parameters: {
     layout: 'padded',
   },
-};
+  render: () => {
+    return (
+      <View style={styles.parent}>
+        <Text variant="h4">
+          {'Parent View'}
+        </Text>
+        <View style={styles.child}>
+          <Text>
+            {'Nested View'}
+          </Text>
+        </View>
+      </View>
+    )
+  },
+}
+
+const styles = StyleSheet.create((theme) => {
+  return {
+    child: {
+      backgroundColor: theme.colors.background.default,
+      borderRadius: 4,
+      padding: 12,
+    },
+    parent: {
+      backgroundColor: theme.colors.background.surface,
+      gap: 8,
+      padding: 16,
+    },
+  }
+})
+
+export { Default, Nested, WithBackground, WithBorder }

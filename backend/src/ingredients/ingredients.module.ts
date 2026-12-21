@@ -1,14 +1,15 @@
 import { Module } from '@nestjs/common'
-import { IngredientsController } from './ingredients.controller.ts'
-import { IngredientsService } from './ingredients.service.ts'
-import { IngredientsRepository } from './ingredients.repository.ts'
+
+import { PageCursors } from '../common/api/page-cursors.ts'
 import { DrizzleModule } from '../database/drizzle.module.ts'
+
+import { IngredientsController } from './ingredients.controller.ts'
+import { IngredientsRepository } from './ingredients.repository.ts'
+import { IngredientsService } from './ingredients.service.ts'
 
 @Module({
   imports: [DrizzleModule],
   controllers: [IngredientsController],
-  providers: [IngredientsService, IngredientsRepository],
-  exports: [IngredientsService],
+  providers: [IngredientsRepository, IngredientsService, PageCursors],
 })
 export class IngredientsModule {}
-

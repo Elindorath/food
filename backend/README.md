@@ -12,23 +12,28 @@ Backend API pour l'application de recettes de cuisine.
 
 ## Installation
 
-```bash
+```bash title="Installation"
 # Installer les dépendances avec Yarn 4
 yarn install
 ```
 
 ## Configuration
 
-Copier `.env.example` vers `.env` et configurer les variables d'environnement :
+L'application lit sa configuration dans les variables d'environnement, validées au démarrage :
+une variable manquante ou invalide l'arrête. `.env.example` les liste toutes.
 
-```env
-DATABASE_URL=postgresql://user:password@localhost:5432/food2
-PORT=3000
+En local, `.env` les fournit ; `yarn start:dev`, `yarn db:seed` et drizzle-kit le chargent. Une
+variable déjà définie dans le shell l'emporte sur le fichier.
+
+```bash title="Configuration locale"
+cp .env.example .env
 ```
+
+Hors du poste de développement, les variables viennent de la plateforme ; aucun `.env` n'est lu.
 
 ## Développement
 
-```bash
+```bash title="Commandes de développement"
 # Démarrer en mode développement
 yarn start:dev
 
@@ -41,7 +46,7 @@ yarn lint
 
 ## Structure
 
-```
+```text title="Arborescence"
 backend/
 ├── src/
 │   ├── recipes/         # Module recettes

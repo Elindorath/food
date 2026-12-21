@@ -2,51 +2,86 @@
  * Button component - Interactive button
  */
 
-import { TouchableOpacity } from 'react-native';
-import type { ButtonProps } from './Button.types';
-import { getButtonStyles } from './Button.styles';
-import { Text } from '../Text/Text';
-import { Spinner } from '../Spinner/Spinner';
-import { createStyleSheet } from '../../unistyles';
+import { Pressable } from 'react-native'
+import { useUnistyles } from 'react-native-unistyles'
 
-const fullWidthStyle = createStyleSheet(() => ({
-  fullWidth: {
-    width: '100%',
-  },
-}));
+import type { TextColor } from '../../theme/types'
+
+import { Spinner } from '../spinner/spinner'
+import { Text } from '../text/text'
+import type { TextVariant } from '../text/text.types'
+
+import { styles as stylesheet } from './button.styles'
+
+import type { ButtonProps, ButtonSize, ButtonVariant } from './button.types'
+
+const textVariantMap: { [key in ButtonSize]: TextVariant } = {
+  large: 'h5',
+  medium: 'body',
+  small: 'bodySmall',
+}
+
+const textColorMap: { [key in ButtonVariant]: TextColor } = {
+  destructive: 'onDestructive',
+  ghost: 'onDefault',
+  primary: 'onAccent',
+  secondary: 'onDefault',
+}
 
 export const Button = ({
   children,
-  variant = 'primary',
-  size = 'medium',
-  fullWidth = false,
   disabled = false,
+  fullWidth = false,
   loading = false,
-  style,
-  textStyle,
   onPress,
+  size = 'medium',
+  variant = 'primary',
   ...props
 }: ButtonProps) => {
-  const styles = getButtonStyles(variant, size, disabled || loading);
-  const spinnerColor = typeof styles.text.color === 'string' ? styles.text.color : undefined;
+  const { theme } = useUnistyles()
+
+  const styles = stylesheet.useVariants({
+    fullWidth,
+    isDisabled: disabled,
+    size,
+    variant,
+  })
+
+  const spinnerColorMap: { [key in ButtonVariant]: string } = {
+    destructive: theme.colors.text.onDestructive,
+    ghost: theme.colors.icon.onDefault,
+    primary: theme.colors.icon.onAccent,
+    secondary: theme.colors.icon.onDefault,
+  }
 
   return (
-    <TouchableOpacity
-      style={[
-        styles.container,
-        fullWidth && fullWidthStyle.fullWidth,
-        style,
-      ]}
-      onPress={onPress}
-      disabled={disabled || loading}
-      activeOpacity={0.7}
+    <Pressable
       {...props}
+      disabled={disabled || loading}
+      onPress={
+        () => {
+          onPress?.()
+        }
+      }
+      role="button"
+      style={
+        ({ pressed }) => {
+          return styles.container({ pressed })
+        }
+      }
     >
-      {loading ? (
-        <Spinner size="small" color={spinnerColor} />
-      ) : (
-        <Text style={[styles.text, textStyle]}>{children}</Text>
-      )}
-    </TouchableOpacity>
-  );
-};
+      {
+        loading
+          ? <Spinner color={spinnerColorMap[variant]} size="small" />
+          : (
+              <Text
+                textColor={disabled ? 'tertiary' : textColorMap[variant]}
+                variant={textVariantMap[size]}
+              >
+                {children}
+              </Text>
+            )
+      }
+    </Pressable>
+  )
+}

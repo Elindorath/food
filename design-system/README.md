@@ -4,7 +4,7 @@ Design system for the food recipe application, built with React Native and suppo
 
 ## Installation
 
-```bash
+```bash title="Install"
 yarn install
 ```
 
@@ -12,13 +12,13 @@ yarn install
 
 ### Type Checking
 
-```bash
+```bash title="Type-check"
 yarn type-check
 ```
 
 ### Linting
 
-```bash
+```bash title="Lint"
 yarn lint
 ```
 
@@ -26,13 +26,13 @@ yarn lint
 
 Start Storybook development server:
 
-```bash
+```bash title="Start Storybook"
 yarn storybook
 ```
 
 Build Storybook for production:
 
-```bash
+```bash title="Build Storybook"
 yarn build-storybook
 ```
 
@@ -44,15 +44,15 @@ The design system follows Atomic Design principles:
 
 - **Atoms**: Basic building blocks (Button, Text, Input, etc.)
 - **Molecules**: Simple combinations of atoms (Card, FormField, SearchBar, etc.)
-- **Organisms**: Complex components (RecipeCard, Header, FormSection, etc.)
-- **Templates**: Page-level layouts (RecipeListTemplate, RecipeDetailTemplate, etc.)
+- **Organisms**: Complex components (Header, MediaCard, BottomSheet, etc.)
+- **Layouts**: Screen structures (ScreenLayout, CollectionLayout, ContentSection)
 
 ## Usage
 
 Import components from the design system:
 
-```typescript
-import { Button, Text, View, RecipeCard } from '@food/design-system';
+```typescript title="Import components"
+import { Button, Text, View } from '@food/design-system';
 ```
 
 ## Design Tokens
@@ -68,6 +68,6 @@ The design system includes:
 
 The design system supports light and dark themes. Import themes:
 
-```typescript
+```typescript title="Import themes"
 import { lightTheme, darkTheme } from '@food/design-system';
 ```

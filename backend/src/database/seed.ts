@@ -1,0 +1,174 @@
+import { drizzle } from 'drizzle-orm/node-postgres'
+import { Decimal } from 'drizzle-pg-dialect/columns/decimal-columns'
+import { PostgresClient } from 'drizzle-pg-dialect/postgres-client'
+import { insertValues } from 'drizzle-pg-dialect/row-values/row-values'
+import { Pool } from 'pg'
+
+import { getDatabaseConfig, getMigrationCredentials } from '../config/database-config.ts'
+
+import { aisleKindTable } from './schema/aisle-kind-table.ts'
+import { categoryTable } from './schema/category-table.ts'
+import { ingredientTable } from './schema/ingredient-table.ts'
+import { recipeRatingTable } from './schema/recipe-rating-table.ts'
+import { recipeTable } from './schema/recipe-table.ts'
+import { savedRecipeTable } from './schema/saved-recipe-table.ts'
+import { unitTable } from './schema/unit-table.ts'
+import { userTable } from './schema/user-table.ts'
+
+/*
+ * Development data, idempotent. User A is the one to set in `DEV_SESSION_USER_ID`.
+ * `GET /me/recipes`: A sees A1 to A3 and B1 (saved), newest first; B2 (not saved) and A4 (deleted) stay hidden.
+ * Reference data: the units, aisles, categories and ingredients of the recipe form.
+ */
+const USER_A = '019b0000-0000-7000-8000-00000000000a'
+const USER_B = '019b0000-0000-7000-8000-00000000000b'
+
+const RECIPE_A1 = '019b0000-0001-7000-8000-000000000001'
+const RECIPE_A2 = '019b0000-0002-7000-8000-000000000002'
+const RECIPE_B1 = '019b0000-0003-7000-8000-000000000003'
+const RECIPE_A3 = '019b0000-0004-7000-8000-000000000004'
+const RECIPE_B2 = '019b0000-0005-7000-8000-000000000005'
+const RECIPE_A4 = '019b0000-0006-7000-8000-000000000006'
+
+const minutes = (value: number) => {
+  return Temporal.Duration.from({ minutes: value })
+}
+
+const databaseConfig = getDatabaseConfig()
+const migrationCredentials = getMigrationCredentials()
+
+// The owner of the tables: `app_runtime` may not write every table.
+const pool = new Pool({
+  Client: PostgresClient,
+  database: databaseConfig.database,
+  host: databaseConfig.host,
+  options: '-c DateStyle=ISO -c IntervalStyle=postgres',
+  password: migrationCredentials.password,
+  port: databaseConfig.port,
+  ssl: databaseConfig.useTLS ? { rejectUnauthorized: false } : false,
+  user: migrationCredentials.username,
+})
+const database = drizzle(pool, { casing: 'snake_case' })
+
+// cspell:disable -- French sample data.
+/* eslint-disable @typescript-eslint/no-magic-numbers -- Sample data. */
+const recipes = [
+  { createdByUserId: USER_A, id: RECIPE_A1, cookDuration: minutes(40), difficulty: 2, photoUrl: 'https://picsum.photos/seed/tarte-poireaux/600/400', prepDuration: minutes(20), title: 'Tarte aux poireaux' },
+  { createdByUserId: USER_A, id: RECIPE_A2, cookDuration: minutes(30), difficulty: 1, prepDuration: minutes(15), title: 'Velouté de potimarron' },
+  { createdByUserId: USER_B, id: RECIPE_B1, cookDuration: minutes(25), difficulty: 1, photoUrl: 'https://picsum.photos/seed/curry-lentilles/600/400', prepDuration: minutes(10), title: 'Curry de lentilles corail' },
+  { createdByUserId: USER_A, id: RECIPE_A3, cookDuration: minutes(180), difficulty: 3, photoUrl: 'https://picsum.photos/seed/boeuf-bourguignon/600/400', prepDuration: minutes(30), title: 'Bœuf bourguignon' },
+  { createdByUserId: USER_B, id: RECIPE_B2, cookDuration: minutes(10), difficulty: 1, prepDuration: minutes(10), title: 'Pain perdu' },
+  { createdByUserId: USER_A, id: RECIPE_A4, cookDuration: minutes(45), deletedAt: Temporal.Now.instant(), difficulty: 2, prepDuration: minutes(20), title: 'Gratin supprimé' },
+]
+
+const units = [
+  { abbreviation: 'g', code: 'g', dimension: 'MASS' as const, label: 'gramme', toBase: new Decimal('1') },
+  { abbreviation: 'kg', code: 'kg', dimension: 'MASS' as const, label: 'kilogramme', toBase: new Decimal('1000') },
+  { abbreviation: 'ml', code: 'ml', dimension: 'VOLUME' as const, label: 'millilitre', toBase: new Decimal('1') },
+  { abbreviation: 'cl', code: 'cl', dimension: 'VOLUME' as const, label: 'centilitre', toBase: new Decimal('10') },
+  { abbreviation: 'l', code: 'l', dimension: 'VOLUME' as const, label: 'litre', toBase: new Decimal('1000') },
+  { abbreviation: 'c. à s.', code: 'tbsp', dimension: 'VOLUME' as const, label: 'cuillère à soupe', toBase: new Decimal('15') },
+  { abbreviation: 'c. à c.', code: 'tsp', dimension: 'VOLUME' as const, label: 'cuillère à café', toBase: new Decimal('5') },
+  { abbreviation: '', code: 'pinch', dimension: 'COUNT' as const, label: 'pincée' },
+  { abbreviation: '', code: 'piece', dimension: 'COUNT' as const, label: 'pièce' },
+]
+
+const aisleKinds = [
+  { code: 'produce', label: 'Fruits et légumes' },
+  { code: 'dairy', label: 'Crèmerie' },
+  { code: 'butcher', label: 'Boucherie' },
+  { code: 'fishmonger', label: 'Poissonnerie' },
+  { code: 'grocery', label: 'Épicerie' },
+  { code: 'bakery', label: 'Boulangerie' },
+  { code: 'spices', label: 'Épices et condiments' },
+  { code: 'frozen', label: 'Surgelés' },
+]
+
+const categories = [
+  ...['Apéritif', 'Entrée', 'Plat', 'Dessert', 'Petit-déjeuner'].map((label) => {
+    return { kind: 'DISH_TYPE' as const, label }
+  }),
+  ...['Végétarien', 'Rapide', 'Réconfortant', 'Économique', 'De saison'].map((label) => {
+    return { kind: 'TAG' as const, label }
+  }),
+]
+
+// Indicative values per 100 g, for development only. Diet rank: 0 vegan, 1 vegetarian, 2 pescatarian, 3 omnivore.
+const ingredients = ([
+  ['Sel', 'spices', 'pinch', 0, 0, 0, 0, 0, 0],
+  ['Fleur de sel', 'spices', 'pinch', 0, 0, 0, 0, 0, 0],
+  ['Poivre noir', 'spices', 'pinch', 251, 10.4, 64, 3.3, 25.3, 0],
+  ['Cannelle', 'spices', 'tsp', 247, 4, 81, 1.2, 53, 0],
+  ['Curry en poudre', 'spices', 'tsp', 325, 14, 58, 14, 53, 0],
+  ['Persil', 'produce', 'g', 36, 3, 6.3, 0.8, 3.3, 0],
+  ['Poireau', 'produce', 'piece', 61, 1.5, 14.2, 0.3, 1.8, 0],
+  ['Oignon', 'produce', 'piece', 40, 1.1, 9.3, 0.1, 1.7, 0],
+  ['Ail', 'produce', 'piece', 149, 6.4, 33, 0.5, 2.1, 0],
+  ['Carotte', 'produce', 'g', 41, 0.9, 9.6, 0.2, 2.8, 0],
+  ['Pomme de terre', 'produce', 'g', 77, 2, 17, 0.1, 2.2, 0],
+  ['Tomate', 'produce', 'g', 18, 0.9, 3.9, 0.2, 1.2, 0],
+  ['Potimarron', 'produce', 'g', 40, 1, 8, 0.2, 2.5, 0],
+  ['Citron', 'produce', 'piece', 29, 1.1, 9.3, 0.3, 2.8, 0],
+  ['Céleri', 'produce', 'g', 16, 0.7, 3, 0.2, 1.6, 0],
+  ['Champignon de Paris', 'produce', 'g', 22, 3.1, 3.3, 0.3, 1, 0],
+  ['Beurre', 'dairy', 'g', 717, 0.9, 0.1, 81, 0, 1],
+  ['Lait', 'dairy', 'ml', 64, 3.3, 4.8, 3.6, 0, 1],
+  ['Crème fraîche', 'dairy', 'cl', 292, 2.4, 2.8, 30, 0, 1],
+  ['Œuf', 'dairy', 'piece', 143, 12.6, 0.7, 9.5, 0, 1],
+  ['Gruyère', 'dairy', 'g', 413, 29.8, 0.4, 32.3, 0, 1],
+  ['Farine de blé', 'grocery', 'g', 364, 10.3, 76.3, 1, 2.7, 0],
+  ['Sucre', 'grocery', 'g', 387, 0, 100, 0, 0, 0],
+  ['Huile d’olive', 'grocery', 'tbsp', 884, 0, 0, 100, 0, 0],
+  ['Riz', 'grocery', 'g', 360, 7, 79, 0.6, 1.3, 0],
+  ['Pâtes', 'grocery', 'g', 371, 13, 75, 1.5, 3.2, 0],
+  ['Lentilles corail', 'grocery', 'g', 352, 24, 60, 1.1, 11, 0],
+  ['Lait de coco', 'grocery', 'cl', 230, 2.3, 6, 24, 2.2, 0],
+  ['Vin rouge', 'grocery', 'cl', 85, 0.1, 2.6, 0, 0, 0],
+  ['Pain de mie', 'bakery', 'piece', 265, 9, 49, 3.2, 2.7, 1],
+  ['Bœuf à braiser', 'butcher', 'g', 250, 26, 0, 15, 0, 3],
+  ['Lardons', 'butcher', 'g', 250, 15, 0.5, 21, 0, 3],
+  ['Saumon', 'fishmonger', 'g', 208, 20, 0, 13, 0, 2],
+  ['Petits pois', 'frozen', 'g', 81, 5.4, 14, 0.4, 5.7, 0],
+] as const).map(([name, defaultAisleCode, defaultUnitCode, kcal, protein, carbs, fat, fiber, dietRank]) => {
+  return {
+    name,
+    carbs: new Decimal(String(carbs)),
+    defaultAisleCode,
+    defaultUnitCode,
+    dietRank,
+    fat: new Decimal(String(fat)),
+    fiber: new Decimal(String(fiber)),
+    kcal: new Decimal(String(kcal)),
+    protein: new Decimal(String(protein)),
+  }
+})
+
+const ratings = [
+  { recipeId: RECIPE_A1, userId: USER_A, value: 4 },
+  { recipeId: RECIPE_A1, userId: USER_B, value: 5 },
+  { recipeId: RECIPE_A2, userId: USER_A, value: 3 },
+  { recipeId: RECIPE_B1, userId: USER_B, value: 4 },
+]
+/* eslint-enable @typescript-eslint/no-magic-numbers */
+// cspell:enable
+
+await database.transaction(async (transaction) => {
+  await transaction.insert(unitTable).values(insertValues(unitTable, units))
+    .onConflictDoNothing()
+  await transaction.insert(aisleKindTable).values(insertValues(aisleKindTable, aisleKinds))
+    .onConflictDoNothing()
+  await transaction.insert(categoryTable).values(insertValues(categoryTable, categories))
+    .onConflictDoNothing()
+  await transaction.insert(ingredientTable).values(insertValues(ingredientTable, ingredients))
+    .onConflictDoNothing()
+  await transaction.insert(userTable).values(insertValues(userTable, [{ id: USER_A }, { id: USER_B }]))
+    .onConflictDoNothing()
+  await transaction.insert(recipeTable).values(insertValues(recipeTable, recipes))
+    .onConflictDoNothing()
+  await transaction.insert(savedRecipeTable).values(insertValues(savedRecipeTable, [{ recipeId: RECIPE_B1, userId: USER_A }]))
+    .onConflictDoNothing()
+  await transaction.insert(recipeRatingTable).values(insertValues(recipeRatingTable, ratings))
+    .onConflictDoNothing()
+})
+
+await pool.end()

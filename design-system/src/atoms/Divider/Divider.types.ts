@@ -3,7 +3,7 @@
  */
 
 export type DividerProps = {
-  orientation?: 'horizontal' | 'vertical';
   color?: string;
+  orientation?: 'horizontal' | 'vertical';
   testID?: string;
 }

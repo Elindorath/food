@@ -2,18 +2,19 @@
  * Header component types
  */
 
-import type { ViewStyle } from 'react-native';
+import type { IconName } from '../../tokens/icons/icons'
 
-export type HeaderAction = {
-  label?: string;
-  icon?: string;
+type HeaderAction = {
   onPress: () => void;
-};
+  icon?: IconName;
+  label?: string;
+}
 
-export type HeaderProps = {
+type HeaderProps = {
   title: string;
   leftActions?: HeaderAction[];
   rightActions?: HeaderAction[];
-  style?: ViewStyle;
   testID?: string;
-};
+}
+
+export type { HeaderAction, HeaderProps }

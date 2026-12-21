@@ -1,0 +1,69 @@
+import { Icon, IconButton, opacity, size, spacing, Text } from '@food/design-system'
+import { useLingui } from '@lingui/react/macro'
+import { Pressable, View } from 'react-native'
+import { StyleSheet, useUnistyles } from 'react-native-unistyles'
+
+export type SuggestionRowProps = {
+  readonly label: string;
+  readonly onPress?: () => void;
+
+  /** Shows a remove button, e.g. to forget a recent search. */
+  readonly onRemove?: () => void;
+  readonly testID?: string;
+}
+
+/** Search line: search glyph and label, with an optional remove button. */
+export const SuggestionRow = ({ testID, label, onPress, onRemove }: SuggestionRowProps) => {
+  const { theme } = useUnistyles()
+  const { t } = useLingui()
+
+  return (
+    <View style={styles.row} testID={testID}>
+      <Pressable
+        accessibilityRole="button"
+        disabled={onPress === undefined}
+        onPress={
+          () => {
+            onPress?.()
+          }
+        }
+        style={
+          ({ pressed }) => {
+            return styles.main(pressed)
+          }
+        }
+      >
+        <Icon color={theme.colors.icon.secondary} name="search" size="small" />
+        <View style={styles.label}>
+          <Text numberOfLines={1}>
+            {label}
+          </Text>
+        </View>
+      </Pressable>
+      {
+        onRemove !== undefined
+        && <IconButton accessibilityLabel={t`Effacer « ${label} »`} icon="x" onPress={onRemove} />
+      }
+    </View>
+  )
+}
+
+const styles = StyleSheet.create({
+  label: {
+    flex: 1,
+  },
+  row: {
+    alignItems: 'center',
+    flexDirection: 'row',
+  },
+  main: (isPressed: boolean) => {
+    return {
+      alignItems: 'center',
+      flex: 1,
+      flexDirection: 'row',
+      gap: spacing['3'],
+      minHeight: size.touchTarget,
+      opacity: isPressed ? opacity.pressed : 1,
+    }
+  },
+})

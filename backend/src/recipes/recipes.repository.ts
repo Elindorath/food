@@ -1,534 +1,194 @@
 import { Injectable } from '@nestjs/common'
-import { eq, and, or, sql, ilike, inArray, gte, lte, desc } from 'drizzle-orm'
-import { DrizzleService } from '../database/drizzle.service.ts'
-import { recipeTable } from '../database/schema/recipeTable.ts'
-import { recipeIngredientTable } from '../database/schema/recipeIngredientTable.ts'
-import { ingredientTable } from '../database/schema/ingredientTable.ts'
-import { stepTable } from '../database/schema/stepTable.ts'
-import { recipeTagTable } from '../database/schema/recipeTagTable.ts'
-import { tagTable } from '../database/schema/tagTable.ts'
-import type { CreateRecipeDto } from './dto/create-recipe.dto.ts'
-import type { UpdateRecipeDto } from './dto/update-recipe.dto.ts'
-import type { RecipeQueryDto } from './dto/recipe-query.dto.ts'
-import { jsonAgg } from '../database/sqlHelpers/jsonAgg.ts'
-import { jsonBuildObject } from '../database/sqlHelpers/jsonBuildObject.ts'
-import { unaccent } from '../database/sqlHelpers/unaccent.ts'
+import { QueryBuilder } from 'drizzle-orm/pg-core'
+import { asc, desc, sortKeys } from 'drizzle-pg-dialect/asc-desc/asc-desc'
+import { avg } from 'drizzle-pg-dialect/avg/avg'
+import { eq, lt } from 'drizzle-pg-dialect/comparison/comparison'
+import { count } from 'drizzle-pg-dialect/count/count'
+import { eqAny } from 'drizzle-pg-dialect/eq-any/eq-any'
+import { isNull } from 'drizzle-pg-dialect/is-null/is-null'
+import { and, or } from 'drizzle-pg-dialect/logical/logical'
+import { queryCondition } from 'drizzle-pg-dialect/query-condition/query-condition'
+import { conflictDoNothing, insertValues } from 'drizzle-pg-dialect/row-values/row-values'
+import { aggregateSubquery } from 'drizzle-pg-dialect/scalar-subquery/scalar-subquery'
 
-export type RecipeWithRelations = {
-  id: string
-  title: string
-  description: string | null
-  preparationTime: number
-  cookingTime: number
-  servings: number
-  difficulty: number
-  rating: number | null
-  updatedAt: Date
-  ingredients: Array<{
-    id: string
-    ingredientId: string
-    ingredientName: string
-    quantity: string
-    unit: string
-  }>
-  steps: Array<{
-    id: string
-    stepOrder: number
-    instruction: string
-    duration: number | null
-  }>
-  tags: Array<{
-    id: string
-    tagId: string
-    tagName: string
-  }>
+import { DrizzleService } from '../database/drizzle.service.ts'
+import { categoryTable } from '../database/schema/category-table.ts'
+import { ingredientTable } from '../database/schema/ingredient-table.ts'
+import { recipeCategoryTable } from '../database/schema/recipe-category-table.ts'
+import { recipeIngredientTable } from '../database/schema/recipe-ingredient-table.ts'
+import { recipeRatingTable } from '../database/schema/recipe-rating-table.ts'
+import { recipeStepTable } from '../database/schema/recipe-step-table.ts'
+import { recipeTable } from '../database/schema/recipe-table.ts'
+import { savedRecipeTable } from '../database/schema/saved-recipe-table.ts'
+import { unitTable } from '../database/schema/unit-table.ts'
+import { Transactions } from '../database/transactions.ts'
+
+const queryBuilder = new QueryBuilder({ casing: 'snake_case' })
+
+// Computed per recipe from recipe_rating; the (recipe_id, user_id) primary key serves as index.
+const ratingOfRecipe = eq(recipeRatingTable.recipeId, recipeTable.id)
+// `null` while the recipe has no rating.
+const averageRating = aggregateSubquery(
+  queryBuilder
+    .select({ value: avg(recipeRatingTable.value) })
+    .from(recipeRatingTable)
+    .where(queryCondition(ratingOfRecipe))
+)
+const ratingCount = aggregateSubquery(
+  queryBuilder.select({ value: count() }).from(recipeRatingTable)
+    .where(queryCondition(ratingOfRecipe))
+)
+
+const recipeSummarySelection = {
+  id: recipeTable.id,
+  averageRating,
+  cookDuration: recipeTable.cookDuration,
+  difficulty: recipeTable.difficulty,
+  photoUrl: recipeTable.photoUrl,
+  prepDuration: recipeTable.prepDuration,
+  ratingCount,
+  title: recipeTable.title,
+}
+
+// Components in their order: positions start at 1.
+type NewComponents = {
+  categoryIds: string[];
+  ingredients: Array<Pick<typeof recipeIngredientTable.$inferInsert, 'ingredientId' | 'quantity' | 'unitCode'>>;
+  steps: Array<Pick<typeof recipeStepTable.$inferInsert, 'duration' | 'instruction'>>;
+}
+
+type NewRecipe = typeof recipeTable.$inferInsert
+
+const positionOf = (index: number) => {
+  return index + 1
 }
 
 @Injectable()
 export class RecipesRepository {
-  constructor(private drizzleService: DrizzleService) {}
 
-  async findAll(query: RecipeQueryDto): Promise<{ recipes: RecipeWithRelations[]; total: number }> {
-    const { page, limit, q, ingredients, tagIds, difficulty, minRating, maxPreparationTime, maxCookingTime, maxTotalTime } = query
-
-    const offset = (page - 1) * limit
-
-    // Build where conditions
-    const conditions = []
-
-    // Text search
-    if (q !== undefined && q !== '') {
-      conditions.push(
-        or(
-          sql`to_tsvector('french', coalesce(${recipeTable.title}, '') || ' ' || coalesce(${recipeTable.description}, '')) @@ plainto_tsquery('french', ${q})`,
-          ilike(unaccent(recipeTable.title), `%${q}%`),
-          ilike(unaccent(recipeTable.description), `%${q}%`)
-        )
-      )
-    }
-
-    // Filter by difficulty
-    if (difficulty !== undefined) {
-      conditions.push(eq(recipeTable.difficulty, difficulty))
-    }
-
-    // Filter by rating
-    if (minRating !== undefined) {
-      conditions.push(gte(recipeTable.rating, minRating))
-    }
-
-    // Filter by preparation time
-    if (maxPreparationTime !== undefined) {
-      conditions.push(lte(recipeTable.preparationTime, maxPreparationTime))
-    }
-
-    // Filter by cooking time
-    if (maxCookingTime !== undefined) {
-      conditions.push(lte(recipeTable.cookingTime, maxCookingTime))
-    }
-
-    // Filter by total time
-    if (maxTotalTime !== undefined) {
-      conditions.push(
-        sql`${recipeTable.preparationTime} + ${recipeTable.cookingTime} <= ${maxTotalTime}`
-      )
-    }
-
-    // Filter by ingredients
-    if (ingredients && ingredients.length > 0) {
-      const recipeIdsWithIngredients = await this.drizzleService.db
-        .selectDistinct({ recipeId: recipeIngredientTable.recipeId })
-        .from(recipeIngredientTable)
-        .where(inArray(recipeIngredientTable.ingredientId, ingredients))
-
-      const recipeIds = recipeIdsWithIngredients.map((r) => r.recipeId)
-
-      if (recipeIds.length > 0) {
-        conditions.push(inArray(recipeTable.id, recipeIds))
-      } else {
-        // No recipes match, return empty result
-        return { recipes: [], total: 0 }
-      }
-    }
-
-    // Filter by tags
-    if (tagIds && tagIds.length > 0) {
-      const recipeIdsWithTags = await this.drizzleService.db
-        .selectDistinct({ recipeId: recipeTagTable.recipeId })
-        .from(recipeTagTable)
-        .where(inArray(recipeTagTable.tagId, tagIds))
-
-      const recipeIds = recipeIdsWithTags.map((r) => r.recipeId)
-
-      if (recipeIds.length > 0) {
-        conditions.push(inArray(recipeTable.id, recipeIds))
-      } else {
-        // No recipes match, return empty result
-        return { recipes: [], total: 0 }
-      }
-    }
-
-    const whereClause = conditions.length > 0 ? and(...conditions) : undefined
-
-    // Get total count
-    const totalResult = await this.drizzleService.db
-      .select({ count: sql<number>`count(*)` })
-      .from(recipeTable)
-      .where(whereClause)
-
-    const total = totalResult[0]?.count ?? 0
-
-    // Get recipes with relations
-    const recipes = await this.drizzleService.db
-      .select({
-        id: recipeTable.id,
-        title: recipeTable.title,
-        description: recipeTable.description,
-        preparationTime: recipeTable.preparationTime,
-        cookingTime: recipeTable.cookingTime,
-        servings: recipeTable.servings,
-        difficulty: recipeTable.difficulty,
-        rating: recipeTable.rating,
-        updatedAt: recipeTable.updatedAt,
-        ingredients: jsonAgg(
-          jsonBuildObject({
-            id: recipeIngredientTable.id,
-            ingredientId: recipeIngredientTable.ingredientId,
-            ingredientName: ingredientTable.name,
-            quantity: recipeIngredientTable.quantity,
-            unit: recipeIngredientTable.unit,
-          }),
-          [recipeIngredientTable.id]
-        ),
-        steps: jsonAgg(
-          jsonBuildObject({
-            id: stepTable.id,
-            stepOrder: stepTable.stepOrder,
-            instruction: stepTable.instruction,
-            duration: stepTable.duration,
-          }),
-          [stepTable.stepOrder]
-        ),
-        tags: jsonAgg(
-          jsonBuildObject({
-            id: recipeTagTable.id,
-            tagId: recipeTagTable.tagId,
-            tagName: tagTable.name,
-          }),
-          [recipeTagTable.id]
-        ),
-      })
-      .from(recipeTable)
-      .leftJoin(recipeIngredientTable, eq(recipeTable.id, recipeIngredientTable.recipeId))
-      .leftJoin(ingredientTable, eq(recipeIngredientTable.ingredientId, ingredientTable.id))
-      .leftJoin(stepTable, eq(recipeTable.id, stepTable.recipeId))
-      .leftJoin(recipeTagTable, eq(recipeTable.id, recipeTagTable.recipeId))
-      .leftJoin(tagTable, eq(recipeTagTable.tagId, tagTable.id))
-      .where(whereClause)
-      .groupBy(recipeTable.id)
-      .orderBy(desc(recipeTable.updatedAt))
-      .limit(limit)
-      .offset(offset)
-
-    // Parse JSON aggregates
-    const parsedRecipes: RecipeWithRelations[] = recipes.map((recipe) => {
-      // jsonAgg returns null when no rows, so we need to handle that
-      const parseJsonAgg = (value: unknown): unknown[] => {
-        if (value === null || value === undefined) {
-          return []
-        }
-
-        if (Array.isArray(value)) {
-          return value
-        }
-
-        // Sometimes it might be a string that needs parsing
-        if (typeof value === 'string') {
-          try {
-            const parsed = JSON.parse(value) as unknown
-
-            return Array.isArray(parsed) ? parsed : []
-          } catch {
-            return []
-          }
-        }
-
-        return []
-      }
-
-      const parsedIngredients = parseJsonAgg(recipe.ingredients) as Array<{
-        id: string
-        ingredientId: string
-        ingredientName: string
-        quantity: string
-        unit: string
-      }>
-      const parsedSteps = parseJsonAgg(recipe.steps) as Array<{
-        id: string
-        stepOrder: number
-        instruction: string
-        duration: number | null
-      }>
-      const parsedTags = parseJsonAgg(recipe.tags) as Array<{
-        id: string
-        tagId: string
-        tagName: string
-      }>
-
-      return {
-        ...recipe,
-        ingredients: parsedIngredients,
-        steps: parsedSteps,
-        tags: parsedTags,
-      }
-    })
-
-    return { recipes: parsedRecipes, total }
+  public constructor(private readonly drizzleService: DrizzleService, private readonly transactions: Transactions) {
+    // Dependencies are parameter properties.
   }
 
-  async findOne(id: string): Promise<RecipeWithRelations | null> {
-    const result = await this.drizzleService.db
-      .select({
-        id: recipeTable.id,
-        title: recipeTable.title,
-        description: recipeTable.description,
-        preparationTime: recipeTable.preparationTime,
-        cookingTime: recipeTable.cookingTime,
-        servings: recipeTable.servings,
-        difficulty: recipeTable.difficulty,
-        rating: recipeTable.rating,
-        updatedAt: recipeTable.updatedAt,
-        ingredients: jsonAgg(
-          jsonBuildObject({
-            id: recipeIngredientTable.id,
-            ingredientId: recipeIngredientTable.ingredientId,
-            ingredientName: ingredientTable.name,
-            quantity: recipeIngredientTable.quantity,
-            unit: recipeIngredientTable.unit,
-          }),
-          [recipeIngredientTable.id]
-        ),
-        steps: jsonAgg(
-          jsonBuildObject({
-            id: stepTable.id,
-            stepOrder: stepTable.stepOrder,
-            instruction: stepTable.instruction,
-            duration: stepTable.duration,
-          }),
-          [stepTable.stepOrder]
-        ),
-        tags: jsonAgg(
-          jsonBuildObject({
-            id: recipeTagTable.id,
-            tagId: recipeTagTable.tagId,
-            tagName: tagTable.name,
-          }),
-          [recipeTagTable.id]
-        ),
-      })
+  // The recipe and its components in their order, deleted or not; no recipe, no document.
+  public async findDocument(id: string) {
+    const transaction = this.transactions.current
+    const [recipe] = await transaction
+      .select()
       .from(recipeTable)
-      .leftJoin(recipeIngredientTable, eq(recipeTable.id, recipeIngredientTable.recipeId))
-      .leftJoin(ingredientTable, eq(recipeIngredientTable.ingredientId, ingredientTable.id))
-      .leftJoin(stepTable, eq(recipeTable.id, stepTable.recipeId))
-      .leftJoin(recipeTagTable, eq(recipeTable.id, recipeTagTable.recipeId))
-      .leftJoin(tagTable, eq(recipeTagTable.tagId, tagTable.id))
-      .where(eq(recipeTable.id, id))
-      .groupBy(recipeTable.id)
-      .limit(1)
+      .where(queryCondition(eq(recipeTable.id, id)))
 
-    if (result.length === 0 || result[0] === undefined) {
-      return null
+    if (recipe === undefined) {
+      return recipe
     }
 
-    const recipe = result[0]
+    const ingredients = await transaction
+      .select({
+        ingredientId: recipeIngredientTable.ingredientId,
+        quantity: recipeIngredientTable.quantity,
+        unitCode: recipeIngredientTable.unitCode,
+      })
+      .from(recipeIngredientTable)
+      .where(queryCondition(eq(recipeIngredientTable.recipeId, id)))
+      .orderBy(sortKeys(asc(recipeIngredientTable.position)))
+    const steps = await transaction
+      .select({ duration: recipeStepTable.duration, instruction: recipeStepTable.instruction })
+      .from(recipeStepTable)
+      .where(queryCondition(eq(recipeStepTable.recipeId, id)))
+      .orderBy(sortKeys(asc(recipeStepTable.position)))
+    const categories = await transaction
+      .select({ categoryId: recipeCategoryTable.categoryId })
+      .from(recipeCategoryTable)
+      .where(queryCondition(eq(recipeCategoryTable.recipeId, id)))
+      .orderBy(sortKeys(asc(recipeCategoryTable.categoryId)))
+    const categoryIds = categories.map(({ categoryId }) => {
+      return categoryId
+    })
 
-    // jsonAgg returns null when no rows, so we need to handle that
-    const parseJsonAgg = (value: unknown): unknown[] => {
-      if (value === null || value === undefined) {
-        return []
-      }
+    return { categoryIds, ingredients, recipe, steps }
+  }
 
-      if (Array.isArray(value)) {
-        return value
-      }
+  // Recipes the user wrote or saved, newest first, after `afterId`. A saved recipe its author deleted is left out.
+  public async findSummariesOf(userId: string, page: { afterId: string | undefined; limit: number; }) {
+    const savedRecipeIds = queryBuilder
+      .select({ recipeId: savedRecipeTable.recipeId })
+      .from(savedRecipeTable)
+      .where(queryCondition(eq(savedRecipeTable.userId, userId)))
+    const visible = or(eq(recipeTable.createdByUserId, userId), eqAny(recipeTable.id, savedRecipeIds))
+    const afterPosition = page.afterId === undefined ? undefined : lt(recipeTable.id, page.afterId)
+    const notDeleted = isNull(recipeTable.deletedAt)
 
-      // Sometimes it might be a string that needs parsing
-      if (typeof value === 'string') {
-        try {
-          const parsed = JSON.parse(value) as unknown
+    return this.drizzleService.database
+      .select(recipeSummarySelection)
+      .from(recipeTable)
+      .where(queryCondition(and(notDeleted, visible, afterPosition)))
+      .orderBy(sortKeys(desc(recipeTable.id)))
+      .limit(page.limit)
+  }
 
-          return Array.isArray(parsed) ? parsed : []
-        } catch {
-          return []
-        }
-      }
-
-      return []
-    }
-
-    const parsedIngredients = parseJsonAgg(recipe.ingredients) as Array<{
-      id: string
-      ingredientId: string
-      ingredientName: string
-      quantity: string
-      unit: string
-    }>
-    const parsedSteps = parseJsonAgg(recipe.steps) as Array<{
-      id: string
-      stepOrder: number
-      instruction: string
-      duration: number | null
-    }>
-    const parsedTags = parseJsonAgg(recipe.tags) as Array<{
-      id: string
-      tagId: string
-      tagName: string
-    }>
+  // Among the given references, those a new recipe may use: every ingredient, the units and categories not retired.
+  public async findUsableReferences({ categoryIds, ingredientIds, unitCodes }: { categoryIds: string[]; ingredientIds: string[]; unitCodes: string[]; }) {
+    const transaction = this.transactions.current
+    const listedIngredient = eqAny(ingredientTable.id, ingredientIds)
+    const usableUnit = and(eqAny(unitTable.code, unitCodes), isNull(unitTable.retiredAt))
+    const usableCategory = and(eqAny(categoryTable.id, categoryIds), isNull(categoryTable.retiredAt))
+    const ingredients = await transaction
+      .select({ id: ingredientTable.id })
+      .from(ingredientTable)
+      .where(queryCondition(listedIngredient))
+    const units = await transaction
+      .select({ code: unitTable.code })
+      .from(unitTable)
+      .where(queryCondition(usableUnit))
+    const categories = await transaction
+      .select({ id: categoryTable.id })
+      .from(categoryTable)
+      .where(queryCondition(usableCategory))
 
     return {
-      ...recipe,
-      ingredients: parsedIngredients,
-      steps: parsedSteps,
-      tags: parsedTags,
+      categoryIds: new Set(categories.map(({ id }) => {
+        return id
+      })),
+      ingredientIds: new Set(ingredients.map(({ id }) => {
+        return id
+      })),
+      unitCodes: new Set(units.map(({ code }) => {
+        return code
+      })),
     }
   }
 
-  async create(data: CreateRecipeDto): Promise<RecipeWithRelations> {
-    return await this.drizzleService.db.transaction(async (tx) => {
-      // Insert recipe
-      const [recipe] = await tx
-        .insert(recipeTable)
-        .values({
-          title: data.title,
-          description: data.description,
-          preparationTime: data.preparationTime,
-          cookingTime: data.cookingTime,
-          servings: data.servings,
-          difficulty: data.difficulty,
-          rating: data.rating,
-        })
-        .returning()
+  public async insertComponents(recipeId: string, { categoryIds, ingredients, steps }: NewComponents) {
+    const transaction = this.transactions.current
 
-      if (!recipe) {
-        throw new Error('Failed to create recipe')
-      }
+    if (ingredients.length > 0) {
+      await transaction.insert(recipeIngredientTable).values(insertValues(recipeIngredientTable, ingredients.map((line, index) => {
+        return { recipeId, ...line, position: positionOf(index) }
+      })))
+    }
 
-      // Insert ingredients
-      if (data.ingredients.length > 0) {
-        await tx.insert(recipeIngredientTable).values(
-          data.ingredients.map((ing) => ({
-            recipeId: recipe.id,
-            ingredientId: ing.ingredientId,
-            quantity: ing.quantity.toString(),
-            unit: ing.unit,
-          }))
-        )
-      }
+    if (steps.length > 0) {
+      await transaction.insert(recipeStepTable).values(insertValues(recipeStepTable, steps.map((step, index) => {
+        return { recipeId, duration: step.duration, instruction: step.instruction, position: positionOf(index) }
+      })))
+    }
 
-      // Insert steps
-      if (data.steps.length > 0) {
-        await tx.insert(stepTable).values(
-          data.steps.map((step) => ({
-            recipeId: recipe.id,
-            stepOrder: step.stepOrder,
-            instruction: step.instruction,
-            duration: step.duration,
-          }))
-        )
-      }
-
-      // Insert tags
-      if (data.tagIds.length > 0) {
-        await tx.insert(recipeTagTable).values(
-          data.tagIds.map((tagId) => ({
-            recipeId: recipe.id,
-            tagId,
-          }))
-        )
-      }
-
-      // Return full recipe with relations
-      const fullRecipe = await this.findOne(recipe.id)
-
-      if (!fullRecipe) {
-        throw new Error('Failed to retrieve created recipe')
-      }
-
-      return fullRecipe
-    })
+    if (categoryIds.length > 0) {
+      await transaction.insert(recipeCategoryTable).values(insertValues(recipeCategoryTable, categoryIds.map((categoryId) => {
+        return { categoryId, recipeId }
+      })))
+    }
   }
 
-  async update(id: string, data: UpdateRecipeDto): Promise<RecipeWithRelations | null> {
-    return await this.drizzleService.db.transaction(async (tx) => {
-      // Check if recipe exists
-      const existing = await tx
-        .select()
-        .from(recipeTable)
-        .where(eq(recipeTable.id, id))
-        .limit(1)
-
-      if (existing.length === 0) {
-        return null
-      }
-
-      // Update recipe
-      const updateData: Partial<typeof recipeTable.$inferInsert> = {}
-
-      if (data.title !== undefined) {
-        updateData.title = data.title
-      }
-
-      if (data.description !== undefined) {
-        updateData.description = data.description
-      }
-
-      if (data.preparationTime !== undefined) {
-        updateData.preparationTime = data.preparationTime
-      }
-
-      if (data.cookingTime !== undefined) {
-        updateData.cookingTime = data.cookingTime
-      }
-
-      if (data.servings !== undefined) {
-        updateData.servings = data.servings
-      }
-
-      if (data.difficulty !== undefined) {
-        updateData.difficulty = data.difficulty
-      }
-
-      if (data.rating !== undefined) {
-        updateData.rating = data.rating
-      }
-
-      if (Object.keys(updateData).length > 0) {
-        await tx.update(recipeTable).set(updateData).where(eq(recipeTable.id, id))
-      }
-
-      // Update ingredients if provided
-      if (data.ingredients !== undefined) {
-        // Delete existing ingredients
-        await tx.delete(recipeIngredientTable).where(eq(recipeIngredientTable.recipeId, id))
-
-        // Insert new ingredients
-        if (data.ingredients.length > 0) {
-          await tx.insert(recipeIngredientTable).values(
-            data.ingredients.map((ing) => ({
-              recipeId: id,
-              ingredientId: ing.ingredientId,
-              quantity: ing.quantity.toString(),
-              unit: ing.unit,
-            }))
-          )
-        }
-      }
-
-      // Update steps if provided
-      if (data.steps !== undefined) {
-        // Delete existing steps
-        await tx.delete(stepTable).where(eq(stepTable.recipeId, id))
-
-        // Insert new steps
-        if (data.steps.length > 0) {
-          await tx.insert(stepTable).values(
-            data.steps.map((step) => ({
-              recipeId: id,
-              stepOrder: step.stepOrder,
-              instruction: step.instruction,
-              duration: step.duration,
-            }))
-          )
-        }
-      }
-
-      // Update tags if provided
-      if (data.tagIds !== undefined) {
-        // Delete existing tags
-        await tx.delete(recipeTagTable).where(eq(recipeTagTable.recipeId, id))
-
-        // Insert new tags
-        if (data.tagIds.length > 0) {
-          await tx.insert(recipeTagTable).values(
-            data.tagIds.map((tagId) => ({
-              recipeId: id,
-              tagId,
-            }))
-          )
-        }
-      }
-
-      // Return full recipe with relations
-      return await this.findOne(id)
-    })
-  }
-
-  async delete(id: string): Promise<boolean> {
-    const result = await this.drizzleService.db
-      .delete(recipeTable)
-      .where(eq(recipeTable.id, id))
+  // The id of the inserted recipe; none when a recipe already has `recipe.id`.
+  public async insertIfAbsent(recipe: NewRecipe) {
+    const [row] = await this.transactions.current
+      .insert(recipeTable)
+      .values(insertValues(recipeTable, recipe))
+      .onConflictDoNothing(conflictDoNothing(recipeTable, { target: recipeTable.id }))
       .returning({ id: recipeTable.id })
 
-    return result.length > 0
+    return row?.id
   }
+
 }

@@ -13,7 +13,7 @@ React Native mobile application with Expo for managing cooking recipes.
 
 ## Installation
 
-```bash
+```bash title="Install and start"
 # Install dependencies
 yarn install
 
@@ -23,17 +23,18 @@ yarn start
 
 ## Project Structure
 
-```
+```text title="mobile/"
 mobile/
 ├── src/
-│   ├── screens/          # Screens (template instances)
-│   ├── services/          # API services and cache
+│   ├── screens/          # Screens, built on the design-system layouts
+│   ├── components/       # App-specific components (recipe/…)
+│   ├── services/         # API services and cache
 │   ├── store/            # Global state (Context API)
 │   ├── navigation/       # Navigation configuration
 │   ├── hooks/            # Custom hooks
 │   ├── utils/            # Utilities
 │   ├── types/            # TypeScript types
-│   └── App.tsx           # Entry point
+│   └── app.tsx           # Entry point
 ├── assets/               # Static resources
 └── package.json
 ```

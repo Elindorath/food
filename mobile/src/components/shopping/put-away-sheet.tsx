@@ -1,0 +1,188 @@
+import { BottomSheet, Divider, Select, spacing, Text } from '@food/design-system'
+import { Trans, useLingui } from '@lingui/react/macro'
+import { useState } from 'react'
+import { View } from 'react-native'
+import { StyleSheet } from 'react-native-unistyles'
+
+import { labelOf } from '@/account/settings'
+import { ChoiceList } from '@/components/choice-list'
+
+import { defaultLocation, formatItemQuantity, stockLocationOptions } from './shopping'
+
+import type { UnitOption } from '@/components/recipe/recipe-form'
+
+import type { ShoppingItem, StockLocation } from './shopping'
+
+export type PutAwaySheetProps = {
+
+  /** The checked items. */
+  readonly items: ShoppingItem[];
+  readonly onDismiss: () => void;
+
+  /** Location of each item, by id. */
+  readonly onPutAway: (locations: { [id: string]: StockLocation; }) => void;
+  readonly units: UnitOption[];
+  readonly visible: boolean;
+  readonly bottomInset?: number;
+  readonly topInset?: number;
+}
+
+type PutAwayItemsProps = {
+  readonly items: ShoppingItem[];
+  readonly locationOf: (item: ShoppingItem) => StockLocation;
+  readonly onPick: (id: string) => void;
+  readonly units: UnitOption[];
+}
+
+/** Moves the checked items to the stock, each to a location proposed from its aisle. Locations open in the same sheet. */
+export const PutAwaySheet = ({ bottomInset, items, onDismiss, onPutAway, topInset, units, visible }: PutAwaySheetProps) => {
+  const { i18n, t } = useLingui()
+  const locations = stockLocationOptions(i18n)
+  const [chosen, setChosen] = useState<{ [id: string]: StockLocation; }>({})
+  const [pickingId, setPickingId] = useState<string>()
+
+  const locationOf = (item: ShoppingItem) => {
+    return chosen[item.id] ?? defaultLocation(item.aisle)
+  }
+
+  const picking = items.find(({ id }) => {
+    return id === pickingId
+  })
+  const count = items.length
+
+  const close = () => {
+    setChosen({})
+    setPickingId(undefined)
+    onDismiss()
+  }
+
+  const choose = (id: string, location: StockLocation) => {
+    setChosen((current) => {
+      return { ...current, [id]: location }
+    })
+    setPickingId(undefined)
+  }
+
+  return (
+    <BottomSheet
+      actions={
+        picking === undefined
+          ? [
+              { label: t`Plus tard`, onPress: close },
+              {
+                label: t`Ranger (${count})`,
+                onPress: () => {
+                  onPutAway(Object.fromEntries(items.map((item) => {
+                    return [item.id, locationOf(item)]
+                  })))
+                  close()
+                },
+              },
+            ]
+          : undefined
+      }
+      bottomInset={bottomInset}
+      onBack={
+        picking === undefined
+          ? undefined
+          : () => {
+              setPickingId(undefined)
+            }
+      }
+      onDismiss={close}
+      title={picking === undefined ? t`Ranger les courses` : picking.name}
+      topInset={topInset}
+      visible={visible}
+    >
+      {
+        picking === undefined
+          ? <PutAwayItems items={items} locationOf={locationOf} onPick={setPickingId} units={units} />
+          : (
+              <ChoiceList
+                onSelect={
+                  (location) => {
+                    choose(picking.id, location)
+                  }
+                }
+                options={locations}
+                selected={locationOf(picking)}
+              />
+            )
+      }
+    </BottomSheet>
+  )
+}
+
+/** The checked items, each with the location it goes to. */
+const PutAwayItems = ({ items, locationOf, onPick, units }: PutAwayItemsProps) => {
+  const { i18n } = useLingui()
+  const locations = stockLocationOptions(i18n)
+
+  return (
+    <View style={styles.list}>
+      <Text textColor="secondary" variant="bodySmall">
+        <Trans>
+          {'Les articles cochés passent dans le stock. Vérifiez où vous les rangez.'}
+        </Trans>
+      </Text>
+      <View>
+        {
+          items.map((item) => {
+            const quantity = formatItemQuantity(item.quantity, item.unitCode, units)
+
+            return (
+              <View key={item.id}>
+                <View style={styles.row}>
+                  <View style={styles.text}>
+                    <Text>
+                      {item.name}
+                    </Text>
+                    {
+                      quantity !== '' && (
+                        <Text textColor="secondary" variant="caption">
+                          {quantity}
+                        </Text>
+                      )
+                    }
+                  </View>
+                  <View style={styles.location}>
+                    <Select
+                      onPress={
+                        () => {
+                          onPick(item.id)
+                        }
+                      }
+                      testID={`location-${item.id}`}
+                      value={labelOf(locations, locationOf(item))}
+                    />
+                  </View>
+                </View>
+                <Divider />
+              </View>
+            )
+          })
+        }
+      </View>
+    </View>
+  )
+}
+
+const LOCATION_FIELD_WIDTH = 150
+
+const styles = StyleSheet.create({
+  list: {
+    gap: spacing['3'],
+  },
+  location: {
+    width: LOCATION_FIELD_WIDTH,
+  },
+  row: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: spacing['3'],
+    paddingVertical: spacing['2'],
+  },
+  text: {
+    flex: 1,
+  },
+})

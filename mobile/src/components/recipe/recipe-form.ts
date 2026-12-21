@@ -1,0 +1,237 @@
+import { generateId } from '@/services/api/generate-id'
+
+import type { Option } from '@/account/settings'
+
+type IngredientOption = {
+  id: string;
+  name: string;
+  defaultUnitCode?: string;
+}
+
+type RecipeFormCategory = {
+  id: string;
+  label: string;
+}
+
+type RecipeFormData = {
+  categoryIds: string[];
+
+  /** From 1 (très facile) to 5 (expert). */
+  difficulty: number;
+  ingredients: RecipeFormIngredient[];
+  servings: number;
+  steps: Array<{ instruction: string; duration?: number; }>;
+  title: string;
+
+  /** In minutes. */
+  cookingTime?: number;
+  description?: string;
+  photoUrl?: string;
+
+  /** In minutes. */
+  preparationTime?: number;
+}
+
+type RecipeFormErrors = {
+  difficulty: boolean;
+
+  /** Positions of the ingredients without a positive quantity. */
+  quantities: number[];
+  title: boolean;
+
+  /** Positions of the ingredients without a unit. */
+  units: number[];
+}
+
+type RecipeFormIngredient = {
+
+  name: string;
+  quantity: number;
+  unitCode: string;
+
+  /** Missing for an ingredient created from the form. */
+  ingredientId?: string;
+}
+
+/** The sections that hold a field to check. */
+type RecipeFormSection = 'infos' | 'ingredients' | 'title'
+
+/** Sets one of the values of the form. */
+type RecipeFormUpdate = <Key extends keyof RecipeFormValues>(key: Key, value: RecipeFormValues[Key]) => void
+
+/**
+ * Values as typed: numbers stay text until the form is submitted.
+ * `key` identifies an ingredient or a step while it is moved or removed; it is not submitted.
+ */
+type RecipeFormValues = {
+  categoryIds: string[];
+  cookingTime: string;
+  description: string;
+  difficulty: string;
+  ingredients: Array<{ key: string; name: string; quantity: string; unitCode: string; ingredientId?: string; }>;
+  preparationTime: string;
+  servings: number;
+  steps: Array<{ duration: string; instruction: string; key: string; }>;
+  title: string;
+  photoUrl?: string;
+}
+
+type UnitOption = {
+
+  /** Shown in the field, e.g. « g ». */
+  abbreviation: string;
+  code: string;
+
+  /** Shown in the list after the abbreviation, e.g. « grammes ». */
+  name: string;
+}
+
+/** A unit written out (« pièce ») has no abbreviation. */
+const formatUnit = (unit?: UnitOption) => {
+  return unit?.abbreviation === '' ? unit.name : unit?.abbreviation
+}
+
+/** The units as options, each labeled as in its field. */
+const unitOptions = (units: UnitOption[]): Array<Option<string>> => {
+  return units.map((unit) => {
+    return { label: formatUnit(unit) ?? '', value: unit.code }
+  })
+}
+
+const DEFAULT_SERVINGS = 4
+
+/** Longest texts the API accepts. */
+const MAX_TITLE_LENGTH = 200
+const MAX_DESCRIPTION_LENGTH = 5_000
+const MAX_INSTRUCTION_LENGTH = 2_000
+
+const countErrors = (errors: RecipeFormErrors) => {
+  return Number(errors.title) + Number(errors.difficulty) + errors.quantities.length + errors.units.length
+}
+
+const createEmptyStep = () => {
+  return { duration: '', instruction: '', key: generateId() }
+}
+
+/** The first section, from the top, with a field to fix. */
+const firstErrorSection = (errors: RecipeFormErrors): RecipeFormSection | undefined => {
+  if (errors.title) {
+    return 'title'
+  }
+
+  if (errors.difficulty) {
+    return 'infos'
+  }
+
+  return errors.quantities.length + errors.units.length > 0 ? 'ingredients' : undefined
+}
+
+/** Undefined unless the text is a whole number of minutes. */
+const parseMinutes = (text: string) => {
+  const value = Number(text.trim())
+
+  return (text.trim() !== '' && Number.isSafeInteger(value)) ? value : undefined
+}
+
+/** Accepts a decimal comma; undefined unless the text is a positive number. */
+const parseQuantity = (text: string) => {
+  const value = Number(text.trim().replace(',', '.'))
+
+  return (text.trim() !== '' && Number.isFinite(value) && value > 0) ? value : undefined
+}
+
+const positionsWhere = <Item>(items: Item[], isMatch: (item: Item) => boolean) => {
+  return items.flatMap((item, index) => {
+    return isMatch(item) ? index : []
+  })
+}
+
+/** Expects valid values; steps without text are left out. */
+const toFormData = (values: RecipeFormValues): RecipeFormData => {
+  return {
+    categoryIds: values.categoryIds,
+    cookingTime: parseMinutes(values.cookingTime),
+    description: values.description.trim() === '' ? undefined : values.description.trim(),
+    difficulty: Number(values.difficulty),
+    ingredients: values.ingredients.map(({ ingredientId, name, quantity, unitCode }) => {
+      return { ingredientId, name, quantity: parseQuantity(quantity) ?? 0, unitCode }
+    }),
+    photoUrl: values.photoUrl,
+    preparationTime: parseMinutes(values.preparationTime),
+    servings: values.servings,
+    steps: values.steps
+      .filter((step) => {
+        return step.instruction.trim() !== ''
+      })
+      .map((step) => {
+        return { duration: parseMinutes(step.duration), instruction: step.instruction.trim() }
+      }),
+    title: values.title.trim(),
+  }
+}
+
+/** A new recipe starts with one empty step. */
+const toFormValues = (formData?: RecipeFormData): RecipeFormValues => {
+  return {
+    categoryIds: formData?.categoryIds ?? [],
+    cookingTime: toText(formData?.cookingTime),
+    description: formData?.description ?? '',
+    difficulty: toText(formData?.difficulty),
+    ingredients: (formData?.ingredients ?? []).map((ingredient) => {
+      return { ...ingredient, key: generateId(), quantity: toText(ingredient.quantity) }
+    }),
+    photoUrl: formData?.photoUrl,
+    preparationTime: toText(formData?.preparationTime),
+    servings: formData?.servings ?? DEFAULT_SERVINGS,
+    steps: formData === undefined
+      ? [createEmptyStep()]
+      : formData.steps.map((step) => {
+          return { duration: toText(step.duration), instruction: step.instruction, key: generateId() }
+        }),
+    title: formData?.title ?? '',
+  }
+}
+
+const toText = (value?: number) => {
+  return value === undefined ? '' : String(value)
+}
+
+const validate = (values: RecipeFormValues): RecipeFormErrors => {
+  return {
+    difficulty: values.difficulty === '',
+    quantities: positionsWhere(values.ingredients, (ingredient) => {
+      return parseQuantity(ingredient.quantity) === undefined
+    }),
+    title: values.title.trim() === '',
+    units: positionsWhere(values.ingredients, (ingredient) => {
+      return ingredient.unitCode === ''
+    }),
+  }
+}
+
+export {
+  countErrors,
+  createEmptyStep,
+  DEFAULT_SERVINGS,
+  firstErrorSection,
+  formatUnit,
+  MAX_DESCRIPTION_LENGTH,
+  MAX_INSTRUCTION_LENGTH,
+  MAX_TITLE_LENGTH,
+  parseQuantity,
+  toFormData,
+  toFormValues,
+  unitOptions,
+  validate,
+}
+export type {
+  IngredientOption,
+  RecipeFormCategory,
+  RecipeFormData,
+  RecipeFormErrors,
+  RecipeFormIngredient,
+  RecipeFormSection,
+  RecipeFormUpdate,
+  RecipeFormValues,
+  UnitOption,
+}

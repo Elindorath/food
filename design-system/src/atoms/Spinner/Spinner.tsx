@@ -2,26 +2,30 @@
  * Spinner component - Loading indicator
  */
 
-import { ActivityIndicator } from 'react-native';
-import type { SpinnerProps } from './Spinner.types';
-import { colors } from '../../tokens/colors';
-import { styles } from './Spinner.styles';
+import { ActivityIndicator } from 'react-native'
+import { useUnistyles } from 'react-native-unistyles'
+
+import { styles as stylesheet } from './spinner.styles'
+
+import type { SpinnerProps } from './spinner.types'
 
 export const Spinner = ({
+  color,
   size = 'medium',
-  color = colors.primary[600],
   ...props
 }: SpinnerProps) => {
-  styles.useVariants({
+  const { theme } = useUnistyles()
+
+  const styles = stylesheet.useVariants({
     size,
   })
 
   return (
     <ActivityIndicator
+      color={color ?? theme.colors.icon.active}
       size={size === 'small' ? 'small' : 'large'}
-      color={color}
       style={styles.spinner}
       {...props}
     />
-  );
-};
+  )
+}

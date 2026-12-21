@@ -1,0 +1,361 @@
+{
+  "version": 1,
+  "tables": {
+    "aisle_kind": {
+      "table": "aisle_kind",
+      "comment": "kind:reference",
+      "columns": {
+        "code": null,
+        "label": null,
+        "retired_at": null
+      }
+    },
+    "aisle": {
+      "table": "aisle",
+      "comment": "kind:entity",
+      "columns": {
+        "id": null,
+        "created_at": null,
+        "updated_at": null,
+        "user_id": null,
+        "kind_code": null,
+        "label": null,
+        "position": null,
+        "default_location_id": null
+      }
+    },
+    "allergen": {
+      "table": "allergen",
+      "comment": "kind:reference",
+      "columns": {
+        "id": null,
+        "label": null,
+        "retired_at": null
+      }
+    },
+    "category": {
+      "table": "category",
+      "comment": "kind:reference",
+      "columns": {
+        "id": null,
+        "kind": null,
+        "label": null,
+        "image_url": null,
+        "retired_at": null
+      }
+    },
+    "cooking_method": {
+      "table": "cooking_method",
+      "comment": "kind:reference",
+      "columns": {
+        "code": null,
+        "label": null,
+        "retired_at": null
+      }
+    },
+    "cooking_session": {
+      "table": "cooking_session",
+      "comment": "kind:entity",
+      "columns": {
+        "id": null,
+        "created_at": null,
+        "updated_at": null,
+        "recipe_id": null,
+        "user_id": null,
+        "meal_plan_entry_id": null,
+        "servings": null,
+        "recipe_version": null,
+        "checked_ingredient_ids": null,
+        "checked_step_positions": null,
+        "finished_at": null,
+        "abandoned_at": null
+      }
+    },
+    "ingredient_allergen": {
+      "table": "ingredient_allergen",
+      "comment": "kind:component",
+      "columns": {
+        "ingredient_id": null,
+        "allergen_id": null
+      }
+    },
+    "ingredient": {
+      "table": "ingredient",
+      "comment": "kind:entity",
+      "columns": {
+        "id": null,
+        "created_at": null,
+        "updated_at": null,
+        "version": null,
+        "created_by_user_id": null,
+        "name": null,
+        "default_aisle_code": null,
+        "default_unit_code": null,
+        "kcal": null,
+        "protein": null,
+        "carbs": null,
+        "fat": null,
+        "fiber": null,
+        "diet_rank": null
+      }
+    },
+    "ingredient_unit": {
+      "table": "ingredient_unit",
+      "comment": "kind:component",
+      "columns": {
+        "ingredient_id": null,
+        "unit_code": null,
+        "grams_per_unit": null
+      }
+    },
+    "meal_plan_entry": {
+      "table": "meal_plan_entry",
+      "comment": "kind:entity",
+      "columns": {
+        "id": null,
+        "created_at": null,
+        "updated_at": null,
+        "user_id": null,
+        "date": null,
+        "slot": null,
+        "position": null,
+        "recipe_id": null,
+        "servings": null
+      }
+    },
+    "recipe_category": {
+      "table": "recipe_category",
+      "comment": "kind:component",
+      "columns": {
+        "recipe_id": null,
+        "category_id": null
+      }
+    },
+    "recipe_cooking_method": {
+      "table": "recipe_cooking_method",
+      "comment": "kind:component",
+      "columns": {
+        "recipe_id": null,
+        "method_code": null
+      }
+    },
+    "recipe_ingredient": {
+      "table": "recipe_ingredient",
+      "comment": "kind:component",
+      "columns": {
+        "recipe_id": null,
+        "position": null,
+        "ingredient_id": null,
+        "quantity": null,
+        "unit_code": null
+      }
+    },
+    "recipe_rating": {
+      "table": "recipe_rating",
+      "comment": "kind:link",
+      "columns": {
+        "recipe_id": null,
+        "user_id": null,
+        "value": null,
+        "created_at": null,
+        "updated_at": null
+      }
+    },
+    "recipe_step": {
+      "table": "recipe_step",
+      "comment": "kind:component",
+      "columns": {
+        "recipe_id": null,
+        "position": null,
+        "instruction": null,
+        "duration": null
+      }
+    },
+    "recipe": {
+      "table": "recipe",
+      "comment": "kind:entity",
+      "columns": {
+        "id": null,
+        "created_at": null,
+        "updated_at": null,
+        "version": null,
+        "created_by_user_id": null,
+        "title": null,
+        "description": null,
+        "photo_url": null,
+        "servings": null,
+        "prep_duration": null,
+        "cook_duration": null,
+        "difficulty": null,
+        "deleted_at": null
+      }
+    },
+    "saved_recipe": {
+      "table": "saved_recipe",
+      "comment": "kind:link",
+      "columns": {
+        "user_id": null,
+        "recipe_id": null,
+        "created_at": null
+      }
+    },
+    "shopping_item_source": {
+      "table": "shopping_item_source",
+      "comment": "kind:component",
+      "columns": {
+        "shopping_item_id": null,
+        "id": null,
+        "meal_plan_entry_id": null,
+        "recipe_id": null,
+        "quantity": null,
+        "unit_code": null
+      }
+    },
+    "shopping_item": {
+      "table": "shopping_item",
+      "comment": "kind:entity",
+      "columns": {
+        "id": null,
+        "created_at": null,
+        "updated_at": null,
+        "version": null,
+        "user_id": null,
+        "ingredient_id": null,
+        "quantity": null,
+        "unit_code": null,
+        "quantity_overridden": null,
+        "checked_at": null,
+        "removed_at": null
+      }
+    },
+    "stock_item": {
+      "table": "stock_item",
+      "comment": "kind:entity",
+      "columns": {
+        "id": null,
+        "created_at": null,
+        "updated_at": null,
+        "user_id": null,
+        "ingredient_id": null,
+        "quantity": null,
+        "unit_code": null,
+        "location_id": null,
+        "best_before": null
+      }
+    },
+    "storage_location": {
+      "table": "storage_location",
+      "comment": "kind:entity",
+      "columns": {
+        "id": null,
+        "created_at": null,
+        "updated_at": null,
+        "user_id": null,
+        "label": null,
+        "position": null
+      }
+    },
+    "unit": {
+      "table": "unit",
+      "comment": "kind:reference",
+      "columns": {
+        "code": null,
+        "label": null,
+        "abbreviation": null,
+        "dimension": null,
+        "to_base": null,
+        "retired_at": null
+      }
+    },
+    "user_allergen": {
+      "table": "user_allergen",
+      "comment": "kind:link",
+      "columns": {
+        "user_id": null,
+        "allergen_id": null,
+        "created_at": null
+      }
+    },
+    "user_identity": {
+      "table": "user_identity",
+      "comment": "kind:extension",
+      "columns": {
+        "user_id": null,
+        "name": null,
+        "updated_at": null
+      }
+    },
+    "user_ingredient_preference": {
+      "table": "user_ingredient_preference",
+      "comment": "kind:link",
+      "columns": {
+        "user_id": null,
+        "ingredient_id": null,
+        "aisle_id": null,
+        "default_unit_code": null,
+        "is_staple": null,
+        "created_at": null,
+        "updated_at": null
+      }
+    },
+    "user_recent_search": {
+      "table": "user_recent_search",
+      "comment": "kind:extension",
+      "columns": {
+        "user_id": null,
+        "queries": null,
+        "updated_at": null
+      }
+    },
+    "user_settings": {
+      "table": "user_settings",
+      "comment": "kind:extension",
+      "columns": {
+        "user_id": null,
+        "expiry_reminders_enabled": null,
+        "reminders_prompted_at": null,
+        "reminder_lead_days": null,
+        "reminder_time": null,
+        "time_zone": null,
+        "shopping_horizon": null,
+        "updated_at": null
+      }
+    },
+    "user": {
+      "table": "user",
+      "comment": "kind:entity",
+      "columns": {
+        "id": null,
+        "created_at": null,
+        "updated_at": null
+      }
+    }
+  },
+  "enums": {
+    "category_kind": {
+      "name": "category_kind",
+      "comment": null,
+      "values": [
+        "DISH_TYPE",
+        "TAG"
+      ]
+    },
+    "meal_slot": {
+      "name": "meal_slot",
+      "comment": null,
+      "values": [
+        "LUNCH",
+        "DINNER"
+      ]
+    },
+    "unit_dimension": {
+      "name": "unit_dimension",
+      "comment": null,
+      "values": [
+        "MASS",
+        "VOLUME",
+        "COUNT"
+      ]
+    }
+  }
+}

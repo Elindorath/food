@@ -6,20 +6,47 @@
   "workspaces": [
     "backend",
     "mobile",
-    "design-system"
+    "design-system",
+    "drizzle-pg-dialect",
+    "drizzle-pg-extended",
+    "eslint-plugin-drizzle-pg-dialect",
+    "eslint-plugin-drizzle-pg-extended"
   ],
-  "packageManager": "yarn@4.12.0",
+  "packageManager": "yarn@4.19.0",
   "engines": {
-    "node": "24.12.0"
+    "node": "26.14.0"
   },
   "scripts": {
     "dev:backend": "yarn workspace @food/backend start:dev",
     "dev:mobile": "yarn workspace @food/mobile start",
     "build:backend": "yarn workspace @food/backend build",
     "build:mobile": "yarn workspace @food/mobile build",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:cov": "vitest run --coverage",
     "test:backend": "yarn workspace @food/backend test",
     "test:mobile": "yarn workspace @food/mobile test",
+    "test:design-system": "yarn workspace @food/design-system test",
+    "test:drizzle-pg-dialect": "yarn workspace drizzle-pg-dialect test",
+    "test:drizzle-pg-extended": "yarn workspace drizzle-pg-extended test",
+    "test:eslint-plugin-drizzle-pg-dialect": "yarn workspace eslint-plugin-drizzle-pg-dialect test",
+    "test:eslint-plugin-drizzle-pg-extended": "yarn workspace eslint-plugin-drizzle-pg-extended test",
+    "lint": "yarn workspaces foreach --all --exclude food --parallel run lint",
     "lint:backend": "yarn workspace @food/backend lint",
-    "lint:mobile": "yarn workspace @food/mobile lint"
+    "lint:design-system": "yarn workspace @food/design-system lint",
+    "lint:mobile": "yarn workspace @food/mobile lint",
+    "lint:drizzle-pg-dialect": "yarn workspace drizzle-pg-dialect lint",
+    "lint:drizzle-pg-extended": "yarn workspace drizzle-pg-extended lint",
+    "lint:eslint-plugin-drizzle-pg-dialect": "yarn workspace eslint-plugin-drizzle-pg-dialect lint",
+    "lint:eslint-plugin-drizzle-pg-extended": "yarn workspace eslint-plugin-drizzle-pg-extended lint"
+  },
+  "devDependencies": {
+    "@cspell/dict-fr-fr": "2.3.3",
+    "@vitest/coverage-v8": "5.1.2",
+    "vite": "8.4.4",
+    "vitest": "5.1.2"
+  },
+  "resolutions": {
+    "@kubb/plugin-client@npm:^6.9.0": "patch:@kubb/plugin-client@npm%3A6.9.0#~/.yarn/patches/@kubb-plugin-client-npm-6.9.0-6603c2ea75.patch"
   }
 }

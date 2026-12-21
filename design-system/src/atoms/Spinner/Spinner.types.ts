@@ -2,10 +2,12 @@
  * Spinner component types
  */
 
-export type SpinnerSize = 'small' | 'medium' | 'large';
-
-export type SpinnerProps = {
-  size?: SpinnerSize;
+type SpinnerProps = {
   color?: string;
+  size?: SpinnerSize;
   testID?: string;
-};
+}
+
+type SpinnerSize = 'large' | 'medium' | 'small'
+
+export type { SpinnerProps, SpinnerSize }

@@ -1,0 +1,69 @@
+/**
+ * Image component - Picture with a fixed ratio, loading and error states
+ */
+
+import { useState } from 'react'
+import { Image as RNImage, View } from 'react-native'
+import { useUnistyles } from 'react-native-unistyles'
+
+import { Icon } from '../icon/icon'
+import { Spinner } from '../spinner/spinner'
+
+import { styles as stylesheet } from './image.styles'
+
+import type { ImageProps } from './image.types'
+
+type LoadState = 'error' | 'loaded' | 'loading'
+
+export const Image = ({
+  testID,
+  accessibilityLabel,
+  ratio = '16:9',
+  rounded = true,
+  source,
+  style,
+}: ImageProps) => {
+  const { theme } = useUnistyles()
+  const [loadState, setLoadState] = useState<LoadState>('loading')
+
+  const styles = stylesheet.useVariants({ ratio, rounded })
+
+  return (
+    <View style={[styles.container, style]} testID={testID}>
+      {
+        loadState !== 'error' && (
+          <RNImage
+            accessibilityLabel={accessibilityLabel}
+            onError={
+              () => {
+                setLoadState('error')
+              }
+            }
+            onLoad={
+              () => {
+                setLoadState('loaded')
+              }
+            }
+            onLoadStart={
+              () => {
+                setLoadState('loading')
+              }
+            }
+            resizeMode="cover"
+            source={source}
+            style={styles.image}
+            accessibilityIgnoresInvertColors
+          />
+        )
+      }
+      {loadState === 'loading' && <Spinner color={theme.colors.icon.default} />}
+      {
+        loadState === 'error' && (
+          <View accessibilityLabel={accessibilityLabel} accessibilityRole="image" accessible>
+            <Icon color={theme.colors.icon.default} name="imageOff" />
+          </View>
+        )
+      }
+    </View>
+  )
+}

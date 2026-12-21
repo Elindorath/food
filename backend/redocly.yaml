@@ -1,0 +1,6 @@
+extends:
+  - recommended-strict
+
+rules:
+  # Private API: no license to declare.
+  info-license: off

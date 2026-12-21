@@ -2,16 +2,17 @@
  * Badge component types
  */
 
-import type { ViewStyle, TextStyle } from 'react-native';
+import type { ReactNode } from 'react'
 
-export type BadgeVariant = 'primary' | 'success' | 'error' | 'warning' | 'info';
-export type BadgeSize = 'small' | 'medium' | 'large';
-
-export type BadgeProps = {
-  children: React.ReactNode;
-  variant?: BadgeVariant;
+type BadgeProps = {
+  children: ReactNode;
   size?: BadgeSize;
-  style?: ViewStyle;
-  textStyle?: TextStyle;
   testID?: string;
-};
+  variant?: BadgeVariant;
+}
+
+type BadgeSize = 'large' | 'medium' | 'small'
+
+type BadgeVariant = 'error' | 'info' | 'primary' | 'success' | 'warning'
+
+export type { BadgeProps, BadgeSize, BadgeVariant }

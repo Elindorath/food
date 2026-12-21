@@ -1,0 +1,75 @@
+{
+  "name": "drizzle-pg-dialect",
+  "version": "0.0.0",
+  "description": "Typed and decoded PostgreSQL expressions for Drizzle, with Temporal and BigNumber columns and the node-postgres client that encodes them",
+  "keywords": [
+    "bignumber",
+    "drizzle",
+    "drizzle-orm",
+    "postgresql",
+    "temporal"
+  ],
+  "homepage": "https://github.com/elindorath/food/tree/HEAD/drizzle-pg-dialect",
+  "bugs": "https://github.com/elindorath/food/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/elindorath/food.git",
+    "directory": "drizzle-pg-dialect"
+  },
+  "license": "UNLICENSED",
+  "author": {
+    "name": "Elindorath",
+    "email": "Elindorath@users.noreply.github.com"
+  },
+  "sideEffects": false,
+  "type": "module",
+  "exports": {
+    "./*": "./src/*.ts",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "prepack": "yarn build",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "type-check": "tsc --pretty"
+  },
+  "devDependencies": {
+    "@elindorath/eslint-plugin": "portal:../../eslint-plugin",
+    "@types/node": "26.6.12",
+    "@types/pg": "8.23.1",
+    "@vitest/eslint-plugin": "1.6.28",
+    "bignumber.js": "11.1.5",
+    "drizzle-orm": "0.45.4",
+    "eslint": "10.17.0",
+    "eslint-plugin-drizzle-pg-dialect": "workspace:*",
+    "jiti": "2.7.0",
+    "pg": "8.23.1",
+    "typescript": "6.0.3",
+    "vite": "8.4.4",
+    "vitest": "5.1.2"
+  },
+  "peerDependencies": {
+    "bignumber.js": ">=11.1.5",
+    "drizzle-orm": ">=0.45.4",
+    "pg": ">=8.23.1"
+  },
+  "packageManager": "yarn@4.19.0",
+  "engines": {
+    "node": ">=26.14.0"
+  },
+  "publishConfig": {
+    "exports": {
+      "./*": {
+        "types": "./dist/*.d.ts",
+        "default": "./dist/*.js"
+      },
+      "./package.json": "./package.json"
+    }
+  }
+}
