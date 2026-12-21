@@ -10,6 +10,7 @@ const recipeSummarySchema = z.object({
   cookDuration: z.iso.duration(),
   difficulty: z.int().min(MIN_DIFFICULTY)
     .max(MAX_DIFFICULTY),
+  dishTypeCode: z.string(),
   photoUrl: z.string().nullable(),
   prepDuration: z.iso.duration(),
   // `null` while the recipe has no rating.

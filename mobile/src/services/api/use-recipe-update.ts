@@ -4,6 +4,7 @@ import { ResponseError } from './gen/.kubb/client'
 import { updateRecipe } from './gen/clients/updateRecipe'
 import { listMyRecipesQueryKey } from './gen/hooks/useListMyRecipes'
 import { toRecipePatch } from './to-recipe-patch'
+import { planningWeeksKey } from './use-planning-week'
 import { recipeSearchesKey } from './use-recipe-search'
 import { requireEtag, versionedRecipeQueryOptions } from './versioned-recipe'
 
@@ -21,7 +22,7 @@ type Update = {
 const HTTP_PRECONDITION_FAILED = 412
 
 /**
- * Sends a form as a patch of the version it was opened at, then refreshes the recipe, the list of recipes and the searches.
+ * Sends a form as a patch of the version it was opened at, then refreshes the recipe, the list of recipes, the searches and the planning.
  * A 412 means the recipe changed since: the caller chooses between keeping its version and showing the latest one.
  */
 export const useRecipeUpdate = (recipeId: string, onUpdated: () => void) => {
@@ -46,6 +47,7 @@ export const useRecipeUpdate = (recipeId: string, onUpdated: () => void) => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: listMyRecipesQueryKey() }),
         queryClient.invalidateQueries({ queryKey: recipeSearchesKey }),
+        queryClient.invalidateQueries({ queryKey: planningWeeksKey }),
       ])
       onUpdated()
     },

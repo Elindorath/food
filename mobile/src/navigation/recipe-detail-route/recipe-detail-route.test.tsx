@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 
+import { startOfWeek } from '@/components/planning/planning'
 import { client } from '@/services/api/gen/.kubb/client'
 import { versionedRecipeQueryOptions } from '@/services/api/versioned-recipe'
 import { fireEvent, screen, waitFor } from '@/test-utilities'
@@ -16,14 +17,15 @@ const FLOUR_ID = '019b0f7e-0000-7000-8000-0000000000c1'
 const EGG_ID = '019b0f7e-0000-7000-8000-0000000000c2'
 const AUTHOR_ID = '019b0f7e-0000-7000-8000-0000000000a1'
 const OTHER_USER_ID = '019b0f7e-0000-7000-8000-0000000000a2'
+const MEAL_ID = '019b0f7e-0000-7000-8000-0000000000d1'
 
 const recipe = {
   authorId: AUTHOR_ID,
   id: RECIPE_ID,
-  categoryIds: ['c1'],
   cookDuration: 'PT10M',
   description: null,
   difficulty: 2,
+  dishTypeCode: 'DESSERT',
   ingredients: [{ ingredientId: FLOUR_ID, quantity: 250, unitCode: 'g' }, { ingredientId: EGG_ID, quantity: 3, unitCode: 'piece' }],
   photoUrl: null,
   prepDuration: 'PT15M',
@@ -61,8 +63,8 @@ const stubApi = (handlers: { [route: string]: Handler; } = {}) => {
     [`GET /recipes/${RECIPE_ID}`]: () => {
       return recipeResponse()
     },
-    'GET /categories': () => {
-      return Response.json({ items: [{ id: 'c1', kind: 'DISH_TYPE', label: 'Dessert' }], nextCursor: null })
+    'GET /dish-types': () => {
+      return Response.json({ items: [{ code: 'DESSERT', imageUrl: null, label: 'Dessert', rank: 30 }], nextCursor: null })
     },
     'GET /ingredients': () => {
       return Response.json({
@@ -275,6 +277,47 @@ describe(RecipeDetailRoute, () => {
 
     await waitFor(() => {
       expect(screen.getByText('0 / 1 étapes')).toBeOnTheScreen()
+    })
+  })
+
+  it('should plan the recipe on the chosen meal, then open its week from the Toast', async () => {
+    expect.hasAssertions()
+
+    const today = Temporal.Now.plainDateISO()
+    const fetchStub = stubApi({
+      'GET /me/meal-plan-entries': () => {
+        return Response.json({ items: [], nextCursor: null })
+      },
+      'POST /me/meal-plan-entries': () => {
+        return Response.json(
+          { id: MEAL_ID, date: today.toString(), recipe: { ...recipe, ratingAverage: null, ratingCount: 0 }, recipeArchived: false, servings: 4, slot: 'LUNCH' },
+          { status: 201 },
+        )
+      },
+    })
+
+    await renderDetail()
+    await fireEvent.press(await screen.findByText('Planifier'))
+    await fireEvent.press(screen.getByRole('tab', { name: 'Midi' }))
+    await fireEvent.press(screen.getByText('Ajouter'))
+
+    const toast = await screen.findByText(/^Ajoutée au planning : .+, midi$/u)
+    const [creation] = fetchStub.mock.calls.flatMap(([request]) => {
+      return request.method === 'POST' ? [request] : []
+    })
+    const body: unknown = await creation.json()
+
+    expect(body).toMatchObject({ recipeId: RECIPE_ID, date: today.toString(), servings: 4, slot: 'LUNCH' })
+    expect(toast).toBeOnTheScreen()
+
+    await fireEvent.press(screen.getByText('Voir'))
+
+    await waitFor(() => {
+      expect(fetchStub.mock.calls.some(([request]) => {
+        const url = new URL(request.url)
+
+        return url.pathname === '/me/meal-plan-entries' && url.searchParams.get('from') === startOfWeek(today).toString()
+      })).toBe(true)
     })
   })
 })

@@ -73,26 +73,29 @@ const HomeSections = ({
       <ContentSection title={t`Aujourd’hui`}>
         {
           MEALS.map(({ key }) => {
+            const recipe = today[key]
+
             return (
               <MealSlot
                 key={key}
                 meal={key}
-                onActions={
-                  onMealActions && (() => {
-                    onMealActions(key)
-                  })
+                meals={
+                  recipe && [{
+                    id: key,
+                    onActions: onMealActions && (() => {
+                      onMealActions(key)
+                    }),
+                    onPress: onOpenMeal && (() => {
+                      onOpenMeal(key)
+                    }),
+                    recipe,
+                  }]
                 }
                 onAdd={
                   onAddMeal && (() => {
                     onAddMeal(key)
                   })
                 }
-                onPress={
-                  onOpenMeal && (() => {
-                    onOpenMeal(key)
-                  })
-                }
-                recipe={today[key]}
               />
             )
           })

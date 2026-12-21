@@ -34,7 +34,7 @@ describe(HomeScreen, () => {
     await render(
       <HomeScreen now={evening} onAddMeal={onAddMeal} today={{ lunch: { servings: 2, title: 'Salade de tomates', totalTime: 15 } }} />,
     )
-    await fireEvent.press(screen.getByLabelText('Ajouter le repas du soir'))
+    await fireEvent.press(screen.getByLabelText('Ajouter un repas le soir'))
 
     expect(screen.getByText('2 portions · 15 min')).toBeOnTheScreen()
     expect(onAddMeal).toHaveBeenCalledWith('dinner')

@@ -7,15 +7,15 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: en\n"
 
-#: src/components/recipe/recipe-detail-controls.tsx:177
+#: src/components/recipe/recipe-detail-controls.tsx:208
 msgid "{checked, plural, one {# étape sur {total} est cochée. Elle le restera : vous pourrez reprendre la recette plus tard.} other {# étapes sur {total} sont cochées. Elles le resteront : vous pourrez reprendre la recette plus tard.}}"
 msgstr "{checked, plural, one {# of {total} steps is checked. It will stay checked: you can resume the recipe later.} other {# of {total} steps are checked. They will stay checked: you can resume the recipe later.}}"
 
-#: src/components/recipe/recipe-detail-controls.tsx:185
+#: src/components/recipe/recipe-detail-controls.tsx:216
 msgid "{checked, plural, one {L’étape cochée sera décochée. Cette action est définitive.} other {Les # étapes cochées seront décochées. Cette action est définitive.}}"
 msgstr "{checked, plural, one {The checked step will be unchecked. This can’t be undone.} other {The # checked steps will be unchecked. This can’t be undone.}}"
 
-#: src/components/recipe/recipe-detail-footer.tsx:43
+#: src/components/recipe/recipe-detail-footer.tsx:47
 msgid "{checkedStepCount} / {stepCount} étapes"
 msgstr "{checkedStepCount} / {stepCount} steps"
 
@@ -103,15 +103,11 @@ msgstr "{label}, minimum"
 msgid "{length, plural, one {Code à # chiffre} other {Code à # chiffres}}"
 msgstr "{length, plural, one {#-digit code} other {#-digit code}}"
 
-#: src/components/planning/meal-slot.tsx:127
-msgid "{meal, select, dinner {Actions sur le repas du soir} lunch {Actions sur le repas du midi} other {Actions sur le repas}}"
-msgstr "{meal, select, dinner {Dinner actions} lunch {Lunch actions} other {Meal actions}}"
+#: src/components/planning/meal-slot.tsx:128
+msgid "{meal, select, dinner {Ajouter un repas le soir} lunch {Ajouter un repas le midi} other {Ajouter un repas}}"
+msgstr "{meal, select, dinner {Add a dinner meal} lunch {Add a lunch meal} other {Add a meal}}"
 
-#: src/components/planning/meal-slot.tsx:68
-msgid "{meal, select, dinner {Ajouter le repas du soir} lunch {Ajouter le repas du midi} other {Ajouter un repas}}"
-msgstr "{meal, select, dinner {Add dinner} lunch {Add lunch} other {Add a meal}}"
-
-#: src/components/planning/meal-slot.tsx:53
+#: src/components/planning/meal-slot.tsx:63
 msgid "{mealName} : {title}, {meta}"
 msgstr "{mealName}: {title}, {meta}"
 
@@ -131,7 +127,7 @@ msgstr "{ready} / {total} ready"
 msgid "{recipeTitle} · {day}, {meal, select, dinner {soir} lunch {midi} other {}}"
 msgstr "{recipeTitle} · {day}, {meal, select, dinner {dinner} lunch {lunch} other {}}"
 
-#: src/components/planning/meal-slot.tsx:38
+#: src/components/planning/meal-slot.tsx:49
 msgid "{servings, plural, one {# portion} other {# portions}}"
 msgstr "{servings, plural, one {# serving} other {# servings}}"
 
@@ -152,12 +148,12 @@ msgstr "+ Add a step"
 msgid "À consommer avant"
 msgstr "Use by"
 
-#: src/components/home/home-sections.tsx:119
+#: src/components/home/home-sections.tsx:122
 #: src/components/stock/inventory-lists.tsx:143
 msgid "À consommer avant le {date}"
 msgstr "Use by {date}"
 
-#: src/components/home/home-sections.tsx:114
+#: src/components/home/home-sections.tsx:117
 #: src/components/stock/inventory-lists.tsx:55
 msgid "À consommer bientôt"
 msgstr "Use soon"
@@ -178,11 +174,15 @@ msgstr "Discard"
 msgid "Abandonner les modifications ?"
 msgstr "Discard changes?"
 
-#: src/navigation/tab-navigator/tab-navigator.tsx:39
+#: src/navigation/tab-navigator/tab-navigator.tsx:38
 msgid "Accueil"
 msgstr "Home"
 
-#: src/components/recipe/recipe-detail-controls.tsx:91
+#: src/components/planning/meal-slot.tsx:95
+msgid "Actions sur {title}"
+msgstr "Actions on {title}"
+
+#: src/components/recipe/recipe-detail-controls.tsx:100
 msgid "Actions sur la recette"
 msgstr "Recipe actions"
 
@@ -202,10 +202,19 @@ msgstr "Help and contact"
 msgid "Ajouté à la main"
 msgstr "Added manually"
 
-#: src/components/planning/meal-slot.tsx:86
+#: src/navigation/recipe-detail-route/use-recipe-planning.ts:43
+msgid "Ajoutée au planning : {slot}"
+msgstr "Added to the meal plan: {slot}"
+
+#: src/components/planning/add-to-planning-sheet.tsx:62
+#: src/components/planning/meal-slot.tsx:146
 #: src/components/stock/stock-item-sheet.tsx:99
 msgid "Ajouter"
 msgstr "Add"
+
+#: src/components/planning/add-to-planning-sheet.tsx:72
+msgid "Ajouter au planning"
+msgstr "Add to meal plan"
 
 #: src/components/stock/stock-item-autocomplete.tsx:76
 #: src/components/stock/stock-item-autocomplete.tsx:82
@@ -250,9 +259,10 @@ msgstr "Add your first recipe to find it here."
 msgid "Anglais"
 msgstr "English"
 
-#: src/components/planning/planning-overlays.tsx:75
+#: src/components/planning/add-to-planning-sheet.tsx:60
+#: src/components/planning/planning-overlays.tsx:74
 #: src/components/recipe/recipe-actions.tsx:60
-#: src/components/recipe/recipe-detail-controls.tsx:155
+#: src/components/recipe/recipe-detail-controls.tsx:186
 #: src/components/shopping/shopping-item-editor.tsx:54
 #: src/components/stock/inventory-overlays.tsx:110
 #: src/components/stock/stock-item-sheet.tsx:98
@@ -334,10 +344,6 @@ msgstr "Meat"
 msgid "Boulangerie"
 msgstr "Bakery"
 
-#: src/components/recipe/recipe-category-picker.tsx:23
-msgid "Catégories"
-msgstr "Categories"
-
 #: src/components/planning/meal-sheet.tsx:95
 #: src/components/planning/meal-sheet.tsx:136
 msgid "Changer de jour"
@@ -359,6 +365,10 @@ msgstr "Loading the pantry"
 msgid "Choisir une date"
 msgstr "Choose a date"
 
+#: src/components/recipe/recipe-dish-type-picker.tsx:50
+msgid "Choisissez un type de plat."
+msgstr "Choose a dish type."
+
 #: src/components/home/home-welcome.tsx:26
 msgid "Choisissez une recette pour un midi ou un soir de la semaine."
 msgstr "Pick a recipe for a lunch or dinner this week."
@@ -371,7 +381,7 @@ msgstr "Pick your ingredients, we’ll find the recipes."
 msgid "Clair"
 msgstr "Light"
 
-#: src/components/recipe/recipe-detail-footer.tsx:74
+#: src/components/recipe/recipe-detail-footer.tsx:89
 msgid "Commencer la recette"
 msgstr "Start the recipe"
 
@@ -396,13 +406,13 @@ msgstr "Freezer"
 msgid "Connectez-vous pour retrouver vos recettes sur tous vos appareils et partager le planning, les courses et le stock avec votre foyer. {device, select, ipad {Sans compte, tout reste sur cet iPad.} iphone {Sans compte, tout reste sur cet iPhone.} other {Sans compte, tout reste sur cet appareil.}}"
 msgstr "Sign in to find your recipes on all your devices and share the meal plan, shopping list and pantry with your household. {device, select, ipad {Without an account, everything stays on this iPad.} iphone {Without an account, everything stays on this iPhone.} other {Without an account, everything stays on this device.}}"
 
-#: src/components/recipe/recipe-detail-controls.tsx:140
+#: src/components/recipe/recipe-detail-controls.tsx:171
 #: src/screens/recipe-form-screen/recipe-form-screen.tsx:110
 msgid "Continuer"
 msgstr "Continue"
 
-#: src/components/home/home-sections.tsx:147
-#: src/navigation/tab-navigator/tab-navigator.tsx:42
+#: src/components/home/home-sections.tsx:150
+#: src/navigation/tab-navigator/tab-navigator.tsx:41
 #: src/screens/shopping-list-screen/shopping-list-screen.tsx:90
 #: src/screens/shopping-list-screen/shopping-list-screen.tsx:108
 msgid "Courses"
@@ -494,10 +504,6 @@ msgstr "It changed since you opened it."
 #: src/components/recipe/pending-recipe.tsx:29
 msgid "Elle a peut-être été supprimée."
 msgstr "It may have been deleted."
-
-#: src/components/recipe/recipe-actions.tsx:69
-msgid "Elle sera aussi retirée du planning. Cette action est définitive."
-msgstr "It will also be removed from the meal plan. This can’t be undone."
 
 #: src/screens/food-preferences-screen/food-preferences-screen.tsx:55
 msgid "Elles s’appliquent d’office dans la recherche et le planning. Vous pouvez les retirer le temps d’une recherche."
@@ -620,7 +626,7 @@ msgstr "Offline · data from {date}"
 msgid "Hors ligne · liste du {date}"
 msgstr "Offline · list from {date}"
 
-#: src/components/planning/planning-content.tsx:49
+#: src/components/planning/planning-content.tsx:53
 msgid "Hors ligne · planning du {date}"
 msgstr "Offline · meal plan from {date}"
 
@@ -628,7 +634,7 @@ msgstr "Offline · meal plan from {date}"
 msgid "Hors ligne · stock du {date}"
 msgstr "Offline · pantry from {date}"
 
-#: src/components/home/home-sections.tsx:161
+#: src/components/home/home-sections.tsx:164
 msgid "Idées de recettes"
 msgstr "Recipe ideas"
 
@@ -644,7 +650,7 @@ msgstr "Couldn’t load the list"
 msgid "Impossible de charger la recette"
 msgstr "Couldn't load the recipe"
 
-#: src/screens/planning-screen/planning-screen.tsx:80
+#: src/screens/planning-screen/planning-screen.tsx:90
 msgid "Impossible de charger le planning"
 msgstr "Couldn’t load the meal plan"
 
@@ -664,7 +670,7 @@ msgstr "Couldn’t load your recipes"
 msgid "Indiquez le nom de la recette."
 msgstr "Enter the recipe name."
 
-#: src/components/planning/planning-overlays.tsx:90
+#: src/components/planning/planning-overlays.tsx:91
 #: src/components/stock/inventory-overlays.tsx:125
 msgid "Indisponible hors ligne"
 msgstr "Unavailable offline"
@@ -690,7 +696,15 @@ msgstr "Until {date}"
 msgid "La recette n'a pas pu être enregistrée."
 msgstr "The recipe couldn't be saved."
 
-#: src/navigation/recipe-detail-route/recipe-detail-route.tsx:94
+#: src/navigation/recipe-detail-route/use-recipe-planning.ts:25
+msgid "La recette n'a pas pu être planifiée."
+msgstr "The recipe couldn’t be planned."
+
+#: src/navigation/recipe-detail-route/use-recipe-planning.ts:24
+msgid "La recette n'a pas pu être planifiée. Vérifiez la connexion et réessayez."
+msgstr "The recipe couldn’t be planned. Check your connection and try again."
+
+#: src/navigation/recipe-detail-route/recipe-detail-route.tsx:75
 msgid "La recette n'a pas pu être supprimée."
 msgstr "The recipe couldn't be deleted."
 
@@ -712,7 +726,15 @@ msgstr "App language"
 msgid "Langue, unités et apparence"
 msgstr "Language, units and appearance"
 
-#: src/components/planning/planning-content.tsx:48
+#: src/navigation/planning-route/planning-route.tsx:43
+msgid "Le planning n'a pas pu être modifié."
+msgstr "The meal plan couldn’t be changed."
+
+#: src/navigation/planning-route/planning-route.tsx:43
+msgid "Le planning n'a pas pu être modifié. Vérifiez la connexion et réessayez."
+msgstr "The meal plan couldn’t be changed. Check your connection and try again."
+
+#: src/components/planning/planning-content.tsx:52
 msgid "Le planning se consulte sans réseau. Les modifications reprendront au retour du réseau."
 msgstr "The meal plan is available offline. Changes will sync when you’re back online."
 
@@ -739,6 +761,10 @@ msgstr "Ingredients from planned meals are added here automatically. You can als
 #: src/navigation/home-navigator/home-navigator.tsx:135
 msgid "Les noms d’ingrédients, de catégories, de rayons et d’unités suivent la langue, comme les dates. Vos recettes restent telles que vous les avez écrites."
 msgstr "Ingredient, category, aisle and unit names follow the language, as do dates. Your recipes stay as you wrote them."
+
+#: src/components/recipe/recipe-actions.tsx:69
+msgid "Les repas déjà planifiés la garderont, marquée comme archivée. Cette action est définitive."
+msgstr "Meals already planned will keep it, marked as archived. This can’t be undone."
 
 #: src/design-system-labels-provider.tsx:37
 msgid "Maximum"
@@ -857,13 +883,17 @@ msgstr "Recipe photo"
 msgid "Placard"
 msgstr "Cupboard"
 
+#: src/components/recipe/recipe-detail-footer.tsx:81
+msgid "Planifier"
+msgstr "Plan"
+
 #: src/components/home/home-welcome.tsx:28
 msgid "Planifiez vos repas"
 msgstr "Plan your meals"
 
-#: src/navigation/tab-navigator/tab-navigator.tsx:41
-#: src/screens/planning-screen/planning-screen.tsx:75
-#: src/screens/planning-screen/planning-screen.tsx:98
+#: src/navigation/tab-navigator/tab-navigator.tsx:40
+#: src/screens/planning-screen/planning-screen.tsx:85
+#: src/screens/planning-screen/planning-screen.tsx:108
 msgid "Planning"
 msgstr "Plan"
 
@@ -880,6 +910,7 @@ msgstr "Later"
 msgid "Poissonnerie"
 msgstr "Seafood"
 
+#: src/components/planning/add-to-planning-sheet.tsx:129
 #: src/components/planning/meal-sheet.tsx:142
 #: src/components/recipe/recipe-info-fields.tsx:60
 #: src/components/recipe/recipe-intro.tsx:29
@@ -895,7 +926,7 @@ msgstr "Default servings"
 msgid "Pour : {recipes}"
 msgstr "For: {recipes}"
 
-#: src/components/home/home-sections.tsx:149
+#: src/components/home/home-sections.tsx:152
 msgid "Pour les repas jusqu’au {day}"
 msgstr "For meals through {day}"
 
@@ -935,11 +966,11 @@ msgstr "Quantity of {name}"
 msgid "Quelques mots pour donner envie"
 msgstr "A few words to make it tempting"
 
-#: src/components/recipe/recipe-detail-controls.tsx:141
+#: src/components/recipe/recipe-detail-controls.tsx:172
 msgid "Quitter"
 msgstr "Leave"
 
-#: src/components/recipe/recipe-detail-controls.tsx:149
+#: src/components/recipe/recipe-detail-controls.tsx:180
 msgid "Quitter le mode cuisine ?"
 msgstr "Leave cooking mode?"
 
@@ -978,9 +1009,13 @@ msgstr "Reminders are turned off in your account."
 msgid "Rayon"
 msgstr "Aisle"
 
-#: src/navigation/recipe-detail-route/recipe-detail-route.tsx:46
+#: src/navigation/recipe-detail-route/recipe-detail-route.tsx:38
 msgid "Recette"
 msgstr "Recipe"
+
+#: src/components/planning/meal-slot.tsx:48
+msgid "Recette archivée"
+msgstr "Archived recipe"
 
 #: src/components/recipe/pending-recipe.tsx:29
 msgid "Recette introuvable"
@@ -999,7 +1034,7 @@ msgstr "Recipe deleted"
 msgid "Recette, ingrédient, catégorie"
 msgstr "Recipe, ingredient, category"
 
-#: src/navigation/tab-navigator/tab-navigator.tsx:40
+#: src/navigation/tab-navigator/tab-navigator.tsx:39
 msgid "Recettes"
 msgstr "Recipes"
 
@@ -1020,12 +1055,12 @@ msgstr "Search for a recipe"
 msgid "Recherches récentes"
 msgstr "Recent searches"
 
-#: src/components/recipe/recipe-detail-controls.tsx:157
-#: src/components/recipe/recipe-detail-footer.tsx:59
+#: src/components/recipe/recipe-detail-controls.tsx:188
+#: src/components/recipe/recipe-detail-footer.tsx:63
 msgid "Recommencer"
 msgstr "Start over"
 
-#: src/components/recipe/recipe-detail-controls.tsx:168
+#: src/components/recipe/recipe-detail-controls.tsx:199
 msgid "Recommencer la recette ?"
 msgstr "Start the recipe over?"
 
@@ -1046,6 +1081,8 @@ msgstr "Stock up your pantry"
 msgid "Réordonner l'étape {position}"
 msgstr "Reorder step {position}"
 
+#: src/components/planning/add-to-planning-sheet.tsx:110
+#: src/components/planning/add-to-planning-sheet.tsx:113
 #: src/components/planning/meal-sheet.tsx:174
 msgid "Repas"
 msgstr "Meal"
@@ -1054,11 +1091,11 @@ msgstr "Meal"
 msgid "Repas planifiés jusqu’au"
 msgstr "Meals planned through"
 
-#: src/components/planning/planning-overlays.tsx:84
+#: src/components/planning/planning-overlays.tsx:83
 msgid "Repas retiré du planning"
 msgstr "Meal removed from the plan"
 
-#: src/components/recipe/recipe-detail-footer.tsx:65
+#: src/components/recipe/recipe-detail-footer.tsx:69
 msgid "Reprendre · {checkedStepCount} / {stepCount}"
 msgstr "Resume · {checkedStepCount} / {stepCount}"
 
@@ -1094,9 +1131,9 @@ msgstr "Remove from pantry"
 msgid "Retirer la photo"
 msgstr "Remove photo"
 
-#: src/components/recipe/recipe-detail-controls.tsx:74
+#: src/components/recipe/recipe-detail-controls.tsx:83
 #: src/design-system-labels-provider.tsx:15
-#: src/navigation/recipe-detail-route/recipe-detail-route.tsx:46
+#: src/navigation/recipe-detail-route/recipe-detail-route.tsx:38
 #: src/screens/account-screen/account-screen.tsx:93
 #: src/screens/food-preferences-screen/food-preferences-screen.tsx:47
 #: src/screens/option-screen/option-screen.tsx:39
@@ -1157,13 +1194,13 @@ msgstr "Dinner"
 msgid "Sombre"
 msgstr "Dark"
 
-#: src/navigation/tab-navigator/tab-navigator.tsx:43
+#: src/navigation/tab-navigator/tab-navigator.tsx:42
 #: src/screens/inventory-screen/inventory-screen.tsx:93
 #: src/screens/inventory-screen/inventory-screen.tsx:122
 msgid "Stock"
 msgstr "Pantry"
 
-#: src/navigation/recipe-detail-route/recipe-detail-route.tsx:93
+#: src/navigation/recipe-detail-route/recipe-detail-route.tsx:74
 msgid "Suppression impossible. Vérifiez la connexion et réessayez."
 msgstr "Couldn't delete. Check your connection and try again."
 
@@ -1213,7 +1250,7 @@ msgstr "Unit system"
 msgid "Temps total"
 msgstr "Total time"
 
-#: src/components/recipe/recipe-detail-footer.tsx:47
+#: src/components/recipe/recipe-detail-footer.tsx:51
 msgid "Terminer"
 msgstr "Finish"
 
@@ -1253,6 +1290,10 @@ msgstr "Sort by"
 #: src/design-system-labels-provider.tsx:49
 msgid "Trier par {value}"
 msgstr "Sort by {value}"
+
+#: src/components/recipe/recipe-dish-type-picker.tsx:26
+msgid "Type de plat"
+msgstr "Dish type"
 
 #: src/screens/reminders-screen/reminders-screen.tsx:87
 msgid "Un résumé par jour des articles qui arrivent à leur date."
@@ -1296,7 +1337,7 @@ msgstr "Vegetarian includes vegan recipes, pescatarian includes vegetarian recip
 
 #: src/components/recipe/pending-recipe.tsx:35
 #: src/screens/inventory-screen/inventory-screen.tsx:96
-#: src/screens/planning-screen/planning-screen.tsx:78
+#: src/screens/planning-screen/planning-screen.tsx:88
 #: src/screens/recipe-list-screen/recipe-list-screen.tsx:59
 #: src/screens/shopping-list-screen/shopping-list-screen.tsx:93
 msgid "Vérifiez votre connexion, puis réessayez."
@@ -1307,6 +1348,7 @@ msgid "Version"
 msgstr "Version"
 
 #: src/design-system-labels-provider.tsx:19
+#: src/navigation/recipe-detail-route/use-recipe-planning.ts:38
 msgid "Voir"
 msgstr "View"
 
@@ -1314,7 +1356,7 @@ msgstr "View"
 msgid "Voir la dernière version"
 msgstr "See the latest version"
 
-#: src/components/home/home-sections.tsx:104
+#: src/components/home/home-sections.tsx:107
 msgid "Voir le planning"
 msgstr "View meal plan"
 

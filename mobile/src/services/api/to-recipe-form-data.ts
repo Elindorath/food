@@ -7,10 +7,10 @@ import type { Recipe } from './gen/types/Recipe'
 /** The form of a recipe; `ingredientNames` holds the name of each of its ingredients, by id. */
 export function toRecipeFormData(recipe: Recipe, ingredientNames: ReadonlyMap<string, string>): RecipeFormData {
   return {
-    categoryIds: recipe.categoryIds,
     cookingTime: minutesOf(recipe.cookDuration),
     description: recipe.description ?? undefined,
     difficulty: recipe.difficulty,
+    dishTypeCode: recipe.dishTypeCode,
     ingredients: recipe.ingredients.map(({ ingredientId, quantity, unitCode }) => {
       return { ingredientId, name: ingredientNames.get(ingredientId) ?? '', quantity, unitCode }
     }),

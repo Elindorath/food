@@ -1,0 +1,173 @@
+import { describe, expect, it, vi } from 'vitest'
+
+import { client } from '@/services/api/gen/.kubb/client'
+import { fireEvent, screen, waitFor, within } from '@/test-utilities'
+
+import { renderNavigator } from '../render-navigator'
+
+import { PlanningRoute } from './planning-route'
+
+type Handler = (request: Request) => Promise<Response> | Response
+
+const API_URL = 'https://api.test'
+const MEAL_ID = '019b0f7e-0000-7000-8000-0000000000d1'
+const RECIPE_ID = '019b0f7e-0000-7000-8000-0000000000b1'
+
+// A week to come, so that none of its days is hidden as past.
+const WEEK_OF = '2099-01-07'
+
+const recipe = {
+  id: RECIPE_ID,
+  cookDuration: 'PT25M',
+  difficulty: 2,
+  dishTypeCode: 'MAIN',
+  photoUrl: null,
+  prepDuration: 'PT15M',
+  ratingAverage: null,
+  ratingCount: 0,
+  title: 'Risotto',
+}
+
+const risotto = { id: MEAL_ID, date: '2099-01-08', recipe, recipeArchived: false, servings: 4, slot: 'DINNER' }
+
+const problemResponse = () => {
+  return Response.json({ status: 500, title: 'Internal Server Error', type: 'about:blank' }, {
+    headers: { 'Content-Type': 'application/problem+json' },
+    status: 500,
+  })
+}
+
+const renderPlanning = async () => {
+  await renderNavigator({ initialState: { routes: [{ name: 'tabs', state: { routes: [{ name: 'planning', params: { weekOf: WEEK_OF } }] } }] } })
+}
+
+/** The requests sent so far to `METHOD /path`. */
+const requestsTo = (fetchStub: ReturnType<typeof stubApi>, route: string) => {
+  return fetchStub.mock.calls.flatMap(([request]) => {
+    const { pathname } = new URL(request.url)
+
+    return `${request.method} ${pathname}` === route ? [request] : []
+  })
+}
+
+/** Points the client at `API_URL` and answers each request by `METHOD /path`; by default, a risotto on Thursday's dinner. */
+const stubApi = (handlers: { [route: string]: Handler; } = {}) => {
+  client.setConfig({ baseURL: API_URL })
+
+  const routes = new Map<string, Handler>(Object.entries({
+    'GET /me/meal-plan-entries': () => {
+      return Response.json({ items: [risotto], nextCursor: null })
+    },
+    ...handlers,
+  }))
+  const fetchStub = vi.fn<(request: Request) => Promise<Response>>(async (request) => {
+    const { pathname } = new URL(request.url)
+    const handler = routes.get(`${request.method} ${pathname}`)
+
+    if (handler === undefined) {
+      throw new Error(`Unexpected ${request.method} ${request.url}`)
+    }
+
+    return handler(request)
+  })
+
+  vi.stubGlobal('fetch', fetchStub)
+
+  return fetchStub
+}
+
+describe(PlanningRoute, () => {
+  it('should show the meals of the week of its parameter', async () => {
+    expect.assertions(3)
+
+    const fetchStub = stubApi()
+
+    await renderPlanning()
+
+    await expect(screen.findByText('4 portions · 40 min')).resolves.toBeOnTheScreen()
+    expect(screen.getByText('Risotto')).toBeOnTheScreen()
+
+    const { searchParams: searchParameters } = new URL(requestsTo(fetchStub, 'GET /me/meal-plan-entries')[0]?.url ?? API_URL)
+
+    expect(Object.fromEntries(searchParameters)).toStrictEqual({ from: '2099-01-05', limit: '100', to: '2099-01-11' })
+  })
+
+  it('should mark a meal whose recipe was deleted, without a way to open it', async () => {
+    expect.assertions(2)
+
+    stubApi({
+      'GET /me/meal-plan-entries': () => {
+        return Response.json({ items: [{ ...risotto, recipeArchived: true }], nextCursor: null })
+      },
+    })
+
+    await renderPlanning()
+    await fireEvent.press(await screen.findByLabelText('Actions sur Risotto'))
+
+    expect(screen.getByText('Recette archivée · 4 portions')).toBeOnTheScreen()
+    expect(screen.queryByText('Ouvrir la recette')).toBeNull()
+  })
+
+  it('should send a change of servings with the time it was made', async () => {
+    expect.assertions(3)
+
+    const fetchStub = stubApi({
+      [`PATCH /me/meal-plan-entries/${MEAL_ID}`]: () => {
+        return Response.json({ ...risotto, servings: 5 })
+      },
+    })
+
+    await renderPlanning()
+    await fireEvent.press(await screen.findByLabelText('Actions sur Risotto'))
+    await fireEvent.press(screen.getByLabelText('Augmenter'))
+
+    await waitFor(() => {
+      expect(requestsTo(fetchStub, `PATCH /me/meal-plan-entries/${MEAL_ID}`)).toHaveLength(1)
+    })
+
+    const body: unknown = await requestsTo(fetchStub, `PATCH /me/meal-plan-entries/${MEAL_ID}`)[0]?.json()
+
+    expect(body).toMatchObject({ servings: 5 })
+    expect(body).toHaveProperty('changedAt')
+  })
+
+  it('should plan a removed meal again, as a new meal, on « Annuler »', async () => {
+    expect.assertions(3)
+
+    const fetchStub = stubApi({
+      [`DELETE /me/meal-plan-entries/${MEAL_ID}`]: () => {
+        return new Response(null, { status: 204 })
+      },
+      'POST /me/meal-plan-entries': () => {
+        return Response.json(risotto, { status: 201 })
+      },
+    })
+
+    await renderPlanning()
+    await fireEvent.press(await screen.findByLabelText('Actions sur Risotto'))
+    await fireEvent.press(screen.getByText('Retirer du planning'))
+    await fireEvent.press(within(await screen.findByTestId('removed-toast')).getByText('Annuler'))
+
+    await waitFor(() => {
+      expect(requestsTo(fetchStub, 'POST /me/meal-plan-entries')).toHaveLength(1)
+    })
+
+    const body: unknown = await requestsTo(fetchStub, 'POST /me/meal-plan-entries')[0]?.json()
+
+    expect(body).toMatchObject({ recipeId: RECIPE_ID, date: '2099-01-08', servings: 4, slot: 'DINNER' })
+    expect(body).not.toHaveProperty('id', MEAL_ID)
+  })
+
+  it('should put a meal back and say so when its removal fails', async () => {
+    expect.assertions(2)
+
+    stubApi({ [`DELETE /me/meal-plan-entries/${MEAL_ID}`]: problemResponse })
+
+    await renderPlanning()
+    await fireEvent.press(await screen.findByLabelText('Actions sur Risotto'))
+    await fireEvent.press(screen.getByText('Retirer du planning'))
+
+    await expect(screen.findByText("Le planning n'a pas pu être modifié. Vérifiez la connexion et réessayez.")).resolves.toBeOnTheScreen()
+    expect(screen.getByLabelText('Actions sur Risotto')).toBeOnTheScreen()
+  })
+})

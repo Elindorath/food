@@ -20,10 +20,10 @@ const AUTHOR_ID = '019b0f7e-0000-7000-8000-0000000000a1'
 const recipe = {
   authorId: AUTHOR_ID,
   id: RECIPE_ID,
-  categoryIds: ['c1'],
   cookDuration: 'PT10M',
   description: 'Pour 12 crêpes.',
   difficulty: 2,
+  dishTypeCode: 'MAIN',
   ingredients: [{ ingredientId: INGREDIENT_ID, quantity: 250, unitCode: 'g' }],
   photoUrl: null,
   prepDuration: 'PT0S',
@@ -41,6 +41,7 @@ const expectDetail = async () => {
 const fillAndSubmit = async () => {
   await fireEvent.changeText(screen.getByPlaceholderText('Ex. Cookies aux pépites de chocolat'), 'Cookies')
   await fireEvent.press(screen.getByText('2'))
+  await fireEvent.press(await screen.findByText('Plat'))
   await fireEvent.press(screen.getByText('Enregistrer'))
 }
 
@@ -91,18 +92,18 @@ const renderForm = async () => {
   return invalidateQueries
 }
 
-/** Points the client at `API_URL` and answers each request by `METHOD /path`; the units, categories and ingredients by default. */
+/** Points the client at `API_URL` and answers each request by `METHOD /path`; the units, dish types and ingredients by default. */
 const stubApi = (handlers: { [route: string]: Handler; } = {}) => {
   client.setConfig({ baseURL: API_URL })
 
   const routes = new Map<string, Handler>(Object.entries({
-    'GET /categories': (request) => {
+    'GET /dish-types': (request) => {
       const url = new URL(request.url)
 
       return Response.json(
         url.searchParams.has('cursor')
-          ? { items: [{ id: 'c2', kind: 'TAG', label: 'Rapide' }], nextCursor: null }
-          : { items: [{ id: 'c1', kind: 'DISH_TYPE', label: 'Dessert' }], nextCursor: 'next' },
+          ? { items: [{ code: 'MAIN', imageUrl: null, label: 'Plat', rank: 20 }], nextCursor: null }
+          : { items: [{ code: 'STARTER', imageUrl: null, label: 'Entrée', rank: 10 }], nextCursor: 'next' },
       )
     },
     'GET /ingredients': () => {
@@ -141,15 +142,15 @@ describe(RecipeFormRoute, () => {
     expect(screen.getByText('Ajouter une recette')).toBeVisible()
   })
 
-  it('should offer the categories of every page', async () => {
+  it('should offer the dish types of every page', async () => {
     expect.assertions(2)
 
     stubApi()
 
     await renderForm()
 
-    await expect(screen.findByText('Dessert')).resolves.toBeOnTheScreen()
-    await expect(screen.findByText('Rapide')).resolves.toBeOnTheScreen()
+    await expect(screen.findByText('Entrée')).resolves.toBeOnTheScreen()
+    await expect(screen.findByText('Plat')).resolves.toBeOnTheScreen()
   })
 
   it('should suggest the ingredients matching the typed text, without « Créer »', async () => {
@@ -193,7 +194,7 @@ describe(RecipeFormRoute, () => {
       expect(screen.getByText('Ajouter une recette')).toBeVisible()
     })
 
-    expect(bodies).toStrictEqual([expect.objectContaining({ difficulty: 2, ingredients: [], servings: 4, steps: [], title: 'Cookies' })])
+    expect(bodies).toStrictEqual([expect.objectContaining({ difficulty: 2, dishTypeCode: 'MAIN', ingredients: [], servings: 4, steps: [], title: 'Cookies' })])
     expect(bodies[0]).toHaveProperty('id', expect.stringMatching(UUID_V7))
     expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: [{ url: '/me/recipes' }] })
   })
@@ -276,10 +277,10 @@ describe(RecipeFormRoute, () => {
       expect(screen.getAllByText('Crêpes fines').length).toBeGreaterThan(0)
       expect(patches).toStrictEqual([{
         body: {
-          categoryIds: ['c1'],
           cookDuration: 'PT10M',
           description: null,
           difficulty: 2,
+          dishTypeCode: 'MAIN',
           ingredients: [{ ingredientId: INGREDIENT_ID, quantity: 250, unitCode: 'g' }],
           prepDuration: null,
           servings: 4,

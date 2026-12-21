@@ -66,7 +66,7 @@ export const RecipeActions = ({ bottomInset, onDelete, onDismiss, onEdit, topIns
             } },
           ]
         }
-        message={t`Elle sera aussi retirée du planning. Cette action est définitive.`}
+        message={t`Les repas déjà planifiés la garderont, marquée comme archivée. Cette action est définitive.`}
         onDismiss={
           () => {
             setIsConfirmingDelete(false)

@@ -7,7 +7,7 @@ import { Pool } from 'pg'
 import { getDatabaseConfig, getMigrationCredentials } from '../config/database-config.ts'
 
 import { aisleKindTable } from './schema/aisle-kind-table.ts'
-import { categoryTable } from './schema/category-table.ts'
+import { dishTypeTable } from './schema/dish-type-table.ts'
 import { ingredientTable } from './schema/ingredient-table.ts'
 import { recipeRatingTable } from './schema/recipe-rating-table.ts'
 import { recipeTable } from './schema/recipe-table.ts'
@@ -18,7 +18,7 @@ import { userTable } from './schema/user-table.ts'
 /*
  * Development data, idempotent. User A is the one to set in `DEV_SESSION_USER_ID`.
  * `GET /me/recipes`: A sees A1 to A3 and B1 (saved), newest first; B2 (not saved) and A4 (deleted) stay hidden.
- * Reference data: the units, aisles, categories and ingredients of the recipe form.
+ * Reference data: the units, aisles, dish types and ingredients of the recipe form.
  */
 const USER_A = '019b0000-0000-7000-8000-00000000000a'
 const USER_B = '019b0000-0000-7000-8000-00000000000b'
@@ -53,12 +53,12 @@ const database = drizzle(pool, { casing: 'snake_case' })
 // cspell:disable -- French sample data.
 /* eslint-disable @typescript-eslint/no-magic-numbers -- Sample data. */
 const recipes = [
-  { createdByUserId: USER_A, id: RECIPE_A1, cookDuration: minutes(40), difficulty: 2, photoUrl: 'https://picsum.photos/seed/tarte-poireaux/600/400', prepDuration: minutes(20), title: 'Tarte aux poireaux' },
-  { createdByUserId: USER_A, id: RECIPE_A2, cookDuration: minutes(30), difficulty: 1, prepDuration: minutes(15), title: 'Velouté de potimarron' },
-  { createdByUserId: USER_B, id: RECIPE_B1, cookDuration: minutes(25), difficulty: 1, photoUrl: 'https://picsum.photos/seed/curry-lentilles/600/400', prepDuration: minutes(10), title: 'Curry de lentilles corail' },
-  { createdByUserId: USER_A, id: RECIPE_A3, cookDuration: minutes(180), difficulty: 3, photoUrl: 'https://picsum.photos/seed/boeuf-bourguignon/600/400', prepDuration: minutes(30), title: 'Bœuf bourguignon' },
-  { createdByUserId: USER_B, id: RECIPE_B2, cookDuration: minutes(10), difficulty: 1, prepDuration: minutes(10), title: 'Pain perdu' },
-  { createdByUserId: USER_A, id: RECIPE_A4, cookDuration: minutes(45), deletedAt: Temporal.Now.instant(), difficulty: 2, prepDuration: minutes(20), title: 'Gratin supprimé' },
+  { createdByUserId: USER_A, id: RECIPE_A1, cookDuration: minutes(40), difficulty: 2, dishTypeCode: 'MAIN', photoUrl: 'https://picsum.photos/seed/tarte-poireaux/600/400', prepDuration: minutes(20), title: 'Tarte aux poireaux' },
+  { createdByUserId: USER_A, id: RECIPE_A2, cookDuration: minutes(30), difficulty: 1, dishTypeCode: 'STARTER', prepDuration: minutes(15), title: 'Velouté de potimarron' },
+  { createdByUserId: USER_B, id: RECIPE_B1, cookDuration: minutes(25), difficulty: 1, dishTypeCode: 'MAIN', photoUrl: 'https://picsum.photos/seed/curry-lentilles/600/400', prepDuration: minutes(10), title: 'Curry de lentilles corail' },
+  { createdByUserId: USER_A, id: RECIPE_A3, cookDuration: minutes(180), difficulty: 3, dishTypeCode: 'MAIN', photoUrl: 'https://picsum.photos/seed/boeuf-bourguignon/600/400', prepDuration: minutes(30), title: 'Bœuf bourguignon' },
+  { createdByUserId: USER_B, id: RECIPE_B2, cookDuration: minutes(10), difficulty: 1, dishTypeCode: 'DESSERT', prepDuration: minutes(10), title: 'Pain perdu' },
+  { createdByUserId: USER_A, id: RECIPE_A4, cookDuration: minutes(45), deletedAt: Temporal.Now.instant(), difficulty: 2, dishTypeCode: 'MAIN', prepDuration: minutes(20), title: 'Gratin supprimé' },
 ]
 
 const units = [
@@ -84,13 +84,12 @@ const aisleKinds = [
   { code: 'frozen', label: 'Surgelés' },
 ]
 
-const categories = [
-  ...['Apéritif', 'Entrée', 'Plat', 'Dessert', 'Petit-déjeuner'].map((label) => {
-    return { kind: 'DISH_TYPE' as const, label }
-  }),
-  ...['Végétarien', 'Rapide', 'Réconfortant', 'Économique', 'De saison'].map((label) => {
-    return { kind: 'TAG' as const, label }
-  }),
+const dishTypes = [
+  { code: 'STARTER', label: 'Entrée', rank: 10 },
+  { code: 'MAIN', label: 'Plat', rank: 20 },
+  { code: 'DESSERT', label: 'Dessert', rank: 30 },
+  { code: 'BREAKFAST', label: 'Petit-déjeuner', rank: 40 },
+  { code: 'SNACK', label: 'En-cas', rank: 50 },
 ]
 
 // Indicative values per 100 g, for development only. Diet rank: 0 vegan, 1 vegetarian, 2 pescatarian, 3 omnivore.
@@ -157,7 +156,7 @@ await database.transaction(async (transaction) => {
     .onConflictDoNothing()
   await transaction.insert(aisleKindTable).values(insertValues(aisleKindTable, aisleKinds))
     .onConflictDoNothing()
-  await transaction.insert(categoryTable).values(insertValues(categoryTable, categories))
+  await transaction.insert(dishTypeTable).values(insertValues(dishTypeTable, dishTypes))
     .onConflictDoNothing()
   await transaction.insert(ingredientTable).values(insertValues(ingredientTable, ingredients))
     .onConflictDoNothing()

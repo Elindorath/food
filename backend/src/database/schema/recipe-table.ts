@@ -10,6 +10,7 @@ import { toTsvector } from 'drizzle-pg-dialect/to-tsvector/to-tsvector'
 
 import { buildTimestamp } from './column-helpers/build-timestamp.ts'
 import { withDefault } from './column-helpers/with-default.ts'
+import { dishTypeTable } from './dish-type-table.ts'
 import { checkConstraint } from './table-kinds/check-constraint.ts'
 import { pgEntityTable } from './table-kinds/entity.ts'
 import { indexExpression } from './table-kinds/index-expression.ts'
@@ -39,12 +40,13 @@ const [recipeTable, recipeTriggers] = pgEntityTable(
     prepDuration: withDefault(duration('prep_duration').notNull(), intervalLiteral(new Temporal.Duration())),
     cookDuration: withDefault(duration('cook_duration').notNull(), intervalLiteral(new Temporal.Duration())),
     difficulty: integer('difficulty').notNull(),
+    dishTypeCode: text('dish_type_code').notNull(),
     // Soft delete: meal plans keep referencing deleted recipes.
     deletedAt: buildTimestamp('deleted_at'),
   },
   {
     businessKey: null,
-    // Root of `recipe_step`, `recipe_ingredient`, `recipe_category` and `recipe_cooking_method`.
+    // Root of `recipe_step`, `recipe_ingredient` and `recipe_cooking_method`.
     versioned: true,
     extraConfig: (table) => {
       return [
@@ -62,6 +64,7 @@ const [recipeTable, recipeTriggers] = pgEntityTable(
     foreignKeys: (table) => {
       return [
         { columns: [table.createdByUserId], onDelete: 'restrict', references: [userTable.id] },
+        { columns: [table.dishTypeCode], onDelete: 'restrict', references: [dishTypeTable.code] },
       ]
     },
   },

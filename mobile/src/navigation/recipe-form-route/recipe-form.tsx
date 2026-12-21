@@ -3,7 +3,7 @@ import { useState } from 'react'
 
 import { RecipeFormScreen } from '@/screens/recipe-form-screen/recipe-form-screen'
 import { isRetryable } from '@/services/api/is-retryable'
-import { useCategories } from '@/services/api/use-categories'
+import { useDishTypes } from '@/services/api/use-dish-types'
 import { useIngredientOptions } from '@/services/api/use-ingredient-options'
 import { useUnits } from '@/services/api/use-units'
 
@@ -13,12 +13,12 @@ type RecipeFormProps = Pick<RecipeFormScreenProps, 'initialValues' | 'isSubmitti
   readonly submitError: Error | null;
 }
 
-/** The form, with the units, categories and ingredients it offers, and the error its last sending failed with. */
+/** The form, with the units, dish types and ingredients it offers, and the error its last sending failed with. */
 export const RecipeForm = ({ submitError, ...props }: RecipeFormProps) => {
   const { t } = useLingui()
   const [ingredientQuery, setIngredientQuery] = useState('')
   const units = useUnits()
-  const categories = useCategories()
+  const dishTypes = useDishTypes()
   const ingredientOptions = useIngredientOptions(ingredientQuery)
   const errorMessage = (submitError !== null && isRetryable(submitError))
     ? t`Enregistrement impossible. Vérifiez la connexion et réessayez.`
@@ -27,7 +27,7 @@ export const RecipeForm = ({ submitError, ...props }: RecipeFormProps) => {
   return (
     <RecipeFormScreen
       {...props}
-      categories={categories.data}
+      dishTypes={dishTypes.data}
       ingredientOptions={ingredientOptions}
       onIngredientQueryChange={setIngredientQuery}
       submitError={submitError === null ? undefined : errorMessage}

@@ -111,7 +111,7 @@ const MealActions = ({ meal, onChange, onChangeDay, onOpenRecipe, onRemove }: Me
       <RecipeRow {...meal.recipe} />
       <View>
         {
-          onOpenRecipe !== undefined && (
+          (onOpenRecipe !== undefined && meal.archived !== true) && (
             <ListItem
               leadingIcon="chefHat"
               onPress={

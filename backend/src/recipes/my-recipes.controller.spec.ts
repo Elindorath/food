@@ -9,6 +9,7 @@ const summary = {
   id: '019b0f7e-0000-7000-8000-00000000000a',
   cookDuration: 'PT1H',
   difficulty: 2,
+  dishTypeCode: 'MAIN',
   photoUrl: null,
   prepDuration: 'PT30M',
   ratingAverage: null,

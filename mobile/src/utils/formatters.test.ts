@@ -15,6 +15,7 @@ import {
   formatShortWeekday,
   formatTime,
   formatWeekday,
+  formatWeekdayAbbreviation,
 } from './formatters'
 
 describe('formatters', () => {
@@ -67,6 +68,10 @@ describe('formatters', () => {
       expect(formatWeekday(i18n, date)).toBe('mercredi 11')
       expect(formatShortWeekday(i18n, date)).toBe('mer. 11')
       expect(formatDateTime(i18n, instantAt('2026-11-11T18:05'))).toBe('11 nov., 18:05')
+    })
+
+    it('should abbreviate the weekday alone', () => {
+      expect(formatWeekdayAbbreviation(i18n, date)).toBe('mer.')
     })
   })
 

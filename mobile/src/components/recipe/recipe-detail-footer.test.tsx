@@ -16,6 +16,17 @@ describe(RecipeDetailFooter, () => {
     expect(onStartCooking).toHaveBeenCalledExactlyOnceWith()
   })
 
+  it('should offer to plan the recipe before cooking starts', async () => {
+    expect.assertions(1)
+
+    const onPlan = vi.fn<() => void>()
+
+    await render(<RecipeDetailFooter checkedStepCount={0} isCooking={false} onPlan={onPlan} stepCount={4} />)
+    await fireEvent.press(screen.getByText('Planifier'))
+
+    expect(onPlan).toHaveBeenCalledExactlyOnceWith()
+  })
+
   it('should offer to resume or restart once steps are checked', async () => {
     expect.assertions(2)
 

@@ -9,13 +9,13 @@ describe('recipeForm', () => {
     expect(parseQuantity('')).toBeUndefined()
   })
 
-  it('should count the title, difficulty, quantity and unit errors', () => {
+  it('should count the title, difficulty, dish type, quantity and unit errors', () => {
     const values = {
       ...toFormValues(),
       ingredients: [{ name: 'Farine', key: 'i1', quantity: 'beaucoup', unitCode: '' }],
     }
 
-    expect(countErrors(validate(values))).toBe(4)
+    expect(countErrors(validate(values))).toBe(5)
   })
 
   it('should trim the values and leave out the empty steps', () => {

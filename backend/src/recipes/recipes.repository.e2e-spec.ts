@@ -9,8 +9,8 @@ import { describe, expect } from 'vitest'
 import { durationSchema } from '../common/zod/duration-schema.ts'
 import type { DrizzleService } from '../database/drizzle.service.ts'
 import { aisleKindTable } from '../database/schema/aisle-kind-table.ts'
-import { categoryTable } from '../database/schema/category-table.ts'
 import { cookingMethodTable } from '../database/schema/cooking-method-table.ts'
+import { dishTypeTable } from '../database/schema/dish-type-table.ts'
 import { ingredientTable } from '../database/schema/ingredient-table.ts'
 import { recipeCookingMethodTable } from '../database/schema/recipe-cooking-method-table.ts'
 import { recipeIngredientTable } from '../database/schema/recipe-ingredient-table.ts'
@@ -39,8 +39,6 @@ const RECIPE_A3 = '019b0f7e-0000-7000-8000-0000000b0005'
 const LEEK = '019b0f7e-0000-7000-8000-0000000f0001'
 const CREAM = '019b0f7e-0000-7000-8000-0000000f0002'
 const UNKNOWN_INGREDIENT = '019b0f7e-0000-7000-8000-0000000f0003'
-const MAIN_COURSE = '019b0f7e-0000-7000-8000-0000000d0001'
-const RETIRED_CATEGORY = '019b0f7e-0000-7000-8000-0000000d0002'
 const RETIREMENT = Temporal.Instant.from('2026-12-01T00:00:00Z')
 
 const createRepository = (drizzleService: DrizzleService) => {
@@ -55,10 +53,19 @@ const idsOf = (summaries: Array<{ id: string; }>) => {
   })
 }
 
+// A main course, and a starter retired. Codes and ranks differ from those of the other e2e files, whose transactions run at the same time.
+const insertDishTypes = async (drizzleService: DrizzleService) => {
+  await drizzleService.database.insert(dishTypeTable).values(insertValues(dishTypeTable, [
+    { code: 'MAIN_COURSE', label: 'Main course', rank: 120 },
+    { code: 'OLD_STARTER', label: 'Starter', rank: 110, retiredAt: RETIREMENT },
+  ]))
+}
+
 // A wrote A1 to A3 and deleted A2; B wrote B1, saved by A, and B2. A1 has two ratings.
 const insertRecipes = async (drizzleService: DrizzleService) => {
   const { repository, transactions } = createRepository(drizzleService)
 
+  await insertDishTypes(drizzleService)
   await transactions.write(PRINCIPAL, async () => {
     const { current } = transactions
 
@@ -66,7 +73,7 @@ const insertRecipes = async (drizzleService: DrizzleService) => {
 
     for (const [id, createdByUserId] of [[RECIPE_A1, USER_A], [RECIPE_B1, USER_B], [RECIPE_B2, USER_B], [RECIPE_A2, USER_A], [RECIPE_A3, USER_A]] as const) {
       // eslint-disable-next-line no-await-in-loop -- The recipes are created one after the other.
-      await repository.insertIfAbsent({ createdByUserId, id, difficulty: 2, title: id })
+      await repository.insertIfAbsent({ createdByUserId, id, difficulty: 2, dishTypeCode: 'MAIN_COURSE', title: id })
     }
 
     await current.update(recipeTable).set(updateSet(recipeTable, { deletedAt: RETIREMENT }))
@@ -94,10 +101,6 @@ const insertReferences = async (drizzleService: DrizzleService) => {
   ].map((ingredient) => {
     return { ...ingredient, carbs: zero, defaultAisleCode: 'produce', defaultUnitCode: 'ml', dietRank: 0, fat: zero, fiber: zero, kcal: zero, protein: zero }
   })))
-  await database.insert(categoryTable).values(insertValues(categoryTable, [
-    { id: MAIN_COURSE, kind: 'DISH_TYPE' as const, label: 'Main course' },
-    { id: RETIRED_CATEGORY, kind: 'TAG' as const, label: 'Retired category', retiredAt: RETIREMENT },
-  ]))
 }
 
 describe(RecipesRepository, () => {
@@ -145,11 +148,13 @@ describe(RecipesRepository, () => {
 
       const { repository, transactions } = createRepository(drizzleService)
 
+      await insertDishTypes(drizzleService)
+
       const insertedIds = await transactions.write(PRINCIPAL, async () => {
         await transactions.current.insert(userTable).values(insertValues(userTable, [{ id: USER_A }]))
 
-        const first = await repository.insertIfAbsent({ createdByUserId: USER_A, id: RECIPE_A1, difficulty: 2, title: 'Tart' })
-        const second = await repository.insertIfAbsent({ createdByUserId: USER_A, id: RECIPE_A1, difficulty: 3, title: 'Other tart' })
+        const first = await repository.insertIfAbsent({ createdByUserId: USER_A, id: RECIPE_A1, difficulty: 2, dishTypeCode: 'MAIN_COURSE', title: 'Tart' })
+        const second = await repository.insertIfAbsent({ createdByUserId: USER_A, id: RECIPE_A1, difficulty: 3, dishTypeCode: 'MAIN_COURSE', title: 'Other tart' })
 
         return [first, second]
       })
@@ -164,7 +169,7 @@ describe(RecipesRepository, () => {
     it('should refuse to write outside a transaction', async ({ drizzleService }) => {
       expect.assertions(1)
 
-      await expect(createRepository(drizzleService).repository.insertIfAbsent({ createdByUserId: USER_A, difficulty: 2, title: 'Tart' })).rejects.toThrow('No open transaction')
+      await expect(createRepository(drizzleService).repository.insertIfAbsent({ createdByUserId: USER_A, difficulty: 2, dishTypeCode: 'MAIN_COURSE', title: 'Tart' })).rejects.toThrow('No open transaction')
     })
   })
 
@@ -178,7 +183,6 @@ describe(RecipesRepository, () => {
       await insertRecipes(drizzleService)
       await transactions.write(PRINCIPAL, async () => {
         await repository.insertComponents(RECIPE_A3, {
-          categoryIds: [MAIN_COURSE],
           ingredients: [
             { ingredientId: LEEK, quantity: new Decimal('2'), unitCode: 'ml' },
             { ingredientId: CREAM, quantity: new Decimal('20.5'), unitCode: 'ml' },
@@ -205,7 +209,7 @@ describe(RecipesRepository, () => {
       expect(document?.steps.map(({ duration, instruction }) => {
         return { duration: duration?.toString(), instruction }
       })).toStrictEqual([{ duration: undefined, instruction: 'Cut.' }, { duration: 'PT5M', instruction: 'Cook.' }])
-      expect({ categoryIds: document?.categoryIds, positions }).toStrictEqual({ categoryIds: [MAIN_COURSE], positions: [{ position: 1 }, { position: 2 }] })
+      expect(positions).toStrictEqual([{ position: 1 }, { position: 2 }])
     })
 
     it('should insert nothing for empty lists', async ({ drizzleService }) => {
@@ -215,7 +219,7 @@ describe(RecipesRepository, () => {
 
       await insertRecipes(drizzleService)
       await transactions.write(PRINCIPAL, async () => {
-        await repository.insertComponents(RECIPE_A3, { categoryIds: [], ingredients: [], steps: [] })
+        await repository.insertComponents(RECIPE_A3, { ingredients: [], steps: [] })
       })
 
       const ingredients = await drizzleService.database
@@ -227,22 +231,23 @@ describe(RecipesRepository, () => {
   })
 
   describe('findUsableReferences', () => {
-    it('should keep every listed ingredient, and the units and categories not retired', async ({ drizzleService }) => {
+    it('should keep every listed ingredient, and the units and dish types not retired', async ({ drizzleService }) => {
       expect.assertions(1)
 
       const { repository, transactions } = createRepository(drizzleService)
 
       await insertReferences(drizzleService)
+      await insertDishTypes(drizzleService)
 
       const references = await transactions.read(async () => {
         return repository.findUsableReferences({
-          categoryIds: [MAIN_COURSE, RETIRED_CATEGORY],
+          dishTypeCodes: ['MAIN_COURSE', 'OLD_STARTER', 'DESSERT'],
           ingredientIds: [LEEK, UNKNOWN_INGREDIENT],
           unitCodes: ['ml', 'cup', 'oz'],
         })
       })
 
-      expect(references).toStrictEqual({ categoryIds: new Set([MAIN_COURSE]), ingredientIds: new Set([LEEK]), unitCodes: new Set(['ml']) })
+      expect(references).toStrictEqual({ dishTypeCodes: new Set(['MAIN_COURSE']), ingredientIds: new Set([LEEK]), unitCodes: new Set(['ml']) })
     })
   })
 
@@ -310,7 +315,6 @@ describe(RecipesRepository, () => {
       await transactions.write(PRINCIPAL, async () => {
         await transactions.current.insert(recipeCookingMethodTable).values(insertValues(recipeCookingMethodTable, [{ recipeId: RECIPE_A3, methodCode: 'oven' }]))
         await repository.insertComponents(RECIPE_A3, {
-          categoryIds: [MAIN_COURSE],
           ingredients: [{ ingredientId: LEEK, quantity: new Decimal('2'), unitCode: 'ml' }],
           steps: [{ duration: undefined, instruction: 'Cut.' }],
         })
@@ -323,14 +327,13 @@ describe(RecipesRepository, () => {
       const methods = await drizzleService.database.select({ methodCode: recipeCookingMethodTable.methodCode }).from(recipeCookingMethodTable)
 
       expect({
-        categoryIds: document?.categoryIds,
         ingredientIds: document?.ingredients.map(({ ingredientId }) => {
           return ingredientId
         }),
         steps: document?.steps.map(({ instruction }) => {
           return instruction
         }),
-      }).toStrictEqual({ categoryIds: [MAIN_COURSE], ingredientIds: [CREAM], steps: ['Cut.'] })
+      }).toStrictEqual({ ingredientIds: [CREAM], steps: ['Cut.'] })
       expect(methods).toStrictEqual([{ methodCode: 'oven' }])
     })
   })

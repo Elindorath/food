@@ -33,17 +33,6 @@
         "retired_at": null
       }
     },
-    "category": {
-      "table": "category",
-      "comment": "kind:reference",
-      "columns": {
-        "id": null,
-        "kind": null,
-        "label": null,
-        "image_url": null,
-        "retired_at": null
-      }
-    },
     "cooking_method": {
       "table": "cooking_method",
       "comment": "kind:reference",
@@ -69,6 +58,17 @@
         "checked_step_positions": null,
         "finished_at": null,
         "abandoned_at": null
+      }
+    },
+    "dish_type": {
+      "table": "dish_type",
+      "comment": "kind:reference",
+      "columns": {
+        "code": null,
+        "label": null,
+        "rank": null,
+        "image_url": null,
+        "retired_at": null
       }
     },
     "ingredient_allergen": {
@@ -118,17 +118,11 @@
         "user_id": null,
         "date": null,
         "slot": null,
-        "position": null,
         "recipe_id": null,
-        "servings": null
-      }
-    },
-    "recipe_category": {
-      "table": "recipe_category",
-      "comment": "kind:component",
-      "columns": {
-        "recipe_id": null,
-        "category_id": null
+        "servings": null,
+        "placement_changed_at": null,
+        "servings_changed_at": null,
+        "deleted_at": null
       }
     },
     "recipe_cooking_method": {
@@ -187,6 +181,7 @@
         "prep_duration": null,
         "cook_duration": null,
         "difficulty": null,
+        "dish_type_code": null,
         "deleted_at": null
       }
     },
@@ -259,9 +254,9 @@
       "table": "unit",
       "comment": "kind:reference",
       "columns": {
+        "abbreviation": null,
         "code": null,
         "label": null,
-        "abbreviation": null,
         "dimension": null,
         "to_base": null,
         "retired_at": null
@@ -332,14 +327,6 @@
     }
   },
   "enums": {
-    "category_kind": {
-      "name": "category_kind",
-      "comment": null,
-      "values": [
-        "DISH_TYPE",
-        "TAG"
-      ]
-    },
     "meal_slot": {
       "name": "meal_slot",
       "comment": null,

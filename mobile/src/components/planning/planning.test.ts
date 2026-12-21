@@ -1,7 +1,7 @@
 import { i18n } from '@lingui/core'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 
-import { endOfWeek, formatDayNames, formatShortSlot, formatSlot, formatWeekRange, mealAt, startOfWeek, weekDays } from './planning'
+import { endOfWeek, formatDayNames, formatShortSlot, formatSlot, formatWeekRange, mealsAt, startOfWeek, weekDays } from './planning'
 
 import type { PlannedMeal } from './planning'
 
@@ -46,10 +46,12 @@ describe('planning', () => {
     expect(formatDayNames(i18n, weekDays(Temporal.PlainDate.from('2026-11-09')).slice(0, 3))).toBe('lundi, mardi et mercredi')
   })
 
-  it('should find the meal of a slot', () => {
-    const meal: PlannedMeal = { id: 'm1', date: Temporal.PlainDate.from('2026-11-12'), meal: 'dinner', recipe: { id: 'r1', title: 'Risotto' }, servings: 2 }
+  it('should find the meals of a slot in their order', () => {
+    const date = Temporal.PlainDate.from('2026-11-12')
+    const soup: PlannedMeal = { id: 'm1', date, meal: 'dinner', recipe: { id: 'r1', title: 'Velouté' }, servings: 2 }
+    const risotto: PlannedMeal = { id: 'm2', date, meal: 'dinner', recipe: { id: 'r2', title: 'Risotto' }, servings: 2 }
 
-    expect(mealAt([meal], Temporal.PlainDate.from('2026-11-12'), 'dinner')).toBe(meal)
-    expect(mealAt([meal], Temporal.PlainDate.from('2026-11-12'), 'lunch')).toBeUndefined()
+    expect(mealsAt([soup, risotto], date, 'dinner')).toStrictEqual([soup, risotto])
+    expect(mealsAt([soup, risotto], date, 'lunch')).toStrictEqual([])
   })
 })

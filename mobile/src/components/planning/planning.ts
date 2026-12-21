@@ -22,6 +22,9 @@ type PlannedMeal = {
   meal: Meal;
   recipe: RecipeSummary;
   servings: number;
+
+  /** The recipe was deleted: the meal keeps it, and it no longer opens. */
+  archived?: boolean;
 }
 
 type PlannedMealChange = Partial<Pick<PlannedMeal, 'date' | 'meal' | 'servings'>>
@@ -89,18 +92,19 @@ const formatWeekRange = (i18n: I18n, weekStart: Temporal.PlainDate) => {
     .join('')
 }
 
-const mealAt = (meals: PlannedMeal[], date: Temporal.PlainDate, meal: Meal) => {
-  return meals.find((planned) => {
-    return planned.meal === meal && planned.date.equals(date)
-  })
-}
-
 const mealLabel = (i18n: I18n, meal: Meal) => {
   const label = MEALS.find(({ key }) => {
     return key === meal
   })?.label
 
   return label === undefined ? '' : i18n._(label)
+}
+
+/** The meals of a slot, in their order in `meals`. */
+const mealsAt = (meals: PlannedMeal[], date: Temporal.PlainDate, meal: Meal) => {
+  return meals.filter((planned) => {
+    return planned.meal === meal && planned.date.equals(date)
+  })
 }
 
 /** First day of the week holding the date, e.g. Monday in France, Sunday in the United States. */
@@ -122,9 +126,9 @@ export {
   formatShortSlot,
   formatSlot,
   formatWeekRange,
-  mealAt,
   mealLabel,
   MEALS,
+  mealsAt,
   startOfWeek,
   weekDays,
 }

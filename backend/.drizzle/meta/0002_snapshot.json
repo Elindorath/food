@@ -1,6 +1,6 @@
 {
-  "id": "f68b0586-a264-454b-9c10-51bbd5ada061",
-  "prevId": "d43a06f2-3a26-4d88-8e24-8e2424f52318",
+  "id": "54d5e90b-2c5c-440e-a739-6702ae83f935",
+  "prevId": "8a27f8e0-51e8-401c-8a61-deab57d26329",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -237,67 +237,6 @@
         "uq_allergen_label": {
           "name": "uq_allergen_label",
           "columns": [
-            "label"
-          ],
-          "nullsNotDistinct": false
-        }
-      },
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.category": {
-      "name": "category",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "uuidv7()"
-        },
-        "kind": {
-          "name": "kind",
-          "type": "category_kind",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "label": {
-          "name": "label",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "image_url": {
-          "name": "image_url",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "retired_at": {
-          "name": "retired_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {},
-      "compositePrimaryKeys": {
-        "pk_category": {
-          "name": "pk_category",
-          "columns": [
-            "id"
-          ]
-        }
-      },
-      "uniqueConstraints": {
-        "uq_category_kind_label": {
-          "name": "uq_category_kind_label",
-          "columns": [
-            "kind",
             "label"
           ],
           "nullsNotDistinct": false
@@ -545,6 +484,64 @@
           "value": "coalesce(0 < all(\"cooking_session\".\"checked_step_positions\"), false)"
         }
       },
+      "isRLSEnabled": false
+    },
+    "public.dish_type": {
+      "name": "dish_type",
+      "schema": "",
+      "columns": {
+        "code": {
+          "name": "code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "label": {
+          "name": "label",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "rank": {
+          "name": "rank",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "image_url": {
+          "name": "image_url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "retired_at": {
+          "name": "retired_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {
+        "pk_dish_type": {
+          "name": "pk_dish_type",
+          "columns": [
+            "code"
+          ]
+        }
+      },
+      "uniqueConstraints": {
+        "uq_dish_type_rank": {
+          "name": "uq_dish_type_rank",
+          "columns": [
+            "rank"
+          ],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
       "isRLSEnabled": false
     },
     "public.ingredient_allergen": {
@@ -972,12 +969,6 @@
           "primaryKey": false,
           "notNull": true
         },
-        "position": {
-          "name": "position",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
         "recipe_id": {
           "name": "recipe_id",
           "type": "uuid",
@@ -989,6 +980,24 @@
           "type": "integer",
           "primaryKey": false,
           "notNull": true
+        },
+        "placement_changed_at": {
+          "name": "placement_changed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "servings_changed_at": {
+          "name": "servings_changed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -1073,82 +1082,6 @@
           "value": "\"meal_plan_entry\".\"servings\" >= 1"
         }
       },
-      "isRLSEnabled": false
-    },
-    "public.recipe_category": {
-      "name": "recipe_category",
-      "schema": "",
-      "columns": {
-        "recipe_id": {
-          "name": "recipe_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "category_id": {
-          "name": "category_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {
-        "ix_recipe_category_category_id": {
-          "name": "ix_recipe_category_category_id",
-          "columns": [
-            {
-              "expression": "category_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "with": {},
-          "method": "btree",
-          "concurrently": false
-        }
-      },
-      "foreignKeys": {
-        "fk_recipe_category_recipe_id": {
-          "name": "fk_recipe_category_recipe_id",
-          "tableFrom": "recipe_category",
-          "columnsFrom": [
-            "recipe_id"
-          ],
-          "tableTo": "recipe",
-          "columnsTo": [
-            "id"
-          ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
-        },
-        "fk_recipe_category_category_id": {
-          "name": "fk_recipe_category_category_id",
-          "tableFrom": "recipe_category",
-          "columnsFrom": [
-            "category_id"
-          ],
-          "tableTo": "category",
-          "columnsTo": [
-            "id"
-          ],
-          "onUpdate": "no action",
-          "onDelete": "restrict"
-        }
-      },
-      "compositePrimaryKeys": {
-        "pk_recipe_category": {
-          "name": "pk_recipe_category",
-          "columns": [
-            "recipe_id",
-            "category_id"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
       "isRLSEnabled": false
     },
     "public.recipe_cooking_method": {
@@ -1621,6 +1554,12 @@
           "primaryKey": false,
           "notNull": true
         },
+        "dish_type_code": {
+          "name": "dish_type_code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
         "deleted_at": {
           "name": "deleted_at",
           "type": "timestamp with time zone",
@@ -1634,6 +1573,21 @@
           "columns": [
             {
               "expression": "created_by_user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        },
+        "ix_recipe_dish_type_code": {
+          "name": "ix_recipe_dish_type_code",
+          "columns": [
+            {
+              "expression": "dish_type_code",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -1762,6 +1716,19 @@
           "tableTo": "user",
           "columnsTo": [
             "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "restrict"
+        },
+        "fk_recipe_dish_type_code": {
+          "name": "fk_recipe_dish_type_code",
+          "tableFrom": "recipe",
+          "columnsFrom": [
+            "dish_type_code"
+          ],
+          "tableTo": "dish_type",
+          "columnsTo": [
+            "code"
           ],
           "onUpdate": "no action",
           "onDelete": "restrict"
@@ -2517,6 +2484,12 @@
       "name": "unit",
       "schema": "",
       "columns": {
+        "abbreviation": {
+          "name": "abbreviation",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
         "code": {
           "name": "code",
           "type": "text",
@@ -2964,7 +2937,7 @@
           "type": "integer",
           "primaryKey": false,
           "notNull": true,
-          "default": 3
+          "default": "3"
         },
         "reminder_time": {
           "name": "reminder_time",
@@ -3071,14 +3044,6 @@
     }
   },
   "enums": {
-    "public.category_kind": {
-      "name": "category_kind",
-      "schema": "public",
-      "values": [
-        "DISH_TYPE",
-        "TAG"
-      ]
-    },
     "public.meal_slot": {
       "name": "meal_slot",
       "schema": "public",

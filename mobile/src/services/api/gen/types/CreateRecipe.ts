@@ -8,7 +8,6 @@ export type CreateRecipe = {
    * Format: `uuid`
    */
   id?: string;
-  categoryIds: string[];
   cookDuration?: string | null;
   description?: string | null;
   /**
@@ -16,6 +15,10 @@ export type CreateRecipe = {
    * @maximum 5
    */
   difficulty: number;
+  /**
+   * @minLength 1
+   */
+  dishTypeCode: string;
   ingredients: {
     /**
      * Format: `uuid`

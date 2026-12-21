@@ -34,6 +34,7 @@ const recipeSummarySelection = {
   averageRating,
   cookDuration: recipeTable.cookDuration,
   difficulty: recipeTable.difficulty,
+  dishTypeCode: recipeTable.dishTypeCode,
   photoUrl: recipeTable.photoUrl,
   prepDuration: recipeTable.prepDuration,
   ratingCount,
@@ -44,6 +45,7 @@ type RecipeSummaryRow = {
   averageRating: BigNumber | null;
   cookDuration: Temporal.Duration;
   difficulty: number;
+  dishTypeCode: string;
   id: string;
   photoUrl: string | null;
   prepDuration: Temporal.Duration;
@@ -56,6 +58,7 @@ const toRecipeSummary = (row: RecipeSummaryRow): RecipeSummary => {
     id: row.id,
     cookDuration: row.cookDuration.toString(),
     difficulty: row.difficulty,
+    dishTypeCode: row.dishTypeCode,
     photoUrl: row.photoUrl,
     prepDuration: row.prepDuration.toString(),
     ratingAverage: row.averageRating?.toNumber() ?? null,

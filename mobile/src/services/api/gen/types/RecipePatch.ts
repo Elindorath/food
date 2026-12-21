@@ -4,7 +4,6 @@
 */
 
 export type RecipePatch = {
-  categoryIds?: string[];
   cookDuration?: string | null;
   description?: string | null;
   /**
@@ -12,6 +11,10 @@ export type RecipePatch = {
    * @maximum 5
    */
   difficulty?: number;
+  /**
+   * @minLength 1
+   */
+  dishTypeCode?: string;
   ingredients?: {
     /**
      * Format: `uuid`

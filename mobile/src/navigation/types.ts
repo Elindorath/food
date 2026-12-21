@@ -26,7 +26,9 @@ type RootStackParameterList = {
 type TabParameterList = {
   home: NavigatorScreenParams<HomeStackParameterList>;
   inventory: undefined;
-  planning: undefined;
+
+  // `weekOf`: a day of the shown week, the current one by default.
+  planning: { weekOf?: string; } | undefined;
   recipes: NavigatorScreenParams<RecipesStackParameterList>;
   shoppingList: undefined;
 }

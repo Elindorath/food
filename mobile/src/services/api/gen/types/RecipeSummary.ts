@@ -18,6 +18,7 @@ export type RecipeSummary = {
    * @maximum 5
    */
   difficulty: number;
+  dishTypeCode: string;
   photoUrl: string | null;
   /**
    * Format: `duration`
