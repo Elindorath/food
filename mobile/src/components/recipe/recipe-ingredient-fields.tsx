@@ -8,6 +8,8 @@ import { IngredientInputRow } from './ingredient-input-row'
 import { formatUnit } from './recipe-form'
 import { UnitSheet } from './unit-sheet'
 
+import type { Except } from 'type-fest'
+
 import type { IngredientOption, RecipeFormValues, UnitOption } from './recipe-form'
 
 export type RecipeIngredientFieldsProps = {
@@ -55,7 +57,7 @@ export const RecipeIngredientFields = ({
     }))
   }
 
-  const addIngredient = (ingredient: Omit<FormIngredient, 'key'>) => {
+  const addIngredient = (ingredient: Except<FormIngredient, 'key'>) => {
     onChange([...ingredients, { ...ingredient, key: generateId() }])
     setQuery('')
   }

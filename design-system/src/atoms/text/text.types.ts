@@ -6,12 +6,12 @@ import type { TextColor } from '../../theme/types'
 import type { Typography } from '../../tokens/typography/typography'
 
 import type { TextProps as RNTextProps } from 'react-native'
+import type { Except } from 'type-fest'
 
 type TextAlign = 'center' | 'left' | 'right'
 
-type TextProps = Omit<RNTextProps, 'style'> & {
+type TextProps = Except<RNTextProps, 'style'> & {
   align?: TextAlign;
-  testID?: string;
   textColor?: TextColor;
   variant?: TextVariant;
 }

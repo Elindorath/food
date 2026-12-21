@@ -11,6 +11,7 @@ import type {
   PgTableExtraConfigValue,
   UpdateDeleteAction,
 } from 'drizzle-orm/pg-core'
+import type { SetFieldType } from 'type-fest'
 
 import type { TablePrivileges } from './privileges.ts'
 
@@ -83,7 +84,7 @@ function foreignKeyConstraints(foreignKeys: AnyIndexedForeignKey[] = []) {
 }
 
 // Also takes a table column, which `foreignKey` accepts as well.
-function referenceConstraint({ column, onDelete, references }: Omit<AnyReference, 'column'> & { column: AnyPgColumn; }) {
+function referenceConstraint({ column, onDelete, references }: SetFieldType<AnyReference, 'column', AnyPgColumn>) {
   return foreignKey({ name: foreignKeyName(column), columns: [column], foreignColumns: [references] }).onDelete(onDelete)
 }
 

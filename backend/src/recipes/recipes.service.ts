@@ -7,9 +7,11 @@ import type { ValidationError } from '../problems/problem.ts'
 
 import { RecipesRepository } from './recipes.repository.ts'
 
+import type { AsyncReturnType } from 'type-fest'
+
 import type { CreateRecipe, Recipe } from './recipe-schema.ts'
 
-type RecipeDocument = NonNullable<Awaited<ReturnType<RecipesRepository['findDocument']>>>
+type RecipeDocument = NonNullable<AsyncReturnType<RecipesRepository['findDocument']>>
 
 const toRecipe = ({ categoryIds, ingredients, recipe, steps }: RecipeDocument): Recipe => {
   return {

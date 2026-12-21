@@ -5,6 +5,7 @@ import { withTableKind } from './table-kind.ts'
 import { foreignKeyConstraints, typedPgTable } from './table-options.ts'
 
 import type { AnyPgColumn, ExtraConfigColumn } from 'drizzle-orm/pg-core'
+import type { Except } from 'type-fest'
 
 import type { Columns, ConfigColumns, ForeignKeyColumns, ReferencedColumn, TableOptions } from './table-options.ts'
 
@@ -20,7 +21,7 @@ type ComponentKey<TName extends string, TColumns extends Columns> = {
   key?: ExtraConfigColumn;
 }
 
-type ComponentTableOptions<TName extends string, TColumns extends Columns> = Omit<
+type ComponentTableOptions<TName extends string, TColumns extends Columns> = Except<
   TableOptions<TName, TColumns>,
   'foreignKeys'
 > & {

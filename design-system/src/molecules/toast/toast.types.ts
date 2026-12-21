@@ -2,13 +2,14 @@
  * Toast component types
  */
 
+import type { Action } from '../../technical/action/action.types'
+
 type ToastProps = {
   message: string;
-  actionLabel?: string;
+  action?: Action;
 
   /** In ms. */
   duration?: number;
-  onAction?: () => void;
 
   /** Called after `duration`: the parent unmounts the Toast. */
   onDismiss?: () => void;

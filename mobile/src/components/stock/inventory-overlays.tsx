@@ -105,16 +105,18 @@ const InventoryOverlays = ({
               toast.kind === 'removed'
                 ? (
                     <Toast
-                      actionLabel={onRestoreItem && t`Annuler`}
+                      action={
+                        onRestoreItem && {
+                          label: t`Annuler`,
+                          onPress: () => {
+                            onRestoreItem(toast.item)
+                            onDismissToast()
+                          },
+                        }
+                      }
                       duration={UNDO_DURATION}
                       key={toast.item.id}
                       message={t`${ph({ name: toast.item.name })} retiré du stock`}
-                      onAction={
-                        () => {
-                          onRestoreItem?.(toast.item)
-                          onDismissToast()
-                        }
-                      }
                       onDismiss={onDismissToast}
                       testID="removed-toast"
                       variant="success"

@@ -4,7 +4,8 @@
 
 import type { InputProps } from '../../atoms/input/input.types'
 
-export type SearchBarProps = Omit<InputProps, 'accessory' | 'label'> & {
+import type { Except } from 'type-fest'
+
+export type SearchBarProps = Except<InputProps, 'accessory' | 'label'> & {
   onSearch?: (query: string) => void;
-  placeholder?: string;
 }

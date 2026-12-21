@@ -6,9 +6,6 @@ import type { Meta, StoryObj } from '@storybook/react-native-web-vite'
 
 const meta = {
   argTypes: {
-    actionLabel: {
-      control: 'text',
-    },
     icon: {
       control: 'text',
     },
@@ -47,9 +44,8 @@ const Default: Story = {
 
 const WithAction: Story = {
   args: {
-    actionLabel: 'Add Recipe',
+    action: { label: 'Add Recipe', onPress: fn<() => void>() },
     message: 'Start by adding your first recipe!',
-    onAction: fn<() => void>(),
     title: 'No recipes found',
   },
   parameters: {
@@ -59,10 +55,9 @@ const WithAction: Story = {
 
 const CustomIcon: Story = {
   args: {
-    actionLabel: 'Clear Filters',
+    action: { label: 'Clear Filters', onPress: fn<() => void>() },
     icon: 'search',
     message: 'Try adjusting your search criteria',
-    onAction: fn<() => void>(),
     title: 'No results',
   },
   parameters: {
@@ -81,10 +76,9 @@ const Minimal: Story = {
 
 const Inline: Story = {
   args: {
-    actionLabel: 'Clear Filters',
+    action: { label: 'Clear Filters', onPress: fn<() => void>() },
     icon: 'search',
     message: 'Try adjusting your search criteria',
-    onAction: fn<() => void>(),
     size: 'inline',
     title: 'No results',
   },

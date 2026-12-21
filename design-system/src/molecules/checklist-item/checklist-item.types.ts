@@ -2,6 +2,8 @@
  * ChecklistItem component types
  */
 
+import type { Action } from '../../technical/action/action.types'
+
 export type ChecklistItemProps = {
   checked: boolean;
   children: string;
@@ -9,12 +11,9 @@ export type ChecklistItemProps = {
   /** Duration of a step, source of a shopping item. */
   caption?: string;
 
-  /** Name of the VoiceOver action that does the same as onLongPress. */
-  longPressLabel?: string;
+  /** Secondary action on the row, e.g. opening the item's details. Its label names the matching VoiceOver action. */
+  longPressAction?: Action;
   onChange?: (isChecked: boolean) => void;
-
-  /** Secondary action on the row, e.g. opening the item's details. */
-  onLongPress?: () => void;
   showDivider?: boolean;
   testID?: string;
 

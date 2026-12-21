@@ -17,6 +17,7 @@ import { typedPgTable } from './table-options.ts'
 
 import type { Column, SQL, Table } from 'drizzle-orm'
 import type { AnyPgColumn, PgColumnBuilderBase, PgTable } from 'drizzle-orm/pg-core'
+import type { ConditionalKeys } from 'type-fest'
 
 import type { AggregateRoot } from './aggregate-root.ts'
 import type { TablePrivileges } from './privileges.ts'
@@ -27,9 +28,7 @@ const SERIAL_TYPES: { [serial: string]: string; } = { bigserial: 'bigint', seria
 type CapturedRow<T extends Table, E> = Omit<T['$inferSelect'], ExcludedKey<T, E>>
 
 /** Keys of the columns of `T` that are among `E`. */
-type ExcludedKey<T extends Table, E> = {
-  [K in keyof T['_']['columns']]: T['_']['columns'][K] extends E ? K : never
-}[keyof T['_']['columns']]
+type ExcludedKey<T extends Table, E> = ConditionalKeys<T['_']['columns'], E>
 
 type JsonRow = { [name: string]: unknown; }
 

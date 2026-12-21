@@ -61,20 +61,16 @@ const HeaderActionButton = ({ action }: { readonly action: HeaderAction; }) => {
   if (action.icon !== undefined) {
     return (
       <IconButton
-        accessibilityLabel={action.label ?? ''}
+        accessibilityLabel={action.label}
         icon={action.icon}
         onPress={action.onPress}
       />
     )
   }
 
-  if (action.label !== undefined) {
-    return (
-      <Button onPress={action.onPress} size="small" variant="ghost">
-        {action.label}
-      </Button>
-    )
-  }
-
-  return null
+  return (
+    <Button onPress={action.onPress} size="small" variant="ghost">
+      {action.label}
+    </Button>
+  )
 }

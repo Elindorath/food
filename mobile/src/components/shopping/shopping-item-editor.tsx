@@ -49,16 +49,18 @@ const ShoppingItemEditor = ({
         removed !== undefined && (
           <View pointerEvents="box-none" style={styles.toast}>
             <Toast
-              actionLabel={onRestoreItem && t`Annuler`}
+              action={
+                onRestoreItem && {
+                  label: t`Annuler`,
+                  onPress: () => {
+                    onRestoreItem(removed)
+                    setRemoved(undefined)
+                  },
+                }
+              }
               duration={UNDO_DURATION}
               key={removed.id}
               message={t`Retiré de la liste : ${ph({ name: removed.name })}`}
-              onAction={
-                () => {
-                  onRestoreItem?.(removed)
-                  setRemoved(undefined)
-                }
-              }
               onDismiss={
                 () => {
                   setRemoved(undefined)

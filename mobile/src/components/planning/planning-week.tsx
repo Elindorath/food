@@ -59,10 +59,9 @@ export const PlanningWeek = ({ isLoading, meals, onOpenMeal, onOpenSlot, onShowC
       {
         isWeekEmpty && (
           <EmptyState
-            actionLabel={onShowCurrentWeek && t`Revenir à cette semaine`}
+            action={onShowCurrentWeek && { label: t`Revenir à cette semaine`, onPress: onShowCurrentWeek }}
             icon="calendar"
             message={t`Touchez un créneau pour y ajouter une recette, ou planifiez-la depuis sa fiche.`}
-            onAction={onShowCurrentWeek}
             size="inline"
             title={t`Rien de prévu cette semaine`}
           />

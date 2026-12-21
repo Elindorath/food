@@ -85,9 +85,8 @@ const Empty: Story = {
   args: {
     ...Results.args,
     empty: {
-      actionLabel: 'Créer une recette',
+      action: { label: 'Créer une recette', onPress: fn<() => void>() },
       message: 'Commencez par ajouter votre première recette.',
-      onAction: fn<() => void>(),
       title: 'Aucune recette',
     },
     state: 'empty',

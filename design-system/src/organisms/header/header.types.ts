@@ -2,12 +2,12 @@
  * Header component types
  */
 
+import type { Action } from '../../technical/action/action.types'
 import type { IconName } from '../../tokens/icons/icons'
 
-type HeaderAction = {
-  onPress: () => void;
+/** With an icon, the label names the icon button. */
+type HeaderAction = Action & {
   icon?: IconName;
-  label?: string;
 }
 
 type HeaderProps = {

@@ -9,6 +9,8 @@ import { PlanningContent } from '@/components/planning/planning-content'
 import { PlanningOverlays } from '@/components/planning/planning-overlays'
 import { useSheet } from '@/hooks/use-sheet'
 
+import type { Except } from 'type-fest'
+
 import type { Meal, PlannedMeal, PlannedMealChange, Slot } from '@/components/planning/planning'
 import type { PlanningToast } from '@/components/planning/planning-overlays'
 import type { RecipeSummary } from '@/components/recipe/recipe'
@@ -38,7 +40,7 @@ export type PlanningScreenProps = {
   readonly onRetry?: () => void;
 
   /** Search of the sheet that fills an empty slot. */
-  readonly search?: Omit<SearchPanelProps, 'onRecipePress'>;
+  readonly search?: Except<SearchPanelProps, 'onRecipePress'>;
   readonly testID?: string;
 
   /** Day the week opens on; earlier days of this week start hidden. */

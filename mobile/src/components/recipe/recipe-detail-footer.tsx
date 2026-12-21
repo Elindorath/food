@@ -3,6 +3,8 @@ import { Trans, useLingui } from '@lingui/react/macro'
 import { View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
 
+import type { Except } from 'type-fest'
+
 export type RecipeDetailFooterProps = {
   readonly checkedStepCount: number;
   readonly isCooking: boolean;
@@ -30,7 +32,7 @@ const Actions = ({
   onRestart,
   onStartCooking,
   stepCount,
-}: Omit<RecipeDetailFooterProps, 'bottomInset'>) => {
+}: Except<RecipeDetailFooterProps, 'bottomInset'>) => {
   const { t } = useLingui()
 
   if (isCooking) {

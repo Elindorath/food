@@ -63,7 +63,7 @@ describe(RemindersScreen, () => {
       platform.device = 'iphone'
     })
 
-    await render(<RemindersScreen onChange={vi.fn<(value: Reminder) => void>()} value={reminder} notificationsDenied />)
+    await render(<RemindersScreen onChange={vi.fn<(value: Reminder) => void>()} onOpenSystemSettings={vi.fn<() => void>()} value={reminder} notificationsDenied />)
 
     expect(screen.getByText('Autorisez les notifications de Food dans les paramètres de l’appareil pour recevoir les rappels.')).toBeOnTheScreen()
     expect(screen.getByText('Ouvrir les paramètres')).toBeOnTheScreen()

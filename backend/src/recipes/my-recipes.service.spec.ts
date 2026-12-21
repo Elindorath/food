@@ -12,7 +12,9 @@ import { compileService } from '../testing/compile-service.ts'
 import { MyRecipesService } from './my-recipes.service.ts'
 import { RecipesRepository } from './recipes.repository.ts'
 
-type Row = Awaited<ReturnType<RecipesRepository['findSummariesOf']>>[number]
+import type { AsyncReturnType } from 'type-fest'
+
+type Row = AsyncReturnType<RecipesRepository['findSummariesOf']>[number]
 
 const KEY_LENGTH = 32
 const principal = { sessionId: 'development', userId: '019b0f7e-0000-7000-8000-000000000001' }
