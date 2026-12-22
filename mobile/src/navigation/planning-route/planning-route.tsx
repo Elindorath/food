@@ -1,16 +1,16 @@
-import { useLingui } from '@lingui/react/macro'
 import { useState } from 'react'
 import { Keyboard } from 'react-native'
 
 import { useSettings } from '@/account/settings'
 import { startOfWeek } from '@/components/planning/planning'
 import { PlanningScreen } from '@/screens/planning-screen/planning-screen'
-import { isRetryable } from '@/services/api/is-retryable'
 import { usePlanningChanges } from '@/services/api/use-planning-changes'
 import { usePlanningWeek } from '@/services/api/use-planning-week'
 import { useRecipeSearch } from '@/services/api/use-recipe-search'
 
 import type { RootStackParameterList, TabParameterList } from '../types'
+
+import { usePlanningChangeError } from './use-planning-change-error'
 
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs'
 import type { CompositeScreenProps } from '@react-navigation/native'
@@ -26,26 +26,18 @@ type PlanningRouteProps = CompositeScreenProps<
 
 /** The week of the `weekOf` parameter, the current one by default; a recipe added from the sheet gets the default servings. */
 export const PlanningRoute = ({ navigation, route }: PlanningRouteProps) => {
-  const { t } = useLingui()
   const { settings } = useSettings()
   const today = Temporal.Now.plainDateISO()
   const weekOf = route.params?.weekOf
   const weekStart = startOfWeek(weekOf === undefined ? today : Temporal.PlainDate.from(weekOf))
   const week = usePlanningWeek(weekStart)
   const changes = usePlanningChanges()
+  const changeError = usePlanningChangeError(changes.error)
   const search = useSlotSearch()
-
-  const changeError = () => {
-    if (changes.error === null) {
-      return undefined
-    }
-
-    return isRetryable(changes.error) ? t`Le planning n'a pas pu être modifié. Vérifiez la connexion et réessayez.` : t`Le planning n'a pas pu être modifié.`
-  }
 
   return (
     <PlanningScreen
-      changeError={changeError()}
+      changeError={changeError}
       hasError={week.isError}
       isLoading={week.isPending}
       meals={week.data}

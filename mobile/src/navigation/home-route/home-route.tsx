@@ -1,0 +1,81 @@
+import { HomeScreen } from '@/screens/home-screen/home-screen'
+import { usePlanningChanges } from '@/services/api/use-planning-changes'
+
+import { usePlanningChangeError } from '../planning-route/use-planning-change-error'
+import type { HomeStackParameterList, RootStackParameterList, TabParameterList } from '../types'
+
+import { useHome } from './use-home'
+
+import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs'
+import type { CompositeScreenProps } from '@react-navigation/native'
+import type { NativeStackScreenProps } from '@react-navigation/native-stack'
+
+type HomeRouteProps = CompositeScreenProps<
+  NativeStackScreenProps<HomeStackParameterList, 'homeRoot'>,
+  CompositeScreenProps<BottomTabScreenProps<TabParameterList>, NativeStackScreenProps<RootStackParameterList>>
+>
+
+/** Today's meals, the batches to use soon and the shopping list; the welcome panels until there is a recipe, a meal or a batch. */
+export const HomeRoute = ({ navigation }: HomeRouteProps) => {
+  const now = Temporal.Now.plainDateTimeISO()
+  const today = now.toPlainDate()
+  const home = useHome(today)
+  const changes = usePlanningChanges()
+  const changeError = usePlanningChangeError(changes.error)
+
+  const openPlanning = () => {
+    navigation.navigate('planning', { weekOf: today.toString() })
+  }
+
+  return (
+    <HomeScreen
+      changeError={changeError}
+      expiringItems={home.expiringItems}
+      isFirstLaunch={home.isFirstLaunch}
+      isLoading={home.isLoading}
+      meals={home.meals}
+      now={now}
+      onAddMeal={openPlanning}
+      onAddRecipe={
+        () => {
+          navigation.navigate('recipeForm')
+        }
+      }
+      onChangeMeal={changes.change}
+      onDismissError={changes.dismissError}
+      onOpenAccount={
+        () => {
+          navigation.navigate('account')
+        }
+      }
+      onOpenInventory={
+        () => {
+          navigation.navigate('inventory')
+        }
+      }
+      onOpenItem={
+        () => {
+          navigation.navigate('inventory')
+        }
+      }
+      onOpenPlanning={openPlanning}
+      onOpenRecipe={
+        (recipeId) => {
+          navigation.navigate('recipeDetail', { recipeId })
+        }
+      }
+      onOpenShoppingList={
+        () => {
+          navigation.navigate('shoppingList')
+        }
+      }
+      onRemoveMeal={changes.remove}
+      onRestoreMeal={
+        ({ date, meal, recipe, servings }) => {
+          changes.plan({ recipeId: recipe.id, date, meal, servings })
+        }
+      }
+      shoppingList={home.shoppingList}
+    />
+  )
+}

@@ -4,24 +4,17 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack'
 import { languageOptions, themeOptions, unitSystemOptions, useSettings } from '@/account/settings'
 import { AccountScreen } from '@/screens/account-screen/account-screen'
 import { FoodPreferencesScreen } from '@/screens/food-preferences-screen/food-preferences-screen'
-import { HomeScreen } from '@/screens/home-screen/home-screen'
 import { OptionScreen } from '@/screens/option-screen/option-screen'
 import { RemindersScreen } from '@/screens/reminders-screen/reminders-screen'
 
 import appConfig from '../../../app.json'
 
-import type { HomeStackParameterList, RootStackParameterList, TabParameterList } from '../types'
+import { HomeRoute } from '../home-route/home-route'
+import type { HomeStackParameterList } from '../types'
 
-import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs'
-import type { CompositeScreenProps } from '@react-navigation/native'
 import type { NativeStackScreenProps } from '@react-navigation/native-stack'
 
 const Stack = createNativeStackNavigator<HomeStackParameterList>()
-
-type HomeRouteProps = CompositeScreenProps<
-  HomeStackScreenProps<'homeRoot'>,
-  CompositeScreenProps<BottomTabScreenProps<TabParameterList>, NativeStackScreenProps<RootStackParameterList>>
->
 
 type HomeStackScreenProps<Route extends keyof HomeStackParameterList> = NativeStackScreenProps<HomeStackParameterList, Route>
 
@@ -94,35 +87,6 @@ const HomeNavigator = () => {
       <Stack.Screen component={ThemeRoute} name="theme" />
       <Stack.Screen component={RemindersRoute} name="reminders" />
     </Stack.Navigator>
-  )
-}
-
-/** Welcome panels until planning, stock and shopping data exist. */
-const HomeRoute = ({ navigation }: HomeRouteProps) => {
-  return (
-    <HomeScreen
-      onAddRecipe={
-        () => {
-          navigation.navigate('recipeForm')
-        }
-      }
-      onOpenAccount={
-        () => {
-          navigation.navigate('account')
-        }
-      }
-      onOpenInventory={
-        () => {
-          navigation.navigate('inventory')
-        }
-      }
-      onOpenPlanning={
-        () => {
-          navigation.navigate('planning')
-        }
-      }
-      isFirstLaunch
-    />
   )
 }
 
@@ -219,4 +183,4 @@ const UnitSystemRoute = ({ navigation }: HomeStackScreenProps<'unitSystem'>) => 
   )
 }
 
-export { AccountRoute, FoodPreferencesRoute, HomeNavigator, HomeRoute, LanguageRoute, RemindersRoute, ThemeRoute, UnitSystemRoute }
+export { AccountRoute, FoodPreferencesRoute, HomeNavigator, LanguageRoute, RemindersRoute, ThemeRoute, UnitSystemRoute }

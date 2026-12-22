@@ -139,7 +139,7 @@ describe(RecipeFormRoute, () => {
     await renderForm()
     await fireEvent.press(screen.getAllByLabelText('Fermer')[0])
 
-    expect(screen.getByText('Ajouter une recette')).toBeVisible()
+    expect(screen.getByLabelText('Compte')).toBeVisible()
   })
 
   it('should offer the dish types of every page', async () => {
@@ -191,7 +191,7 @@ describe(RecipeFormRoute, () => {
     await fillAndSubmit()
 
     await waitFor(() => {
-      expect(screen.getByText('Ajouter une recette')).toBeVisible()
+      expect(screen.getByLabelText('Compte')).toBeVisible()
     })
 
     expect(bodies).toStrictEqual([expect.objectContaining({ difficulty: 2, dishTypeCode: 'MAIN', ingredients: [], servings: 4, steps: [], title: 'Cookies' })])
@@ -224,7 +224,7 @@ describe(RecipeFormRoute, () => {
     await fireEvent.press(screen.getByText('Enregistrer'))
 
     await waitFor(() => {
-      expect(screen.getByText('Ajouter une recette')).toBeVisible()
+      expect(screen.getByLabelText('Compte')).toBeVisible()
     })
 
     expect(bodies).toHaveLength(2)

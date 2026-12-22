@@ -14,6 +14,7 @@ const TEST_SUPPORT_FILES = [
   'src/test-setup.ts',
   'src/test-utilities.tsx',
   'src/navigation/render-navigator.tsx',
+  'src/navigation/home-route/home-stub.ts',
   'src/navigation/recipe-detail-route/recipe-detail-stub.ts',
 ]
 const TOOLING_FILES = ['*.config.ts', '*.config.mts']

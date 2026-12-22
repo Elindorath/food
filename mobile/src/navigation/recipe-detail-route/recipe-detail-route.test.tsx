@@ -97,7 +97,7 @@ describe(RecipeDetailRoute, () => {
     await renderDetail()
     await fireEvent.press(screen.getByLabelText('Retour'))
 
-    expect(screen.getByText('Ajouter une recette')).toBeVisible()
+    expect(screen.getByLabelText('Compte')).toBeVisible()
   })
 
   it.for([

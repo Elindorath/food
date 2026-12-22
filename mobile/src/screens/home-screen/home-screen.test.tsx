@@ -4,9 +4,17 @@ import { fireEvent, instantAt, render, screen } from '@/test-utilities'
 
 import { HomeScreen } from './home-screen'
 
-import type { Meal } from '@/components/planning/planning'
+import type { Meal, PlannedMeal } from '@/components/planning/planning'
 
 const evening = Temporal.PlainDateTime.from('2026-11-11T19:00')
+
+const salad: PlannedMeal = {
+  id: 'm1',
+  date: Temporal.PlainDate.from('2026-11-11'),
+  meal: 'lunch',
+  recipe: { id: 'r1', preparationTime: 15, title: 'Salade de tomates' },
+  servings: 2,
+}
 
 describe(HomeScreen, () => {
   it('should greet by the time of day and the first name', async () => {
@@ -26,29 +34,77 @@ describe(HomeScreen, () => {
     expect(screen.getByText('Bonjour')).toBeOnTheScreen()
   })
 
-  it('should lay out the meals of the day', async () => {
-    expect.assertions(2)
+  it('should lay out the meals of the day only', async () => {
+    expect.assertions(3)
 
     const onAddMeal = vi.fn<(meal: Meal) => void>()
+    const tomorrow = { ...salad, id: 'm2', date: Temporal.PlainDate.from('2026-11-12'), recipe: { id: 'r2', title: 'Risotto' } }
 
-    await render(
-      <HomeScreen now={evening} onAddMeal={onAddMeal} today={{ lunch: { servings: 2, title: 'Salade de tomates', totalTime: 15 } }} />,
-    )
+    await render(<HomeScreen meals={[salad, tomorrow]} now={evening} onAddMeal={onAddMeal} />)
     await fireEvent.press(screen.getByLabelText('Ajouter un repas le soir'))
 
     expect(screen.getByText('2 portions · 15 min')).toBeOnTheScreen()
+    expect(screen.queryByText('Risotto')).toBeNull()
     expect(onAddMeal).toHaveBeenCalledWith('dinner')
+  })
+
+  it('should open the recipe of a meal, and the sheet of its actions', async () => {
+    expect.assertions(2)
+
+    const onOpenRecipe = vi.fn<(id: string) => void>()
+
+    await render(<HomeScreen meals={[salad]} now={evening} onOpenRecipe={onOpenRecipe} />)
+    await fireEvent.press(screen.getByText('Salade de tomates'))
+    await fireEvent.press(screen.getByLabelText('Actions sur Salade de tomates'))
+
+    expect(onOpenRecipe).toHaveBeenCalledExactlyOnceWith('r1')
+    expect(screen.getByText('Ouvrir la recette')).toBeOnTheScreen()
+  })
+
+  it('should open the sheet of a meal whose recipe was deleted', async () => {
+    expect.assertions(2)
+
+    const onOpenRecipe = vi.fn<(id: string) => void>()
+
+    await render(<HomeScreen meals={[{ ...salad, archived: true }]} now={evening} onOpenRecipe={onOpenRecipe} />)
+    await fireEvent.press(screen.getByText('Salade de tomates'))
+
+    expect(screen.getByText('Retirer du planning')).toBeOnTheScreen()
+    expect(onOpenRecipe).not.toHaveBeenCalled()
+  })
+
+  it('should offer to put back a meal removed from its sheet', async () => {
+    expect.assertions(2)
+
+    const onRemoveMeal = vi.fn<(id: string) => void>()
+    const onRestoreMeal = vi.fn<(meal: PlannedMeal) => void>()
+
+    await render(<HomeScreen meals={[salad]} now={evening} onRemoveMeal={onRemoveMeal} onRestoreMeal={onRestoreMeal} />)
+    await fireEvent.press(screen.getByLabelText('Actions sur Salade de tomates'))
+    await fireEvent.press(screen.getByText('Retirer du planning'))
+    await fireEvent.press(screen.getByText('Annuler'))
+
+    expect(onRemoveMeal).toHaveBeenCalledExactlyOnceWith('m1')
+    expect(onRestoreMeal).toHaveBeenCalledExactlyOnceWith(salad)
   })
 
   it('should hide the sections with nothing to show', async () => {
     expect.assertions(4)
 
-    await render(<HomeScreen now={evening} shoppingList={{ itemCount: 0, until: Temporal.PlainDate.from('2026-11-15') }} />)
+    await render(<HomeScreen meals={[]} now={evening} shoppingList={{ itemCount: 0, until: Temporal.PlainDate.from('2026-11-15') }} />)
 
     expect(screen.getByText('Aujourd’hui')).toBeOnTheScreen()
     expect(screen.queryByText('À consommer bientôt')).toBeNull()
     expect(screen.queryByText('Courses')).toBeNull()
     expect(screen.queryByText('Idées de recettes')).toBeNull()
+  })
+
+  it('should hide the meals of the day until they are known', async () => {
+    expect.assertions(1)
+
+    await render(<HomeScreen now={evening} />)
+
+    expect(screen.queryByText('Aujourd’hui')).toBeNull()
   })
 
   it('should list the expiring items and the shopping list', async () => {

@@ -112,6 +112,19 @@ const startOfWeek = (date: Temporal.PlainDate) => {
   return date.subtract({ days: (date.dayOfWeek - firstDayOfWeek() + DAYS_PER_WEEK) % DAYS_PER_WEEK })
 }
 
+/** A planned meal, as a slot shows it. */
+const toSlotRecipe = ({ archived, recipe, servings }: PlannedMeal) => {
+  const hasTime = recipe.preparationTime !== undefined || recipe.cookingTime !== undefined
+
+  return {
+    archived,
+    imageUrl: recipe.imageUrl,
+    servings,
+    title: recipe.title,
+    totalTime: hasTime ? (recipe.preparationTime ?? 0) + (recipe.cookingTime ?? 0) : undefined,
+  }
+}
+
 const weekDays = (weekStart: Temporal.PlainDate) => {
   return Array.from({ length: DAYS_PER_WEEK }, (_, index) => {
     return weekStart.add({ days: index })
@@ -130,6 +143,7 @@ export {
   MEALS,
   mealsAt,
   startOfWeek,
+  toSlotRecipe,
   weekDays,
 }
 export type { Meal, PlannedMeal, PlannedMealChange, Slot }

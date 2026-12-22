@@ -19,7 +19,7 @@ msgstr "{checked, plural, one {L’étape cochée sera décochée. Cette action 
 msgid "{checkedStepCount} / {stepCount} étapes"
 msgstr "{checkedStepCount} / {stepCount} étapes"
 
-#: src/components/home/home-sections.tsx:50
+#: src/components/home/home-sections.tsx:54
 msgid "{count, plural, one {# article à acheter} other {# articles à acheter}}"
 msgstr "{count, plural, one {# article à acheter} other {# articles à acheter}}"
 
@@ -152,12 +152,12 @@ msgstr "+ Ajouter une étape"
 msgid "À consommer avant"
 msgstr "À consommer avant"
 
-#: src/components/home/home-sections.tsx:122
+#: src/components/home/home-sections.tsx:131
 #: src/components/stock/inventory-lists.tsx:146
 msgid "À consommer avant le {date}"
 msgstr "À consommer avant le {date}"
 
-#: src/components/home/home-sections.tsx:117
+#: src/components/home/home-sections.tsx:126
 #: src/components/stock/inventory-lists.tsx:57
 msgid "À consommer bientôt"
 msgstr "À consommer bientôt"
@@ -275,7 +275,7 @@ msgstr "Anglais"
 msgid "Annuler"
 msgstr "Annuler"
 
-#: src/navigation/home-navigator/home-navigator.tsx:191
+#: src/navigation/home-navigator/home-navigator.tsx:155
 msgid "Apparence"
 msgstr "Apparence"
 
@@ -300,7 +300,7 @@ msgstr "Augmenter"
 msgid "Augmenter {label}"
 msgstr "Augmenter {label}"
 
-#: src/components/home/home-sections.tsx:73
+#: src/components/home/home-sections.tsx:80
 #: src/components/planning/planning-week.tsx:120
 msgid "Aujourd’hui"
 msgstr "Aujourd’hui"
@@ -396,7 +396,7 @@ msgstr "Connectez-vous pour retrouver vos recettes sur tous vos appareils et par
 msgid "Continuer"
 msgstr "Continuer"
 
-#: src/components/home/home-sections.tsx:150
+#: src/components/home/home-sections.tsx:159
 #: src/navigation/tab-navigator/tab-navigator.tsx:41
 #: src/screens/shopping-list-screen/shopping-list-screen.tsx:111
 #: src/screens/shopping-list-screen/shopping-list-screen.tsx:129
@@ -590,7 +590,7 @@ msgstr "Garder ma version"
 msgid "Heure"
 msgstr "Heure"
 
-#: src/screens/home-screen/home-screen.tsx:122
+#: src/components/home/home-offline-banner.tsx:19
 msgid "Hors ligne · données du {date}"
 msgstr "Hors ligne · données du {date}"
 
@@ -606,7 +606,7 @@ msgstr "Hors ligne · planning du {date}"
 msgid "Hors ligne · stock du {date}"
 msgstr "Hors ligne · stock du {date}"
 
-#: src/components/home/home-sections.tsx:164
+#: src/components/home/home-sections.tsx:173
 msgid "Idées de recettes"
 msgstr "Idées de recettes"
 
@@ -705,12 +705,12 @@ msgstr "La recette n'a pas pu être supprimée."
 msgid "La recherche demande une connexion. Vérifiez votre réseau, puis réessayez."
 msgstr "La recherche demande une connexion. Vérifiez votre réseau, puis réessayez."
 
-#: src/navigation/home-navigator/home-navigator.tsx:148
+#: src/navigation/home-navigator/home-navigator.tsx:112
 #: src/screens/account-screen/account-screen.tsx:156
 msgid "Langue"
 msgstr "Langue"
 
-#: src/navigation/home-navigator/home-navigator.tsx:147
+#: src/navigation/home-navigator/home-navigator.tsx:111
 msgid "Langue de l’app"
 msgstr "Langue de l’app"
 
@@ -718,11 +718,11 @@ msgstr "Langue de l’app"
 msgid "Langue, unités et apparence"
 msgstr "Langue, unités et apparence"
 
-#: src/navigation/planning-route/planning-route.tsx:43
+#: src/navigation/planning-route/use-planning-change-error.ts:13
 msgid "Le planning n'a pas pu être modifié."
 msgstr "Le planning n'a pas pu être modifié."
 
-#: src/navigation/planning-route/planning-route.tsx:43
+#: src/navigation/planning-route/use-planning-change-error.ts:13
 msgid "Le planning n'a pas pu être modifié. Vérifiez la connexion et réessayez."
 msgstr "Le planning n'a pas pu être modifié. Vérifiez la connexion et réessayez."
 
@@ -730,7 +730,7 @@ msgstr "Le planning n'a pas pu être modifié. Vérifiez la connexion et réessa
 msgid "Le planning se consulte sans réseau. Les modifications reprendront au retour du réseau."
 msgstr "Le planning se consulte sans réseau. Les modifications reprendront au retour du réseau."
 
-#: src/screens/home-screen/home-screen.tsx:121
+#: src/components/home/home-offline-banner.tsx:18
 msgid "Le planning, le stock et vos recettes restent consultables ; les idées de recettes reviendront avec le réseau."
 msgstr "Le planning, le stock et vos recettes restent consultables ; les idées de recettes reviendront avec le réseau."
 
@@ -782,7 +782,7 @@ msgstr "Les changements apportés à cette recette ne seront pas enregistrés."
 msgid "Les ingrédients des repas planifiés s’ajoutent ici automatiquement. Vous pouvez aussi ajouter des articles à la main."
 msgstr "Les ingrédients des repas planifiés s’ajoutent ici automatiquement. Vous pouvez aussi ajouter des articles à la main."
 
-#: src/navigation/home-navigator/home-navigator.tsx:135
+#: src/navigation/home-navigator/home-navigator.tsx:99
 msgid "Les noms d’ingrédients, de catégories, de rayons et d’unités suivent la langue, comme les dates. Vos recettes restent telles que vous les avez écrites."
 msgstr "Les noms d’ingrédients, de catégories, de rayons et d’unités suivent la langue, comme les dates. Vos recettes restent telles que vous les avez écrites."
 
@@ -946,7 +946,7 @@ msgstr "Portions par défaut"
 msgid "Pour : {recipes}"
 msgstr "Pour : {recipes}"
 
-#: src/components/home/home-sections.tsx:152
+#: src/components/home/home-sections.tsx:161
 msgid "Pour les repas jusqu’au {day}"
 msgstr "Pour les repas jusqu’au {day}"
 
@@ -1264,7 +1264,7 @@ msgstr "Synchronisez et partagez"
 msgid "Système"
 msgstr "Système"
 
-#: src/navigation/home-navigator/home-navigator.tsx:216
+#: src/navigation/home-navigator/home-navigator.tsx:180
 #: src/screens/account-screen/account-screen.tsx:159
 msgid "Système d’unités"
 msgstr "Système d’unités"
@@ -1281,7 +1281,7 @@ msgstr "Terminer"
 msgid "Texte de l'étape {position}"
 msgstr "Texte de l'étape {position}"
 
-#: src/navigation/home-navigator/home-navigator.tsx:192
+#: src/navigation/home-navigator/home-navigator.tsx:156
 #: src/screens/account-screen/account-screen.tsx:162
 msgid "Thème"
 msgstr "Thème"
@@ -1338,7 +1338,7 @@ msgstr "Unité"
 msgid "Unité · {ingredientName}"
 msgstr "Unité · {ingredientName}"
 
-#: src/navigation/home-navigator/home-navigator.tsx:215
+#: src/navigation/home-navigator/home-navigator.tsx:179
 msgid "Unités"
 msgstr "Unités"
 
@@ -1383,7 +1383,7 @@ msgstr "Voir"
 msgid "Voir la dernière version"
 msgstr "Voir la dernière version"
 
-#: src/components/home/home-sections.tsx:107
+#: src/components/home/home-sections.tsx:114
 msgid "Voir le planning"
 msgstr "Voir le planning"
 
