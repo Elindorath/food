@@ -4,6 +4,7 @@ import { useState } from 'react'
 
 import { PendingRecipe } from '@/components/recipe/pending-recipe'
 import { toRecipeFormData } from '@/services/api/to-recipe-form-data'
+import { useIngredientUnits } from '@/services/api/use-ingredient-names'
 import { useVersionedRecipe } from '@/services/api/use-recipe-detail'
 import { useRecipeUpdate } from '@/services/api/use-recipe-update'
 
@@ -46,8 +47,10 @@ export const RecipeEdition = ({ recipeId, onClose }: RecipeEditionProps) => {
 /** Patches the version the form opened at: a version read since is a conflict, not new values for the form. */
 const RecipeEditionForm = ({ recipeId, ingredientNames, onClose, versioned }: RecipeEditionFormProps) => {
   const { t } = useLingui()
+  // Read from the request of the names, already answered.
+  const { data: ingredientUnits } = useIngredientUnits(ingredientNames.keys().toArray())
   const [opened] = useState(() => {
-    return { etag: versioned.etag, initialValues: toRecipeFormData(versioned.recipe, ingredientNames) }
+    return { etag: versioned.etag, initialValues: toRecipeFormData(versioned.recipe, ingredientNames, ingredientUnits) }
   })
   const recipeUpdate = useRecipeUpdate(recipeId, onClose)
 

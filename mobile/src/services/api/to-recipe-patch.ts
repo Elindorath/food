@@ -11,11 +11,8 @@ export function toRecipePatch(formData: RecipeFormData): RecipePatch {
     description: formData.description ?? null,
     difficulty: formData.difficulty,
     dishTypeCode: formData.dishTypeCode,
-    // The form offers no « Créer » while the API takes no new ingredient: every line has an id.
-    ingredients: formData.ingredients.flatMap(({ ingredientId, quantity, unitCode }) => {
-      return (
-        ingredientId === undefined ? [] : { ingredientId, quantity, unitCode }
-      )
+    ingredients: formData.ingredients.map(({ ingredientId, quantity, unitCode }) => {
+      return { ingredientId, quantity, unitCode }
     }),
     prepDuration: minutesToIsoDuration(formData.preparationTime) ?? null,
     servings: formData.servings,

@@ -9,15 +9,17 @@ type IngredientSuggestion = {
 
 type ShoppingItemAutocompleteProps = {
   readonly onAddIngredient?: (id: string) => void;
-  readonly onCreateItem?: (name: string) => void;
+
+  /** Offers « Créer « … » » for the typed text; `add` puts the ingredient created in the list. */
+  readonly onCreateIngredient?: (name: string, add: (ingredientId: string) => void) => void;
   readonly onQueryChange?: (query: string) => void;
 
   /** Known ingredients matching the typed text. */
   readonly suggestions?: IngredientSuggestion[];
 }
 
-/** Adds a known ingredient to the list, or, with onCreateItem, an item created from the typed text. */
-const ShoppingItemAutocomplete = ({ onAddIngredient, onCreateItem, onQueryChange, suggestions = [] }: ShoppingItemAutocompleteProps) => {
+/** Adds a known ingredient to the list, or, with onCreateIngredient, one created from the typed text. */
+const ShoppingItemAutocomplete = ({ onAddIngredient, onCreateIngredient, onQueryChange, suggestions = [] }: ShoppingItemAutocompleteProps) => {
   const { t } = useLingui()
   const [query, setQuery] = useState('')
 
@@ -30,8 +32,10 @@ const ShoppingItemAutocomplete = ({ onAddIngredient, onCreateItem, onQueryChange
     <Autocomplete
       onChangeText={changeQuery}
       onCreate={
-        onCreateItem && ((name) => {
-          onCreateItem(name)
+        onCreateIngredient && ((name) => {
+          onCreateIngredient(name.trim(), (ingredientId) => {
+            onAddIngredient?.(ingredientId)
+          })
           changeQuery('')
         })
       }

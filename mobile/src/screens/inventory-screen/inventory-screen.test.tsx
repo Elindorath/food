@@ -162,7 +162,11 @@ describe(InventoryScreen, () => {
 
     await render(
       <InventoryScreen
-        onCreateItem={vi.fn<(item: StockItemDraft) => void>()}
+        onCreateIngredient={
+          (name, start) => {
+            start({ id: 'milk', name, unitCode: 'l' })
+          }
+        }
         onEnableReminders={onEnableReminders}
         reminder={{ daysBefore: 1, enabled: true, hour: 8 }}
         today={today}
@@ -240,7 +244,7 @@ describe(InventoryScreen, () => {
     expect(onChangeItem).toHaveBeenCalledExactlyOnceWith('s2', { isBasic: true })
   })
 
-  it('should not offer to create an ingredient without onCreateItem', async () => {
+  it('should not offer to create an ingredient without onCreateIngredient', async () => {
     expect.assertions(1)
 
     await render(<InventoryScreen today={today} />)

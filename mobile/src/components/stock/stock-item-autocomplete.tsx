@@ -14,8 +14,8 @@ export type StockItemAutocompleteProps = {
   /** Called with the item to complete before it is added. */
   readonly onStart: (item: PendingStockItem) => void;
 
-  /** « Créer « … » » starts an item from the typed text. */
-  readonly canCreate?: boolean;
+  /** Offers « Créer « … » » for the typed text; `start` starts an item from the ingredient created. */
+  readonly onCreateIngredient?: (name: string, start: (suggestion: StockSuggestion) => void) => void;
 
   /** Called instead of typing while offline. */
   readonly onOfflinePress?: () => void;
@@ -25,8 +25,8 @@ export type StockItemAutocompleteProps = {
   readonly suggestions?: StockSuggestion[];
 }
 
-/** Starts an item from a known ingredient, or with canCreate from the typed text; offline, a press explains why it does nothing. */
-export const StockItemAutocomplete = ({ canCreate = false, isOffline, onOfflinePress, onQueryChange, onStart, suggestions = [] }: StockItemAutocompleteProps) => {
+/** Starts an item from a known ingredient, or from one created from the typed text; offline, a press explains why it does nothing. */
+export const StockItemAutocomplete = ({ isOffline, onCreateIngredient, onOfflinePress, onQueryChange, onStart, suggestions = [] }: StockItemAutocompleteProps) => {
   const { t } = useLingui()
   const [query, setQuery] = useState('')
 
@@ -35,9 +35,18 @@ export const StockItemAutocomplete = ({ canCreate = false, isOffline, onOfflineP
     onQueryChange?.(value)
   }
 
-  const start = (item: PendingStockItem) => {
+  const start = (suggestion: StockSuggestion) => {
     changeQuery('')
-    onStart(item)
+    onStart({
+      ingredientId: suggestion.id,
+      draft: {
+        name: suggestion.name,
+        isBasic: false,
+        location: suggestion.location ?? FALLBACK_LOCATION,
+        unitCode: suggestion.unitCode,
+      },
+      hasProposedLocation: suggestion.location !== undefined,
+    })
   }
 
   return (
@@ -45,11 +54,9 @@ export const StockItemAutocomplete = ({ canCreate = false, isOffline, onOfflineP
       <Autocomplete
         onChangeText={changeQuery}
         onCreate={
-          canCreate
-            ? (name) => {
-                start({ draft: { name, isBasic: false, location: FALLBACK_LOCATION }, hasProposedLocation: false })
-              }
-            : undefined
+          onCreateIngredient && ((name) => {
+            onCreateIngredient(name.trim(), start)
+          })
         }
         onSelectOption={
           ({ key }) => {
@@ -57,20 +64,9 @@ export const StockItemAutocomplete = ({ canCreate = false, isOffline, onOfflineP
               return id === key
             })
 
-            if (suggestion === undefined) {
-              return
+            if (suggestion !== undefined) {
+              start(suggestion)
             }
-
-            start({
-              ingredientId: suggestion.id,
-              draft: {
-                name: suggestion.name,
-                isBasic: false,
-                location: suggestion.location ?? FALLBACK_LOCATION,
-                unitCode: suggestion.unitCode,
-              },
-              hasProposedLocation: suggestion.location !== undefined,
-            })
           }
         }
         options={

@@ -11,11 +11,10 @@ import { useRecipeForm } from '@/components/recipe/use-recipe-form'
 import { useSectionScroll } from '@/hooks/use-section-scroll'
 
 import type { IngredientOption, RecipeFormData, RecipeFormDishType, RecipeFormSection, UnitOption } from '@/components/recipe/recipe-form'
+import type { RecipeFormFieldsProps } from '@/components/recipe/recipe-form-fields'
 
 type RecipeFormScreenProps = {
 
-  /** Offers « Créer » for a name without suggestion. */
-  readonly canCreateIngredient?: boolean;
   readonly dishTypes?: RecipeFormDishType[];
 
   /** Suggestions for the typed ingredient name, filtered by the parent. */
@@ -23,10 +22,14 @@ type RecipeFormScreenProps = {
 
   /** Values of the recipe being edited; a new recipe starts empty. */
   readonly initialValues?: RecipeFormData;
+
   readonly isSubmitting?: boolean;
 
   /** Called directly when nothing changed, after confirmation otherwise. */
   readonly onClose?: () => void;
+
+  /** Offers « Créer » for a name without suggestion; `add` puts the ingredient created in the form. */
+  readonly onCreateIngredient?: NonNullable<RecipeFormFieldsProps['onCreateIngredient']>;
   readonly onIngredientQueryChange?: (query: string) => void;
 
   /** Resolves with the picked photo, or undefined when cancelled. Without it, the form has no photo. */
@@ -41,12 +44,12 @@ type RecipeFormScreenProps = {
 
 const RecipeFormScreen = ({
   testID,
-  canCreateIngredient = false,
   dishTypes = [],
   ingredientOptions = [],
   initialValues,
   isSubmitting = false,
   onClose,
+  onCreateIngredient,
   onIngredientQueryChange,
   onPickPhoto,
   onSubmit,
@@ -75,11 +78,11 @@ const RecipeFormScreen = ({
       />
       <RecipeFormFields
         bottomInset={insets.bottom}
-        canCreateIngredient={canCreateIngredient}
         dishTypes={dishTypes}
         errors={form.errors}
         ingredientOptions={ingredientOptions}
         onChange={form.update}
+        onCreateIngredient={onCreateIngredient}
         onIngredientQueryChange={onIngredientQueryChange}
         onPickPhoto={onPickPhoto}
         scrollRef={sectionScroll.scrollRef}

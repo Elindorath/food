@@ -8,6 +8,7 @@ import { useIngredientOptions } from '@/services/api/use-ingredient-options'
 import { useShoppingChanges } from '@/services/api/use-shopping-changes'
 import { useShoppingList } from '@/services/api/use-shopping-list'
 
+import { useNewIngredient } from '../new-ingredient/new-ingredient'
 import type { TabParameterList } from '../types'
 
 import { useShoppingReferences } from './use-shopping-references'
@@ -25,71 +26,82 @@ export const ShoppingListRoute = ({ navigation }: BottomTabScreenProps<TabParame
   const changeError = useChangeError(changes.error)
   const [query, setQuery] = useState('')
   const suggestions = useIngredientOptions(query)
+  const ingredientSheet = useNewIngredient()
   const items = list.data?.items ?? []
 
   return (
-    <ShoppingListScreen
-      aisleLocations={references.aisleLocations}
-      aisles={references.aisles}
-      changeError={changeError}
-      hasError={list.isError}
-      isLoading={list.isPending}
-      items={items}
-      locations={references.locations}
-      onAddIngredient={changes.add}
-      onChangeItem={
-        (id, change) => {
-          const item = findItem(items, id)
+    <>
+      <ShoppingListScreen
+        aisleLocations={references.aisleLocations}
+        aisles={references.aisles}
+        changeError={changeError}
+        hasError={list.isError}
+        isLoading={list.isPending}
+        items={items}
+        locations={references.locations}
+        onAddIngredient={changes.add}
+        onChangeItem={
+          (id, change) => {
+            const item = findItem(items, id)
 
-          if (item !== undefined) {
-            changes.changeAdded(item, change)
+            if (item !== undefined) {
+              changes.changeAdded(item, change)
+            }
           }
         }
-      }
-      onCheckItem={
-        (id, isChecked) => {
-          const item = findItem(items, id)
+        onCheckItem={
+          (id, isChecked) => {
+            const item = findItem(items, id)
 
-          if (item !== undefined) {
-            changes.check(item, isChecked)
+            if (item !== undefined) {
+              changes.check(item, isChecked)
+            }
           }
         }
-      }
-      onDismissError={changes.dismissError}
-      onOpenPlanning={
-        () => {
-          navigation.navigate('planning')
-        }
-      }
-      onPutAway={
-        (chosen) => {
-          changes.putAway(items.filter(({ id }) => {
-            return Object.hasOwn(chosen, id)
-          }), chosen)
-        }
-      }
-      onQueryChange={setQuery}
-      onRemoveItem={
-        (id) => {
-          const item = findItem(items, id)
-
-          if (item !== undefined) {
-            changes.remove(item)
+        onCreateIngredient={
+          (name, add) => {
+            ingredientSheet.open(name, ({ id }) => {
+              add(id)
+            })
           }
         }
-      }
-      onRestoreItem={changes.restore}
-      onRetry={
-        () => {
-          void list.refetch()
+        onDismissError={changes.dismissError}
+        onOpenPlanning={
+          () => {
+            navigation.navigate('planning')
+          }
         }
-      }
-      onUnstock={changes.add}
-      stocked={list.data?.stocked}
-      suggestions={suggestions}
-      units={references.units}
-      until={until}
-    />
+        onPutAway={
+          (chosen) => {
+            changes.putAway(items.filter(({ id }) => {
+              return Object.hasOwn(chosen, id)
+            }), chosen)
+          }
+        }
+        onQueryChange={setQuery}
+        onRemoveItem={
+          (id) => {
+            const item = findItem(items, id)
+
+            if (item !== undefined) {
+              changes.remove(item)
+            }
+          }
+        }
+        onRestoreItem={changes.restore}
+        onRetry={
+          () => {
+            void list.refetch()
+          }
+        }
+        onUnstock={changes.add}
+        stocked={list.data?.stocked}
+        suggestions={suggestions}
+        units={references.units}
+        until={until}
+      />
+      {ingredientSheet.sheet}
+    </>
   )
 }
 

@@ -74,6 +74,7 @@ const ShoppingItemEditor = ({
                   setRemoved(undefined)
                 }
               }
+              testID="removed-toast"
               variant="success"
             />
           </View>

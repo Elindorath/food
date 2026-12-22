@@ -11,6 +11,7 @@ import { StockItemAutocomplete } from './stock-item-autocomplete'
 import type { UnitOption } from '@/components/recipe/recipe-form'
 
 import type { LocationOption, PendingStockItem, StockItem, StockSuggestion } from './stock'
+import type { StockItemAutocompleteProps } from './stock-item-autocomplete'
 
 export type InventoryContentProps = {
   readonly isLoading: boolean;
@@ -26,12 +27,13 @@ export type InventoryContentProps = {
   readonly today: Temporal.PlainDate;
   readonly units: UnitOption[];
 
-  /** « Créer « … » » starts an item from the typed text. */
-  readonly canCreate?: boolean;
-
   /** Date of the shown stock while offline. */
   readonly offlineSince?: Temporal.Instant;
+
   readonly onCookWithStock?: () => void;
+
+  /** Offers « Créer « … » » for the typed text; `start` starts an item from the ingredient created. */
+  readonly onCreateIngredient?: NonNullable<StockItemAutocompleteProps['onCreateIngredient']>;
 
   /** Called instead of adding while offline. */
   readonly onOfflinePress?: () => void;
@@ -44,12 +46,12 @@ export type InventoryContentProps = {
 
 /** The offline banner, the empty state, the field to add an item, and the items. */
 export const InventoryContent = ({
-  canCreate,
   isLoading,
   items,
   locations,
   offlineSince,
   onCookWithStock,
+  onCreateIngredient,
   onOfflinePress,
   onOpenItem,
   onOpenShoppingList,
@@ -85,8 +87,8 @@ export const InventoryContent = ({
         )
       }
       <StockItemAutocomplete
-        canCreate={canCreate}
         isOffline={offlineSince !== undefined}
+        onCreateIngredient={onCreateIngredient}
         onOfflinePress={onOfflinePress}
         onQueryChange={onQueryChange}
         onStart={onStartItem}

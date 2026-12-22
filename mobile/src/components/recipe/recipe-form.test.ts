@@ -12,7 +12,7 @@ describe('recipeForm', () => {
   it('should count the title, difficulty, dish type, quantity and unit errors', () => {
     const values = {
       ...toFormValues(),
-      ingredients: [{ name: 'Farine', key: 'i1', quantity: 'beaucoup', unitCode: '' }],
+      ingredients: [{ ingredientId: 'flour', name: 'Farine', key: 'i1', quantity: 'beaucoup', unitCode: '' }],
     }
 
     expect(countErrors(validate(values))).toBe(5)

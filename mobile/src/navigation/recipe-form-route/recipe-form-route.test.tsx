@@ -11,6 +11,7 @@ type Handler = (request: Request) => Promise<Response> | Response
 
 const API_URL = 'https://api.test'
 const INGREDIENT_ID = '019b0f7e-0000-7000-8000-0000000000c1'
+const EGGS_ID = '019b0f7e-0000-7000-8000-0000000000c2'
 const UUID_V7 = /^[\da-f]{8}-[\da-f]{4}-7[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/u
 
 const createdRecipe = { id: 'r1', title: 'Cookies' }
@@ -97,6 +98,9 @@ const stubApi = (handlers: { [route: string]: Handler; } = {}) => {
   client.setConfig({ baseURL: API_URL })
 
   const routes = new Map<string, Handler>(Object.entries({
+    'GET /aisle-kinds': () => {
+      return Response.json({ items: [{ code: 'grocery', defaultStorageLocationCode: 'pantry', label: 'Épicerie', rank: 50 }], nextCursor: null })
+    },
     'GET /dish-types': (request) => {
       const url = new URL(request.url)
 
@@ -110,7 +114,7 @@ const stubApi = (handlers: { [route: string]: Handler; } = {}) => {
       return Response.json({ items: [{ id: INGREDIENT_ID, name: 'Farine', defaultUnitCode: 'g' }], nextCursor: null })
     },
     'GET /units': () => {
-      return Response.json({ items: [{ abbreviation: 'g', code: 'g', dimension: 'MASS', label: 'gramme' }], nextCursor: null })
+      return Response.json({ items: [{ abbreviation: 'g', code: 'g', dimension: 'MASS', label: 'gramme' }, { abbreviation: '', code: 'piece', dimension: 'COUNT', label: 'pièce' }], nextCursor: null })
     },
     ...handlers,
   }))
@@ -153,16 +157,23 @@ describe(RecipeFormRoute, () => {
     await expect(screen.findByText('Plat')).resolves.toBeOnTheScreen()
   })
 
-  it('should suggest the ingredients matching the typed text, without « Créer »', async () => {
-    expect.assertions(3)
+  it('should search the typed text, then add an ingredient created from it with its default unit', async () => {
+    expect.assertions(4)
 
-    const fetchStub = stubApi()
+    const bodies: unknown[] = []
+    const fetchStub = stubApi({
+      'POST /ingredients': async (request) => {
+        bodies.push(await request.json())
+
+        return Response.json({ id: EGGS_ID, name: 'Œufs', defaultAisleCode: 'grocery', defaultUnitCode: 'piece', unitCodes: ['piece'] }, { status: 201 })
+      },
+    })
 
     await renderForm()
-    await fireEvent.changeText(screen.getByPlaceholderText('Ajouter un ingrédient'), ' far')
-
-    await expect(screen.findByText('Farine')).resolves.toBeOnTheScreen()
-    expect(screen.queryByText('Créer « far »')).toBeNull()
+    await fireEvent.changeText(screen.getByPlaceholderText('Ajouter un ingrédient'), ' Œufs')
+    // The suggestions come back once the debounced search is sent.
+    await screen.findByText('Farine')
+    await fireEvent.press(screen.getByText('Créer « Œufs »'))
 
     const search = fetchStub.mock.calls.map(([request]) => {
       return new URL(request.url)
@@ -170,7 +181,16 @@ describe(RecipeFormRoute, () => {
       return pathname === '/ingredients'
     })
 
-    expect(search?.searchParams.get('q')).toBe('far')
+    expect(search?.searchParams.get('q')).toBe('Œufs')
+
+    await fireEvent.press(screen.getByText('À la pièce'))
+    await fireEvent.press(screen.getByText('Unité par défaut'))
+    await fireEvent.press(screen.getByText('pièce'))
+    await fireEvent.press(screen.getByText('Créer'))
+
+    await expect(screen.findByText('Œufs')).resolves.toBeOnTheScreen()
+    expect(bodies).toMatchObject([{ name: 'Œufs', defaultAisleCode: 'grocery', defaultUnitCode: 'piece', measures: ['COUNT'] }])
+    expect(bodies[0]).toHaveProperty('id', expect.stringMatching(UUID_V7))
   })
 
   it('should create the recipe, refresh the list of recipes and close the form', async () => {

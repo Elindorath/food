@@ -22,9 +22,9 @@ import type {
   RecipeFormValues,
   UnitOption,
 } from './recipe-form'
+import type { RecipeIngredientFieldsProps } from './recipe-ingredient-fields'
 
 export type RecipeFormFieldsProps = {
-  readonly canCreateIngredient: boolean;
   readonly dishTypes: RecipeFormDishType[];
 
   /** Errors to show: none until a submit was tried. */
@@ -32,12 +32,14 @@ export type RecipeFormFieldsProps = {
 
   /** Suggestions for the typed ingredient name, filtered by the parent. */
   readonly ingredientOptions: IngredientOption[];
+
   readonly onChange: RecipeFormUpdate;
   readonly scrollRef: RefObject<KeyboardAwareScrollViewRef | null>;
   readonly trackOffset: (section: RecipeFormSection) => (event: LayoutChangeEvent) => void;
   readonly units: UnitOption[];
   readonly values: RecipeFormValues;
   readonly bottomInset?: number;
+  readonly onCreateIngredient?: NonNullable<RecipeIngredientFieldsProps['onCreateIngredient']>;
   readonly onIngredientQueryChange?: (query: string) => void;
 
   /** Resolves with the picked photo, or undefined when cancelled. Without it, the form has no photo. */
@@ -48,11 +50,11 @@ export type RecipeFormFieldsProps = {
 /** The sections of the recipe form, in a scroll view that keeps the focused field above the keyboard. */
 export const RecipeFormFields = ({
   bottomInset,
-  canCreateIngredient,
   dishTypes,
   errors,
   ingredientOptions,
   onChange,
+  onCreateIngredient,
   onIngredientQueryChange,
   onPickPhoto,
   scrollRef,
@@ -94,13 +96,13 @@ export const RecipeFormFields = ({
       <View onLayout={trackOffset('ingredients')}>
         <RecipeIngredientFields
           bottomInset={bottomInset}
-          canCreateIngredient={canCreateIngredient}
           ingredients={values.ingredients}
           onChange={
             (ingredients) => {
               onChange('ingredients', ingredients)
             }
           }
+          onCreateIngredient={onCreateIngredient}
           onQueryChange={onIngredientQueryChange}
           options={ingredientOptions}
           quantityErrors={errors.quantities}

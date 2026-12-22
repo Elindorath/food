@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 
 import { client } from '@/services/api/gen/.kubb/client'
-import { fireEvent, screen, waitFor } from '@/test-utilities'
+import { fireEvent, screen, waitFor, within } from '@/test-utilities'
 
 import { renderNavigator, tabState } from '../render-navigator'
 
@@ -162,7 +162,7 @@ describe(ShoppingListRoute, () => {
     await renderRoute()
     await fireEvent(await screen.findByRole('checkbox', { name: /Poireau/u }), 'longPress')
     await fireEvent.press(screen.getByText('Retirer de la liste'))
-    await fireEvent.press(screen.getByText('Annuler'))
+    await fireEvent.press(within(screen.getByTestId('removed-toast')).getByText('Annuler'))
 
     await waitFor(async () => {
       await expect(bodiesTo(fetchStub, `PUT /me/shopping-items/${LEEK_ID}/removed`)).resolves.toMatchObject([{ removed: true }, { removed: false }])
@@ -174,8 +174,8 @@ describe(ShoppingListRoute, () => {
     ])
   })
 
-  it('should add a known ingredient by hand, without offering to create one', async () => {
-    expect.assertions(2)
+  it('should add a known ingredient by hand', async () => {
+    expect.assertions(1)
 
     const fetchStub = stubApi({
       [`PUT /me/shopping-items/${LEMON_ID}/added`]: noContent,
@@ -186,12 +186,33 @@ describe(ShoppingListRoute, () => {
 
     await renderRoute()
     await fireEvent.changeText(await screen.findByLabelText('Ajouter un article'), 'cit')
+    await fireEvent.press(await screen.findByText('Citron'))
 
-    const lemon = await screen.findByText('Citron')
+    await waitFor(async () => {
+      await expect(bodiesTo(fetchStub, `PUT /me/shopping-items/${LEMON_ID}/added`)).resolves.toMatchObject([{ quantity: null, unitCode: null }])
+    })
+  })
 
-    expect(screen.queryByText('Créer « cit »')).toBeNull()
+  it('should add the existing ingredient when the name created is taken', async () => {
+    expect.assertions(1)
 
-    await fireEvent.press(lemon)
+    const fetchStub = stubApi({
+      [`PUT /me/shopping-items/${LEMON_ID}/added`]: noContent,
+      'GET /ingredients': () => {
+        return Response.json({ items: [], nextCursor: null })
+      },
+      'POST /ingredients': () => {
+        return Response.json({ id: LEMON_ID, name: 'Citron', defaultAisleCode: 'produce', defaultUnitCode: 'piece', unitCodes: ['piece'] })
+      },
+    })
+
+    await renderRoute()
+    await fireEvent.changeText(await screen.findByLabelText('Ajouter un article'), 'citron')
+    await fireEvent.press(await screen.findByText('Créer « citron »'))
+    await fireEvent.press(screen.getByText('À la pièce'))
+    await fireEvent.press(screen.getByText('Unité par défaut'))
+    await fireEvent.press(screen.getByText('pièce'))
+    await fireEvent.press(screen.getByText('Créer'))
 
     await waitFor(async () => {
       await expect(bodiesTo(fetchStub, `PUT /me/shopping-items/${LEMON_ID}/added`)).resolves.toMatchObject([{ quantity: null, unitCode: null }])
