@@ -3,10 +3,10 @@
 * Do not edit manually.
 */
 
-import type { RecipeSummary } from './RecipeSummary'
+import type { RecipeSearchItem } from './RecipeSearchItem'
 
 export type RecipeSearchPage = {
-  items: RecipeSummary[];
+  items: RecipeSearchItem[];
   nextCursor: string | null;
   /**
    * @minimum 0

@@ -35,4 +35,9 @@ describe(toRecipeSummary, () => {
     expect(summary.imageUrl).toBeUndefined()
     expect(summary.rating).toBeUndefined()
   })
+
+  it('should read the missing ingredients of a search by ingredients only', () => {
+    expect(toRecipeSummary({ ...recipe, missingIngredientCount: 2 }).missingIngredientCount).toBe(2)
+    expect(toRecipeSummary({ ...recipe, missingIngredientCount: null })).not.toHaveProperty('missingIngredientCount')
+  })
 })

@@ -3,46 +3,107 @@ import { add } from 'drizzle-pg-dialect/arithmetic/arithmetic'
 import { asc, desc, sortKeys } from 'drizzle-pg-dialect/asc-desc/asc-desc'
 import { eq, gt, lt } from 'drizzle-pg-dialect/comparison/comparison'
 import { count } from 'drizzle-pg-dialect/count/count'
+import { eqAny, neAll } from 'drizzle-pg-dialect/eq-any/eq-any'
+import { exists, notExists } from 'drizzle-pg-dialect/exists/exists'
 import { isNull } from 'drizzle-pg-dialect/is-null/is-null'
 import { containsPattern, ilike } from 'drizzle-pg-dialect/like/like'
 import { and, or } from 'drizzle-pg-dialect/logical/logical'
 import { queryCondition } from 'drizzle-pg-dialect/query-condition/query-condition'
+import { aggregateSubquery } from 'drizzle-pg-dialect/scalar-subquery/scalar-subquery'
 import { unaccent } from 'drizzle-pg-dialect/unaccent/unaccent'
 import { wordSimilar, wordSimilarity } from 'drizzle-pg-dialect/word-similarity/word-similarity'
 
 import { DrizzleService } from '../database/drizzle.service.ts'
+import { recipeIngredientTable } from '../database/schema/recipe-ingredient-table.ts'
 import { recipeTable } from '../database/schema/recipe-table.ts'
+import { userIngredientPreferenceTable } from '../database/schema/user-ingredient-preference-table.ts'
 
-import { averageRating, recipeSummarySelection } from './recipe-summary-selection.ts'
+import { averageRating, queryBuilder, recipeSummarySelection } from './recipe-summary-selection.ts'
 
 import type BigNumber from 'bignumber.js'
 import type { SQL } from 'drizzle-orm'
 
+type Condition = SQL<boolean | null>
+
+// At least one of `ingredientIds` and `text`.
+type RecipeSearchCriteria = {
+  ingredientIds: string[] | undefined;
+  text: string | undefined;
+  userId: string;
+}
+
 type RecipeSearchPosition =
   | { averageRating: BigNumber | null; id: string; sort: 'RATING'; }
-  | { id: string; score: number; sort: 'RELEVANCE'; title: string; }
+  | { id: string; matched: number; missing: number; score: number; sort: 'RELEVANCE'; title: string; }
   | { id: string; sort: 'DURATION'; totalDuration: Temporal.Duration; }
 
 type RecipeSort = RecipeSearchPosition['sort']
 
 const totalDuration = add(recipeTable.prepDuration, recipeTable.cookDuration)
 
+const ingredientsOfRecipe = eq(recipeIngredientTable.recipeId, recipeTable.id)
+
 // Accents are ignored on both sides; no index serves `unaccent(title)`, so the search reads the whole table.
-const matchOf = (text: string) => {
+const textMatchOf = (text: string) => {
   const unaccentedTitle = unaccent(recipeTable.title)
   const contained = unaccent(containsPattern(text))
-  const score = wordSimilarity(unaccent(text), unaccentedTitle)
+
+  return or(
+    wordSimilar(unaccent(text), unaccentedTitle),
+    ilike(unaccentedTitle, contained),
+    ilike(unaccent(recipeTable.description), contained),
+  )
+}
+
+// Ingredients of the recipe among `ingredientIds`.
+const matchedOf = (ingredientIds: string[]) => {
+  return aggregateSubquery(
+    queryBuilder.select({ value: count() }).from(recipeIngredientTable)
+      .where(queryCondition(and(ingredientsOfRecipe, eqAny(recipeIngredientTable.ingredientId, ingredientIds))))
+  )
+}
+
+// Ingredients of the recipe neither among `ingredientIds` nor staples of the user.
+const missingOf = (ingredientIds: string[], userId: string) => {
+  const staple = queryBuilder.select({ ingredientId: userIngredientPreferenceTable.ingredientId })
+    .from(userIngredientPreferenceTable)
+    .where(queryCondition(and(
+      eq(userIngredientPreferenceTable.userId, userId),
+      eq(userIngredientPreferenceTable.ingredientId, recipeIngredientTable.ingredientId),
+      eq(userIngredientPreferenceTable.isStaple, true),
+    )))
+
+  return aggregateSubquery(
+    queryBuilder.select({ value: count() }).from(recipeIngredientTable)
+      .where(queryCondition(and(ingredientsOfRecipe, neAll(recipeIngredientTable.ingredientId, ingredientIds), notExists(staple))))
+  )
+}
+
+/*
+ * Without a text, `score` is that of an empty text, the same for every recipe; without ingredients, `matched` is 0
+ * and `missing` counts every ingredient but the staples. Neither then sorts nor filters.
+ */
+const searchOf = ({ userId, ingredientIds, text }: RecipeSearchCriteria) => {
+  const chosen = ingredientIds ?? []
+  const withChosen = queryBuilder.select({ recipeId: recipeIngredientTable.recipeId }).from(recipeIngredientTable)
+    .where(queryCondition(and(ingredientsOfRecipe, eqAny(recipeIngredientTable.ingredientId, chosen))))
   const condition = and(
     isNull(recipeTable.deletedAt),
-    or(
-      wordSimilar(unaccent(text), unaccentedTitle),
-      ilike(unaccentedTitle, contained),
-      ilike(unaccent(recipeTable.description), contained),
-    ),
+    text === undefined ? undefined : textMatchOf(text),
+    ingredientIds === undefined ? undefined : exists(withChosen),
   )
 
-  return { condition, score }
+  return {
+    condition,
+    hasIngredients: ingredientIds !== undefined,
+    hasText: text !== undefined,
+    matched: matchedOf(chosen),
+    missing: missingOf(chosen, userId),
+    score: wordSimilarity(unaccent(text ?? ''), unaccent(recipeTable.title)),
+  }
 }
+
+type Search = ReturnType<typeof searchOf>
 
 @Injectable()
 class RecipeSearchRepository {
@@ -52,44 +113,46 @@ class RecipeSearchRepository {
   }
 
   // Live recipes `search` reads.
-  public async count(text: string) {
+  public async count(criteria: RecipeSearchCriteria) {
     const [row] = await this.drizzleService.database
       .select({ total: count() })
       .from(recipeTable)
-      .where(queryCondition(matchOf(text).condition))
+      .where(queryCondition(searchOf(criteria).condition))
 
     return row?.total ?? 0
   }
 
   /*
    * Live recipes whose title resembles `text` or whose title or description contains it, case and accents ignored,
-   * after `after`, which has the position of a row of the same `sort`:
-   * - RELEVANCE: by decreasing word similarity of `text` in the title, then by title;
+   * and that have at least one of `ingredientIds`, after `after`, which has the position of a row of the same `sort`:
+   * - RELEVANCE: by decreasing number of `ingredientIds` in the recipe, then by increasing number of missing ones,
+   *   then by decreasing word similarity of `text` in the title, then by title;
    * - DURATION: by increasing preparation and cooking duration;
    * - RATING: by decreasing average rating, unrated recipes last.
    * Ties are broken by id.
    */
-  public async search({ sort, text }: { sort: RecipeSort; text: string; }, page: { after: RecipeSearchPosition | undefined; limit: number; }) {
-    const { condition, score } = matchOf(text)
-    const { id, title } = recipeTable
+  public async search(criteria: RecipeSearchCriteria & { sort: RecipeSort; }, page: { after: RecipeSearchPosition | undefined; limit: number; }) {
+    const search = searchOf(criteria)
+    const { matched, missing, score } = search
+    const { id } = recipeTable
     const { after } = page
     const keys: { [Sort in RecipeSort]: [SQL, ...SQL[]] } = {
       DURATION: [asc(totalDuration), asc(id)],
       RATING: [desc(averageRating, { nulls: 'last' }), asc(id)],
-      RELEVANCE: [desc(score), asc(title), asc(id)],
+      RELEVANCE: relevanceKeys(search),
     }
 
     return this.drizzleService.database
-      .select({ ...recipeSummarySelection, score, totalDuration })
+      .select({ ...recipeSummarySelection, matched, missing, score, totalDuration })
       .from(recipeTable)
-      .where(queryCondition(and(condition, after === undefined ? undefined : afterPosition(after, score))))
-      .orderBy(sortKeys(...keys[sort]))
+      .where(queryCondition(and(search.condition, after === undefined ? undefined : afterPosition(after, search))))
+      .orderBy(sortKeys(...keys[criteria.sort]))
       .limit(page.limit)
   }
 
 }
 
-function afterPosition(after: RecipeSearchPosition, score: ReturnType<typeof matchOf>['score']) {
+function afterPosition(after: RecipeSearchPosition, search: Search) {
   const afterId = gt(recipeTable.id, after.id)
 
   switch (after.sort) {
@@ -102,12 +165,35 @@ function afterPosition(after: RecipeSearchPosition, score: ReturnType<typeof mat
         : or(lt(averageRating, after.averageRating), isNull(averageRating), and(eq(averageRating, after.averageRating), afterId))
     }
     case 'RELEVANCE': {
-      const afterTitle = or(gt(recipeTable.title, after.title), and(eq(recipeTable.title, after.title), afterId))
-
-      return or(lt(score, after.score), and(eq(score, after.score), afterTitle))
+      return afterRelevance(after, search)
     }
   }
 }
 
+// Each key, from the last: past the position on it, or equal to it and past the position on the keys after it.
+function afterRelevance(after: Extract<RecipeSearchPosition, { sort: 'RELEVANCE'; }>, { hasIngredients, hasText, matched, missing, score }: Search) {
+  const keys: Array<{ beyond: Condition; same: Condition; }> = [
+    ...(hasIngredients
+      ? [
+          { beyond: lt(matched, after.matched), same: eq(matched, after.matched) },
+          { beyond: gt(missing, after.missing), same: eq(missing, after.missing) },
+        ]
+      : []),
+    ...(hasText ? [{ beyond: lt(score, after.score), same: eq(score, after.score) }] : []),
+    { beyond: gt(recipeTable.title, after.title), same: eq(recipeTable.title, after.title) },
+  ]
+
+  return keys.reduceRight<Condition>((rest, { beyond, same }) => {
+    return or(beyond, and(same, rest))
+  }, gt(recipeTable.id, after.id))
+}
+
+function relevanceKeys({ hasIngredients, hasText, matched, missing, score }: Search): [SQL, ...SQL[]] {
+  const byTitle: [SQL, SQL] = [asc(recipeTable.title), asc(recipeTable.id)]
+  const byText: [SQL, ...SQL[]] = hasText ? [desc(score), ...byTitle] : byTitle
+
+  return hasIngredients ? [desc(matched), asc(missing), ...byText] : byText
+}
+
 export { RecipeSearchRepository }
-export type { RecipeSearchPosition, RecipeSort }
+export type { RecipeSearchCriteria, RecipeSearchPosition, RecipeSort }

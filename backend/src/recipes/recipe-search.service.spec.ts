@@ -11,12 +11,16 @@ import { RecipeSearchRepository } from './recipe-search.repository.ts'
 import { RecipeSearchService } from './recipe-search.service.ts'
 
 const ID = '019b0f7e-0000-7000-8000-00000000000a'
+const ONION = '019b0f7e-0000-7000-8000-0000000c0001'
+const PRINCIPAL = { sessionId: 'session', userId: '019b0f7e-0000-7000-8000-0000000a0001' }
 const row = {
   id: ID,
   averageRating: new Decimal('4.5'),
   cookDuration: Temporal.Duration.from({ minutes: 10 }),
   difficulty: 2,
   dishTypeCode: 'MAIN',
+  matched: 1,
+  missing: 3,
   photoUrl: null,
   prepDuration: Temporal.Duration.from({ minutes: 15 }),
   ratingCount: 2,
@@ -40,32 +44,44 @@ const createService = async () => {
 }
 
 describe(RecipeSearchService, () => {
-  it('should answer the summaries and the total of the text', async () => {
+  const summary = { id: ID, cookDuration: 'PT10M', difficulty: 2, dishTypeCode: 'MAIN', photoUrl: null, prepDuration: 'PT15M', ratingAverage: 4.5, ratingCount: 2, title: 'Spaghetti' }
+
+  it('should answer the summaries and the total of the text, without missing ingredients', async () => {
     expect.assertions(3)
 
     const { count, service } = await createService()
-    const { items, total } = await service.search({ limit: 1, q: 'pasta', sort: 'RELEVANCE' })
+    const { items, total } = await service.search(PRINCIPAL, { limit: 1, q: 'pasta', sort: 'RELEVANCE' })
 
-    expect(items).toStrictEqual([{ id: ID, cookDuration: 'PT10M', difficulty: 2, dishTypeCode: 'MAIN', photoUrl: null, prepDuration: 'PT15M', ratingAverage: 4.5, ratingCount: 2, title: 'Spaghetti' }])
+    expect(items).toStrictEqual([{ ...summary, missingIngredientCount: null }])
     expect(total).toBe(7)
-    expect(count.mock.calls).toStrictEqual([['pasta']])
+    expect(count.mock.calls).toStrictEqual([[{ userId: PRINCIPAL.userId, ingredientIds: undefined, text: 'pasta' }]])
+  })
+
+  it('should answer the missing ingredients of each recipe when searching by ingredients', async () => {
+    expect.assertions(2)
+
+    const { search, service } = await createService()
+    const { items } = await service.search(PRINCIPAL, { ingredientIds: [ONION], limit: 1, sort: 'RELEVANCE' })
+
+    expect(items).toStrictEqual([{ ...summary, missingIngredientCount: 3 }])
+    expect(search.mock.calls[0]?.[0]).toStrictEqual({ userId: PRINCIPAL.userId, ingredientIds: [ONION], sort: 'RELEVANCE', text: undefined })
   })
 
   it.for([
-    { position: { id: ID, q: 'pasta', score: 0.8333333, sort: 'RELEVANCE', title: 'Spaghetti' }, sort: 'RELEVANCE' },
+    { position: { id: ID, matched: 1, missing: 3, q: 'pasta', score: 0.8333333, sort: 'RELEVANCE', title: 'Spaghetti' }, sort: 'RELEVANCE' },
     { position: { id: ID, q: 'pasta', sort: 'DURATION', totalDuration: 'PT25M' }, sort: 'DURATION' },
     { position: { id: ID, averageRating: '4.5', q: 'pasta', sort: 'RATING' }, sort: 'RATING' },
   ] as const)('should resume after the last recipe sorted by $sort', async ({ position, sort }) => {
     expect.assertions(2)
 
     const { keys, search, service } = await createService()
-    const page = await service.search({ limit: 1, q: 'pasta', sort })
+    const page = await service.search(PRINCIPAL, { limit: 1, q: 'pasta', sort })
 
     expect(decodeCursor(page.nextCursor ?? '', keys)).toStrictEqual(position)
 
-    await service.search({ cursor: page.nextCursor ?? '', limit: 1, q: 'pasta', sort })
+    await service.search(PRINCIPAL, { cursor: page.nextCursor ?? '', limit: 1, q: 'pasta', sort })
 
-    expect(search.mock.calls[1]?.[0]).toStrictEqual({ sort, text: 'pasta' })
+    expect(search.mock.calls[1]?.[0]).toStrictEqual({ userId: PRINCIPAL.userId, ingredientIds: undefined, sort, text: 'pasta' })
   })
 
   it('should read back the position of the cursor as the repository compares it', async () => {
@@ -74,20 +90,32 @@ describe(RecipeSearchService, () => {
     const { keys, search, service } = await createService()
     const cursor = encodeCursor({ id: ID, averageRating: '4.5', q: 'pasta', sort: 'RATING' }, [keys[0] ?? new Uint8Array()])
 
-    await service.search({ cursor, limit: 1, q: 'pasta', sort: 'RATING' })
+    await service.search(PRINCIPAL, { cursor, limit: 1, q: 'pasta', sort: 'RATING' })
 
     expect(search.mock.calls[0]?.[1]).toStrictEqual({ after: { id: ID, averageRating: new Decimal('4.5'), q: 'pasta', sort: 'RATING' }, limit: 2 })
   })
 
+  it('should resume the search by ingredients after the last recipe', async () => {
+    expect.assertions(1)
+
+    const { search, service } = await createService()
+    const page = await service.search(PRINCIPAL, { ingredientIds: [ONION], limit: 1, sort: 'RELEVANCE' })
+
+    await service.search(PRINCIPAL, { cursor: page.nextCursor ?? '', ingredientIds: [ONION], limit: 1, sort: 'RELEVANCE' })
+
+    expect(search.mock.calls[1]?.[1]).toStrictEqual({ after: { id: ID, ingredientIds: [ONION], matched: 1, missing: 3, score: 0.8333333, sort: 'RELEVANCE', title: 'Spaghetti' }, limit: 2 })
+  })
+
   it.for([
-    { case: 'another text', q: 'pastas', sort: 'RELEVANCE' },
-    { case: 'another sort', q: 'pasta', sort: 'DURATION' },
-  ] as const)('should refuse the cursor of $case', async ({ q, sort }) => {
+    { case: 'another text', ingredientIds: undefined, q: 'pastas', sort: 'RELEVANCE' },
+    { case: 'another sort', ingredientIds: undefined, q: 'pasta', sort: 'DURATION' },
+    { case: 'other ingredients', ingredientIds: [ONION], q: 'pasta', sort: 'RELEVANCE' },
+  ] as const)('should refuse the cursor of $case', async ({ ingredientIds, q, sort }) => {
     expect.assertions(1)
 
     const { keys, service } = await createService()
-    const cursor = encodeCursor({ id: ID, q: 'pasta', score: 0.5, sort: 'RELEVANCE', title: 'Spaghetti' }, [keys[0] ?? new Uint8Array()])
+    const cursor = encodeCursor({ id: ID, matched: 0, missing: 0, q: 'pasta', score: 0.5, sort: 'RELEVANCE', title: 'Spaghetti' }, [keys[0] ?? new Uint8Array()])
 
-    await expect(service.search({ cursor, limit: 1, q, sort })).rejects.toBeInstanceOf(ProblemException)
+    await expect(service.search(PRINCIPAL, { cursor, ingredientIds: ingredientIds && [...ingredientIds], limit: 1, q, sort })).rejects.toBeInstanceOf(ProblemException)
   })
 })

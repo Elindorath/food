@@ -26,7 +26,7 @@ export const CookWithStock = ({ onPress }: { readonly onPress: () => void; }) =>
         <Icon color={theme.colors.icon.default} name="shoppingBasket" />
         <View style={styles.text}>
           <Text variant="bodyStrong">
-            {t`Cuisiner avec ce que j'ai`}
+            {t`Cuisiner avec ce que j’ai`}
           </Text>
           <Text textColor="secondary" variant="caption">
             <Trans>

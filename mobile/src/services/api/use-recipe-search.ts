@@ -15,16 +15,18 @@ const SEARCH_DELAY_MS = 250
 /** Prefix of the key of every recipe search, to refresh them once a recipe changes. */
 const recipeSearchesKey = [{ url: '/recipes' }] as const
 
-/** The pages of a search; the first page has no cursor. */
-const recipeSearchOptions = (q: string, sort: RecipeSortKey) => {
+/** The pages of a search by text, ingredients or both; the first page has no cursor. */
+const recipeSearchOptions = (q: string, ingredientIds: string[], sort: RecipeSortKey) => {
   return infiniteQueryOptions({
     initialPageParam: '',
-    queryKey: [...recipeSearchesKey, { q, sort }],
+    queryKey: [...recipeSearchesKey, { ingredientIds, q, sort }],
     select: selectResults,
     queryFn: async ({ pageParam, signal }) => {
       const cursor = pageParam === '' ? {} : { cursor: pageParam }
+      const text = q === '' ? {} : { q }
+      const ingredients = ingredientIds.length === 0 ? {} : { ingredientIds }
 
-      return searchRecipes({ query: { ...cursor, q, sort }, signal }).unwrap()
+      return searchRecipes({ query: { ...cursor, ...text, ...ingredients, sort }, signal }).unwrap()
     },
     getNextPageParam: (page) => {
       return page.nextCursor ?? undefined
@@ -43,11 +45,22 @@ const selectResults = (pages: InfiniteData<RecipeSearchPage, string>) => {
   }
 }
 
-/** The recipes matching the typed text once typing pauses, page after page. */
-const useRecipeSearch = (query: string, sort: RecipeSortKey) => {
+/**
+ * The recipes matching the typed text once typing pauses, and having one of `ingredientIds`, page after page. Without
+ * text nor ingredients, there is no search.
+ */
+const useRecipeSearch = (query: string, sort: RecipeSortKey, ingredientIds: string[] = []) => {
   const q = useDebouncedValue(query.trim(), SEARCH_DELAY_MS)
-  const search = useInfiniteQuery({ ...recipeSearchOptions(q, sort), enabled: q !== '', placeholderData: keepPreviousData })
-  const isTyped = query.trim() !== ''
+  // eslint-disable-next-line unicorn/no-array-sort -- Hermes has no `Array#toSorted`; the spread made the copy.
+  const ids = [...ingredientIds].sort((left, right) => {
+    return left.localeCompare(right)
+  })
+  const search = useInfiniteQuery({
+    ...recipeSearchOptions(q, ids, sort),
+    enabled: q !== '' || ids.length > 0,
+    placeholderData: keepPreviousData,
+  })
+  const isTyped = query.trim() !== '' || ids.length > 0
 
   return {
     // A failed next page keeps the results already shown.

@@ -972,15 +972,32 @@
             }
           },
           {
+            "name": "ingredientIds",
+            "required": false,
+            "in": "query",
+            "description": "Ingredients the recipe has at least one of, 20 at most. Repeat the parameter for each id; an unknown id is left out.",
+            "schema": {
+              "description": "Ingredients the recipe has at least one of, 20 at most. Repeat the parameter for each id; an unknown id is left out.",
+              "minItems": 1,
+              "maxItems": 20,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              }
+            }
+          },
+          {
             "name": "q",
-            "required": true,
+            "required": false,
             "in": "query",
             "description": "Text the title resembles, or the title or description contains, case and accents ignored.",
             "schema": {
+              "description": "Text the title resembles, or the title or description contains, case and accents ignored.",
               "type": "string",
               "minLength": 1,
-              "maxLength": 100,
-              "description": "Text the title resembles, or the title or description contains, case and accents ignored."
+              "maxLength": 100
             }
           },
           {
@@ -1014,7 +1031,7 @@
             }
           }
         },
-        "summary": "Search the recipes whose title resembles a text, or whose title or description contains it",
+        "summary": "Search the recipes whose title resembles a text or whose title or description contains it, and that have one of the given ingredients",
         "tags": [
           "recipes"
         ]
@@ -3240,7 +3257,7 @@
       },
       "RecipeSort": {
         "default": "RELEVANCE",
-        "description": "RELEVANCE: titles closest to the text first. DURATION: shortest preparation and cooking first. RATING: best average rating first, unrated recipes last.",
+        "description": "RELEVANCE: most of `ingredientIds` first, then fewest missing ingredients, then titles closest to the text. DURATION: shortest preparation and cooking first. RATING: best average rating first, unrated recipes last.",
         "type": "string",
         "enum": [
           "DURATION",
@@ -3254,7 +3271,7 @@
           "items": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/RecipeSummary"
+              "$ref": "#/components/schemas/RecipeSearchItem"
             }
           },
           "nextCursor": {
@@ -3272,6 +3289,76 @@
           "items",
           "nextCursor",
           "total"
+        ]
+      },
+      "RecipeSearchItem": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "cookDuration": {
+            "type": "string",
+            "format": "duration",
+            "pattern": "^P(?:(\\d+W)|(?!.*W)(?=\\d|T\\d)(\\d+Y)?(\\d+M)?(\\d+D)?(T(?=\\d)(\\d+H)?(\\d+M)?(\\d+([.,]\\d+)?S)?)?)$"
+          },
+          "difficulty": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5
+          },
+          "dishTypeCode": {
+            "type": "string"
+          },
+          "photoUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "prepDuration": {
+            "type": "string",
+            "format": "duration",
+            "pattern": "^P(?:(\\d+W)|(?!.*W)(?=\\d|T\\d)(\\d+Y)?(\\d+M)?(\\d+D)?(T(?=\\d)(\\d+H)?(\\d+M)?(\\d+([.,]\\d+)?S)?)?)$"
+          },
+          "ratingAverage": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "ratingCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "title": {
+            "type": "string"
+          },
+          "missingIngredientCount": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "cookDuration",
+          "difficulty",
+          "dishTypeCode",
+          "photoUrl",
+          "prepDuration",
+          "ratingAverage",
+          "ratingCount",
+          "title",
+          "missingIngredientCount"
         ]
       },
       "ShoppingList": {

@@ -40,7 +40,7 @@ msgstr "{count, plural, one {# ingrédient} other {# ingrédients}}"
 msgid "{count, plural, one {# membre} other {# membres}}"
 msgstr "{count, plural, one {# membre} other {# membres}}"
 
-#: src/components/search/search-filter-row.tsx:30
+#: src/components/search/search-filter-row.tsx:32
 msgid "{count, plural, one {# recette} other {# recettes}}"
 msgstr "{count, plural, one {# recette} other {# recettes}}"
 
@@ -120,6 +120,10 @@ msgstr "{mealName} : {title}, {meta}"
 msgid "{minutes} min"
 msgstr "{minutes} min"
 
+#: src/components/recipe/recipe-row.tsx:46
+msgid "{missingIngredientCount, plural, one {Il manque # ingrédient} other {Il manque # ingrédients}}"
+msgstr "{missingIngredientCount, plural, one {Il manque # ingrédient} other {Il manque # ingrédients}}"
+
 #: src/components/stock/inventory-overlays.tsx:126
 msgid "{name} retiré du stock"
 msgstr "{name} retiré du stock"
@@ -158,6 +162,7 @@ msgid "À consommer avant"
 msgstr "À consommer avant"
 
 #: src/components/home/home-sections.tsx:131
+#: src/components/stock/cook-with-stock-sheet.tsx:81
 #: src/components/stock/inventory-lists.tsx:146
 msgid "À consommer avant le {date}"
 msgstr "À consommer avant le {date}"
@@ -278,6 +283,7 @@ msgstr "Anglais"
 #: src/components/recipe/cooking-overlays.tsx:84
 #: src/components/recipe/recipe-actions.tsx:60
 #: src/components/shopping/shopping-item-editor.tsx:62
+#: src/components/stock/cook-with-stock-sheet.tsx:46
 #: src/components/stock/inventory-overlays.tsx:117
 #: src/components/stock/stock-item-sheet.tsx:100
 #: src/navigation/recipe-detail-route/use-recipe-finish.ts:135
@@ -384,6 +390,10 @@ msgstr "Chargement du stock"
 msgid "Choisir une date"
 msgstr "Choisir une date"
 
+#: src/components/stock/cook-with-stock-sheet.tsx:72
+msgid "Choisissez {MAX_INGREDIENTS} ingrédients au plus."
+msgstr "Choisissez {MAX_INGREDIENTS} ingrédients au plus."
+
 #: src/components/recipe/recipe-dish-type-picker.tsx:50
 msgid "Choisissez un type de plat."
 msgstr "Choisissez un type de plat."
@@ -449,9 +459,10 @@ msgstr "Créer"
 msgid "Créer « {query} »"
 msgstr "Créer « {query} »"
 
+#: src/components/stock/cook-with-stock-sheet.tsx:62
 #: src/components/stock/cook-with-stock.tsx:29
-msgid "Cuisiner avec ce que j'ai"
-msgstr "Cuisiner avec ce que j'ai"
+msgid "Cuisiner avec ce que j’ai"
+msgstr "Cuisiner avec ce que j’ai"
 
 #: src/components/recipe/recipe-info-fields.tsx:47
 msgid "Cuisson"
@@ -837,6 +848,10 @@ msgstr "Les articles cochés passent dans le stock. Vérifiez où vous les range
 #: src/screens/recipe-form-screen/recipe-form-screen.tsx:126
 msgid "Les changements apportés à cette recette ne seront pas enregistrés."
 msgstr "Les changements apportés à cette recette ne seront pas enregistrés."
+
+#: src/components/stock/cook-with-stock-sheet.tsx:73
+msgid "Les ingrédients à consommer bientôt sont cochés."
+msgstr "Les ingrédients à consommer bientôt sont cochés."
 
 #: src/components/shopping/shopping-list-content.tsx:233
 msgid "Les ingrédients des repas planifiés s’ajoutent ici automatiquement. Vous pouvez aussi ajouter des articles à la main."
@@ -1262,6 +1277,10 @@ msgstr "Revenir à cette semaine"
 msgid "Rien de prévu cette semaine"
 msgstr "Rien de prévu cette semaine"
 
+#: src/components/recipe/recipe-row.tsx:45
+msgid "Rien ne manque"
+msgstr "Rien ne manque"
+
 #: src/components/home/home-welcome.tsx:19
 msgid "Saisissez-la ou importez-la ; elle sera disponible même sans réseau."
 msgstr "Saisissez-la ou importez-la ; elle sera disponible même sans réseau."
@@ -1497,6 +1516,10 @@ msgstr "Voir la dernière version"
 #: src/components/home/home-sections.tsx:114
 msgid "Voir le planning"
 msgstr "Voir le planning"
+
+#: src/components/stock/cook-with-stock-sheet.tsx:49
+msgid "Voir les recettes"
+msgstr "Voir les recettes"
 
 #: src/screens/account-screen/account-screen.tsx:236
 msgid "Vos recettes, votre planning, vos courses et votre stock seront supprimés. Si vous êtes seul dans le foyer, il sera supprimé aussi. Cette action est définitive."

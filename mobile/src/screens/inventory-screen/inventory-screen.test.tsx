@@ -58,7 +58,7 @@ describe(InventoryScreen, () => {
     const onCookWithStock = vi.fn<() => void>()
 
     await render(<InventoryScreen items={[cream, butter, flour]} locations={locations} onCookWithStock={onCookWithStock} today={today} units={units} />)
-    await fireEvent.press(screen.getByText("Cuisiner avec ce que j'ai"))
+    await fireEvent.press(screen.getByText('Cuisiner avec ce que j’ai'))
 
     expect(onCookWithStock).toHaveBeenCalledExactlyOnceWith()
   })

@@ -1,17 +1,23 @@
+import { Decimal } from 'drizzle-pg-dialect/columns/decimal-columns'
 import { insertValues } from 'drizzle-pg-dialect/row-values/row-values'
 import { describe, expect } from 'vitest'
 
 import type { DrizzleService } from '../database/drizzle.service.ts'
+import { aisleKindTable } from '../database/schema/aisle-kind-table.ts'
 import { dishTypeTable } from '../database/schema/dish-type-table.ts'
+import { ingredientTable } from '../database/schema/ingredient-table.ts'
+import { recipeIngredientTable } from '../database/schema/recipe-ingredient-table.ts'
 import { recipeRatingTable } from '../database/schema/recipe-rating-table.ts'
 import { recipeTable } from '../database/schema/recipe-table.ts'
+import { unitTable } from '../database/schema/unit-table.ts'
+import { userIngredientPreferenceTable } from '../database/schema/user-ingredient-preference-table.ts'
 import { userTable } from '../database/schema/user-table.ts'
 import { Transactions } from '../database/transactions.ts'
 import { it } from '../testing/database-test.ts'
 
 import { RecipeSearchRepository } from './recipe-search.repository.ts'
 
-import type { RecipeSearchPosition, RecipeSort } from './recipe-search.repository.ts'
+import type { RecipeSearchCriteria, RecipeSearchPosition, RecipeSort } from './recipe-search.repository.ts'
 
 // cspell:words carbonara carbonarra Blanquette blanquete brûlée crème Mijotée veau végétarienne
 const USER = '019b0f7e-0000-7000-8000-0000000a0001'
@@ -24,7 +30,32 @@ const BLANQUETTE = { id: '019b0f7e-0000-7000-8000-0000000b0003', title: 'Blanque
 const CARBONARA_SALAD = { id: '019b0f7e-0000-7000-8000-0000000b0004', title: 'Salade carbonara' }
 const DELETED = { id: '019b0f7e-0000-7000-8000-0000000b0005', title: 'Carbonara végétarienne' }
 
+const BACON = '019b0f7e-0000-7000-8000-0000000c0001'
+const EGG = '019b0f7e-0000-7000-8000-0000000c0002'
+const ONION = '019b0f7e-0000-7000-8000-0000000c0003'
+const SALT = '019b0f7e-0000-7000-8000-0000000c0004'
+const TOMATO = '019b0f7e-0000-7000-8000-0000000c0005'
+
+// Salt is a staple of the user.
+const INGREDIENTS_OF = {
+  [BLANQUETTE.id]: [ONION, BACON],
+  [CARBONARA.id]: [BACON, EGG, SALT],
+  [CARBONARA_SALAD.id]: [EGG, BACON, TOMATO],
+  [CREME_BRULEE.id]: [EGG],
+  [DELETED.id]: [EGG],
+}
+
 const firstPage = { after: undefined, limit: 21 }
+
+type SortedCriteria = RecipeSearchCriteria & { sort: RecipeSort; }
+
+const byIngredients = (...ingredientIds: string[]): RecipeSearchCriteria => {
+  return { userId: USER, ingredientIds, text: undefined }
+}
+
+const byText = (text: string): RecipeSearchCriteria => {
+  return { userId: USER, ingredientIds: undefined, text }
+}
 
 const idsOf = (rows: Array<{ id: string; }>) => {
   return rows.map(({ id }) => {
@@ -38,7 +69,21 @@ const idsOf = (rows: Array<{ id: string; }>) => {
  */
 const insertRecipes = async (drizzleService: DrizzleService) => {
   const transactions = new Transactions(drizzleService)
+  const { database } = drizzleService
+  const zero = new Decimal(0)
 
+  // Codes and ranks differ from those of the other e2e files, whose transactions run at the same time.
+  await database.insert(unitTable).values(insertValues(unitTable, [{ abbreviation: 'g', code: 'search-g', dimension: 'MASS' as const, label: 'gram', toBase: new Decimal(1) }]))
+  await database.insert(aisleKindTable).values(insertValues(aisleKindTable, [{ code: 'search-grocery', label: 'Grocery', rank: 330 }]))
+  await database.insert(ingredientTable).values(insertValues(ingredientTable, [
+    { id: BACON, name: 'Bacon' },
+    { id: EGG, name: 'Egg' },
+    { id: ONION, name: 'Onion' },
+    { id: SALT, name: 'Salt' },
+    { id: TOMATO, name: 'Tomato' },
+  ].map((ingredient) => {
+    return { ...ingredient, carbs: zero, defaultAisleCode: 'search-grocery', defaultUnitCode: 'search-g', dietRank: 0, fat: zero, fiber: zero, kcal: zero, protein: zero }
+  })))
   await transactions.write(PRINCIPAL, async () => {
     const { current } = transactions
     const recipe = { createdByUserId: USER, difficulty: 2, dishTypeCode: 'PASTA' }
@@ -57,6 +102,14 @@ const insertRecipes = async (drizzleService: DrizzleService) => {
       { recipeId: CARBONARA.id, userId: USER, changedAt: RATED_AT, value: 3 },
       { recipeId: CREME_BRULEE.id, userId: USER, changedAt: RATED_AT, value: 5 },
     ]))
+    await current.insert(recipeIngredientTable).values(insertValues(recipeIngredientTable, Object.entries(INGREDIENTS_OF).flatMap(([recipeId, ingredientIds]) => {
+      return ingredientIds.map((ingredientId, index) => {
+        return { ingredientId, recipeId, position: index + 1, quantity: new Decimal(100), unitCode: 'search-g' }
+      })
+    })))
+    await current.insert(userIngredientPreferenceTable).values(insertValues(userIngredientPreferenceTable, [
+      { ingredientId: SALT, userId: USER, isStaple: true, stapleChangedAt: RATED_AT },
+    ]))
   })
 
   return new RecipeSearchRepository(drizzleService)
@@ -66,11 +119,11 @@ const minutes = (count: number) => {
   return Temporal.Duration.from({ minutes: count })
 }
 
-// Ids of the recipes that contain `e`, read one recipe per page from `after`.
-const readOneByOne = async (repository: RecipeSearchRepository, sort: RecipeSort, after: RecipeSearchPosition | undefined): Promise<string[]> => {
-  const [row] = await repository.search({ sort, text: 'e' }, { after, limit: 1 })
+// Ids of the recipes `criteria` finds, read one recipe per page from `after`.
+const readOneByOne = async (repository: RecipeSearchRepository, criteria: SortedCriteria, after: RecipeSearchPosition | undefined): Promise<string[]> => {
+  const [row] = await repository.search(criteria, { after, limit: 1 })
 
-  return row === undefined ? [] : [row.id, ...(await readOneByOne(repository, sort, { ...row, sort }))]
+  return row === undefined ? [] : [row.id, ...(await readOneByOne(repository, criteria, { ...row, sort: criteria.sort }))]
 }
 
 describe(RecipeSearchRepository, () => {
@@ -86,7 +139,7 @@ describe(RecipeSearchRepository, () => {
 
       const repository = await insertRecipes(drizzleService)
 
-      const rows = await repository.search({ sort: 'RELEVANCE', text }, firstPage)
+      const rows = await repository.search({ ...byText(text), sort: 'RELEVANCE' }, firstPage)
 
       expect(idsOf(rows)).toStrictEqual(found)
     })
@@ -96,7 +149,7 @@ describe(RecipeSearchRepository, () => {
 
       const repository = await insertRecipes(drizzleService)
 
-      await expect(repository.search({ sort: 'RELEVANCE', text: 'crepes' }, firstPage)).resolves.toStrictEqual([])
+      await expect(repository.search({ ...byText('crepes'), sort: 'RELEVANCE' }, firstPage)).resolves.toStrictEqual([])
     })
 
     it('should sort by total duration, then by id', async ({ drizzleService }) => {
@@ -104,7 +157,7 @@ describe(RecipeSearchRepository, () => {
 
       const repository = await insertRecipes(drizzleService)
 
-      const rows = await repository.search({ sort: 'DURATION', text: 'e' }, firstPage)
+      const rows = await repository.search({ ...byText('e'), sort: 'DURATION' }, firstPage)
 
       expect(idsOf(rows)).toStrictEqual([CARBONARA.id, CARBONARA_SALAD.id, CREME_BRULEE.id, BLANQUETTE.id])
     })
@@ -114,29 +167,66 @@ describe(RecipeSearchRepository, () => {
 
       const repository = await insertRecipes(drizzleService)
 
-      const rows = await repository.search({ sort: 'RATING', text: 'e' }, firstPage)
+      const rows = await repository.search({ ...byText('e'), sort: 'RATING' }, firstPage)
 
       expect(idsOf(rows)).toStrictEqual([CREME_BRULEE.id, CARBONARA.id, BLANQUETTE.id, CARBONARA_SALAD.id])
     })
 
-    it.for(['DURATION', 'RATING', 'RELEVANCE'] as const)('should read every recipe once, page after page, sorted by %s', async (sort, { drizzleService }) => {
+    it('should find the live recipes with one of the ingredients, most of them first, then the fewest missing, staples aside', async ({ drizzleService }) => {
       expect.assertions(1)
 
       const repository = await insertRecipes(drizzleService)
-      const all = await repository.search({ sort, text: 'e' }, firstPage)
-      const paged = await readOneByOne(repository, sort, undefined)
 
-      expect(paged).toStrictEqual(idsOf(all))
+      const rows = await repository.search({ ...byIngredients(EGG, BACON), sort: 'RELEVANCE' }, firstPage)
+
+      expect(rows.map(({ id, matched, missing }) => {
+        return { id, matched, missing }
+      })).toStrictEqual([
+        { id: CARBONARA.id, matched: 2, missing: 0 },
+        { id: CARBONARA_SALAD.id, matched: 2, missing: 1 },
+        { id: CREME_BRULEE.id, matched: 1, missing: 0 },
+        { id: BLANQUETTE.id, matched: 1, missing: 1 },
+      ])
+    })
+
+    it('should find the recipes that match both the text and the ingredients', async ({ drizzleService }) => {
+      expect.assertions(1)
+
+      const repository = await insertRecipes(drizzleService)
+
+      const rows = await repository.search({ ...byIngredients(TOMATO), sort: 'RELEVANCE', text: 'carbonara' }, firstPage)
+
+      expect(idsOf(rows)).toStrictEqual([CARBONARA_SALAD.id])
+    })
+
+    it.for([
+      { name: 'a text', criteria: byText('e') },
+      { name: 'ingredients', criteria: byIngredients(EGG, BACON) },
+      { name: 'a text and ingredients', criteria: { ...byIngredients(EGG), text: 'e' } },
+    ].flatMap((search) => {
+      return (['DURATION', 'RATING', 'RELEVANCE'] as const).map((sort) => {
+        return { ...search, sort }
+      })
+    }))('should read every recipe found by $name once, page after page, sorted by $sort', async ({ criteria, sort }, { drizzleService }) => {
+      expect.assertions(1)
+
+      const repository = await insertRecipes(drizzleService)
+      const all = await repository.search({ ...criteria, sort }, firstPage)
+
+      await expect(readOneByOne(repository, { ...criteria, sort }, undefined)).resolves.toStrictEqual(idsOf(all))
     })
   })
 
   describe('count', () => {
-    it('should count the live recipes the search reads', async ({ drizzleService }) => {
+    it.for([
+      { name: 'a text', count: 2, criteria: byText('carbonarra') },
+      { name: 'ingredients', count: 3, criteria: byIngredients(EGG) },
+    ])('should count the live recipes the search by $name reads', async ({ count, criteria }, { drizzleService }) => {
       expect.assertions(1)
 
       const repository = await insertRecipes(drizzleService)
 
-      await expect(repository.count('carbonarra')).resolves.toBe(2)
+      await expect(repository.count(criteria)).resolves.toBe(count)
     })
   })
 })

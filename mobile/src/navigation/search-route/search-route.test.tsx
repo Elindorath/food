@@ -9,6 +9,14 @@ type Handler = (request: Request) => Promise<Response> | Response
 
 const API_URL = 'https://api.test'
 const RECIPE_ID = '019b0f7e-0000-7000-8000-0000000000b1'
+const CREAM_ID = '019b0f7e-0000-7000-8000-0000000000c1'
+const BUTTER_ID = '019b0f7e-0000-7000-8000-0000000000c2'
+
+const today = Temporal.Now.plainDateISO()
+
+const batch = (ingredientId: string, name: string, bestBefore: Temporal.PlainDate) => {
+  return { id: ingredientId, ingredientId, name, bestBefore: bestBefore.toString(), locationCode: 'fridge', quantity: 20, unitCode: 'cl' }
+}
 
 const searchPage = {
   items: [{
@@ -32,6 +40,23 @@ const problemResponse = () => {
   })
 }
 
+/** Search as opened from « Cuisiner avec ce que j'ai » on the home or the stock. */
+const renderChoosing = async () => {
+  await renderNavigator({
+    initialState: {
+      routes: [{
+        name: 'tabs',
+        state: {
+          routes: [{
+            name: 'recipes',
+            state: { routes: [{ name: 'recipeList' }, { name: 'search', params: { chooseIngredients: true } }] },
+          }],
+        },
+      }],
+    },
+  })
+}
+
 const renderSearch = async () => {
   await renderNavigator({ initialState: tabState('recipes', 'recipeList', 'search') })
 }
@@ -41,7 +66,13 @@ const searchesOf = (fetchStub: ReturnType<typeof stubApi>) => {
   return fetchStub.mock.calls.flatMap(([request]) => {
     const url = new URL(request.url)
 
-    return url.pathname === '/recipes' ? [Object.fromEntries(url.searchParams)] : []
+    return url.pathname === '/recipes'
+      ? [Object.fromEntries([...new Set(url.searchParams.keys())].map((key) => {
+          const values = url.searchParams.getAll(key)
+
+          return [key, values.length === 1 ? values[0] : values]
+        }))]
+      : []
   })
 }
 
@@ -53,8 +84,20 @@ const stubApi = (handlers: { [route: string]: Handler; } = {}) => {
     'GET /me/recipes': () => {
       return Response.json({ items: [], nextCursor: null })
     },
+    'GET /me/staples': () => {
+      return Response.json({ items: [], nextCursor: null })
+    },
+    'GET /me/stock-items': () => {
+      return Response.json({
+        items: [batch(CREAM_ID, 'Crème fraîche', today.add({ days: 1 })), batch(BUTTER_ID, 'Beurre', today.add({ days: 10 }))],
+        nextCursor: null,
+      })
+    },
     'GET /recipes': () => {
       return Response.json(searchPage)
+    },
+    'GET /units': () => {
+      return Response.json({ items: [{ abbreviation: 'cl', code: 'cl', dimension: 'VOLUME', label: 'centilitre' }], nextCursor: null })
     },
     ...handlers,
   }))
@@ -152,5 +195,51 @@ describe('SearchRoute', () => {
     await fireEvent.press(await screen.findByText('Réessayer'))
 
     await expect(screen.findByText('Spaghetti carbonara')).resolves.toBeOnTheScreen()
+  })
+
+  it('should search the ingredients chosen in « Cuisiner avec ce que j’ai », with the missing ones of each recipe', async () => {
+    expect.hasAssertions()
+
+    const fetchStub = stubApi({
+      'GET /recipes': () => {
+        return Response.json({ ...searchPage, items: [{ ...searchPage.items[0], missingIngredientCount: 2 }] })
+      },
+    })
+
+    await renderSearch()
+    await fireEvent.press(await screen.findByText('Cuisiner avec ce que j’ai'))
+    await fireEvent.press(await screen.findByText('Beurre'))
+    await fireEvent.press(screen.getByText('Voir les recettes'))
+
+    await expect(screen.findByText('Il manque 2 ingrédients')).resolves.toBeOnTheScreen()
+    expect(searchesOf(fetchStub)).toStrictEqual([{ ingredientIds: [CREAM_ID, BUTTER_ID], sort: 'RELEVANCE' }])
+    expect(screen.getByText('Crème fraîche')).toBeOnTheScreen()
+  })
+
+  it('should open « Cuisiner avec ce que j’ai » when asked by the route, with the ingredients to use soon checked', async () => {
+    expect.assertions(2)
+
+    stubApi()
+
+    await renderChoosing()
+
+    await expect(screen.findByRole('checkbox', { name: /Crème fraîche/u, checked: true })).resolves.toBeOnTheScreen()
+    expect(screen.getByRole('checkbox', { name: /Beurre/u, checked: false })).toBeOnTheScreen()
+  })
+
+  it('should show the home again once the last ingredient is removed', async () => {
+    expect.hasAssertions()
+
+    stubApi()
+
+    await renderChoosing()
+    await screen.findByRole('checkbox', { name: /Crème fraîche/u, checked: true })
+    await fireEvent.press(screen.getByText('Voir les recettes'))
+    await screen.findByText('Spaghetti carbonara')
+    await fireEvent.press(screen.getByLabelText('Retirer Crème fraîche'))
+
+    await waitFor(() => {
+      expect(screen.queryByText('Spaghetti carbonara')).toBeNull()
+    })
   })
 })

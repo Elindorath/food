@@ -1,20 +1,5 @@
 # TODO
 
-Screens:
-
-- Home:
-  - Présente le planning en cours
-- Search:
-  - Permet de chercher des recettes
-- Planning:
-  - Présente le calendrier des recettes
-- Shopping List:
-  - Présente ce qu'il faut acheter
-- Inventory:
-  - Permet d'éditer ce qu'on a en stock
-- Account:
-  - Permet d'éditer ses infos de compte
-
 Backend:
 
 - Charger les référentiels en production (DECISIONS.md, « Référentiels ») :
