@@ -1,6 +1,8 @@
 import { NotFoundException } from '@nestjs/common'
 import { Decimal } from 'drizzle-pg-dialect/columns/decimal-columns'
-import { insertValues } from 'drizzle-pg-dialect/row-values/row-values'
+import { eq } from 'drizzle-pg-dialect/comparison/comparison'
+import { queryCondition } from 'drizzle-pg-dialect/query-condition/query-condition'
+import { insertValues, updateSet } from 'drizzle-pg-dialect/row-values/row-values'
 import { describe, expect } from 'vitest'
 
 import type { DrizzleService } from '../database/drizzle.service.ts'
@@ -10,6 +12,8 @@ import { ingredientTable } from '../database/schema/ingredient-table.ts'
 import { mealPlanEntryTable } from '../database/schema/meal-plan-entry-table.ts'
 import { recipeIngredientTable } from '../database/schema/recipe-ingredient-table.ts'
 import { recipeTable } from '../database/schema/recipe-table.ts'
+import { stockItemTable } from '../database/schema/stock-item-table.ts'
+import { storageLocationKindTable } from '../database/schema/storage-location-kind-table.ts'
 import { unitTable } from '../database/schema/unit-table.ts'
 import { userTable } from '../database/schema/user-table.ts'
 import { Transactions } from '../database/transactions.ts'
@@ -22,6 +26,7 @@ import { ShoppingListService } from './shopping-list.service.ts'
 const USER_A = '019b0f7e-0000-7000-8000-0000000c0011'
 const USER_B = '019b0f7e-0000-7000-8000-0000000c0012'
 const PRINCIPAL_A = { sessionId: 'session', userId: USER_A }
+const PRINCIPAL_B = { sessionId: 'session', userId: USER_B }
 
 const FLOUR = '019b0f7e-0000-7000-8000-0000000f0011'
 const EGG = '019b0f7e-0000-7000-8000-0000000f0012'
@@ -33,12 +38,26 @@ const TUESDAY_MEAL = '019b0f7e-0002-7000-8000-0000000e0012'
 const PAST_MEAL = '019b0f7e-0003-7000-8000-0000000e0013'
 const MEAL_OF_B = '019b0f7e-0004-7000-8000-0000000e0014'
 
+const BATCH = '019b0f7e-0005-7000-8000-0000000b0011'
+const BATCH_OF_B = '019b0f7e-0006-7000-8000-0000000b0012'
+
 const MONDAY = Temporal.PlainDate.from('2026-12-21')
 const WEEK = { from: MONDAY, to: MONDAY.add({ days: 6 }) }
 const EARLIER = Temporal.Instant.from('2026-12-20T10:00:00Z')
 const LATER = Temporal.Instant.from('2026-12-20T11:00:00Z')
 
 const zero = new Decimal(0)
+
+// Flour for both meals of A, with the need added by hand, as the cart showed it.
+const flourPutAway = {
+  ingredientId: FLOUR,
+  stockItemId: BATCH,
+  addedNeed: true,
+  locationCode: 'shop-pantry',
+  needs: [{ mealPlanEntryId: MONDAY_MEAL, quantity: new Decimal(250), unitCode: 'shop-g' }, { mealPlanEntryId: TUESDAY_MEAL, quantity: new Decimal(125), unitCode: 'shop-g' }],
+  quantity: new Decimal(475),
+  unitCode: 'shop-g',
+}
 
 const flourNeed = (mealPlanEntryId: string, quantity: number) => {
   return { mealPlanEntryId, quantity: new Decimal(quantity), unitCode: 'shop-g' }
@@ -67,6 +86,7 @@ const insertMeals = async (drizzleService: DrizzleService) => {
     { code: 'shop-dairy', label: 'Dairy', rank: 220 },
     { code: 'shop-grocery', label: 'Grocery', rank: 260 },
   ]))
+  await database.insert(storageLocationKindTable).values(insertValues(storageLocationKindTable, [{ code: 'shop-pantry', label: 'Pantry', rank: 610 }]))
   await database.insert(dishTypeTable).values(insertValues(dishTypeTable, [{ code: 'SHOP_MAIN', label: 'Main course', rank: 420 }]))
   await database.insert(ingredientTable).values(insertValues(ingredientTable, [
     { id: FLOUR, name: 'Flour', defaultAisleCode: 'shop-grocery', defaultUnitCode: 'shop-g' },
@@ -179,5 +199,80 @@ describe(ShoppingListService, () => {
       isSet: true,
       needs: [{ mealPlanEntryId: MONDAY_MEAL, quantity: new Decimal(1), unitCode: 'shop-cup' }],
     })).rejects.toThrow(ProblemException)
+  })
+
+  it('should cover the meals with the stock in date order, and list as stocked what it covers entirely', async ({ drizzleService }) => {
+    expect.assertions(2)
+
+    const service = await insertMeals(drizzleService)
+    const transactions = new Transactions(drizzleService)
+
+    await transactions.write(PRINCIPAL_A, async () => {
+      await transactions.current.insert(stockItemTable).values(insertValues(stockItemTable, [
+        { ingredientId: EGG, userId: USER_A, locationChangedAt: EARLIER, locationCode: 'shop-pantry', quantity: null, quantityChangedAt: EARLIER, unitCode: null },
+        { ingredientId: FLOUR, userId: USER_A, locationChangedAt: EARLIER, locationCode: 'shop-pantry', quantity: new Decimal(300), quantityChangedAt: EARLIER, unitCode: 'shop-g' },
+      ].map((batch) => {
+        return { ...batch, bestBeforeChangedAt: EARLIER }
+      })))
+    })
+
+    const { items, stocked } = await service.list(PRINCIPAL_A, WEEK)
+
+    expect(items.map(({ name, needs, quantity }) => {
+      return { name, meals: needs.map(({ mealPlanEntryId }) => {
+        return mealPlanEntryId
+      }), quantity }
+    })).toStrictEqual([{ name: 'Flour', meals: [TUESDAY_MEAL], quantity: 75 }])
+    expect(stocked).toStrictEqual([{ ingredientId: EGG, name: 'Eggs' }])
+  })
+
+  it('should put away a checked item once, without counting it twice when a meal needs more', async ({ drizzleService }) => {
+    expect.assertions(3)
+
+    const service = await insertMeals(drizzleService)
+    const transactions = new Transactions(drizzleService)
+
+    await service.setAdded(PRINCIPAL_A, FLOUR, { changedAt: EARLIER, quantity: new Decimal(100), unitCode: 'shop-g' })
+    await service.setChecked(PRINCIPAL_A, FLOUR, { addedNeed: true, changedAt: EARLIER, isSet: true, needs: flourPutAway.needs })
+    await service.putAway(PRINCIPAL_A, { changedAt: LATER, items: [flourPutAway] })
+    await service.putAway(PRINCIPAL_A, { changedAt: LATER, items: [flourPutAway] })
+
+    await expect(flourOf(service)).resolves.toStrictEqual([])
+
+    await transactions.write(PRINCIPAL_A, async () => {
+      await transactions.current
+        .update(mealPlanEntryTable)
+        .set(updateSet(mealPlanEntryTable, { servings: 4 }))
+        .where(queryCondition(eq(mealPlanEntryTable.id, TUESDAY_MEAL)))
+    })
+
+    await expect(flourOf(service)).resolves.toStrictEqual([{ quantity: 25, status: 'TO_BUY' }])
+    await expect(transactions.write(PRINCIPAL_A, async () => {
+      return transactions.current.select({ quantity: stockItemTable.quantity }).from(stockItemTable)
+    })).resolves.toStrictEqual([{ quantity: new Decimal(475) }])
+  })
+
+  it('should refuse an unknown location and unit together, and the id of a batch of another user', async ({ drizzleService }) => {
+    expect.assertions(2)
+
+    const service = await insertMeals(drizzleService)
+    const transactions = new Transactions(drizzleService)
+
+    await transactions.write(PRINCIPAL_B, async () => {
+      await transactions.current.insert(stockItemTable).values(insertValues(stockItemTable, {
+        id: BATCH_OF_B,
+        ingredientId: FLOUR,
+        userId: USER_B,
+        bestBeforeChangedAt: EARLIER,
+        locationChangedAt: EARLIER,
+        locationCode: 'shop-pantry',
+        quantityChangedAt: EARLIER,
+      }))
+    })
+
+    await expect(service.putAway(PRINCIPAL_A, { changedAt: LATER, items: [{ ...flourPutAway, locationCode: 'shop-cellar', unitCode: 'shop-cup' }] }))
+      .rejects.toMatchObject({ members: { errors: [{ pointer: '/items/0/unitCode' }, { pointer: '/items/0/locationCode' }] } })
+    await expect(service.putAway(PRINCIPAL_A, { changedAt: LATER, items: [{ ...flourPutAway, stockItemId: BATCH_OF_B }] }))
+      .rejects.toMatchObject({ code: 'id-conflict' })
   })
 })

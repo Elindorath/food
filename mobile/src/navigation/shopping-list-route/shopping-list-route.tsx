@@ -4,13 +4,13 @@ import { useState } from 'react'
 import { endOfWeek } from '@/components/planning/planning'
 import { ShoppingListScreen } from '@/screens/shopping-list-screen/shopping-list-screen'
 import { isRetryable } from '@/services/api/is-retryable'
-import { useAisleKinds } from '@/services/api/use-aisle-kinds'
 import { useIngredientOptions } from '@/services/api/use-ingredient-options'
 import { useShoppingChanges } from '@/services/api/use-shopping-changes'
 import { useShoppingList } from '@/services/api/use-shopping-list'
-import { useUnits } from '@/services/api/use-units'
 
 import type { TabParameterList } from '../types'
+
+import { useShoppingReferences } from './use-shopping-references'
 
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs'
 
@@ -20,21 +20,22 @@ import type { ShoppingItem } from '@/components/shopping/shopping'
 export const ShoppingListRoute = ({ navigation }: BottomTabScreenProps<TabParameterList, 'shoppingList'>) => {
   const { from, until } = shoppingPeriod()
   const list = useShoppingList(from, until)
-  const aisles = useAisleKinds()
-  const units = useUnits()
+  const references = useShoppingReferences()
   const changes = useShoppingChanges()
   const changeError = useChangeError(changes.error)
   const [query, setQuery] = useState('')
   const suggestions = useIngredientOptions(query)
-  const items = list.data ?? []
+  const items = list.data?.items ?? []
 
   return (
     <ShoppingListScreen
-      aisles={aisles.data}
+      aisleLocations={references.aisleLocations}
+      aisles={references.aisles}
       changeError={changeError}
       hasError={list.isError}
       isLoading={list.isPending}
       items={items}
+      locations={references.locations}
       onAddIngredient={changes.add}
       onChangeItem={
         (id, change) => {
@@ -60,6 +61,13 @@ export const ShoppingListRoute = ({ navigation }: BottomTabScreenProps<TabParame
           navigation.navigate('planning')
         }
       }
+      onPutAway={
+        (chosen) => {
+          changes.putAway(items.filter(({ id }) => {
+            return Object.hasOwn(chosen, id)
+          }), chosen)
+        }
+      }
       onQueryChange={setQuery}
       onRemoveItem={
         (id) => {
@@ -76,8 +84,10 @@ export const ShoppingListRoute = ({ navigation }: BottomTabScreenProps<TabParame
           void list.refetch()
         }
       }
+      onUnstock={changes.add}
+      stocked={list.data?.stocked}
       suggestions={suggestions}
-      units={units.data}
+      units={references.units}
       until={until}
     />
   )

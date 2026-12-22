@@ -7,6 +7,7 @@ import { ShoppingListService } from './shopping-list.service.ts'
 
 const INGREDIENT_ID = '019b0f7e-0000-7000-8000-0000000000f1'
 const MEAL_ID = '019b0f7e-0000-7000-8000-0000000000e1'
+const STOCK_ITEM_ID = '019b0f7e-0000-7000-8000-0000000000b1'
 const CHANGED_AT = '2026-12-21T10:00:00.000Z'
 const principal = { sessionId: 'development', userId: DEVELOPMENT_USER_ID }
 
@@ -23,6 +24,7 @@ const item = {
 
 const shoppingListService = {
   list: vi.fn<(...parameters: unknown[]) => Promise<unknown>>(),
+  putAway: vi.fn<(...parameters: unknown[]) => Promise<unknown>>(),
   setAdded: vi.fn<(...parameters: unknown[]) => Promise<unknown>>(),
   setChecked: vi.fn<(...parameters: unknown[]) => Promise<unknown>>(),
   setRemoved: vi.fn<(...parameters: unknown[]) => Promise<unknown>>(),
@@ -43,12 +45,14 @@ describe(ShoppingListController, () => {
     it('should list the items of the period read from the query, with only the fields of ShoppingListItem', async ({ app }) => {
       expect.assertions(3)
 
-      shoppingListService.list.mockClear().mockResolvedValueOnce({ items: [{ ...item, aisleRank: 60 }] })
+      const stocked = [{ ingredientId: INGREDIENT_ID, name: 'Salt' }]
+
+      shoppingListService.list.mockClear().mockResolvedValueOnce({ items: [{ ...item, aisleRank: 60 }], stocked })
 
       const response = await app.inject({ method: 'GET', url: '/me/shopping-list?from=2026-12-21&to=2026-12-27' })
 
       expect(response.statusCode).toBe(200)
-      expect(response.json()).toStrictEqual({ items: [item] })
+      expect(response.json()).toStrictEqual({ items: [item], stocked })
       expect(shoppingListService.list.mock.calls).toStrictEqual([[
         principal,
         { from: Temporal.PlainDate.from('2026-12-21'), to: Temporal.PlainDate.from('2026-12-27') },
@@ -131,6 +135,45 @@ describe(ShoppingListController, () => {
       })
 
       expect(response.statusCode).toBe(status)
+    })
+  })
+
+  describe('putAway (POST /me/shopping-list/put-away)', () => {
+    const putAwayItem = {
+      ingredientId: INGREDIENT_ID,
+      stockItemId: STOCK_ITEM_ID,
+      addedNeed: false,
+      locationCode: 'pantry',
+      needs: [{ mealPlanEntryId: MEAL_ID, quantity: 250, unitCode: 'g' }],
+      quantity: 250,
+      unitCode: 'g',
+    }
+
+    it('should pass the items and the change, and answer 204', async ({ app }) => {
+      expect.assertions(2)
+
+      shoppingListService.putAway.mockClear().mockResolvedValueOnce(undefined)
+
+      const response = await app.inject({ method: 'POST', payload: { changedAt: CHANGED_AT, items: [putAwayItem] }, url: '/me/shopping-list/put-away' })
+
+      expect(response.statusCode).toBe(204)
+      expect(shoppingListService.putAway.mock.calls).toMatchObject([[
+        principal,
+        { changedAt: Temporal.Instant.from(CHANGED_AT), items: [{ ingredientId: INGREDIENT_ID, stockItemId: STOCK_ITEM_ID, locationCode: 'pantry' }] },
+      ]])
+    })
+
+    it.for([
+      { case: 'no item', items: [], pointer: '/items' },
+      { case: 'a quantity without its unit', items: [{ ...putAwayItem, unitCode: null }], pointer: '/items/0/unitCode' },
+      { case: 'an id that is not a UUIDv7', items: [{ ...putAwayItem, stockItemId: '019b0f7e-0000-4000-8000-0000000000b1' }], pointer: '/items/0/stockItemId' },
+    ])('should refuse $case', async ({ items, pointer }, { app }) => {
+      expect.assertions(2)
+
+      const response = await app.inject({ method: 'POST', payload: { changedAt: CHANGED_AT, items }, url: '/me/shopping-list/put-away' })
+
+      expect(response.statusCode).toBe(422)
+      expect(response.json()).toMatchObject({ errors: [{ pointer }] })
     })
   })
 })

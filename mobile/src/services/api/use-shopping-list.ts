@@ -8,10 +8,16 @@ import type { ShoppingList } from './gen/types/ShoppingList'
 /** Prefix of the key of every shopping list, to refresh them once an item changes. */
 const shoppingListsKey = [{ url: '/me/shopping-list' }] as const
 
-const selectShoppingItems = ({ items }: ShoppingList) => {
-  return items.map((item) => {
-    return toShoppingItem(item)
-  })
+/** The items to buy and in the cart, and the ingredients left out for the stock or as basics. */
+const selectShoppingList = ({ items, stocked }: ShoppingList) => {
+  return {
+    items: items.map((item) => {
+      return toShoppingItem(item)
+    }),
+    stocked: stocked.map(({ ingredientId, name }) => {
+      return { id: ingredientId, name }
+    }),
+  }
 }
 
 /** The list of the meals planned from `from` to `until`, by aisle, and the items added by hand. */
@@ -20,7 +26,7 @@ const shoppingListQueryOptions = (from: Temporal.PlainDate, until: Temporal.Plai
 
   return queryOptions({
     queryKey: [...shoppingListsKey, range],
-    select: selectShoppingItems,
+    select: selectShoppingList,
     queryFn: async ({ signal }) => {
       return getShoppingList({ query: range, signal }).unwrap()
     },

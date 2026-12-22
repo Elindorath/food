@@ -11,8 +11,9 @@ import { ShoppingListSkeleton } from './shopping-list-skeleton'
 import { ShoppingPeriod } from './shopping-period'
 
 import type { UnitOption } from '@/components/recipe/recipe-form'
+import type { LocationOption, StockLocation } from '@/components/stock/stock'
 
-import type { AisleOption, ShoppingItem, StockedIngredient, StockLocation } from './shopping'
+import type { Aisle, AisleOption, ShoppingItem, StockedIngredient } from './shopping'
 import type { IngredientSuggestion } from './shopping-item-autocomplete'
 
 type ShoppingChecklistItemProps = {
@@ -24,10 +25,17 @@ type ShoppingChecklistItemProps = {
 }
 
 type ShoppingListContentProps = {
+
+  /** Where the items of each aisle are usually put away, by aisle code. */
+  readonly aisleLocations: Map<Aisle, StockLocation>;
+
   /** Labels of the aisles, by code. */
   readonly aisles: AisleOption[];
   readonly isLoading: boolean;
   readonly items: ShoppingItem[];
+
+  /** Where checked items can be put away. */
+  readonly locations: LocationOption[];
   readonly onOpenItem: (item: ShoppingItem) => void;
 
   /** Ingredients of the planned meals that the stock already covers. */
@@ -90,10 +98,12 @@ const ShoppingChecklistItem = ({ isLast, item, onCheck, onOpen, units }: Shoppin
 
 /** The period, the field to add an item, the items to buy by aisle, those in the cart with their putting away, and the ingredients already in stock. */
 const ShoppingListContent = ({
+  aisleLocations,
   aisles,
   bottomInset,
   isLoading,
   items,
+  locations,
   onAddIngredient,
   onChangePeriod,
   onCheckItem,
@@ -232,16 +242,18 @@ const ShoppingListContent = ({
       />
       {isLoading ? <ShoppingListSkeleton /> : lists}
       <PutAwaySheet
+        aisleLocations={aisleLocations}
         bottomInset={bottomInset}
         items={inCart}
+        locations={locations}
         onDismiss={
           () => {
             setIsPuttingAway(false)
           }
         }
         onPutAway={
-          (locations) => {
-            onPutAway?.(locations)
+          (chosen) => {
+            onPutAway?.(chosen)
           }
         }
         topInset={topInset}

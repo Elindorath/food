@@ -121,6 +121,7 @@ l'être.
 |                     | Retirer, annuler le retrait                | Affectation : `PUT /me/shopping-items/{ingredientId}/removed`, un `changedAt` par besoin |
 |                     | Ajouter à la main, changer sa quantité     | Affectation : `PUT /me/shopping-items/{ingredientId}/added` |
 | Liste de courses    | Ajouter les ingrédients d'une recette      | Commande : le serveur fusionne avec les articles existants |
+|                     | Ranger les articles cochés                 | Création avec identifiant client et affectation : `POST /me/shopping-list/put-away`, un UUIDv7 par lot, un `changedAt` pour les coches |
 | Lot du stock        | Ajouter                                    | Création avec identifiant client : `POST /me/stock-items` |
 |                     | Compter, déplacer, changer la date         | Affectation : `PATCH` en `application/json`, un `changedAt` pour la quantité et l'unité, un pour l'emplacement, un pour la date |
 |                     | Consommer, réapprovisionner                | Opération cumulative : `POST /me/stock-items/{id}/adjustments` (à venir, section « Stock ») |
@@ -3835,6 +3836,9 @@ La liste est calculée à la lecture à partir des repas planifiés ; seul ce qu
 | Besoin d'un repas  | Quantité de la recette × portions du repas ÷ portions de la recette, convertie dans l'unité de l'utilisateur pour l'ingrédient (sinon celle de l'ingrédient). |
 | Conversion         | Même dimension par `unit.to_base` ; sinon par les grammes (`ingredient_unit.grams_per_unit`, ou `to_base` d'une masse). Impossible : une ligne par unité. |
 | Basiques           | `is_staple` : jamais acheté pour un repas planifié.                                            |
+| Stock              | Les lots d'un ingrédient, convertis dans l'unité de sa ligne, couvrent les besoins des repas par date puis créneau : chaque besoin est affiché net de stock. Un lot sans quantité couvre tout ; un lot qui ne se convertit pas ne couvre rien. Un ajout à la main n'est jamais déduit. |
+| Déjà en stock      | `stocked` : les ingrédients que les repas de la période demandent sans ligne dans la liste, couverts par le stock ou basiques, par nom. |
+| Ranger             | `POST /me/shopping-list/put-away`, en une transaction : chaque article affiché devient un lot (UUIDv7 du client, rejeu sans effet, 409 sur un id d'un autre utilisateur) ; ses besoins cochés reviennent à `PENDING`, que le stock couvre désormais, et son ajout à la main coché est retiré. L'achat n'est pas compté deux fois. Emplacement ou unité inconnus : 422, ensemble. |
 | Arrondi            | Vers le haut : à l'unité pour un dénombrement, au centième sinon.                              |
 | Ordre              | `aisle_kind.rank`, puis nom, puis unité.                                                       |
 | Statut d'une ligne | À acheter tant qu'un besoin n'est ni coché ni retiré, ou a grandi depuis ; dans le panier quand tous ses besoins restants sont cochés. |
@@ -3863,12 +3867,19 @@ La liste est calculée à la lecture à partir des repas planifiés ; seul ce qu
   ajout attend la réponse, qui seule donne le rayon et la quantité.
 - « Annuler » après un retrait envoie `removed: false` avec les besoins affichés : l'article revient à sa
   place à la lecture suivante, la liste étant calculée.
+- Déduction du stock et rangement écrits le 2026-12-22, application branchée le même jour : « Ranger » s'affiche
+  avant la réponse et revient en arrière si l'API refuse ; le plus de « Déjà en stock » ajoute l'article à la main,
+  sans quantité. Les écritures du stock et du planning relisent la liste.
+- Cocher enregistre le besoin net de stock : si le stock baisse ensuite, l'article revient pour la différence.
+- Le stock ne baisse pas encore en fin de cuisine : un lot reste compté pour les repas suivants, et la liste
+  peut sous-estimer les achats.
+- Un lot ajouté depuis l'onglet Stock pour un article coché, sans passer par « Ranger », compte avec la coche :
+  si le besoin grandit ensuite, la différence n'est pas rachetée.
 
 ### À différer
 
 | Sujet                          | Déclencheur                                                        |
 | ------------------------------ | ------------------------------------------------------------------ |
-| Déduction du stock (« Déjà en stock », « Ranger dans le stock ») | Le backend du stock. |
 | Ajouter les ingrédients manquants depuis Recipe detail | Le backend du stock. |
 | Rayons propres à l'utilisateur, changement de rayon d'un article | Les rayons de l'utilisateur (`user_aisle`). |
 | Corriger la quantité d'un article calculé | Une règle pour une correction suivie d'un nouveau repas. |
@@ -3934,9 +3945,8 @@ n'utilisait ces tables ; l'application gardait le stock en mémoire.
 
 | Sujet                          | Déclencheur                                                        |
 | ------------------------------ | ------------------------------------------------------------------ |
-| Ajustements (`stock_adjustment`, événements avec `occurred_at`) | Le retrait du stock en fin de cuisine, ou un rangement qui complète un lot existant. |
+| Ajustements (`stock_adjustment`, événements avec `occurred_at`) | Le retrait du stock en fin de cuisine. Un rangement crée toujours un nouveau lot. |
 | Emplacements propres à l'utilisateur (`storage_location`, ordre fractionnaire) | Des emplacements personnalisés dessinés. |
-| Déduction du stock dans la liste de courses, « Ranger dans le stock » | L'étape suivante de cette verticale. |
 | Ingrédient créé depuis « Ajouter au stock » | La création d'un ingrédient. |
 | Rappels de péremption          | Le module de notifications de l'application.                       |
 | Écritures hors ligne du stock  | La file d'écritures hors ligne de l'application.                   |

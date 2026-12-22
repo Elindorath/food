@@ -1,5 +1,6 @@
 import * as z from 'zod'
 
+import { clientIdSchema } from '../common/zod/client-id-schema.ts'
 import { checkDateRange } from '../common/zod/date-range.ts'
 import { instantSchema, parseInstant } from '../common/zod/instant-schema.ts'
 import { plainDateSchema } from '../common/zod/plain-date-schema.ts'
@@ -7,6 +8,7 @@ import { quantitySchema } from '../common/zod/quantity-schema.ts'
 import { mealSlotSchema } from '../meal-plan/meal-plan-schema.ts'
 
 const MAX_NEEDS = 100
+const MAX_PUT_AWAY_ITEMS = 100
 
 // Meals planned from `from` to `to` included.
 const shoppingListQuerySchema = z.object({
@@ -39,9 +41,16 @@ const shoppingListItemSchema = z.object({
   unitCode: z.string().nullable(),
 }).meta({ id: 'ShoppingListItem' })
 
+const stockedIngredientSchema = z.object({
+  ingredientId: z.uuid(),
+  name: z.string(),
+}).meta({ id: 'StockedIngredient' })
+
 const shoppingListSchema = z.object({
   // By aisle rank, then name.
   items: z.array(shoppingListItemSchema),
+  // Needed by the planned meals but left out of the list: covered by the stock, or staples. By name.
+  stocked: z.array(stockedIngredientSchema),
 }).meta({ id: 'ShoppingList' })
 
 // A need of a planned meal as the app showed it.
@@ -76,12 +85,37 @@ const shoppingItemAddedSchema = z.strictObject({
 
 const shoppingItemParametersSchema = z.object({ ingredientId: z.uuid() })
 
+// A checked item as the app showed it, stored as a new batch of the stock.
+const putAwayItemSchema = z.strictObject({
+  ingredientId: z.uuid(),
+  // The new batch, proposed by the app.
+  stockItemId: clientIdSchema,
+  // Also stores the need added by hand.
+  addedNeed: z.boolean(),
+  locationCode: z.string(),
+  // eslint-disable-next-line zod/prefer-tuple-over-array-length -- A maximum, not a fixed length.
+  needs: z.array(shownNeedSchema).max(MAX_NEEDS),
+  quantity: quantitySchema.nullable(),
+  unitCode: z.string().nullable(),
+}).superRefine(({ quantity, unitCode }, context) => {
+  if ((quantity === null) !== (unitCode === null)) {
+    context.addIssue({ code: 'custom', message: 'Quantity and unit are both null or both set', path: [quantity === null ? 'quantity' : 'unitCode'] })
+  }
+})
+
+const shoppingPutAwaySchema = z.strictObject({
+  changedAt: instantSchema.transform(parseInstant),
+  // eslint-disable-next-line zod/prefer-tuple-over-array-length -- Bounds, not a fixed length.
+  items: z.array(putAwayItemSchema).min(1).max(MAX_PUT_AWAY_ITEMS),
+}).meta({ id: 'ShoppingPutAway' })
+
 type ShoppingItemAdded = z.output<typeof shoppingItemAddedSchema>
 type ShoppingItemChecked = z.output<typeof shoppingItemCheckedSchema>
 type ShoppingItemParameters = z.output<typeof shoppingItemParametersSchema>
 type ShoppingItemRemoved = z.output<typeof shoppingItemRemovedSchema>
 type ShoppingList = z.output<typeof shoppingListSchema>
 type ShoppingListQuery = z.output<typeof shoppingListQuerySchema>
+type ShoppingPutAway = z.output<typeof shoppingPutAwaySchema>
 type ShownNeed = z.output<typeof shownNeedSchema>
 
 export {
@@ -91,5 +125,6 @@ export {
   shoppingItemRemovedSchema,
   shoppingListQuerySchema,
   shoppingListSchema,
+  shoppingPutAwaySchema,
 }
-export type { ShoppingItemAdded, ShoppingItemChecked, ShoppingItemParameters, ShoppingItemRemoved, ShoppingList, ShoppingListQuery, ShownNeed }
+export type { ShoppingItemAdded, ShoppingItemChecked, ShoppingItemParameters, ShoppingItemRemoved, ShoppingList, ShoppingListQuery, ShoppingPutAway, ShownNeed }

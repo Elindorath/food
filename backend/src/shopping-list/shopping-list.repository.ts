@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common'
+import { asc, sortKeys } from 'drizzle-pg-dialect/asc-desc/asc-desc'
 import { coalesce } from 'drizzle-pg-dialect/coalesce/coalesce'
 import { eq, gte, lt, lte } from 'drizzle-pg-dialect/comparison/comparison'
 import { eqAny } from 'drizzle-pg-dialect/eq-any/eq-any'
@@ -6,7 +7,7 @@ import { isNotNull, isNull } from 'drizzle-pg-dialect/is-null/is-null'
 import { and, or } from 'drizzle-pg-dialect/logical/logical'
 import { onConflictDoSelect } from 'drizzle-pg-dialect/on-conflict-do-select/on-conflict-do-select'
 import { queryCondition } from 'drizzle-pg-dialect/query-condition/query-condition'
-import { conflictUpdate, excluded, insertValues, updateSet } from 'drizzle-pg-dialect/row-values/row-values'
+import { conflictDoNothing, conflictUpdate, excluded, insertValues, updateSet } from 'drizzle-pg-dialect/row-values/row-values'
 
 import { aisleKindTable } from '../database/schema/aisle-kind-table.ts'
 import { ingredientTable } from '../database/schema/ingredient-table.ts'
@@ -16,6 +17,8 @@ import { recipeIngredientTable } from '../database/schema/recipe-ingredient-tabl
 import { recipeTable } from '../database/schema/recipe-table.ts'
 import { shoppingItemSourceTable } from '../database/schema/shopping-item-source-table.ts'
 import { shoppingItemTable } from '../database/schema/shopping-item-table.ts'
+import { stockItemTable } from '../database/schema/stock-item-table.ts'
+import { storageLocationKindTable } from '../database/schema/storage-location-kind-table.ts'
 import { unitTable } from '../database/schema/unit-table.ts'
 import { userIngredientPreferenceTable } from '../database/schema/user-ingredient-preference-table.ts'
 import { Transactions } from '../database/transactions.ts'
@@ -25,6 +28,8 @@ import type BigNumber from 'bignumber.js'
 import type { ShoppingStatus } from './shopping-list-calculation.ts'
 
 type AddedWrite = { changedAt: Temporal.Instant; quantity: BigNumber | null; unitCode: string | null; }
+
+type NewStockItem = typeof stockItemTable.$inferInsert
 
 type SourceWrite = { changedAt: Temporal.Instant; mealPlanEntryId: string; quantity: BigNumber; status: ShoppingStatus; unitCode: string; }
 
@@ -143,10 +148,44 @@ class ShoppingListRepository {
     }))
   }
 
+  // Live batches of these ingredients in the stock of the user.
+  public async findStock(userId: string, ingredientIds: string[]) {
+    return this.transactions.current
+      .select({ ingredientId: stockItemTable.ingredientId, quantity: stockItemTable.quantity, unitCode: stockItemTable.unitCode })
+      .from(stockItemTable)
+      .where(queryCondition(and(
+        eq(stockItemTable.userId, userId),
+        isNull(stockItemTable.deletedAt),
+        eqAny(stockItemTable.ingredientId, ingredientIds),
+      )))
+      .orderBy(sortKeys(asc(stockItemTable.id)))
+  }
+
+  // The owner of a batch, deleted or not.
+  public async findStockItemOwner(id: string) {
+    const [row] = await this.transactions.current
+      .select({ userId: stockItemTable.userId })
+      .from(stockItemTable)
+      .where(queryCondition(eq(stockItemTable.id, id)))
+
+    return row?.userId
+  }
+
   public async findUnits() {
     return this.transactions.current
       .select({ code: unitTable.code, dimension: unitTable.dimension, toBase: unitTable.toBase })
       .from(unitTable)
+  }
+
+  // `false` when the id is already taken.
+  public async insertStockItemIfAbsent(item: NewStockItem) {
+    const rows = await this.transactions.current
+      .insert(stockItemTable)
+      .values(insertValues(stockItemTable, item))
+      .onConflictDoNothing(conflictDoNothing(stockItemTable, { target: stockItemTable.id }))
+      .returning({ id: stockItemTable.id })
+
+    return rows.length > 0
   }
 
   public async isIngredient(ingredientId: string) {
@@ -156,6 +195,18 @@ class ShoppingListRepository {
       .where(queryCondition(eq(ingredientTable.id, ingredientId)))
 
     return row !== undefined
+  }
+
+  // Known codes among these.
+  public async knownLocationCodes(locationCodes: string[]) {
+    const rows = await this.transactions.current
+      .select({ code: storageLocationKindTable.code })
+      .from(storageLocationKindTable)
+      .where(queryCondition(and(eqAny(storageLocationKindTable.code, locationCodes), isNull(storageLocationKindTable.retiredAt))))
+
+    return new Set(rows.map(({ code }) => {
+      return code
+    }))
   }
 
   // Known codes among these.
