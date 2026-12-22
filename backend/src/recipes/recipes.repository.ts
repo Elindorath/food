@@ -12,6 +12,7 @@ import { conflictDoNothing, insertValues, updateSet } from 'drizzle-pg-dialect/r
 import { DrizzleService } from '../database/drizzle.service.ts'
 import { dishTypeTable } from '../database/schema/dish-type-table.ts'
 import { ingredientTable } from '../database/schema/ingredient-table.ts'
+import { ingredientUnitTable } from '../database/schema/ingredient-unit-table.ts'
 import { recipeIngredientTable } from '../database/schema/recipe-ingredient-table.ts'
 import { recipeStepTable } from '../database/schema/recipe-step-table.ts'
 import { recipeTable } from '../database/schema/recipe-table.ts'
@@ -103,6 +104,10 @@ export class RecipesRepository {
       .select({ id: ingredientTable.id })
       .from(ingredientTable)
       .where(queryCondition(listedIngredient))
+    const ingredientUnits = await transaction
+      .select({ ingredientId: ingredientUnitTable.ingredientId, unitCode: ingredientUnitTable.unitCode })
+      .from(ingredientUnitTable)
+      .where(queryCondition(eqAny(ingredientUnitTable.ingredientId, ingredientIds)))
     const units = await transaction
       .select({ code: unitTable.code })
       .from(unitTable)
@@ -118,6 +123,10 @@ export class RecipesRepository {
       })),
       ingredientIds: new Set(ingredients.map(({ id }) => {
         return id
+      })),
+      // `ingredientId:unitCode` for each unit an ingredient is measured in.
+      ingredientUnits: new Set(ingredientUnits.map(({ ingredientId, unitCode }) => {
+        return `${ingredientId}:${unitCode}`
       })),
       unitCodes: new Set(units.map(({ code }) => {
         return code

@@ -358,6 +358,66 @@
       }
     },
     "/ingredients": {
+      "post": {
+        "operationId": "createIngredient",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateIngredient"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Already created, or an ingredient with this name",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ingredient"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ingredient"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreateIngredientProblem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Create an ingredient, visible to every user. Sent again with the same id, or with the name of an ingredient, case and accents ignored, returns that ingredient as it is now",
+        "tags": [
+          "ingredients"
+        ]
+      },
       "get": {
         "operationId": "listIngredients",
         "parameters": [
@@ -2196,6 +2256,117 @@
           "rank"
         ]
       },
+      "CreateIngredient": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "defaultAisleCode": {
+            "type": "string"
+          },
+          "defaultUnitCode": {
+            "type": "string",
+            "description": "A unit of one of `measures`."
+          },
+          "measures": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "MASS",
+                "VOLUME",
+                "COUNT"
+              ]
+            },
+            "description": "How the ingredient is measured: it takes every unit of these dimensions."
+          }
+        },
+        "required": [
+          "name",
+          "defaultAisleCode",
+          "defaultUnitCode",
+          "measures"
+        ],
+        "additionalProperties": false
+      },
+      "Ingredient": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "name": {
+            "type": "string"
+          },
+          "defaultAisleCode": {
+            "type": "string"
+          },
+          "defaultUnitCode": {
+            "type": "string"
+          },
+          "unitCodes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The units the ingredient is measured in, by code."
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "defaultAisleCode",
+          "defaultUnitCode",
+          "unitCodes"
+        ]
+      },
+      "CreateIngredientProblem": {
+        "type": "object",
+        "properties": {
+          "detail": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "id-conflict"
+                ]
+              },
+              {
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "required": [
+          "status",
+          "title",
+          "type",
+          "code"
+        ]
+      },
       "IngredientPage": {
         "type": "object",
         "properties": {
@@ -2215,31 +2386,6 @@
         "required": [
           "items",
           "nextCursor"
-        ]
-      },
-      "Ingredient": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-          },
-          "name": {
-            "type": "string"
-          },
-          "defaultAisleCode": {
-            "type": "string"
-          },
-          "defaultUnitCode": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "name",
-          "defaultAisleCode",
-          "defaultUnitCode"
         ]
       },
       "CreateMealPlanEntry": {

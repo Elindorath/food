@@ -44,7 +44,8 @@ type ServiceOptions = {
   nextVersion?: number | undefined;
   // The id is already taken.
   replay?: boolean;
-  usable?: { dishTypeCodes: string[]; ingredientIds: string[]; unitCodes: string[]; };
+  // `ingredientUnits` as `${ingredientId}:${unitCode}`.
+  usable?: { dishTypeCodes: string[]; ingredientIds: string[]; ingredientUnits: string[]; unitCodes: string[]; };
 }
 
 const createDocument = (createdByUserId: string): RecipeDocument => {
@@ -86,12 +87,13 @@ const createReader = async (document: RecipeDocument | undefined) => {
 const createService = async (options: ServiceOptions = {}) => {
   const document = 'document' in options ? options.document : createDocument(AUTHOR.userId)
   const nextVersion = 'nextVersion' in options ? options.nextVersion : 4
-  const { replay = false, usable = { dishTypeCodes: ['MAIN'], ingredientIds: [INGREDIENT_ID, OTHER_INGREDIENT_ID], unitCodes: ['g', 'tbsp'] } } = options
+  const { replay = false, usable = { dishTypeCodes: ['MAIN'], ingredientIds: [INGREDIENT_ID, OTHER_INGREDIENT_ID], ingredientUnits: [`${INGREDIENT_ID}:g`, `${OTHER_INGREDIENT_ID}:tbsp`], unitCodes: ['g', 'tbsp'] } } = options
   const repository = {
     findDocument: vi.fn<RecipesRepository['findDocument']>().mockResolvedValue(document),
     findUsableReferences: vi.fn<RecipesRepository['findUsableReferences']>().mockResolvedValue({
       dishTypeCodes: new Set(usable.dishTypeCodes),
       ingredientIds: new Set(usable.ingredientIds),
+      ingredientUnits: new Set(usable.ingredientUnits),
       unitCodes: new Set(usable.unitCodes),
     }),
     insertComponents: vi.fn<RecipesRepository['insertComponents']>().mockResolvedValue(undefined),
@@ -213,7 +215,7 @@ describe(RecipesService, () => {
     it('should point at every reference that is unknown or retired, and insert no component', async () => {
       expect.assertions(2)
 
-      const { repository, service } = await createService({ usable: { dishTypeCodes: [], ingredientIds: [INGREDIENT_ID], unitCodes: ['g'] } })
+      const { repository, service } = await createService({ usable: { dishTypeCodes: [], ingredientIds: [INGREDIENT_ID], ingredientUnits: [`${INGREDIENT_ID}:g`], unitCodes: ['g'] } })
 
       const error = await rejectionOf(service.create(AUTHOR, input))
 
@@ -228,6 +230,15 @@ describe(RecipesService, () => {
         ],
       })
       expect(repository.insertComponents).not.toHaveBeenCalled()
+    })
+
+    it('should point at a unit the ingredient is not measured in', async () => {
+      expect.assertions(1)
+
+      const usable = { dishTypeCodes: ['MAIN'], ingredientIds: [INGREDIENT_ID, OTHER_INGREDIENT_ID], ingredientUnits: [`${INGREDIENT_ID}:g`], unitCodes: ['g', 'tbsp'] }
+      const { service } = await createService({ usable })
+
+      await expect(service.create(AUTHOR, input)).rejects.toMatchObject({ members: { errors: [{ detail: 'Not a unit of the ingredient', pointer: '/ingredients/1/unitCode' }] } })
     })
   })
 
@@ -315,7 +326,7 @@ describe(RecipesService, () => {
     it('should point at the unknown references the patch gives, and write nothing', async () => {
       expect.assertions(2)
 
-      const { repository, service } = await createService({ usable: { dishTypeCodes: [], ingredientIds: [], unitCodes: ['tbsp'] } })
+      const { repository, service } = await createService({ usable: { dishTypeCodes: [], ingredientIds: [], ingredientUnits: [], unitCodes: ['tbsp'] } })
 
       const error = await rejectionOf(service.update(AUTHOR, {
         id: RECIPE_ID,

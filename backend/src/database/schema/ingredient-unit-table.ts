@@ -5,6 +5,7 @@ import { ingredientTable } from './ingredient-table.ts'
 import { pgComponentTable } from './table-kinds/component.ts'
 import { unitTable } from './unit-table.ts'
 
+// The units an ingredient is measured in.
 const ingredientUnitTable = pgComponentTable(
   'ingredient_unit',
   {

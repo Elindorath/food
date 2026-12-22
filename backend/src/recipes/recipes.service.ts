@@ -65,6 +65,21 @@ const toRecipeMembers = (patch: RecipePatch) => {
   }))
 }
 
+// An unknown ingredient has its own error: its unit is only checked to exist.
+const unitErrors = (
+  usable: AsyncReturnType<RecipesRepository['findUsableReferences']>,
+  { ingredientId, unitCode }: { ingredientId: string; unitCode: string; },
+  pointer: string,
+) => {
+  if (!usable.unitCodes.has(unitCode)) {
+    return [{ detail: 'Unknown unit', pointer }]
+  }
+
+  const isMeasured = !usable.ingredientIds.has(ingredientId) || usable.ingredientUnits.has(`${ingredientId}:${unitCode}`)
+
+  return isMeasured ? [] : [{ detail: 'Not a unit of the ingredient', pointer }]
+}
+
 const preconditionFailed = () => {
   return new HttpException('Precondition Failed', HttpStatus.PRECONDITION_FAILED)
 }
@@ -141,7 +156,7 @@ class RecipesService {
       ...ingredients.flatMap((line, index) => {
         return [
           ...(usable.ingredientIds.has(line.ingredientId) ? [] : [{ detail: 'Unknown ingredient', pointer: `/ingredients/${index}/ingredientId` }]),
-          ...(usable.unitCodes.has(line.unitCode) ? [] : [{ detail: 'Unknown unit', pointer: `/ingredients/${index}/unitCode` }]),
+          ...unitErrors(usable, line, `/ingredients/${index}/unitCode`),
         ]
       }),
       ...(isUnknownDishType ? [{ detail: 'Unknown dish type', pointer: '/dishTypeCode' }] : []),

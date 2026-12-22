@@ -20,14 +20,14 @@ const [ingredientTable, ingredientTriggers] = pgEntityTable(
     name: text('name').notNull(),
     defaultAisleCode: text('default_aisle_code').notNull(),
     defaultUnitCode: text('default_unit_code').notNull(),
-    // Nutrition values are per 100 g.
-    kcal: decimal('kcal', { precision: 6, scale: 1 }).notNull(),
-    protein: decimal('protein', { precision: 5, scale: 1 }).notNull(),
-    carbs: decimal('carbs', { precision: 5, scale: 1 }).notNull(),
-    fat: decimal('fat', { precision: 5, scale: 1 }).notNull(),
-    fiber: decimal('fiber', { precision: 5, scale: 1 }).notNull(),
-    // 0 vegan, 1 vegetarian, 2 pescatarian, 3 omnivore. A recipe's diet is the max over its ingredients.
-    dietRank: integer('diet_rank').notNull(),
+    // Nutrition values are per 100 g; null when unknown, as for an ingredient a user created.
+    kcal: decimal('kcal', { precision: 6, scale: 1 }),
+    protein: decimal('protein', { precision: 5, scale: 1 }),
+    carbs: decimal('carbs', { precision: 5, scale: 1 }),
+    fat: decimal('fat', { precision: 5, scale: 1 }),
+    fiber: decimal('fiber', { precision: 5, scale: 1 }),
+    // 0 vegan, 1 vegetarian, 2 pescatarian, 3 omnivore; null when unknown. A recipe's diet is the max over its ingredients.
+    dietRank: integer('diet_rank'),
   },
   {
     // Root of `ingredient_unit` and `ingredient_allergen`.

@@ -6,6 +6,7 @@ import type { DrizzleService } from '../database/drizzle.service.ts'
 import { aisleKindTable } from '../database/schema/aisle-kind-table.ts'
 import { ingredientTable } from '../database/schema/ingredient-table.ts'
 import { unitTable } from '../database/schema/unit-table.ts'
+import { Transactions } from '../database/transactions.ts'
 import { it } from '../testing/database-test.ts'
 
 import { IngredientsRepository } from './ingredients.repository.ts'
@@ -39,7 +40,7 @@ describe('IngredientsRepository.search', () => {
   it('should read the ingredients whose name contains the text, case and accents ignored, those starting with it first, then by name', async ({ drizzleService }) => {
     expect.assertions(1)
 
-    const repository = new IngredientsRepository(drizzleService)
+    const repository = new IngredientsRepository(drizzleService, new Transactions(drizzleService))
 
     await insertIngredients(drizzleService)
 
@@ -50,7 +51,7 @@ describe('IngredientsRepository.search', () => {
   it('should match the wildcards of the text as themselves', async ({ drizzleService }) => {
     expect.assertions(1)
 
-    const repository = new IngredientsRepository(drizzleService)
+    const repository = new IngredientsRepository(drizzleService, new Transactions(drizzleService))
 
     await insertIngredients(drizzleService)
 
@@ -61,7 +62,7 @@ describe('IngredientsRepository.search', () => {
   it('should start after the position of the previous page', async ({ drizzleService }) => {
     expect.assertions(1)
 
-    const repository = new IngredientsRepository(drizzleService)
+    const repository = new IngredientsRepository(drizzleService, new Transactions(drizzleService))
 
     await insertIngredients(drizzleService)
 
@@ -72,7 +73,7 @@ describe('IngredientsRepository.search', () => {
   it('should keep only the listed ingredients', async ({ drizzleService }) => {
     expect.assertions(1)
 
-    const repository = new IngredientsRepository(drizzleService)
+    const repository = new IngredientsRepository(drizzleService, new Transactions(drizzleService))
 
     await insertIngredients(drizzleService)
 

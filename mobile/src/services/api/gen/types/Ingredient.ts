@@ -11,4 +11,8 @@ export type Ingredient = {
   name: string;
   defaultAisleCode: string;
   defaultUnitCode: string;
+  /**
+   * @description The units the ingredient is measured in, by code.
+   */
+  unitCodes: string[];
 }

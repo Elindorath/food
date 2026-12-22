@@ -134,6 +134,7 @@ l'être.
 |                     | Cocher, décocher                           | Affectation : `PUT /me/cooking-sessions/{id}/progress`, un `changedAt` pour toutes les cases |
 |                     | Terminer                                   | Affectation : `PUT /me/cooking-sessions/{id}/finished` |
 |                     | Recommencer                                | Suppression (section « Mode cuisine »)                |
+| Ingrédient          | Créer                                      | Création avec identifiant client : `POST /ingredients`, ou l'ingrédient du même nom (section « Création d'ingrédient ») |
 | Recette             | Éditer                                     | Document riche                                        |
 | Compte              | Modifier                                   | Document riche                                        |
 
@@ -3259,7 +3260,7 @@ photo existent en base sans figurer dans le formulaire ni dans les maquettes.
 | ------------------ | -------------------------------------------------------------------------------------------------- |
 | Route              | `POST /recipes` : la recette appartient au catalogue, où son auteur la modifie. `GET /me/recipes` reste une liste. |
 | Identifiant        | Proposé par le client (section « Identifiants proposés par le client ») : 201, 200 au rejeu, 409 `id-conflict`. |
-| Ingrédients        | Existants seulement ; l'application masque « Créer ».                                              |
+| Ingrédients        | Existants, ou créés avant par `POST /ingredients` (section « Création d'ingrédient »). Unité parmi celles de l'ingrédient. |
 | Photo              | Aucune : `photoUrl` reste `null`.                                                                  |
 | Modes de cuisson   | Ni lus ni écrits.                                                                                  |
 | Envoi              | Mutation en ligne, sans file hors ligne ; l'identifiant client rend un nouvel essai sans risque.  |
@@ -3304,7 +3305,6 @@ Nest envoie le résultat d'un handler avec le statut fixe de la route, même apr
 
 | Sujet                         | Déclencheur                                                                       |
 | ----------------------------- | --------------------------------------------------------------------------------- |
-| Création d'un ingrédient      | Une route dédiée et une décision sur sa visibilité pour les autres utilisateurs.  |
 | Photo                         | L'envoi d'images.                                                                 |
 | Modes de cuisson              | Leur place dans le formulaire et les maquettes.                                   |
 | File hors ligne               | La file de mutations persistée (section « Résolution des conflits »).             |
@@ -3544,7 +3544,7 @@ Décidé le 2026-12-11.
 
 Le formulaire de recette choisit des unités, un type de plat et des ingrédients, que l'API ne servait pas.
 Les tables `unit` et `dish_type` sont des référentiels (`kind:reference`, retirés et jamais supprimés) ;
-`ingredient` est une entité, qu'un utilisateur pourra créer. Toute session les lit (section
+`ingredient` est une entité, qu'un utilisateur peut créer (section « Création d'ingrédient »). Toute session les lit (section
 « Autorisation »).
 
 ### Décision
@@ -3555,7 +3555,7 @@ Les tables `unit` et `dish_type` sont des référentiels (`kind:reference`, reti
 | `GET /dish-types` (`listDishTypes`)  | `code`, `label`, `rank`, `imageUrl`           | Non retirés, par `rank`.                              |
 | `GET /aisle-kinds` (`listAisleKinds`) | `code`, `label`, `rank`, `defaultStorageLocationCode` | Non retirés, par `rank`.                   |
 | `GET /storage-location-kinds` (`listStorageLocationKinds`) | `code`, `label`, `rank`  | Non retirés, par `rank`.                              |
-| `GET /ingredients` (`listIngredients`) | `id`, `name`, `defaultAisleCode`, `defaultUnitCode` | Parmi `ids`, nom qui contient `q`, sans casse ni accents ; ceux qui commencent par `q` d'abord, puis par `(name, id)`. |
+| `GET /ingredients` (`listIngredients`) | `id`, `name`, `defaultAisleCode`, `defaultUnitCode`, `unitCodes` | Parmi `ids`, nom qui contient `q`, sans casse ni accents ; ceux qui commencent par `q` d'abord, puis par `(name, id)`. |
 
 | Sujet        | Règle                                                                                                  |
 | ------------ | ------------------------------------------------------------------------------------------------------ |
@@ -3565,7 +3565,7 @@ Les tables `unit` et `dish_type` sont des référentiels (`kind:reference`, reti
 | `ids`        | Facultatif, répété pour chaque identifiant (`?ids=a&ids=b`), 1 à 100 UUID ; un identifiant inconnu est absent de la réponse. Le curseur porte une empreinte SHA-256 des identifiants triés et sans doublon : présenté avec d'autres `ids`, il est refusé en 422. |
 | Abréviation  | Colonne `unit.abbreviation`, écrite après une quantité (« 200 g ») ; vide quand le libellé s'écrit en entier (« 2 pièces »). |
 | Langue       | Libellés en français.                                                                                  |
-| Données      | Le script de développement (`yarn db:seed`) remplit les unités, rayons, emplacements, types de plat et ingrédients, avec des valeurs nutritionnelles indicatives. |
+| Données      | Le script de développement (`yarn db:seed`) remplit les unités, rayons, emplacements, types de plat et ingrédients, avec des valeurs nutritionnelles indicatives et leurs unités. |
 
 ### Mise en œuvre
 
@@ -3887,7 +3887,6 @@ La liste est calculée à la lecture à partir des repas planifiés ; seul ce qu
 | Rayons propres à l'utilisateur, changement de rayon d'un article | Les rayons de l'utilisateur (`user_aisle`). |
 | Corriger la quantité d'un article calculé | Une règle pour une correction suivie d'un nouveau repas. |
 | Période choisie par l'utilisateur, `user_settings.shopping_horizon` | Un réglage de la période dans l'application. |
-| Article hors catalogue (texte libre) | La création d'un ingrédient ou un article sans ingrédient. |
 | Vider le panier des ajouts cochés | Une action « Vider le panier » dessinée. |
 | Écritures hors ligne de la liste | La file d'écritures hors ligne de l'application. |
 | Delta de la liste (`sync_version`, `/me/changes`) | La synchronisation par delta (section « Suivi des changements »). |
@@ -3950,7 +3949,6 @@ n'utilisait ces tables ; l'application gardait le stock en mémoire.
 | Sujet                          | Déclencheur                                                        |
 | ------------------------------ | ------------------------------------------------------------------ |
 | Emplacements propres à l'utilisateur (`storage_location`, ordre fractionnaire) | Des emplacements personnalisés dessinés. |
-| Ingrédient créé depuis « Ajouter au stock » | La création d'un ingrédient. |
 | Rappels de péremption          | Le module de notifications de l'application.                       |
 | Écritures hors ligne du stock  | La file d'écritures hors ligne de l'application.                   |
 
@@ -4078,3 +4076,62 @@ changement de version.
 
 - API écrite le 2026-12-22 et vérifiée par ses tests e2e ; l'application est branchée le même jour : elle lit la session à l'ouverture du détail et envoie ses écritures l'une après l'autre, affichées tout de suite.
 - Les sessions terminées gardent un historique des recettes cuisinées.
+
+## Création d'ingrédient
+
+Décidé le 2026-12-22.
+
+### Contexte
+
+Le formulaire de recette, « Ajouter au stock » et « Ajouter un article » des Courses proposent « Créer « … » » sous
+leurs suggestions. La feuille « Nouvel ingrédient » de la maquette demande un nom, des types de mesure cumulables
+(au poids, au volume, à la pièce) et une unité par défaut. `ingredient` avait déjà `created_by_user_id` ; ses
+valeurs nutritionnelles et son régime étaient obligatoires, et rien ne disait dans quelles unités un ingrédient se
+mesure.
+
+### Décision
+
+| Sujet           | Comportement                                                                                       |
+| --------------- | -------------------------------------------------------------------------------------------------- |
+| Route           | `POST /ingredients` : identifiant client, nom, rayon par défaut, types de mesure (`MASS`, `VOLUME`, `COUNT`, chacun une fois) et unité par défaut. 201, 200 au rejeu, 409 `id-conflict` sur un id d'un autre utilisateur. |
+| Visibilité      | Tout ingrédient est visible de tous : une recette, lisible par toute session, peut le citer. `created_by_user_id` garde l'auteur. |
+| Nom déjà pris   | Un ingrédient du même nom, sans casse ni accents, est renvoyé en 200 au lieu d'en créer un autre : l'application l'utilise. |
+| Unités          | `ingredient_unit` liste les unités d'un ingrédient. À la création, toutes les unités non retirées de ses types de mesure, pincée comprise pour `COUNT`. `GET /ingredients` les renvoie dans `unitCodes`. |
+| Unité par défaut | Une unité des types de mesure, sinon 422 sur `/defaultUnitCode`. Rayon inconnu ou retiré : 422 sur `/defaultAisleCode`. |
+| Valeurs inconnues | Valeurs nutritionnelles et `diet_rank` nullables : inconnues pour un ingrédient créé. Les allergènes sont absents. |
+| Recettes        | Une ligne dont l'unité n'est pas une unité de l'ingrédient : 422 sur `/ingredients/{i}/unitCode`. |
+
+### Mise en œuvre
+
+- Le nom est comparé par `lower(unaccent(name))` dans la transaction ; l'index unique sur `name` arbitre deux
+  créations simultanées du même nom exact, et la seconde renvoie l'ingrédient de la première.
+- Le seed donne à chaque ingrédient les unités de la dimension de son unité par défaut, une unité de comptage
+  seule (une pincée n'est pas une pièce), ou une liste écrite à la main (cuillères de la farine, pièces de l'oignon).
+- `.drizzle` est régénéré : la base de développement ne contient pas de vraies données.
+
+### Alternatives écartées
+
+- **Ingrédient privé à son auteur** : une recette qui le cite deviendrait illisible pour les autres, et le nom
+  devrait n'être unique que par utilisateur.
+- **409 sur un nom déjà pris** : l'application devrait relire l'ingrédient par son nom ; il lui suffit de le recevoir.
+- **Types de mesure stockés sur l'ingrédient** : la farine se mesure à la cuillère sans se mesurer au litre ; les
+  unités, une par une, le disent.
+- **Valeurs nutritionnelles à zéro** : un ingrédient créé passerait pour vegan et sans calories.
+
+### À différer
+
+| Sujet                                   | Déclencheur                                                        |
+| --------------------------------------- | ------------------------------------------------------------------ |
+| Modifier, fusionner ou modérer un ingrédient | Des doublons ou des noms faux dans le catalogue partagé.      |
+| Valeurs nutritionnelles, régime et allergènes d'un ingrédient créé | Un écran qui les affiche, ou les filtres de Search.   |
+| Unités contrôlées sur le stock et la liste de courses | Une unité refusée par une recette mais acceptée ailleurs.  |
+| Index de la comparaison des noms        | Un catalogue assez grand pour que le parcours se voie (section « Référentiels »). |
+| Création hors ligne (file d'attente)    | Les écritures hors ligne de l'application.                          |
+
+### Conséquences
+
+- API écrite le 2026-12-22 et vérifiée par ses tests e2e ; application branchée le même jour : le formulaire de
+  recette, « Ajouter au stock » et « Ajouter un article » ouvrent la feuille « Nouvel ingrédient », et l'ingrédient
+  créé, ou celui du même nom, entre dans la recette, le stock ou la liste.
+- Le formulaire de recette ne propose que les unités de l'ingrédient, en création comme en modification.
+- Hors ligne, « Créer « … » » reste proposé : l'échec s'affiche dans la feuille, qui reste ouverte.

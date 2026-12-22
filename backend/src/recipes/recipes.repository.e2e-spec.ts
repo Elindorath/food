@@ -12,6 +12,7 @@ import { aisleKindTable } from '../database/schema/aisle-kind-table.ts'
 import { cookingMethodTable } from '../database/schema/cooking-method-table.ts'
 import { dishTypeTable } from '../database/schema/dish-type-table.ts'
 import { ingredientTable } from '../database/schema/ingredient-table.ts'
+import { ingredientUnitTable } from '../database/schema/ingredient-unit-table.ts'
 import { recipeCookingMethodTable } from '../database/schema/recipe-cooking-method-table.ts'
 import { recipeIngredientTable } from '../database/schema/recipe-ingredient-table.ts'
 import { recipeRatingTable } from '../database/schema/recipe-rating-table.ts'
@@ -231,13 +232,18 @@ describe(RecipesRepository, () => {
   })
 
   describe('findUsableReferences', () => {
-    it('should keep every listed ingredient, and the units and dish types not retired', async ({ drizzleService }) => {
+    it('should keep every listed ingredient with its units, and the units and dish types not retired', async ({ drizzleService }) => {
       expect.assertions(1)
 
       const { repository, transactions } = createRepository(drizzleService)
 
       await insertReferences(drizzleService)
       await insertDishTypes(drizzleService)
+
+      await drizzleService.database.insert(ingredientUnitTable).values(insertValues(ingredientUnitTable, [
+        { ingredientId: LEEK, unitCode: 'ml' },
+        { ingredientId: CREAM, unitCode: 'cup' },
+      ]))
 
       const references = await transactions.read(async () => {
         return repository.findUsableReferences({
@@ -247,7 +253,12 @@ describe(RecipesRepository, () => {
         })
       })
 
-      expect(references).toStrictEqual({ dishTypeCodes: new Set(['MAIN_COURSE']), ingredientIds: new Set([LEEK]), unitCodes: new Set(['ml']) })
+      expect(references).toStrictEqual({
+        dishTypeCodes: new Set(['MAIN_COURSE']),
+        ingredientIds: new Set([LEEK]),
+        ingredientUnits: new Set([`${LEEK}:ml`]),
+        unitCodes: new Set(['ml']),
+      })
     })
   })
 

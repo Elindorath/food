@@ -1,6 +1,7 @@
 export { abandonCookingSession } from './abandonCookingSession'
 export { cancelStockConsumption } from './cancelStockConsumption'
 export { createCookingSession } from './createCookingSession'
+export { createIngredient } from './createIngredient'
 export { createMealPlanEntry } from './createMealPlanEntry'
 export { createRecipe } from './createRecipe'
 export { createStockConsumption } from './createStockConsumption'
