@@ -7,6 +7,8 @@ import { createQueryClient, renderNavigator } from '../render-navigator'
 type Handler = (request: Request) => Promise<Response> | Response
 
 const API_URL = 'https://api.test'
+const HTTP_CREATED = 201
+const HTTP_NO_CONTENT = 204
 const RECIPE_ID = '019b0f7e-0000-7000-8000-0000000000b1'
 const FLOUR_ID = '019b0f7e-0000-7000-8000-0000000000c1'
 const EGG_ID = '019b0f7e-0000-7000-8000-0000000000c2'
@@ -28,6 +30,13 @@ const recipe = {
   title: 'Crêpes',
 }
 
+/** The checks, servings or time a request sent. */
+const bodyOf = async (request: Request): Promise<{ [key: string]: unknown; }> => {
+  const body: unknown = await request.clone().json()
+
+  return (typeof body === 'object' && body !== null) ? { ...body } : {}
+}
+
 const notFoundResponse = () => {
   return Response.json({ status: 404, title: 'Not Found', type: 'about:blank' }, {
     headers: { 'Content-Type': 'application/problem+json' },
@@ -44,9 +53,41 @@ const renderDetail = async (queryClient = createQueryClient()) => {
   await renderNavigator({ initialState: { routes: [{ name: 'tabs' }, { name: 'recipeDetail', params: { recipeId: RECIPE_ID } }] }, queryClient })
 }
 
+const SESSION_PATH = /\/cooking-sessions\/(?<id>[^/]+)/u
+
+/** The session the API returns for what `request` sent, to the session in its path or in its body. */
+const sessionResponse = async (request: Request, init?: ResponseInit) => {
+  const { id = SESSION_PATH.exec(request.url)?.groups?.id, ...body } = await bodyOf(request)
+
+  return Response.json(
+    { id, recipeId: RECIPE_ID, abandonedAt: null, checkedIngredientIds: [], checkedStepPositions: [], finishedAt: null, recipeVersion: 1, servings: recipe.servings, ...body },
+    init,
+  )
+}
+
+/** No session in progress; its writes succeed. */
+const cookingSessionRoutes: { [route: string]: Handler; } = {
+  [`GET /me/recipes/${RECIPE_ID}/cooking-session`]: () => {
+    return notFoundResponse()
+  },
+  'DELETE /me/cooking-sessions/:id': () => {
+    return new Response(null, { status: HTTP_NO_CONTENT })
+  },
+  'POST /me/cooking-sessions': async (request) => {
+    return sessionResponse(request, { status: HTTP_CREATED })
+  },
+  'PUT /me/cooking-sessions/:id/finished': async (request) => {
+    return sessionResponse(request)
+  },
+  'PUT /me/cooking-sessions/:id/progress': async (request) => {
+    return sessionResponse(request)
+  },
+}
+
 /**
- * Points the client at `API_URL` and answers each request by `METHOD /path`, a trailing id matching `:id`; by default, the
- * recipe of the caller, its references, and a stock without its ingredients.
+ * Points the client at `API_URL` and answers each request by `METHOD /path`, each id matching `:id`; by default, the
+ * recipe of the caller, its references, a stock without its ingredients, and no cooking session in progress, whose writes
+ * succeed.
  */
 const stubApi = (handlers: { [route: string]: Handler; } = {}) => {
   client.setConfig({ baseURL: API_URL })
@@ -79,12 +120,13 @@ const stubApi = (handlers: { [route: string]: Handler; } = {}) => {
         nextCursor: null,
       })
     },
+    ...cookingSessionRoutes,
     ...handlers,
   }))
   const fetchStub = vi.fn<(request: Request) => Promise<Response>>(async (request) => {
     const { pathname } = new URL(request.url)
     const route = `${request.method} ${pathname}`
-    const handler = routes.get(route) ?? routes.get(route.replace(/[\da-f-]{36}$/u, ':id'))
+    const handler = routes.get(route) ?? routes.get(route.replaceAll(/[\da-f-]{36}/gu, ':id'))
 
     if (handler === undefined) {
       throw new Error(`Unexpected ${request.method} ${request.url}`)

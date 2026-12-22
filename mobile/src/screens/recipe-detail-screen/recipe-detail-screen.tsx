@@ -60,6 +60,9 @@ type RecipeDetailScreenProps = {
   readonly onPlan?: (slot: Slot, servings: number) => void;
   readonly onProgressChange?: (progress: CookingProgress) => void;
 
+  /** « Recommencer », once confirmed: the progress is dropped. */
+  readonly onRestart?: () => void;
+
   /** Starts cooking, or resumes it. */
   readonly onStartCooking?: () => void;
 
@@ -99,6 +102,7 @@ const RecipeDetailScreen = ({
   onFinishDismiss,
   onPlan,
   onProgressChange,
+  onRestart,
   onStartCooking,
   onUpdateStock,
   preparationTime = 0,
@@ -168,11 +172,7 @@ const RecipeDetailScreen = ({
         onFinish={onFinish}
         onFinishDismiss={onFinishDismiss}
         onPlan={onPlan}
-        onRestart={
-          () => {
-            onProgressChange?.(NO_PROGRESS)
-          }
-        }
+        onRestart={onRestart}
         onStartCooking={onStartCooking}
         onUpdateStock={onUpdateStock}
         servings={servings}

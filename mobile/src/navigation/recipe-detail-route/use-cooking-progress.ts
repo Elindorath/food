@@ -1,34 +1,39 @@
+import { useLingui } from '@lingui/react/macro'
 import { useState } from 'react'
 
-import type { CookingProgress } from '@/screens/recipe-detail-screen/recipe-detail-screen'
+import { isRetryable } from '@/services/api/is-retryable'
+import { useCookingSession } from '@/services/api/use-cooking-session'
 
-type SavedProgress = {
-  etag: string | undefined;
-  value: CookingProgress;
-}
+import type { ScreenToast } from '@/components/floating-toast'
+import type { VersionedRecipe } from '@/services/api/versioned-recipe'
 
-const NO_PROGRESS: SavedProgress = { etag: undefined, value: { ingredients: [], steps: [] } }
-
-/**
- * Cooking progress lives in memory: leaving the screen drops it. It holds positions in the recipe, so it starts over
- * once the recipe has another version, named by `etag`.
- */
-export const useCookingProgress = (etag: string | undefined) => {
+/** The mode of the detail, and the cooking progress the API keeps across visits; a failed write ends in a Toast. */
+export const useCookingProgress = (recipeId: string, versioned: VersionedRecipe | undefined) => {
+  const { t } = useLingui()
   const [mode, setMode] = useState<'consultation' | 'cooking'>('consultation')
-  const [progress, setProgress] = useState(NO_PROGRESS)
+  const session = useCookingSession(recipeId, versioned)
+  const toast: ScreenToast | undefined = session.error === null
+    ? undefined
+    : {
+        message: isRetryable(session.error)
+          ? t`La progression n'a pas pu être enregistrée. Vérifiez la connexion.`
+          : t`La progression n'a pas pu être enregistrée.`,
+        variant: 'error',
+      }
 
   return {
+    change: session.change,
+    dismissError: session.dismissError,
     mode,
-    progress: progress.etag === etag ? progress.value : NO_PROGRESS.value,
-    change: (value: CookingProgress) => {
-      setProgress({ etag, value })
-    },
+    progress: session.progress,
+    restart: session.abandon,
+    toast,
     exit: () => {
       setMode('consultation')
     },
     finish: () => {
       setMode('consultation')
-      setProgress(NO_PROGRESS)
+      session.finish()
     },
     start: () => {
       setMode('cooking')

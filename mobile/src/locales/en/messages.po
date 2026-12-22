@@ -676,6 +676,14 @@ msgstr "The list couldn’t be changed."
 msgid "La liste n'a pas pu être modifiée. Vérifiez la connexion et réessayez."
 msgstr "The list couldn’t be changed. Check your connection and try again."
 
+#: src/navigation/recipe-detail-route/use-cooking-progress.ts:20
+msgid "La progression n'a pas pu être enregistrée."
+msgstr "Your progress couldn’t be saved."
+
+#: src/navigation/recipe-detail-route/use-cooking-progress.ts:19
+msgid "La progression n'a pas pu être enregistrée. Vérifiez la connexion."
+msgstr "Your progress couldn’t be saved. Check your connection."
+
 #: src/navigation/recipe-form-route/recipe-form.tsx:25
 msgid "La recette n'a pas pu être enregistrée."
 msgstr "The recipe couldn't be saved."
@@ -688,7 +696,7 @@ msgstr "The recipe couldn’t be planned."
 msgid "La recette n'a pas pu être planifiée. Vérifiez la connexion et réessayez."
 msgstr "The recipe couldn’t be planned. Check your connection and try again."
 
-#: src/navigation/recipe-detail-route/recipe-detail-route.tsx:83
+#: src/navigation/recipe-detail-route/recipe-detail-route.tsx:85
 msgid "La recette n'a pas pu être supprimée."
 msgstr "The recipe couldn't be deleted."
 
@@ -1219,7 +1227,7 @@ msgstr "Pantry"
 msgid "Stock mis à jour"
 msgstr "Pantry updated"
 
-#: src/navigation/recipe-detail-route/recipe-detail-route.tsx:82
+#: src/navigation/recipe-detail-route/recipe-detail-route.tsx:84
 msgid "Suppression impossible. Vérifiez la connexion et réessayez."
 msgstr "Couldn't delete. Check your connection and try again."
 
