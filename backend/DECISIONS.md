@@ -491,10 +491,12 @@ et n'a pas encore de CI.
 | Étape        | Outil                                                     | Échec                                                      |
 | ------------ | --------------------------------------------------------- | ---------------------------------------------------------- |
 | Génération   | Script du backend, application Nest en mode `preview`     | `backend/openapi.json` commité différent du fichier généré |
+| Client       | Kubb, à partir de `backend/openapi.json`                   | `mobile/src/services/api/gen` commité différent du client généré |
 | Lint         | Redocly CLI, règles `recommended-strict`                  | Toute erreur ou tout avertissement                         |
 | Diff cassant | oasdiff, action `oasdiff/oasdiff-action/breaking`         | Aucun avant la première publication ; `fail-on: ERR` ensuite |
 
-Les trois étapes tournent dans GitHub Actions sur chaque pull request.
+Ces étapes tournent dans GitHub Actions sur chaque pull request. Génération, lint et client forment le
+job `openapi:check`, que `yarn openapi:check` lance aussi en local.
 
 ### Génération
 
@@ -516,11 +518,17 @@ await writeFile(process.argv[2], `${JSON.stringify(createOpenApiDocument(app), n
 await app.close();
 ```
 
-```bash title="Vérification du document en CI"
+```bash title="yarn openapi:check"
 yarn workspace @food/backend build
-node backend/dist/openapi/generate.js backend/openapi.json
-git diff --exit-code backend/openapi.json
+yarn workspace @food/backend openapi:generate
+yarn workspace @food/backend openapi:lint
+yarn workspace @food/mobile kubb generate
+git add --intent-to-add -- backend/openapi.json mobile/src/services/api/gen
+git diff --exit-code -- backend/openapi.json mobile/src/services/api/gen
 ```
+
+`--intent-to-add` fait apparaître dans le diff les fichiers que Kubb crée ; ceux qu'il supprime y figurent déjà.
+La génération ne lit aucune variable d'environnement : le job n'a pas de `.env`.
 
 ### Lint
 
@@ -565,6 +573,7 @@ référence `anyOf: [{ $ref }, { type: null }]` en réponse est signalé comme d
 - Toute modification du contrat apparaît dans le diff de la pull request, via `backend/openapi.json`.
 - Le client mobile est généré à partir du fichier commité, sans démarrer le backend.
 - Les faux positifs d'oasdiff sont tracés dans un fichier versionné.
+- Génération, lint et client vérifiés en CI depuis le 2026-12-22 ; le diff cassant n'y tourne pas encore.
 
 ### Alternatives écartées
 
