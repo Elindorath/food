@@ -1,6 +1,10 @@
 name: CI
 run-name: CI
-on: [pull_request]
+on:
+  pull_request:
+  # Saves the caches every pull request starts from: a pull request's own caches are only restorable by its re-runs.
+  push:
+    branches: [main]
 jobs:
   check:
     name: ${{ matrix.check }}
@@ -47,7 +51,49 @@ jobs:
             --only-shell \
             chromium
 
+      # Babel output of vitest-native, keyed by content: only the files a change touches compile again.
+      - name: Restore vitest-native cache
+        id: vitest-native-cache
+        if: matrix.check == 'test'
+        uses: actions/cache@v6
+        with:
+          path: mobile/node_modules/.cache/vitest-native
+          key: vitest-native-${{ runner.os }}-${{ hashFiles('yarn.lock') }}-${{ github.sha }}
+          restore-keys: |
+            vitest-native-${{ runner.os }}-${{ hashFiles('yarn.lock') }}-
+            vitest-native-${{ runner.os }}-
+
+      - name: Restore Metro cache
+        id: metro-cache
+        if: matrix.check == 'build'
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ runner.temp }}/metro-cache
+          key: metro-${{ runner.os }}-${{ hashFiles('yarn.lock') }}-${{ github.sha }}
+          restore-keys: |
+            metro-${{ runner.os }}-${{ hashFiles('yarn.lock') }}-
+            metro-${{ runner.os }}-
+
+      # Metro reads the restored transforms and writes the ones this build uses to an empty directory, the only one saved.
+      - name: Prepare Metro cache
+        id: metro-cache-directories
+        if: matrix.check == 'build'
+        run: |
+          mkdir -p "$RUNNER_TEMP/metro-cache"
+          mv "$RUNNER_TEMP/metro-cache" "$RUNNER_TEMP/metro-cache-restored"
+          mkdir "$RUNNER_TEMP/metro-cache"
+          echo "EXPO_METRO_CACHE_RESTORE_DIR=$RUNNER_TEMP/metro-cache-restored" >> "$GITHUB_ENV"
+          echo "EXPO_METRO_CACHE_OUTPUT_DIR=$RUNNER_TEMP/metro-cache" >> "$GITHUB_ENV"
+
       - name: Run check
         id: check
         run: |
           yarn run ${{ matrix.check }}
+
+      - name: Save Metro cache
+        id: metro-cache-save
+        if: matrix.check == 'build'
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ runner.temp }}/metro-cache
+          key: ${{ steps.metro-cache.outputs.cache-primary-key }}
