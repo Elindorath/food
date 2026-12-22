@@ -58,6 +58,7 @@
         "recipe_version": null,
         "checked_ingredient_ids": null,
         "checked_step_positions": null,
+        "progress_changed_at": null,
         "finished_at": null,
         "abandoned_at": null
       }

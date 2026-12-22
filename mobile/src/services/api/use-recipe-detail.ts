@@ -19,7 +19,7 @@ const detailOf = (recipe: Recipe | undefined, { dishTypes, ingredientNames, unit
   return isLoaded ? toRecipeDetail(recipe, { dishTypes, ingredientNames, units }) : undefined
 }
 
-/** A recipe with the names of its ingredients, units and dish type, once every one of them is loaded. */
+/** A recipe with the names of its ingredients, units and dish type, once every one of them is loaded, and the recipe as the API sends it. */
 const useRecipeDetail = (recipeId: string) => {
   const { ingredientNames, isNotFound, queries, versioned } = useVersionedRecipe(recipeId)
   const units = useUnits()
@@ -28,11 +28,11 @@ const useRecipeDetail = (recipeId: string) => {
   return {
     authorId: versioned?.recipe.authorId,
     detail: detailOf(versioned?.recipe, { dishTypes: dishTypes.data, ingredientNames, units: units.data }),
-    etag: versioned?.etag,
     failedQueries: [...queries, units, dishTypes].filter((query) => {
       return query.isError
     }),
     isNotFound,
+    versioned,
   }
 }
 

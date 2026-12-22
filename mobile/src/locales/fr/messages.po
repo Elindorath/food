@@ -676,6 +676,14 @@ msgstr "La liste n'a pas pu être modifiée."
 msgid "La liste n'a pas pu être modifiée. Vérifiez la connexion et réessayez."
 msgstr "La liste n'a pas pu être modifiée. Vérifiez la connexion et réessayez."
 
+#: src/navigation/recipe-detail-route/use-cooking-progress.ts:20
+msgid "La progression n'a pas pu être enregistrée."
+msgstr "La progression n'a pas pu être enregistrée."
+
+#: src/navigation/recipe-detail-route/use-cooking-progress.ts:19
+msgid "La progression n'a pas pu être enregistrée. Vérifiez la connexion."
+msgstr "La progression n'a pas pu être enregistrée. Vérifiez la connexion."
+
 #: src/navigation/recipe-form-route/recipe-form.tsx:25
 msgid "La recette n'a pas pu être enregistrée."
 msgstr "La recette n'a pas pu être enregistrée."
@@ -688,7 +696,7 @@ msgstr "La recette n'a pas pu être planifiée."
 msgid "La recette n'a pas pu être planifiée. Vérifiez la connexion et réessayez."
 msgstr "La recette n'a pas pu être planifiée. Vérifiez la connexion et réessayez."
 
-#: src/navigation/recipe-detail-route/recipe-detail-route.tsx:83
+#: src/navigation/recipe-detail-route/recipe-detail-route.tsx:85
 msgid "La recette n'a pas pu être supprimée."
 msgstr "La recette n'a pas pu être supprimée."
 
@@ -1219,7 +1227,7 @@ msgstr "Stock"
 msgid "Stock mis à jour"
 msgstr "Stock mis à jour"
 
-#: src/navigation/recipe-detail-route/recipe-detail-route.tsx:82
+#: src/navigation/recipe-detail-route/recipe-detail-route.tsx:84
 msgid "Suppression impossible. Vérifiez la connexion et réessayez."
 msgstr "Suppression impossible. Vérifiez la connexion et réessayez."
 

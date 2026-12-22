@@ -114,13 +114,13 @@ describe(RecipeDetailScreen, () => {
     expect(onExitCooking).toHaveBeenCalledExactlyOnceWith()
   })
 
-  it('should clear the progress once the restart is confirmed', async () => {
+  it('should start the recipe over once the restart is confirmed', async () => {
     expect.assertions(2)
 
-    const onProgressChange = vi.fn<(progress: CookingProgress) => void>()
+    const onRestart = vi.fn<() => void>()
 
     await render(
-      <RecipeDetailScreen {...recipe} onProgressChange={onProgressChange} progress={{ ingredients: [1], steps: [0, 1] }} />,
+      <RecipeDetailScreen {...recipe} onRestart={onRestart} progress={{ ingredients: [1], steps: [0, 1] }} />,
     )
     await fireEvent.press(screen.getByText('Recommencer'))
 
@@ -128,6 +128,6 @@ describe(RecipeDetailScreen, () => {
 
     await fireEvent.press(screen.getAllByText('Recommencer')[1])
 
-    expect(onProgressChange).toHaveBeenCalledWith({ ingredients: [], steps: [] })
+    expect(onRestart).toHaveBeenCalledExactlyOnceWith()
   })
 })

@@ -1,6 +1,6 @@
 {
-  "id": "b067cc91-43d0-4391-9cef-613f70a6f122",
-  "prevId": "2f564954-c1e2-48e6-85b1-f384c0ef2e43",
+  "id": "9abaeb94-f562-44df-ac4e-2731400c8f0c",
+  "prevId": "00c0e05a-0234-455d-a76d-6cfc77d725fe",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -402,6 +402,12 @@
           "primaryKey": false,
           "notNull": true,
           "default": "'{}'"
+        },
+        "progress_changed_at": {
+          "name": "progress_changed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
         },
         "finished_at": {
           "name": "finished_at",

@@ -17,7 +17,7 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack'
 /** The recipe, cooked from it, planned from it, and edited or deleted by its author. */
 export const RecipeDetailRoute = ({ navigation, route }: NativeStackScreenProps<RootStackParameterList, 'recipeDetail'>) => {
   const { t } = useLingui()
-  const { authorId, detail, etag, failedQueries, isNotFound } = useRecipeDetail(route.params.recipeId)
+  const { authorId, detail, failedQueries, isNotFound, versioned } = useRecipeDetail(route.params.recipeId)
   const isAuthor = useIsAuthor(authorId)
   const recipeDeletion = useRecipeDeletion(route.params.recipeId, () => {
     navigation.popTo('tabs', { params: { params: { notice: 'recipeDeleted' }, screen: 'recipeList' }, screen: 'recipes' })
@@ -25,7 +25,7 @@ export const RecipeDetailRoute = ({ navigation, route }: NativeStackScreenProps<
   const planning = useRecipePlanning(route.params.recipeId, (date) => {
     navigation.popTo('tabs', { params: { weekOf: date.toString() }, screen: 'planning' })
   })
-  const cooking = useCooking(route.params.recipeId, etag)
+  const cooking = useCooking(route.params.recipeId, versioned)
 
   const goBack = () => {
     navigation.goBack()
@@ -51,6 +51,7 @@ export const RecipeDetailRoute = ({ navigation, route }: NativeStackScreenProps<
       onDismissToast={
         () => {
           recipeDeletion.dismissError()
+          cooking.dismissError()
           cooking.finishing.dismissToast()
           planning.dismissToast()
         }
@@ -71,12 +72,13 @@ export const RecipeDetailRoute = ({ navigation, route }: NativeStackScreenProps<
       onFinishDismiss={cooking.finishing.dismissSheet}
       onPlan={planning.plan}
       onProgressChange={cooking.change}
+      onRestart={cooking.restart}
       onStartCooking={cooking.start}
       onUpdateStock={cooking.finishing.updateStock}
       progress={cooking.progress}
       toast={
         recipeDeletion.error === null
-          ? (cooking.finishing.toast ?? planning.toast)
+          ? (cooking.toast ?? cooking.finishing.toast ?? planning.toast)
           : {
               message: isRetryable(recipeDeletion.error)
                 ? t`Suppression impossible. Vérifiez la connexion et réessayez.`

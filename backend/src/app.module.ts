@@ -5,6 +5,7 @@ import { LoggerModule } from 'nestjs-pino'
 import { AisleKindsModule } from './aisle-kinds/aisle-kinds.module.ts'
 import { getConfig } from './config/config.ts'
 import { getLogConfig } from './config/log-config.ts'
+import { CookingSessionsModule } from './cooking-sessions/cooking-sessions.module.ts'
 import { DrizzleModule } from './database/drizzle.module.ts'
 import { DishTypesModule } from './dish-types/dish-types.module.ts'
 import { GLOBAL_PROVIDERS } from './global-providers.ts'
@@ -32,6 +33,7 @@ const loggerParameters = getLoggerParameters(getLogConfig())
       // eslint-disable-next-line unicorn/name-replacements -- Option name of `@nestjs/config`.
       skipProcessEnv: true,
     }),
+    CookingSessionsModule,
     DishTypesModule,
     DrizzleModule,
     IngredientsModule,
