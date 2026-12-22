@@ -10,6 +10,9 @@ export type RecipeDetailFooterProps = {
   readonly isCooking: boolean;
   readonly stepCount: number;
   readonly bottomInset?: number;
+
+  /** « Terminer » waits, e.g. while the stock is read. */
+  readonly isFinishing?: boolean;
   readonly onFinish?: () => void;
 
   /** Offered before cooking starts. */
@@ -31,6 +34,7 @@ export const RecipeDetailFooter = ({ bottomInset, ...props }: RecipeDetailFooter
 const Actions = ({
   checkedStepCount,
   isCooking,
+  isFinishing = false,
   onFinish,
   onPlan,
   onRestart,
@@ -47,7 +51,7 @@ const Actions = ({
             {t`${checkedStepCount} / ${stepCount} étapes`}
           </Text>
         </View>
-        <Button onPress={onFinish} variant={checkedStepCount === stepCount ? 'primary' : 'secondary'}>
+        <Button loading={isFinishing} onPress={onFinish} variant={checkedStepCount === stepCount ? 'primary' : 'secondary'}>
           <Trans>
             {'Terminer'}
           </Trans>

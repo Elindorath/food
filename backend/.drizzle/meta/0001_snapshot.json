@@ -1,6 +1,6 @@
 {
-  "id": "f8f7e203-d8c0-4312-a182-af48a5cbbb76",
-  "prevId": "37fbbd1c-9f5a-4745-b058-36f2c0ac01a1",
+  "id": "6056b5b9-1fd6-45a7-a49e-3ebdc7dbd2d6",
+  "prevId": "442d4f23-2af1-47b7-8562-32c45b69c982",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -2203,6 +2203,250 @@
           "value": "((\"shopping_item\".\"added_quantity\" is null and \"shopping_item\".\"added_unit_code\" is null) or (\"shopping_item\".\"added_quantity\" is not null and \"shopping_item\".\"added_unit_code\" is not null))"
         }
       },
+      "isRLSEnabled": false
+    },
+    "public.stock_adjustment": {
+      "name": "stock_adjustment",
+      "schema": "",
+      "columns": {
+        "stock_consumption_id": {
+          "name": "stock_consumption_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "stock_item_id": {
+          "name": "stock_item_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "quantity": {
+          "name": "quantity",
+          "type": "numeric(10, 3)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "unit_code": {
+          "name": "unit_code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "ix_stock_adjustment_stock_item_id": {
+          "name": "ix_stock_adjustment_stock_item_id",
+          "columns": [
+            {
+              "expression": "stock_item_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "ix_stock_adjustment_unit_code": {
+          "name": "ix_stock_adjustment_unit_code",
+          "columns": [
+            {
+              "expression": "unit_code",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "fk_stock_adjustment_stock_consumption_id": {
+          "name": "fk_stock_adjustment_stock_consumption_id",
+          "tableFrom": "stock_adjustment",
+          "tableTo": "stock_consumption",
+          "columnsFrom": [
+            "stock_consumption_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "fk_stock_adjustment_stock_item_id": {
+          "name": "fk_stock_adjustment_stock_item_id",
+          "tableFrom": "stock_adjustment",
+          "tableTo": "stock_item",
+          "columnsFrom": [
+            "stock_item_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "fk_stock_adjustment_unit_code": {
+          "name": "fk_stock_adjustment_unit_code",
+          "tableFrom": "stock_adjustment",
+          "tableTo": "unit",
+          "columnsFrom": [
+            "unit_code"
+          ],
+          "columnsTo": [
+            "code"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "pk_stock_adjustment": {
+          "name": "pk_stock_adjustment",
+          "columns": [
+            "stock_consumption_id",
+            "stock_item_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "ck_stock_adjustment_quantity": {
+          "name": "ck_stock_adjustment_quantity",
+          "value": "\"stock_adjustment\".\"quantity\" <> '0'"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.stock_consumption": {
+      "name": "stock_consumption",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "uuidv7()"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "recipe_id": {
+          "name": "recipe_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "occurred_at": {
+          "name": "occurred_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "cancelled_at": {
+          "name": "cancelled_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "ix_stock_consumption_user_id": {
+          "name": "ix_stock_consumption_user_id",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "ix_stock_consumption_recipe_id": {
+          "name": "ix_stock_consumption_recipe_id",
+          "columns": [
+            {
+              "expression": "recipe_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "fk_stock_consumption_user_id": {
+          "name": "fk_stock_consumption_user_id",
+          "tableFrom": "stock_consumption",
+          "tableTo": "user",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "fk_stock_consumption_recipe_id": {
+          "name": "fk_stock_consumption_recipe_id",
+          "tableFrom": "stock_consumption",
+          "tableTo": "recipe",
+          "columnsFrom": [
+            "recipe_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "pk_stock_consumption": {
+          "name": "pk_stock_consumption",
+          "columns": [
+            "id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
       "isRLSEnabled": false
     },
     "public.stock_item": {

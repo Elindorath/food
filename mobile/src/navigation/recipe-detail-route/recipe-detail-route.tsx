@@ -9,7 +9,7 @@ import { useRecipeDetail } from '@/services/api/use-recipe-detail'
 
 import type { RootStackParameterList } from '../types'
 
-import { useCookingProgress } from './use-cooking-progress'
+import { useCooking } from './use-cooking'
 import { useRecipePlanning } from './use-recipe-planning'
 
 import type { NativeStackScreenProps } from '@react-navigation/native-stack'
@@ -25,7 +25,7 @@ export const RecipeDetailRoute = ({ navigation, route }: NativeStackScreenProps<
   const planning = useRecipePlanning(route.params.recipeId, (date) => {
     navigation.popTo('tabs', { params: { weekOf: date.toString() }, screen: 'planning' })
   })
-  const cooking = useCookingProgress(etag)
+  const cooking = useCooking(route.params.recipeId, etag)
 
   const goBack = () => {
     navigation.goBack()
@@ -44,12 +44,14 @@ export const RecipeDetailRoute = ({ navigation, route }: NativeStackScreenProps<
   return (
     <RecipeDetailScreen
       {...detail}
+      isFinishing={cooking.finishing.isReading}
       mode={cooking.mode}
       onBack={goBack}
       onDelete={isAuthor ? recipeDeletion.delete : undefined}
       onDismissToast={
         () => {
           recipeDeletion.dismissError()
+          cooking.finishing.dismissToast()
           planning.dismissToast()
         }
       }
@@ -61,14 +63,20 @@ export const RecipeDetailRoute = ({ navigation, route }: NativeStackScreenProps<
           : undefined
       }
       onExitCooking={cooking.exit}
-      onFinish={cooking.finish}
+      onFinish={
+        () => {
+          cooking.finishing.finish(detail.servings)
+        }
+      }
+      onFinishDismiss={cooking.finishing.dismissSheet}
       onPlan={planning.plan}
       onProgressChange={cooking.change}
       onStartCooking={cooking.start}
+      onUpdateStock={cooking.finishing.updateStock}
       progress={cooking.progress}
       toast={
         recipeDeletion.error === null
-          ? planning.toast
+          ? (cooking.finishing.toast ?? planning.toast)
           : {
               message: isRetryable(recipeDeletion.error)
                 ? t`Suppression impossible. Vérifiez la connexion et réessayez.`
@@ -76,6 +84,7 @@ export const RecipeDetailRoute = ({ navigation, route }: NativeStackScreenProps<
               variant: 'error',
             }
       }
+      usedIngredients={cooking.finishing.usedIngredients}
     />
   )
 }

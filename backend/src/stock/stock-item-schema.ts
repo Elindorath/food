@@ -53,7 +53,7 @@ const stockItemSchema = z.object({
   name: z.string(),
   bestBefore: z.iso.date().nullable(),
   locationCode: z.string(),
-  // The last count; null with `unitCode` when not known.
+  // What is left: the last count and the adjustments after it. Null with `unitCode` when not known.
   quantity: z.number().nullable(),
   unitCode: z.string().nullable(),
 }).meta({ id: 'StockItem' })

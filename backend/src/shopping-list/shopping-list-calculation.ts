@@ -1,13 +1,12 @@
 import { Decimal } from 'drizzle-pg-dialect/columns/decimal-columns'
 
 import type { MealSlot } from '../meal-plan/meal-plan-schema.ts'
+import { converterFor } from '../units/unit-conversion.ts'
+import type { Converter, Unit } from '../units/unit-conversion.ts'
 
 import type BigNumber from 'bignumber.js'
 
 type AddedNeed = { ingredientId: string; quantity: BigNumber | null; status: ShoppingStatus; unitCode: string | null; }
-
-// `undefined` when the units measure different things and the ingredient gives no weight for one of them.
-type Converter = (quantity: BigNumber, from: string, to: string) => BigNumber | undefined
 
 // How the user last checked or removed the need of a meal, with the quantity it then had.
 type Coverage = { ingredientId: string; mealPlanEntryId: string; quantity: BigNumber; status: ShoppingStatus; unitCode: string; }
@@ -85,8 +84,6 @@ type StockBatch = { ingredientId: string; quantity: BigNumber | null; unitCode: 
 type StockedIngredient = { ingredientId: string; name: string; }
 
 type StockTaker = (ingredientId: string, quantity: BigNumber, unitCode: string) => BigNumber
-
-type Unit = { dimension: 'COUNT' | 'MASS' | 'VOLUME'; toBase: BigNumber | null; }
 
 const SHOWN_DECIMALS = 2
 
@@ -175,31 +172,6 @@ const computeShoppingList = (input: ShoppingInput): { items: ShoppingListItem[];
   }))
 
   return { items, stocked: toStocked(input, covered.difference(listed)) }
-}
-
-const converterFor = (input: ShoppingInput, ingredientId: string): Converter => {
-  const gramsOf = (unitCode: string) => {
-    const unit = input.units.get(unitCode)
-
-    return input.gramsPerUnit.get(`${ingredientId}:${unitCode}`) ?? (unit?.dimension === 'MASS' ? unit.toBase : null)
-  }
-
-  return (quantity, from, to) => {
-    const source = input.units.get(from)
-    const target = input.units.get(to)
-    const sourceGrams = gramsOf(from)
-    const targetGrams = gramsOf(to)
-
-    if (from === to) {
-      return quantity
-    }
-
-    if (source?.dimension === target?.dimension && source?.toBase && target?.toBase) {
-      return quantity.times(source.toBase).div(target.toBase)
-    }
-
-    return (sourceGrams && targetGrams) ? quantity.times(sourceGrams).div(targetGrams) : undefined
-  }
 }
 
 const lineOf = (lines: Map<string, Line>, ingredientId: string, unitCode: string) => {
@@ -361,4 +333,5 @@ const toStocked = (input: ShoppingInput, ingredientIds: Set<string>): StockedIng
 }
 
 export { computeShoppingList }
-export type { AddedNeed, Coverage, IngredientInfo, MealNeed, ShoppingInput, ShoppingListItem, ShoppingListNeed, ShoppingStatus, StockBatch, StockedIngredient, Unit }
+export type { AddedNeed, Coverage, IngredientInfo, MealNeed, ShoppingInput, ShoppingListItem, ShoppingListNeed, ShoppingStatus, StockBatch, StockedIngredient }
+

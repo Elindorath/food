@@ -13,6 +13,8 @@ import { storageLocationKindTable } from '../database/schema/storage-location-ki
 import { unitTable } from '../database/schema/unit-table.ts'
 import { Transactions } from '../database/transactions.ts'
 
+import { stockLeft, withStockLeft } from './stock-left.ts'
+
 import type BigNumber from 'bignumber.js'
 import type { SQL } from 'drizzle-orm'
 
@@ -28,7 +30,7 @@ const stockItemSelection = {
   bestBefore: stockItemTable.bestBefore,
   deletedAt: stockItemTable.deletedAt,
   locationCode: stockItemTable.locationCode,
-  quantity: stockItemTable.quantity,
+  quantity: stockLeft,
   rank: storageLocationKindTable.rank,
   unitCode: stockItemTable.unitCode,
 }
@@ -66,13 +68,14 @@ class StockRepository {
     return row
   }
 
-  // Live batches of the user, after `after`.
+  // Batches of the user not deleted and with something left, after `after`.
   public async findStock(userId: string, page: { after: StockPosition | undefined; limit: number; }) {
     const { after } = page
 
     return this.selectItems(and(
       eq(stockItemTable.userId, userId),
       isNull(stockItemTable.deletedAt),
+      withStockLeft,
       after === undefined ? undefined : afterPosition(after),
     ))
       .orderBy(sortKeys(asc(storageLocationKindTable.rank), asc(ingredientTable.name), asc(stockItemTable.id)))

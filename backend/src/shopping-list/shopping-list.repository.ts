@@ -22,6 +22,7 @@ import { storageLocationKindTable } from '../database/schema/storage-location-ki
 import { unitTable } from '../database/schema/unit-table.ts'
 import { userIngredientPreferenceTable } from '../database/schema/user-ingredient-preference-table.ts'
 import { Transactions } from '../database/transactions.ts'
+import { stockLeft, withStockLeft } from '../stock/stock-left.ts'
 
 import type BigNumber from 'bignumber.js'
 
@@ -148,14 +149,15 @@ class ShoppingListRepository {
     }))
   }
 
-  // Live batches of these ingredients in the stock of the user.
+  // What is left of the batches of these ingredients in the stock of the user.
   public async findStock(userId: string, ingredientIds: string[]) {
     return this.transactions.current
-      .select({ ingredientId: stockItemTable.ingredientId, quantity: stockItemTable.quantity, unitCode: stockItemTable.unitCode })
+      .select({ ingredientId: stockItemTable.ingredientId, quantity: stockLeft, unitCode: stockItemTable.unitCode })
       .from(stockItemTable)
       .where(queryCondition(and(
         eq(stockItemTable.userId, userId),
         isNull(stockItemTable.deletedAt),
+        withStockLeft,
         eqAny(stockItemTable.ingredientId, ingredientIds),
       )))
       .orderBy(sortKeys(asc(stockItemTable.id)))

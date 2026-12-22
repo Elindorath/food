@@ -225,6 +225,29 @@
         "added_status_changed_at": null
       }
     },
+    "stock_adjustment": {
+      "table": "stock_adjustment",
+      "comment": "kind:component",
+      "columns": {
+        "stock_consumption_id": null,
+        "stock_item_id": null,
+        "quantity": null,
+        "unit_code": null
+      }
+    },
+    "stock_consumption": {
+      "table": "stock_consumption",
+      "comment": "kind:entity",
+      "columns": {
+        "id": null,
+        "created_at": null,
+        "updated_at": null,
+        "user_id": null,
+        "recipe_id": null,
+        "occurred_at": null,
+        "cancelled_at": null
+      }
+    },
     "stock_item": {
       "table": "stock_item",
       "comment": "kind:entity",
