@@ -90,8 +90,9 @@
     {
       matchPackageNames: ['expo'],
       addLabels: ['expo-sdk'],
+      // Offline, `expo install` reads the versions shipped with the installed `expo` instead of the latest ones from the Expo API
       prBodyNotes: [
-        'If `expo:check` fails, run `yarn workspace @food/mobile expo install --fix` and `yarn workspace @food/design-system expo install --fix` on this branch.',
+        'If `expo:check` fails, run `EXPO_OFFLINE=1 yarn workspace @food/mobile expo install --fix` and `EXPO_OFFLINE=1 yarn workspace @food/design-system expo install --fix` on this branch.',
       ],
     },
     // Group
