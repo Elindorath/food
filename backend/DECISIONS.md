@@ -3356,7 +3356,6 @@ recette, que le sérialiseur filtre.
 
 | Sujet                         | Déclencheur                                                                       |
 | ----------------------------- | --------------------------------------------------------------------------------- |
-| Note dans le détail           | La route des notes.                                                               |
 | Unités et types de plat retirés | Le premier retrait : leurs listes les incluent avec un champ `retired`, que le formulaire filtre. |
 
 ## Modification et suppression de recette
@@ -4022,7 +4021,6 @@ défaut, avec le retrait plafonné au stock, puis « Annuler » dans le Toast.
 
 | Sujet                          | Déclencheur                                                        |
 | ------------------------------ | ------------------------------------------------------------------ |
-| Avis de fin de cuisine (« Comment c'était ? ») | La route des notes (`recipe_rating`).                    |
 | Ajustement à la main d'un lot (réapprovisionner, jeter) | Un geste dessiné ; un comptage le remplace aujourd'hui. |
 | Écritures hors ligne du retrait | La file d'écritures hors ligne de l'application.                  |
 
@@ -4190,4 +4188,7 @@ n'existe pas encore (section « Autorisation », « Groupes d'utilisateurs »).
 
 ### Conséquences
 
-- API écrite le 2026-12-22 et vérifiée par ses tests e2e.
+- API écrite le 2026-12-22 et vérifiée par ses tests e2e ; application branchée le même jour : section « Avis » du
+  détail, feuille « Votre avis », et « Comment c'était ? » dans « Recette terminée ».
+- L'application affiche une écriture dès son envoi et la défait si l'API la refuse ; hors ligne, l'échec s'affiche,
+  sans file d'attente.

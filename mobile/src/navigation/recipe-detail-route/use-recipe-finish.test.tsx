@@ -23,6 +23,28 @@ const postedBody = async (fetchStub: ReturnType<typeof stubApi>): Promise<unknow
   return request.clone().json()
 }
 
+/** Presses the star of `value` in « Comment c'était ? ». */
+const rate = async (value: number) => {
+  await fireEvent.press(within(await screen.findByLabelText('Votre note')).getAllByRole('button')[value - 1])
+}
+
+/** The body of the first rating sent. */
+const ratingBody = async (fetchStub: ReturnType<typeof stubApi>): Promise<unknown> => {
+  const request = await waitFor(() => {
+    const put = fetchStub.mock.calls.find(([call]) => {
+      return call.method === 'PUT' && call.url.endsWith('/rating')
+    })?.[0]
+
+    if (put === undefined) {
+      throw new Error('No rating sent')
+    }
+
+    return put
+  })
+
+  return request.clone().json()
+}
+
 /** Stubs the API with flour and two of the three eggs of the recipe in the stock, and accepts their consumption and its cancellation. */
 const stubConsumption = () => {
   return stubApi({
@@ -44,18 +66,50 @@ const stubConsumption = () => {
 }
 
 describe(useRecipeFinish, () => {
-  it('should turn to cooking, then back to consultation at once when the stock holds none of the ingredients', async () => {
-    expect.assertions(2)
+  it('should ask for a review even when the stock holds none of the ingredients, and send nothing on « Ignorer »', async () => {
+    expect.assertions(3)
 
     const fetchStub = stubApi()
 
     await renderDetail()
     await finishCooking()
 
+    await expect(screen.findByText('Comment c’était ?')).resolves.toBeOnTheScreen()
+
+    await fireEvent.press(screen.getByText('Ignorer'))
+
     await expect(screen.findByText('Commencer la recette')).resolves.toBeOnTheScreen()
     expect(fetchStub.mock.calls.some(([request]) => {
-      return request.method === 'POST'
+      return request.method === 'POST' || (request.method === 'PUT' && request.url.endsWith('/rating'))
     })).toBe(false)
+  })
+
+  it('should save the review, then say so', async () => {
+    expect.assertions(2)
+
+    const fetchStub = stubApi()
+
+    await renderDetail()
+    await finishCooking()
+    await rate(5)
+    await fireEvent.press(screen.getByText('Valider'))
+
+    await expect(screen.findByText('Avis enregistré')).resolves.toBeOnTheScreen()
+    await expect(ratingBody(fetchStub)).resolves.toMatchObject({ remark: null, value: 5 })
+  })
+
+  it('should save the review and take from the stock, then say both', async () => {
+    expect.assertions(2)
+
+    const fetchStub = stubConsumption()
+
+    await renderDetail()
+    await finishCooking()
+    await rate(4)
+    await fireEvent.press(screen.getByText('Valider'))
+
+    await expect(screen.findByText('Avis et stock enregistrés')).resolves.toBeOnTheScreen()
+    await expect(ratingBody(fetchStub)).resolves.toMatchObject({ value: 4 })
   })
 
   it('should take the checked ingredients from the stock for the servings of the recipe, then say so', async () => {

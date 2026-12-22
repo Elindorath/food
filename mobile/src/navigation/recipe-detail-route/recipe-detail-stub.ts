@@ -44,6 +44,15 @@ const notFoundResponse = () => {
   })
 }
 
+const NO_RATING = { ratingAverage: null, ratingCount: 0, remark: null, value: null }
+
+/** The rating as the API answers what `request` sent: the average of the caller's rating alone. */
+const ratingResponse = async (request: Request) => {
+  const { remark = null, value = null } = await bodyOf(request)
+
+  return Response.json({ recipeId: RECIPE_ID, ratingAverage: value, ratingCount: value === null ? 0 : 1, remark, value })
+}
+
 const recipeResponse = () => {
   return Response.json(recipe, { headers: [['ETag', '"1"']] })
 }
@@ -63,6 +72,16 @@ const sessionResponse = async (request: Request, init?: ResponseInit) => {
     { id, recipeId: RECIPE_ID, abandonedAt: null, checkedIngredientIds: [], checkedStepPositions: [], finishedAt: null, recipeVersion: 1, servings: recipe.servings, ...body },
     init,
   )
+}
+
+/** No rating; its writes succeed. */
+const ratingRoutes: { [route: string]: Handler; } = {
+  [`GET /me/recipes/${RECIPE_ID}/rating`]: () => {
+    return Response.json({ ...NO_RATING, recipeId: RECIPE_ID })
+  },
+  [`PUT /me/recipes/${RECIPE_ID}/rating`]: async (request) => {
+    return ratingResponse(request)
+  },
 }
 
 /** No session in progress; its writes succeed. */
@@ -86,8 +105,8 @@ const cookingSessionRoutes: { [route: string]: Handler; } = {
 
 /**
  * Points the client at `API_URL` and answers each request by `METHOD /path`, each id matching `:id`; by default, the
- * recipe of the caller, its references, a stock without its ingredients, and no cooking session in progress, whose writes
- * succeed.
+ * recipe of the caller, its references, a stock without its ingredients, no rating, and no cooking session in progress;
+ * writes succeed.
  */
 const stubApi = (handlers: { [route: string]: Handler; } = {}) => {
   client.setConfig({ baseURL: API_URL })
@@ -121,6 +140,7 @@ const stubApi = (handlers: { [route: string]: Handler; } = {}) => {
       })
     },
     ...cookingSessionRoutes,
+    ...ratingRoutes,
     ...handlers,
   }))
   const fetchStub = vi.fn<(request: Request) => Promise<Response>>(async (request) => {

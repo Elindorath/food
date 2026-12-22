@@ -1,6 +1,8 @@
 import { ContentSection } from '@food/design-system'
 import { useLingui } from '@lingui/react/macro'
 
+import { KeepAwake } from '@/components/keep-awake'
+
 import { StepChecklist } from './step-checklist'
 import { StepList } from './step-list'
 
@@ -17,7 +19,7 @@ export type RecipeStepsSectionProps = {
   readonly onToggle?: (index: number) => void;
 }
 
-/** The steps of a recipe, as a list or, while cooking, as a checklist. */
+/** The steps of a recipe, as a list or, while cooking, as a checklist that keeps the screen awake. */
 export const RecipeStepsSection = ({ checked, isCooking, onToggle, steps }: RecipeStepsSectionProps) => {
   const { t } = useLingui()
 
@@ -25,7 +27,12 @@ export const RecipeStepsSection = ({ checked, isCooking, onToggle, steps }: Reci
     <ContentSection title={t`Étapes`} titleLevel="h4" inset>
       {
         isCooking
-          ? <StepChecklist checked={checked} onToggle={onToggle} steps={steps} />
+          ? (
+              <>
+                <KeepAwake />
+                <StepChecklist checked={checked} onToggle={onToggle} steps={steps} />
+              </>
+            )
           : <StepList steps={steps} />
       }
     </ContentSection>

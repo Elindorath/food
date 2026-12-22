@@ -6,7 +6,7 @@ import { FinishedRecipeSheet } from './finished-recipe-sheet'
 
 import type { I18n } from '@lingui/core'
 
-import type { UsedIngredient } from './finished-recipe'
+import type { FinishChoice, FinishedRecipe } from './finished-recipe'
 
 type CookingOverlaysProps = {
   readonly checkedStepCount: number;
@@ -16,8 +16,12 @@ type CookingOverlaysProps = {
   readonly onClose: () => void;
   readonly servings: number;
   readonly stepCount: number;
-  readonly usedIngredients: UsedIngredient[];
   readonly bottomInset?: number;
+  readonly finished?: FinishedRecipe;
+
+  /** « Valider » of « Recette terminée » calls it with the review once changed and the checked ingredients, « Ignorer » with neither. */
+  readonly onComplete?: (choice: FinishChoice) => void;
+
   readonly onExitCooking?: () => void;
 
   /** Closes « Recette terminée » without finishing. */
@@ -25,9 +29,6 @@ type CookingOverlaysProps = {
 
   /** Unchecks every step. */
   readonly onRestart?: () => void;
-
-  /** « Valider » of « Recette terminée » calls it with the checked ingredients, « Ignorer » with none. */
-  readonly onUpdateStock?: (ingredients: UsedIngredient[]) => void;
   readonly topInset?: number;
 }
 
@@ -36,27 +37,27 @@ export const CookingOverlays = ({
   bottomInset,
   checkedStepCount,
   dialog,
+  finished,
   onClose,
+  onComplete,
   onExitCooking,
   onFinishDismiss,
   onRestart,
-  onUpdateStock,
   servings,
   stepCount,
   topInset,
-  usedIngredients,
 }: CookingOverlaysProps) => {
   const { i18n, t } = useLingui()
 
   return (
     <>
       {
-        onUpdateStock !== undefined && (
+        onComplete !== undefined && (
           <FinishedRecipeSheet
             bottomInset={bottomInset}
-            ingredients={usedIngredients}
+            finished={finished}
+            onComplete={onComplete}
             onDismiss={onFinishDismiss}
-            onUpdateStock={onUpdateStock}
             servings={servings}
             topInset={topInset}
           />

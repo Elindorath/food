@@ -11,10 +11,11 @@ import type { RootStackParameterList } from '../types'
 
 import { useCooking } from './use-cooking'
 import { useRecipePlanning } from './use-recipe-planning'
+import { useReviews } from './use-reviews'
 
 import type { NativeStackScreenProps } from '@react-navigation/native-stack'
 
-/** The recipe, cooked from it, planned from it, and edited or deleted by its author. */
+/** The recipe and its reviews, cooked from it, planned from it, and edited or deleted by its author. */
 export const RecipeDetailRoute = ({ navigation, route }: NativeStackScreenProps<RootStackParameterList, 'recipeDetail'>) => {
   const { t } = useLingui()
   const { authorId, detail, failedQueries, isNotFound, versioned } = useRecipeDetail(route.params.recipeId)
@@ -25,17 +26,14 @@ export const RecipeDetailRoute = ({ navigation, route }: NativeStackScreenProps<
   const planning = useRecipePlanning(route.params.recipeId, (date) => {
     navigation.popTo('tabs', { params: { weekOf: date.toString() }, screen: 'planning' })
   })
-  const cooking = useCooking(route.params.recipeId, versioned)
-
-  const goBack = () => {
-    navigation.goBack()
-  }
+  const reviews = useReviews(route.params.recipeId)
+  const cooking = useCooking(route.params.recipeId, versioned, reviews)
 
   if (detail === undefined) {
     return (
       <PendingRecipe
         failedQueries={failedQueries}
-        header={{ leftActions: [{ icon: 'chevronLeft', label: t`Retour`, onPress: goBack }], title: t`Recette` }}
+        header={{ leftActions: [{ icon: 'chevronLeft', label: t`Retour`, onPress: navigation.goBack }], title: t`Recette` }}
         isNotFound={isNotFound}
       />
     )
@@ -44,9 +42,11 @@ export const RecipeDetailRoute = ({ navigation, route }: NativeStackScreenProps<
   return (
     <RecipeDetailScreen
       {...detail}
+      finished={cooking.finishing.finished}
       isFinishing={cooking.finishing.isReading}
       mode={cooking.mode}
-      onBack={goBack}
+      onBack={navigation.goBack}
+      onComplete={cooking.finishing.complete}
       onDelete={isAuthor ? recipeDeletion.delete : undefined}
       onDismissToast={
         () => {
@@ -54,6 +54,7 @@ export const RecipeDetailRoute = ({ navigation, route }: NativeStackScreenProps<
           cooking.dismissError()
           cooking.finishing.dismissToast()
           planning.dismissToast()
+          reviews.dismissError()
         }
       }
       onEdit={
@@ -73,12 +74,14 @@ export const RecipeDetailRoute = ({ navigation, route }: NativeStackScreenProps<
       onPlan={planning.plan}
       onProgressChange={cooking.change}
       onRestart={cooking.restart}
+      onReview={reviews.review}
       onStartCooking={cooking.start}
-      onUpdateStock={cooking.finishing.updateStock}
       progress={cooking.progress}
+      rating={reviews.reviews?.average}
+      reviews={reviews.reviews}
       toast={
         recipeDeletion.error === null
-          ? (cooking.toast ?? cooking.finishing.toast ?? planning.toast)
+          ? (reviews.toast ?? cooking.toast ?? planning.toast)
           : {
               message: isRetryable(recipeDeletion.error)
                 ? t`Suppression impossible. Vérifiez la connexion et réessayez.`
@@ -86,8 +89,6 @@ export const RecipeDetailRoute = ({ navigation, route }: NativeStackScreenProps<
               variant: 'error',
             }
       }
-      usedIngredients={cooking.finishing.usedIngredients}
     />
   )
 }
-
