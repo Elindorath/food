@@ -14254,6 +14254,13 @@ __metadata:
     "@vitest/coverage-v8": "npm:5.1.2"
     vite: "npm:8.4.4"
     vitest: "npm:5.1.2"
+  dependenciesMeta:
+    "@scarf/scarf":
+      built: false
+    cpu-features:
+      built: false
+    ssh2:
+      built: false
   languageName: unknown
   linkType: soft
 
