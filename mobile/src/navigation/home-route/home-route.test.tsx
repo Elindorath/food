@@ -1,0 +1,178 @@
+import { describe, expect, it, vi } from 'vitest'
+
+import { startOfWeek } from '@/components/planning/planning'
+import { client } from '@/services/api/gen/.kubb/client'
+import { fireEvent, screen, waitFor } from '@/test-utilities'
+
+import { renderNavigator } from '../render-navigator'
+
+import { HomeRoute } from './home-route'
+
+type Handler = (request: Request) => Promise<Response> | Response
+
+const API_URL = 'https://api.test'
+const CREAM_ID = '019b0f7e-0000-7000-8000-0000000005a1'
+const MEAL_ID = '019b0f7e-0000-7000-8000-0000000000d1'
+const RECIPE_ID = '019b0f7e-0000-7000-8000-0000000000b1'
+
+const today = Temporal.Now.plainDateISO()
+
+const recipe = {
+  id: RECIPE_ID,
+  cookDuration: 'PT25M',
+  difficulty: 2,
+  dishTypeCode: 'MAIN',
+  photoUrl: null,
+  prepDuration: 'PT15M',
+  ratingAverage: null,
+  ratingCount: 0,
+  title: 'Risotto',
+}
+
+const risotto = { id: MEAL_ID, date: today.toString(), recipe, recipeArchived: false, servings: 4, slot: 'DINNER' }
+
+const batch = (id: string, name: string, bestBefore: Temporal.PlainDate) => {
+  return { id, ingredientId: id, name, bestBefore: bestBefore.toString(), locationCode: 'fridge', quantity: 20, unitCode: 'cl' }
+}
+
+const emptyPage = () => {
+  return page([])
+}
+
+const page = (items: unknown[]) => {
+  return Response.json({ items, nextCursor: null })
+}
+
+const problemResponse = () => {
+  return Response.json({ status: 500, title: 'Internal Server Error', type: 'about:blank' }, {
+    headers: { 'Content-Type': 'application/problem+json' },
+    status: 500,
+  })
+}
+
+/** The requests sent so far to `METHOD /path`. */
+const requestsTo = (fetchStub: ReturnType<typeof stubApi>, route: string) => {
+  return fetchStub.mock.calls.flatMap(([request]) => {
+    const { pathname } = new URL(request.url)
+
+    return `${request.method} ${pathname}` === route ? [request] : []
+  })
+}
+
+const shoppingItem = (ingredientId: string, status: string) => {
+  return { ingredientId, name: ingredientId, added: null, aisleCode: 'produce', needs: [], quantity: 1, status, unitCode: null }
+}
+
+/** Points the client at `API_URL` and answers each request by `METHOD /path`; by default, a risotto tonight and cream to use tomorrow. */
+const stubApi = (handlers: { [route: string]: Handler; } = {}) => {
+  client.setConfig({ baseURL: API_URL })
+
+  const routes = new Map<string, Handler>(Object.entries({
+    'GET /me/meal-plan-entries': () => {
+      return page([risotto])
+    },
+    'GET /me/recipes': () => {
+      return page([recipe])
+    },
+    'GET /me/shopping-list': () => {
+      return Response.json({ items: [shoppingItem('leek', 'TO_BUY'), shoppingItem('lemon', 'CHECKED')], stocked: [] })
+    },
+    'GET /me/staples': () => {
+      return page([])
+    },
+    'GET /me/stock-items': () => {
+      return page([batch(CREAM_ID, 'Crème fraîche', today.add({ days: 1 })), batch('later', 'Beurre', today.add({ days: 10 }))])
+    },
+    'GET /units': () => {
+      return page([{ abbreviation: 'cl', code: 'cl', dimension: 'VOLUME', label: 'centilitre' }])
+    },
+    ...handlers,
+  }))
+  const fetchStub = vi.fn<(request: Request) => Promise<Response>>(async (request) => {
+    const { pathname } = new URL(request.url)
+    const handler = routes.get(`${request.method} ${pathname}`)
+
+    if (handler === undefined) {
+      throw new Error(`Unexpected ${request.method} ${request.url}`)
+    }
+
+    return handler(request)
+  })
+
+  vi.stubGlobal('fetch', fetchStub)
+
+  return fetchStub
+}
+
+describe(HomeRoute, () => {
+  it('should show tonight’s meal, the batches to use soon and what is left to buy', async () => {
+    expect.assertions(5)
+
+    const fetchStub = stubApi()
+
+    await renderNavigator()
+
+    await expect(screen.findByText('Risotto')).resolves.toBeOnTheScreen()
+    expect(screen.getByText('Crème fraîche')).toBeOnTheScreen()
+    expect(screen.queryByText('Beurre')).toBeNull()
+    expect(screen.getByText('1 article à acheter')).toBeOnTheScreen()
+
+    const { searchParams: searchParameters } = new URL(requestsTo(fetchStub, 'GET /me/meal-plan-entries')[0]?.url ?? API_URL)
+
+    expect(searchParameters.get('from')).toBe(startOfWeek(today).toString())
+  })
+
+  it('should welcome a first launch, without recipe, meal or batch', async () => {
+    expect.assertions(2)
+
+    stubApi({ 'GET /me/meal-plan-entries': emptyPage, 'GET /me/recipes': emptyPage, 'GET /me/stock-items': emptyPage })
+
+    await renderNavigator()
+
+    await expect(screen.findByText('Bienvenue')).resolves.toBeOnTheScreen()
+    expect(screen.queryByText('Aujourd’hui')).toBeNull()
+  })
+
+  it('should hide a section that could not be loaded, and keep the others', async () => {
+    expect.assertions(3)
+
+    stubApi({ 'GET /me/meal-plan-entries': problemResponse })
+
+    await renderNavigator()
+
+    await expect(screen.findByText('Crème fraîche')).resolves.toBeOnTheScreen()
+    expect(screen.queryByText('Aujourd’hui')).toBeNull()
+    expect(screen.queryByText('Bienvenue')).toBeNull()
+  })
+
+  it('should open the recipe of a meal', async () => {
+    expect.assertions(1)
+
+    const fetchStub = stubApi()
+
+    await renderNavigator()
+    await fireEvent.press(await screen.findByText('Risotto'))
+
+    await waitFor(() => {
+      expect(requestsTo(fetchStub, `GET /recipes/${RECIPE_ID}`)).toHaveLength(1)
+    })
+  })
+
+  it('should remove a meal from its sheet', async () => {
+    expect.assertions(1)
+
+    const fetchStub = stubApi({
+      [`DELETE /me/meal-plan-entries/${MEAL_ID}`]: () => {
+        return new Response(null, { status: 204 })
+      },
+    })
+
+    await renderNavigator()
+    await fireEvent.press(await screen.findByLabelText('Actions sur Risotto'))
+    await fireEvent.press(screen.getByText('Retirer du planning'))
+
+    await waitFor(() => {
+      expect(requestsTo(fetchStub, `DELETE /me/meal-plan-entries/${MEAL_ID}`)).toHaveLength(1)
+    })
+  })
+})

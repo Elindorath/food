@@ -3,14 +3,17 @@ import { describe, expect, it, onTestFinished } from 'vitest'
 
 import { fireEvent, screen } from '@/test-utilities'
 
+import { stubEmptyHomeApi } from '../home-route/home-stub'
 import { renderNavigator, tabState } from '../render-navigator'
 
 describe('HomeNavigator', () => {
   it('should link the welcome panels of the home to their tab or form', async () => {
     expect.assertions(3)
 
+    stubEmptyHomeApi()
+
     await renderNavigator()
-    await fireEvent.press(screen.getByText('Ouvrir le planning'))
+    await fireEvent.press(await screen.findByText('Ouvrir le planning'))
 
     expect(screen.getByRole('tab', { name: 'Planning', selected: true })).toBeVisible()
 

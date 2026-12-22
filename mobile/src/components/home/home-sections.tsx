@@ -5,15 +5,14 @@ import { ScrollView, View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
 
 import { MealSlot } from '@/components/planning/meal-slot'
-import { MEALS } from '@/components/planning/planning'
+import { MEALS, mealsAt, toSlotRecipe } from '@/components/planning/planning'
 import { RecipeTile } from '@/components/recipe/recipe-tile'
 import { CookWithStock } from '@/components/stock/cook-with-stock'
 import { formatShortDate, formatWeekday } from '@/utils/formatters'
 
 import type { I18n } from '@lingui/core'
 
-import type { MealSlotRecipe } from '@/components/planning/meal-slot'
-import type { Meal } from '@/components/planning/planning'
+import type { Meal, PlannedMeal } from '@/components/planning/planning'
 import type { RecipeSummary } from '@/components/recipe/recipe'
 
 type ExpiringItem = {
@@ -26,22 +25,27 @@ type ExpiringItem = {
 
 type HomeSectionsProps = {
 
+  /** Day of the meals shown. */
+  readonly today: Temporal.PlainDate;
+
   /** Stock items expiring within 3 days. */
   readonly expiringItems?: ExpiringItem[];
 
   /** Hides the recipe ideas, which need the network. */
   readonly isOffline?: boolean;
+
+  /** Planned meals of any day: those of `today` are shown. Undefined hides the section. */
+  readonly meals?: PlannedMeal[];
   readonly onAddMeal?: (meal: Meal) => void;
   readonly onCookWithStock?: () => void;
-  readonly onMealActions?: (meal: Meal) => void;
+  readonly onMealActions?: (planned: PlannedMeal) => void;
   readonly onOpenItem?: (id: string) => void;
-  readonly onOpenMeal?: (meal: Meal) => void;
+  readonly onOpenMeal?: (planned: PlannedMeal) => void;
   readonly onOpenPlanning?: () => void;
   readonly onOpenRecipe?: (id: string) => void;
   readonly onOpenShoppingList?: () => void;
   readonly recipeIdeas?: RecipeSummary[];
   readonly shoppingList?: { itemCount: number; until: Temporal.PlainDate; };
-  readonly today?: { [Key in Meal]?: MealSlotRecipe };
 }
 
 const TILE_WIDTH = 156
@@ -54,6 +58,7 @@ const formatItemCount = (i18n: I18n, count: number) => {
 const HomeSections = ({
   expiringItems = [],
   isOffline = false,
+  meals,
   onAddMeal,
   onCookWithStock,
   onMealActions,
@@ -64,54 +69,58 @@ const HomeSections = ({
   onOpenShoppingList,
   recipeIdeas = [],
   shoppingList,
-  today = {},
+  today,
 }: HomeSectionsProps) => {
   const { i18n, t } = useLingui()
 
   return (
     <>
-      <ContentSection title={t`Aujourd’hui`}>
-        {
-          MEALS.map(({ key }) => {
-            const recipe = today[key]
-
-            return (
-              <MealSlot
-                key={key}
-                meal={key}
-                meals={
-                  recipe && [{
-                    id: key,
-                    onActions: onMealActions && (() => {
-                      onMealActions(key)
-                    }),
-                    onPress: onOpenMeal && (() => {
-                      onOpenMeal(key)
-                    }),
-                    recipe,
-                  }]
-                }
-                onAdd={
-                  onAddMeal && (() => {
-                    onAddMeal(key)
-                  })
-                }
-              />
-            )
-          })
-        }
-        {
-          onOpenPlanning !== undefined && (
-            <View style={styles.planningLink}>
-              <Button onPress={onOpenPlanning} size="small" variant="ghost">
-                <Trans>
-                  {'Voir le planning'}
-                </Trans>
-              </Button>
-            </View>
-          )
-        }
-      </ContentSection>
+      {
+        meals !== undefined && (
+          <ContentSection title={t`Aujourd’hui`}>
+            {
+              MEALS.map(({ key }) => {
+                return (
+                  <MealSlot
+                    key={key}
+                    meal={key}
+                    meals={
+                      mealsAt(meals, today, key).map((planned) => {
+                        return {
+                          id: planned.id,
+                          onActions: onMealActions && (() => {
+                            onMealActions(planned)
+                          }),
+                          onPress: onOpenMeal && (() => {
+                            onOpenMeal(planned)
+                          }),
+                          recipe: toSlotRecipe(planned),
+                        }
+                      })
+                    }
+                    onAdd={
+                      onAddMeal && (() => {
+                        onAddMeal(key)
+                      })
+                    }
+                  />
+                )
+              })
+            }
+            {
+              onOpenPlanning !== undefined && (
+                <View style={styles.planningLink}>
+                  <Button onPress={onOpenPlanning} size="small" variant="ghost">
+                    <Trans>
+                      {'Voir le planning'}
+                    </Trans>
+                  </Button>
+                </View>
+              )
+            }
+          </ContentSection>
+        )
+      }
       {
         expiringItems.length > 0 && (
           <ContentSection title={t`À consommer bientôt`}>

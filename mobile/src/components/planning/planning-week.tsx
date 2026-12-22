@@ -6,7 +6,7 @@ import { View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
 
 import { MealSlot } from './meal-slot'
-import { formatDay, formatDayNames, MEALS, mealsAt, startOfWeek, weekDays } from './planning'
+import { formatDay, formatDayNames, MEALS, mealsAt, startOfWeek, toSlotRecipe, weekDays } from './planning'
 import { PlanningSkeleton } from './planning-skeleton'
 
 import type { PlannedMeal, Slot } from './planning'
@@ -148,18 +148,6 @@ const PlanningDay = ({ date, isToday, meals, onOpenMeal, onOpenSlot }: PlanningD
       }
     </View>
   )
-}
-
-const toSlotRecipe = ({ archived, recipe, servings }: PlannedMeal) => {
-  const hasTime = recipe.preparationTime !== undefined || recipe.cookingTime !== undefined
-
-  return {
-    archived,
-    imageUrl: recipe.imageUrl,
-    servings,
-    title: recipe.title,
-    totalTime: hasTime ? (recipe.preparationTime ?? 0) + (recipe.cookingTime ?? 0) : undefined,
-  }
 }
 
 const styles = StyleSheet.create({
