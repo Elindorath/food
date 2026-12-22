@@ -13,7 +13,9 @@ type HomeStackParameterList = {
 type RecipesStackParameterList = {
   // `notice`: a message to show once, about what happened before coming back to the list.
   recipeList: { notice?: 'recipeDeleted'; } | undefined;
-  search: undefined;
+
+  // `chooseIngredients`: opens « Cuisiner avec ce que j'ai » on arrival.
+  search: { chooseIngredients?: boolean; } | undefined;
 }
 
 type RootStackParameterList = {

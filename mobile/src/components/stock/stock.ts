@@ -54,6 +54,17 @@ const EXPIRING_DAYS = 3
 /** Where a new item goes when its aisle has no usual place. */
 const FALLBACK_LOCATION = 'pantry'
 
+/** An ingredient of the batches, with its batches and their earliest date. */
+type StockIngredient = {
+  batches: StockItem[];
+
+  /** Earliest date of the batches to use soon; undefined when none is. */
+  expiringOn: Temporal.PlainDate | undefined;
+
+  ingredientId: string;
+  name: string;
+}
+
 /** The fields of `edited` that differ from `original`. */
 const changeOf = (original: StockItemDraft, edited: StockItemDraft): StockItemChange => {
   const keys = ['expiresOn', 'isBasic', 'location', 'quantity', 'unitCode'] as const
@@ -86,6 +97,41 @@ const isSameValue = (first: unknown, second: unknown) => {
   return (first instanceof Temporal.PlainDate && second instanceof Temporal.PlainDate) ? first.equals(second) : first === second
 }
 
+/** The ingredients of the batches, once each: those to use soon first, by date, then the others by name. Basics are left out. */
+const toStockIngredients = (items: StockItem[], today: Temporal.PlainDate): StockIngredient[] => {
+  const byIngredient = new Map<string, StockItem[]>()
+
+  for (const item of items) {
+    if (!item.isBasic) {
+      byIngredient.set(item.ingredientId, [...(byIngredient.get(item.ingredientId) ?? []), item])
+    }
+  }
+
+  return Array.from(byIngredient, ([ingredientId, batches]): StockIngredient => {
+    const [expiringOn] = batches.flatMap((batch) => {
+      return (isExpiringSoon(batch, today) && batch.expiresOn !== undefined) ? [batch.expiresOn] : []
+    })
+      // eslint-disable-next-line unicorn/no-array-sort -- Hermes has no `Array#toSorted`; `flatMap` made the copy.
+      .sort((first, second) => {
+        return Temporal.PlainDate.compare(first, second)
+      })
+
+    return { ingredientId, name: batches[0]?.name ?? '', batches, expiringOn }
+  })
+    // eslint-disable-next-line unicorn/no-array-sort -- Hermes has no `Array#toSorted`; `Array.from` made the copy.
+    .sort((first, second) => {
+      if (first.expiringOn !== undefined && second.expiringOn !== undefined) {
+        return Temporal.PlainDate.compare(first.expiringOn, second.expiringOn) || first.name.localeCompare(second.name)
+      }
+
+      if (first.expiringOn !== second.expiringOn) {
+        return first.expiringOn === undefined ? 1 : -1
+      }
+
+      return first.name.localeCompare(second.name)
+    })
+}
+
 /** The days a date can be chosen among, from today. */
 const upcomingDays = (today: Temporal.PlainDate, count: number) => {
   return Array.from({ length: count }, (_, index) => {
@@ -93,5 +139,5 @@ const upcomingDays = (today: Temporal.PlainDate, count: number) => {
   })
 }
 
-export { changeOf, EXPIRING_DAYS, FALLBACK_LOCATION, groupByLocation, isExpiringSoon, upcomingDays }
-export type { LocationOption, PendingStockItem, StockItem, StockItemChange, StockItemDraft, StockLocation, StockSuggestion }
+export { changeOf, EXPIRING_DAYS, FALLBACK_LOCATION, groupByLocation, isExpiringSoon, toStockIngredients, upcomingDays }
+export type { LocationOption, PendingStockItem, StockIngredient, StockItem, StockItemChange, StockItemDraft, StockLocation, StockSuggestion }

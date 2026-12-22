@@ -1,10 +1,14 @@
 import { describe, expect, it } from 'vitest'
 
-import { changeOf, groupByLocation, isExpiringSoon, upcomingDays } from './stock'
+import { changeOf, groupByLocation, isExpiringSoon, toStockIngredients, upcomingDays } from './stock'
 
 import type { StockItem } from './stock'
 
 const today = Temporal.PlainDate.from('2026-11-09')
+
+const dayOfMonth = (day: number) => {
+  return Temporal.PlainDate.from(`2026-11-${String(day).padStart(2, '0')}`)
+}
 
 const item = (change: Partial<StockItem>): StockItem => {
   return { id: 'i', ingredientId: 'butter', name: 'Beurre', isBasic: false, location: 'fridge', ...change }
@@ -41,6 +45,28 @@ describe('stock', () => {
 
       expect(changeOf(original, { ...original, expiresOn: Temporal.PlainDate.from('2026-11-12'), quantity: '' })).toStrictEqual({ quantity: '' })
       expect(changeOf(original, { ...original, expiresOn: undefined, location: 'pantry' })).toStrictEqual({ expiresOn: undefined, location: 'pantry' })
+    })
+  })
+
+  describe(toStockIngredients, () => {
+    it('should list each ingredient once, those to use soon first by date, then the others by name, without the basics', () => {
+      const ingredients = toStockIngredients([
+        item({ id: '1', ingredientId: 'onion', name: 'Oignon' }),
+        item({ id: '2', ingredientId: 'cream', name: 'Crème', expiresOn: dayOfMonth(11) }),
+        item({ id: '3', ingredientId: 'butter', name: 'Beurre', expiresOn: dayOfMonth(30) }),
+        item({ id: '4', ingredientId: 'zucchini', name: 'Courgette', expiresOn: dayOfMonth(10) }),
+        item({ id: '5', ingredientId: 'zucchini', name: 'Courgette', expiresOn: dayOfMonth(12) }),
+        item({ id: '6', ingredientId: 'salt', name: 'Sel', isBasic: true, location: undefined }),
+      ], today)
+
+      expect(ingredients.map(({ ingredientId, batches, expiringOn }) => {
+        return { ingredientId, batches: batches.length, expiringOn: expiringOn?.toString() }
+      })).toStrictEqual([
+        { ingredientId: 'zucchini', batches: 2, expiringOn: '2026-11-10' },
+        { ingredientId: 'cream', batches: 1, expiringOn: '2026-11-11' },
+        { ingredientId: 'butter', batches: 1, expiringOn: undefined },
+        { ingredientId: 'onion', batches: 1, expiringOn: undefined },
+      ])
     })
   })
 

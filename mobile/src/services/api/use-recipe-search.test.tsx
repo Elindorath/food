@@ -116,4 +116,37 @@ describe(useRecipeSearch, () => {
 
     expect(result.current).toMatchObject({ isError: false, results: [{ title: 'Crêpes' }, { title: 'Gaufres' }] })
   })
+
+  it('should search by ingredients without text, sorted, and not without either', async () => {
+    expect.hasAssertions()
+
+    const fetchStub = stubSearch(firstPageResponse)
+    const queryClient = createQueryClient()
+
+    const wrapper = ({ children }: { readonly children: ReactNode; }) => {
+      return (
+        <QueryClientProvider client={queryClient}>
+          {children}
+        </QueryClientProvider>
+      )
+    }
+
+    const { rerender, result } = await renderHook(({ ingredientIds }: { ingredientIds: string[]; }) => {
+      return useRecipeSearch('', 'RELEVANCE', ingredientIds)
+    }, { initialProps: { ingredientIds: [] as string[] }, wrapper })
+
+    expect(result.current.results).toBeUndefined()
+    expect(fetchStub).not.toHaveBeenCalled()
+
+    await rerender({ ingredientIds: ['tomato', 'onion'] })
+
+    await waitFor(() => {
+      expect(result.current.results).toHaveLength(2)
+    })
+
+    const url = new URL(fetchStub.mock.calls[0]?.[0].url ?? '')
+
+    expect(url.searchParams.getAll('ingredientIds')).toStrictEqual(['onion', 'tomato'])
+    expect(url.searchParams.has('q')).toBe(false)
+  })
 })

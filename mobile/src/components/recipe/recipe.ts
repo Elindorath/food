@@ -7,6 +7,9 @@ export type RecipeSummary = {
   /** From 1 (très facile) to 5 (expert). */
   difficulty?: number;
   imageUrl?: string;
+
+  /** In a search by ingredients: ingredients of the recipe neither chosen nor staples. */
+  missingIngredientCount?: number;
   preparationTime?: number;
   rating?: number;
 }

@@ -11,11 +11,13 @@ type SearchFilter = {
 }
 
 type SearchFilters = {
+  readonly active?: SearchFilter[];
 
   /** Number of filters set in the Filtres panel. */
-  readonly count: number;
-  readonly onPress: () => void;
-  readonly active?: SearchFilter[];
+  readonly count?: number;
+
+  /** Opens the Filtres panel; « Filtres » is hidden without it. */
+  readonly onPress?: () => void;
 
   /** Quick filters, shown while no filter is active. */
   readonly shortcuts?: SearchShortcut[];
@@ -30,11 +32,11 @@ const formatResultCount = (i18n: I18n, count: number) => {
   return i18n._(msg`${plural(count, { one: '# recette', other: '# recettes' })}`)
 }
 
-/** « Filtres », then the active filters or, without any, the shortcuts. */
+/** « Filtres » when it opens the panel, then the active filters or, without any, the shortcuts. */
 const SearchFilterRow = ({ active = [], count, onPress, shortcuts = [] }: SearchFilters) => {
   return (
     <>
-      <FilterButton count={count} onPress={onPress} />
+      {onPress !== undefined && <FilterButton count={count} onPress={onPress} />}
       {
         active.length > 0
           ? active.map(({ label, onRemove, tone }) => {

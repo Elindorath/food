@@ -1,4 +1,6 @@
 import { Icon, Image, opacity, radius, spacing, Text } from '@food/design-system'
+import { plural } from '@lingui/core/macro'
+import { useLingui } from '@lingui/react/macro'
 import { Pressable, View } from 'react-native'
 import { StyleSheet, useUnistyles } from 'react-native-unistyles'
 
@@ -15,9 +17,10 @@ export type RecipeRowProps = Except<RecipeSummary, 'id'> & {
   readonly testID?: string;
 }
 
-/** Compact recipe line in a list: 72 thumbnail, title and time · difficulty · rating. */
-export const RecipeRow = ({ testID, imageUrl, onPress, title, ...meta }: RecipeRowProps) => {
+/** Compact recipe line in a list: 72 thumbnail, title, time · difficulty · rating, and the missing ingredients when known. */
+export const RecipeRow = ({ testID, imageUrl, missingIngredientCount, onPress, title, ...meta }: RecipeRowProps) => {
   const { theme } = useUnistyles()
+  const { t } = useLingui()
 
   const content = (
     <>
@@ -34,6 +37,17 @@ export const RecipeRow = ({ testID, imageUrl, onPress, title, ...meta }: RecipeR
           {title}
         </Text>
         <RecipeMeta {...meta} />
+        {
+          missingIngredientCount !== undefined && (
+            <Text textColor="secondary" variant="caption">
+              {
+                missingIngredientCount === 0
+                  ? t`Rien ne manque`
+                  : t`${plural(missingIngredientCount, { one: 'Il manque # ingrédient', other: 'Il manque # ingrédients' })}`
+              }
+            </Text>
+          )
+        }
       </View>
     </>
   )

@@ -15,6 +15,26 @@ describe(RecipeRow, () => {
     expect(screen.getByText('4,2')).toBeOnTheScreen()
   })
 
+  it.for([
+    { count: 0, text: 'Rien ne manque' },
+    { count: 1, text: 'Il manque 1 ingrédient' },
+    { count: 3, text: 'Il manque 3 ingrédients' },
+  ])('should say $text for $count missing ingredients', async ({ count, text }) => {
+    expect.assertions(1)
+
+    await render(<RecipeRow missingIngredientCount={count} title="Crêpes" />)
+
+    expect(screen.getByText(text)).toBeOnTheScreen()
+  })
+
+  it('should not mention missing ingredients outside a search by ingredients', async () => {
+    expect.assertions(1)
+
+    await render(<RecipeRow title="Crêpes" />)
+
+    expect(screen.queryByText(/manque/u)).not.toBeOnTheScreen()
+  })
+
   it('should call onPress', async () => {
     expect.assertions(1)
 

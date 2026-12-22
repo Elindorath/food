@@ -1,8 +1,12 @@
 import { useState } from 'react'
 import { Keyboard } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
+import { CookWithStockSheet } from '@/components/stock/cook-with-stock-sheet'
 import { SearchScreen } from '@/screens/search-screen/search-screen'
 import { useRecipeSearch } from '@/services/api/use-recipe-search'
+import { useStock } from '@/services/api/use-stock'
+import { useUnits } from '@/services/api/use-units'
 
 import type { RecipesStackParameterList, RootStackParameterList } from '../types'
 
@@ -10,47 +14,146 @@ import type { CompositeScreenProps } from '@react-navigation/native'
 import type { NativeStackScreenProps } from '@react-navigation/native-stack'
 
 import type { SearchSort } from '@/components/search/search-results'
+import type { StockItem } from '@/components/stock/stock'
+
+type ChosenIngredient = Pick<StockItem, 'ingredientId' | 'name'>
 
 type SearchRouteProps = CompositeScreenProps<
   NativeStackScreenProps<RecipesStackParameterList, 'search'>,
   NativeStackScreenProps<RootStackParameterList>
 >
 
-/** Searches as the text is typed; an empty text shows the home of Search. */
-export const SearchRoute = ({ navigation }: SearchRouteProps) => {
+/**
+ * Searches as the text is typed, and by the ingredients chosen in « Cuisiner avec ce que j'ai »; without either, shows
+ * the home of Search.
+ */
+export const SearchRoute = ({ navigation, route }: SearchRouteProps) => {
+  const insets = useSafeAreaInsets()
   const [query, setQuery] = useState('')
   const [sort, setSort] = useState<SearchSort>('RELEVANCE')
-  const { isError, isLoading, isLoadingMore, loadMore, results, retry, total } = useRecipeSearch(query, sort)
+  const [chosen, setChosen] = useState<ChosenIngredient[]>([])
+  const [isChoosing, setIsChoosing] = useChoosing(route.params)
+  const { hasBatches, items, units } = useStockToCookWith()
+  const search = useRecipeSearch(query, sort, chosen.map(({ ingredientId }) => {
+    return ingredientId
+  }))
 
   return (
-    <SearchScreen
-      isError={isError}
-      isLoading={isLoading}
-      isLoadingMore={isLoadingMore}
-      onBack={
-        () => {
-          navigation.goBack()
+    <>
+      <SearchScreen
+        autoFocus={route.params?.chooseIngredients !== true}
+        filters={
+          chosen.length === 0
+            ? undefined
+            : {
+                active: chosen.map(({ ingredientId, name }) => {
+                  return {
+                    label: name,
+                    onRemove: () => {
+                      setChosen(chosen.filter((ingredient) => {
+                        return ingredient.ingredientId !== ingredientId
+                      }))
+                    },
+                  }
+                }),
+              }
         }
-      }
-      onEndReached={loadMore}
-      onQueryChange={setQuery}
-      onRecipePress={
-        (id) => {
-          navigation.navigate('recipeDetail', { recipeId: id })
+        isError={search.isError}
+        isLoading={search.isLoading}
+        isLoadingMore={search.isLoadingMore}
+        onBack={
+          () => {
+            navigation.goBack()
+          }
         }
-      }
-      onRetry={retry}
-      // The search runs as the text is typed: the search button only closes the keyboard.
-      onSearch={
-        () => {
-          Keyboard.dismiss()
+        onCookWithStock={
+          hasBatches
+            ? () => {
+                Keyboard.dismiss()
+                setIsChoosing(true)
+              }
+            : undefined
         }
-      }
-      onSortChange={setSort}
-      resultCount={total}
-      results={results}
-      sort={sort}
-      autoFocus
-    />
+        onEndReached={search.loadMore}
+        onQueryChange={setQuery}
+        onRecipePress={
+          (id) => {
+            navigation.navigate('recipeDetail', { recipeId: id })
+          }
+        }
+        onRetry={search.retry}
+        // The search runs as the text is typed: the search button only closes the keyboard.
+        onSearch={
+          () => {
+            Keyboard.dismiss()
+          }
+        }
+        onSortChange={setSort}
+        resultCount={search.total}
+        results={search.results}
+        sort={sort}
+      />
+      <CookWithStockSheet
+        bottomInset={insets.bottom}
+        items={items}
+        onDismiss={
+          () => {
+            setIsChoosing(false)
+          }
+        }
+        onSubmit={
+          (ingredientIds) => {
+            setChosen(chosenOf(items, ingredientIds))
+            setIsChoosing(false)
+          }
+        }
+        today={Temporal.Now.plainDateISO()}
+        topInset={insets.top}
+        units={units}
+        visible={isChoosing}
+      />
+    </>
   )
+}
+
+// The ingredients of `ingredientIds`, named as in the stock.
+const chosenOf = (items: StockItem[], ingredientIds: string[]): ChosenIngredient[] => {
+  const names = new Map(items.map(({ ingredientId, name }) => {
+    return [ingredientId, name]
+  }))
+
+  return ingredientIds.map((ingredientId) => {
+    return { ingredientId, name: names.get(ingredientId) ?? '' }
+  })
+}
+
+/** Whether « Cuisiner avec ce que j'ai » is open; opened again each time the route asks for it. */
+const useChoosing = (parameters: SearchRouteProps['route']['params']) => {
+  const [isChoosing, setIsChoosing] = useState(parameters?.chooseIngredients === true)
+  const [seen, setSeen] = useState(parameters)
+
+  if (parameters !== seen) {
+    setSeen(parameters)
+
+    if (parameters?.chooseIngredients === true) {
+      setIsChoosing(true)
+    }
+  }
+
+  return [isChoosing, setIsChoosing] as const
+}
+
+/** The stock and the units « Cuisiner avec ce que j'ai » lists; it is offered only with a batch in stock. */
+const useStockToCookWith = () => {
+  const stock = useStock()
+  const units = useUnits()
+  const items = stock.data ?? []
+
+  return {
+    hasBatches: items.some(({ isBasic }) => {
+      return !isBasic
+    }),
+    items,
+    units: units.data ?? [],
+  }
 }
