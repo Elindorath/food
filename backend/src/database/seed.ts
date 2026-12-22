@@ -13,6 +13,8 @@ import { recipeIngredientTable } from './schema/recipe-ingredient-table.ts'
 import { recipeRatingTable } from './schema/recipe-rating-table.ts'
 import { recipeTable } from './schema/recipe-table.ts'
 import { savedRecipeTable } from './schema/saved-recipe-table.ts'
+import { stockItemTable } from './schema/stock-item-table.ts'
+import { storageLocationKindTable } from './schema/storage-location-kind-table.ts'
 import { unitTable } from './schema/unit-table.ts'
 import { userIngredientPreferenceTable } from './schema/user-ingredient-preference-table.ts'
 import { userTable } from './schema/user-table.ts'
@@ -20,7 +22,8 @@ import { userTable } from './schema/user-table.ts'
 /*
  * Development data, idempotent. User A is the one to set in `DEV_SESSION_USER_ID`.
  * `GET /me/recipes`: A sees A1 to A3 and B1 (saved), newest first; B2 (not saved) and A4 (deleted) stay hidden.
- * Reference data: the units, aisles, dish types and ingredients of the recipe form.
+ * Reference data: the units, aisles, dish types and ingredients of the recipe form, and the storage locations.
+ * A's stock holds a batch without quantity and one to use within two days of the first seed.
  */
 const USER_A = '019b0000-0000-7000-8000-00000000000a'
 const USER_B = '019b0000-0000-7000-8000-00000000000b'
@@ -75,15 +78,22 @@ const units = [
   { abbreviation: '', code: 'piece', dimension: 'COUNT' as const, label: 'pièce' },
 ]
 
+const storageLocationKinds = [
+  { code: 'fridge', label: 'Frigo', rank: 10 },
+  { code: 'freezer', label: 'Congélateur', rank: 20 },
+  { code: 'pantry', label: 'Placard', rank: 30 },
+  { code: 'produce', label: 'Fruits et légumes', rank: 40 },
+]
+
 const aisleKinds = [
-  { code: 'produce', label: 'Fruits et légumes', rank: 10 },
-  { code: 'dairy', label: 'Crèmerie', rank: 20 },
-  { code: 'butcher', label: 'Boucherie', rank: 30 },
-  { code: 'fishmonger', label: 'Poissonnerie', rank: 40 },
-  { code: 'bakery', label: 'Boulangerie', rank: 50 },
-  { code: 'grocery', label: 'Épicerie', rank: 60 },
-  { code: 'spices', label: 'Épices et condiments', rank: 70 },
-  { code: 'frozen', label: 'Surgelés', rank: 80 },
+  { code: 'produce', defaultStorageLocationCode: 'produce', label: 'Fruits et légumes', rank: 10 },
+  { code: 'dairy', defaultStorageLocationCode: 'fridge', label: 'Crèmerie', rank: 20 },
+  { code: 'butcher', defaultStorageLocationCode: 'fridge', label: 'Boucherie', rank: 30 },
+  { code: 'fishmonger', defaultStorageLocationCode: 'fridge', label: 'Poissonnerie', rank: 40 },
+  { code: 'bakery', defaultStorageLocationCode: 'pantry', label: 'Boulangerie', rank: 50 },
+  { code: 'grocery', defaultStorageLocationCode: 'pantry', label: 'Épicerie', rank: 60 },
+  { code: 'spices', defaultStorageLocationCode: 'pantry', label: 'Épices et condiments', rank: 70 },
+  { code: 'frozen', defaultStorageLocationCode: 'freezer', label: 'Surgelés', rank: 80 },
 ]
 
 const dishTypes = [
@@ -156,6 +166,20 @@ const recipeLines = [
 // Never bought for planned meals by the development user.
 const staples = ['Sel', 'Poivre noir', 'Huile d’olive']
 
+const STOCK_COUNTED_AT = Temporal.Instant.from('2026-12-01T09:00:00Z')
+
+// Id, ingredient, quantity and unit (null when not known), location, days from the seed to its best-before date.
+const stockLines = [
+  ['019b0000-0000-7000-8000-0000000005a1', 'Beurre', '125', 'g', 'fridge', null],
+  ['019b0000-0000-7000-8000-0000000005a2', 'Crème fraîche', '20', 'cl', 'fridge', 2],
+  ['019b0000-0000-7000-8000-0000000005a3', 'Œuf', '6', 'piece', 'fridge', 12],
+  ['019b0000-0000-7000-8000-0000000005a4', 'Petits pois', '400', 'g', 'freezer', null],
+  ['019b0000-0000-7000-8000-0000000005a5', 'Riz', '500', 'g', 'pantry', null],
+  ['019b0000-0000-7000-8000-0000000005a6', 'Pâtes', '250', 'g', 'pantry', null],
+  ['019b0000-0000-7000-8000-0000000005a7', 'Oignon', '3', 'piece', 'produce', null],
+  ['019b0000-0000-7000-8000-0000000005a8', 'Persil', null, null, 'produce', 4],
+] as const
+
 const ratings = [
   { recipeId: RECIPE_A1, userId: USER_A, value: 4 },
   { recipeId: RECIPE_A1, userId: USER_B, value: 5 },
@@ -196,8 +220,29 @@ const toStaplePreferences = (idOf: (name: string) => string) => {
   })
 }
 
+const toStockItems = (idOf: (name: string) => string) => {
+  const today = Temporal.Now.plainDateISO()
+
+  return stockLines.map(([id, name, quantity, unitCode, locationCode, bestBeforeDays]) => {
+    return {
+      id,
+      ingredientId: idOf(name),
+      userId: USER_A,
+      bestBefore: bestBeforeDays === null ? null : today.add({ days: bestBeforeDays }),
+      bestBeforeChangedAt: STOCK_COUNTED_AT,
+      locationChangedAt: STOCK_COUNTED_AT,
+      locationCode,
+      quantity: quantity === null ? null : new Decimal(quantity),
+      quantityChangedAt: STOCK_COUNTED_AT,
+      unitCode,
+    }
+  })
+}
+
 await database.transaction(async (transaction) => {
   await transaction.insert(unitTable).values(insertValues(unitTable, units))
+    .onConflictDoNothing()
+  await transaction.insert(storageLocationKindTable).values(insertValues(storageLocationKindTable, storageLocationKinds))
     .onConflictDoNothing()
   await transaction.insert(aisleKindTable).values(insertValues(aisleKindTable, aisleKinds))
     .onConflictDoNothing()
@@ -218,6 +263,8 @@ await database.transaction(async (transaction) => {
   await transaction.insert(recipeIngredientTable).values(insertValues(recipeIngredientTable, toRecipeIngredients(idOf)))
     .onConflictDoNothing()
   await transaction.insert(userIngredientPreferenceTable).values(insertValues(userIngredientPreferenceTable, toStaplePreferences(idOf)))
+    .onConflictDoNothing()
+  await transaction.insert(stockItemTable).values(insertValues(stockItemTable, toStockItems(idOf)))
     .onConflictDoNothing()
   await transaction.insert(savedRecipeTable).values(insertValues(savedRecipeTable, [{ recipeId: RECIPE_B1, userId: USER_A }]))
     .onConflictDoNothing()

@@ -1,7 +1,14 @@
-import { useRef, useState } from 'react'
+import { useLingui } from '@lingui/react/macro'
+import { useState } from 'react'
 
 import { useSettings } from '@/account/settings'
 import { InventoryScreen } from '@/screens/inventory-screen/inventory-screen'
+import { isRetryable } from '@/services/api/is-retryable'
+import { useStock } from '@/services/api/use-stock'
+import { useStockChanges } from '@/services/api/use-stock-changes'
+import { useStockSuggestions } from '@/services/api/use-stock-suggestions'
+import { useStorageLocationKinds } from '@/services/api/use-storage-location-kinds'
+import { useUnits } from '@/services/api/use-units'
 
 import type { TabParameterList } from '../types'
 
@@ -12,33 +19,36 @@ import type { StockItem } from '@/components/stock/stock'
 type Reminders = 'disabled' | 'enabled' | 'unasked'
 
 /**
- * Keeps the stock and the reminders answer in memory for the session, until stock data and notifications exist.
- * « Activer les rappels » makes no system request yet.
+ * The batches and the basics of the stock.
+ * The reminders answer is kept in memory for the session, until notifications exist: « Activer les rappels » makes no system request yet.
  */
 export const InventoryRoute = ({ navigation }: BottomTabScreenProps<TabParameterList, 'inventory'>) => {
-  const [items, setItems] = useState<StockItem[]>([])
-  const [reminders, setReminders] = useState<Reminders>('unasked')
-  const removedPositionsRef = useRef(new Map<string, number>())
-  const { settings } = useSettings()
+  const stock = useStock()
+  const locations = useStorageLocationKinds()
+  const units = useUnits()
+  const changes = useStockChanges()
+  const changeError = useChangeError(changes.error)
+  const [query, setQuery] = useState('')
+  const suggestions = useStockSuggestions(query)
+  const reminders = useReminders()
+  const items = stock.data ?? []
 
   return (
     <InventoryScreen
-      askReminders={reminders === 'unasked'}
+      askReminders={reminders.isUnasked}
+      changeError={changeError}
+      hasError={stock.isError}
+      isLoading={stock.isPending}
       items={items}
-      onAddItem={
-        (item) => {
-          setItems((current) => {
-            return [...current, { ...item, id: `${item.name}-${String(Date.now())}` }]
-          })
-        }
-      }
+      locations={locations.data}
+      onAddItem={changes.add}
       onChangeItem={
         (id, change) => {
-          setItems((current) => {
-            return current.map((item) => {
-              return item.id === id ? { ...item, ...change } : item
-            })
-          })
+          const item = findItem(items, id)
+
+          if (item !== undefined) {
+            changes.change(item, change)
+          }
         }
       }
       onCookWithStock={
@@ -46,40 +56,69 @@ export const InventoryRoute = ({ navigation }: BottomTabScreenProps<TabParameter
           navigation.navigate('recipes', { screen: 'search' })
         }
       }
-      onEnableReminders={
-        () => {
-          setReminders('enabled')
-        }
-      }
+      onDismissError={changes.dismissError}
+      onEnableReminders={reminders.enable}
       onOpenShoppingList={
         () => {
           navigation.navigate('shoppingList')
         }
       }
-      onPostponeReminders={
-        () => {
-          setReminders('disabled')
-        }
-      }
+      onPostponeReminders={reminders.postpone}
+      onQueryChange={setQuery}
       onRemoveItem={
         (id) => {
-          removedPositionsRef.current.set(id, items.findIndex((item) => {
-            return item.id === id
-          }))
-          setItems(items.filter((item) => {
-            return item.id !== id
-          }))
-        }
-      }
-      onRestoreItem={
-        (item) => {
-          const position = removedPositionsRef.current.get(item.id) ?? items.length
+          const item = findItem(items, id)
 
-          setItems([...items.slice(0, position), item, ...items.slice(position)])
+          if (item !== undefined) {
+            changes.remove(item)
+          }
         }
       }
-      reminder={settings.reminder}
-      remindersDisabled={reminders === 'disabled'}
+      onRestoreItem={changes.restore}
+      onRetry={
+        () => {
+          void stock.refetch()
+        }
+      }
+      reminder={reminders.reminder}
+      remindersDisabled={reminders.isDisabled}
+      suggestions={suggestions}
+      units={units.data}
     />
   )
+}
+
+const findItem = (items: StockItem[], id: string) => {
+  return items.find((listed) => {
+    return listed.id === id
+  })
+}
+
+/** The message of a change the API refused, or undefined. */
+const useChangeError = (error: Error | null) => {
+  const { t } = useLingui()
+
+  if (error === null) {
+    return undefined
+  }
+
+  return isRetryable(error) ? t`Le stock n'a pas pu être modifié. Vérifiez la connexion et réessayez.` : t`Le stock n'a pas pu être modifié.`
+}
+
+/** The reminders as set in the account, and the answer to « Recevoir un rappel ? » for the session. */
+const useReminders = () => {
+  const [reminders, setReminders] = useState<Reminders>('unasked')
+  const { settings } = useSettings()
+
+  return {
+    isDisabled: reminders === 'disabled',
+    isUnasked: reminders === 'unasked',
+    reminder: settings.reminder,
+    enable: () => {
+      setReminders('enabled')
+    },
+    postpone: () => {
+      setReminders('disabled')
+    },
+  }
 }

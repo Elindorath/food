@@ -3,7 +3,6 @@ import { useLingui } from '@lingui/react/macro'
 
 import { ChoiceList } from '@/components/choice-list'
 import { unitOptions } from '@/components/recipe/recipe-form'
-import { stockLocationOptions } from '@/components/shopping/shopping'
 import { useSteps } from '@/hooks/use-steps'
 
 import { ExpiryDatePicker } from './expiry-date-picker'
@@ -12,9 +11,10 @@ import { StockItemDetails } from './stock-item-details'
 import type { Reminder } from '@/account/settings'
 import type { UnitOption } from '@/components/recipe/recipe-form'
 
-import type { StockItemChange, StockItemDraft } from './stock'
+import type { LocationOption, StockItemChange, StockItemDraft } from './stock'
 
 export type StockItemSheetProps = {
+  readonly locations: LocationOption[];
   readonly onChange: (change: StockItemChange) => void;
   readonly onDismiss: () => void;
 
@@ -48,6 +48,7 @@ type Step = 'date' | 'item' | 'location' | 'unit'
 
 type StockItemOptionsProps = {
   readonly item: StockItemDraft;
+  readonly locations: LocationOption[];
   readonly onChoose: (change: StockItemChange) => void;
   readonly step: Exclude<Step, 'item'>;
   readonly today: Temporal.PlainDate;
@@ -59,6 +60,7 @@ export const StockItemSheet = ({
   bottomInset,
   item,
   locationHint,
+  locations,
   onAdd,
   onChange,
   onDismiss,
@@ -117,6 +119,7 @@ export const StockItemSheet = ({
                 <StockItemDetails
                   item={item}
                   locationHint={locationHint}
+                  locations={locations}
                   onChange={onChange}
                   onOpen={goTo}
                   onRemove={onRemove}
@@ -125,7 +128,7 @@ export const StockItemSheet = ({
                   units={units}
                 />
               )
-            : <StockItemOptions item={item} onChoose={choose} step={step} today={today} units={units} />
+            : <StockItemOptions item={item} locations={locations} onChoose={choose} step={step} today={today} units={units} />
         )
       }
     </BottomSheet>
@@ -133,9 +136,7 @@ export const StockItemSheet = ({
 }
 
 /** The options of a field, which replace the item's fields in the sheet. */
-const StockItemOptions = ({ item, onChoose, step, today, units }: StockItemOptionsProps) => {
-  const { i18n } = useLingui()
-
+const StockItemOptions = ({ item, locations, onChoose, step, today, units }: StockItemOptionsProps) => {
   switch (step) {
     case 'date': {
       return (
@@ -158,7 +159,7 @@ const StockItemOptions = ({ item, onChoose, step, today, units }: StockItemOptio
               onChoose({ location })
             }
           }
-          options={stockLocationOptions(i18n)}
+          options={locations}
           selected={item.location}
         />
       )

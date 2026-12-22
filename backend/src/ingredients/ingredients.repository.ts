@@ -33,7 +33,7 @@ class IngredientsRepository {
       : or(lt(prefixMatch, after.isPrefix), and(eq(prefixMatch, after.isPrefix), afterName))
 
     return this.drizzleService.database
-      .select({ id, name, defaultUnitCode: ingredientTable.defaultUnitCode, isPrefix: prefixMatch })
+      .select({ id, name, defaultAisleCode: ingredientTable.defaultAisleCode, defaultUnitCode: ingredientTable.defaultUnitCode, isPrefix: prefixMatch })
       .from(ingredientTable)
       .where(queryCondition(and(listed, nameMatch, afterPosition)))
       .orderBy(sortKeys(desc(prefixMatch), asc(name), asc(id)))

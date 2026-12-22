@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { Pressable, View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
 
-import { defaultLocation } from '@/components/shopping/shopping'
+import { FALLBACK_LOCATION } from './stock'
 
 import type { PendingStockItem, StockSuggestion } from './stock'
 
@@ -14,6 +14,9 @@ export type StockItemAutocompleteProps = {
   /** Called with the item to complete before it is added. */
   readonly onStart: (item: PendingStockItem) => void;
 
+  /** « Créer « … » » starts an item from the typed text. */
+  readonly canCreate?: boolean;
+
   /** Called instead of typing while offline. */
   readonly onOfflinePress?: () => void;
   readonly onQueryChange?: (query: string) => void;
@@ -22,8 +25,8 @@ export type StockItemAutocompleteProps = {
   readonly suggestions?: StockSuggestion[];
 }
 
-/** Starts an item from a known ingredient or from the typed text; offline, a press explains why it does nothing. */
-export const StockItemAutocomplete = ({ isOffline, onOfflinePress, onQueryChange, onStart, suggestions = [] }: StockItemAutocompleteProps) => {
+/** Starts an item from a known ingredient, or with canCreate from the typed text; offline, a press explains why it does nothing. */
+export const StockItemAutocomplete = ({ canCreate = false, isOffline, onOfflinePress, onQueryChange, onStart, suggestions = [] }: StockItemAutocompleteProps) => {
   const { t } = useLingui()
   const [query, setQuery] = useState('')
 
@@ -42,9 +45,11 @@ export const StockItemAutocomplete = ({ isOffline, onOfflinePress, onQueryChange
       <Autocomplete
         onChangeText={changeQuery}
         onCreate={
-          (name) => {
-            start({ draft: { name, isBasic: false, location: defaultLocation('other') }, hasProposedLocation: false })
-          }
+          canCreate
+            ? (name) => {
+                start({ draft: { name, isBasic: false, location: FALLBACK_LOCATION }, hasProposedLocation: false })
+              }
+            : undefined
         }
         onSelectOption={
           ({ key }) => {
@@ -61,10 +66,10 @@ export const StockItemAutocomplete = ({ isOffline, onOfflinePress, onQueryChange
               draft: {
                 name: suggestion.name,
                 isBasic: false,
-                location: defaultLocation(suggestion.aisle ?? 'other'),
+                location: suggestion.location ?? FALLBACK_LOCATION,
                 unitCode: suggestion.unitCode,
               },
-              hasProposedLocation: suggestion.aisle !== undefined,
+              hasProposedLocation: suggestion.location !== undefined,
             })
           }
         }

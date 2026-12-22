@@ -8,9 +8,9 @@ import { it } from '../testing/database-test.ts'
 import { AisleKindsRepository } from './aisle-kinds.repository.ts'
 
 // Codes and ranks differ from those of the other e2e files, whose transactions run at the same time.
-const PRODUCE = { code: 'kind-produce', label: 'Produce', rank: 110 } as const
-const DAIRY = { code: 'kind-dairy', label: 'Dairy', rank: 120 } as const
-const DRINKS = { code: 'kind-drinks', label: 'Drinks', rank: 115 } as const
+const PRODUCE = { code: 'kind-produce', defaultStorageLocationCode: null, label: 'Produce', rank: 110 } as const
+const DAIRY = { code: 'kind-dairy', defaultStorageLocationCode: null, label: 'Dairy', rank: 120 } as const
+const DRINKS = { code: 'kind-drinks', defaultStorageLocationCode: null, label: 'Drinks', rank: 115 } as const
 
 const insertAisleKinds = async (drizzleService: DrizzleService) => {
   await drizzleService.database.insert(aisleKindTable).values(insertValues(aisleKindTable, [

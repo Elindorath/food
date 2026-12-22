@@ -9,5 +9,6 @@ export type Ingredient = {
    */
   id: string;
   name: string;
+  defaultAisleCode: string;
   defaultUnitCode: string;
 }

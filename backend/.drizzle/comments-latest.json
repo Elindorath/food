@@ -8,6 +8,7 @@
         "code": null,
         "label": null,
         "rank": null,
+        "default_storage_location_code": null,
         "retired_at": null
       }
     },
@@ -235,8 +236,22 @@
         "ingredient_id": null,
         "quantity": null,
         "unit_code": null,
-        "location_id": null,
-        "best_before": null
+        "quantity_changed_at": null,
+        "location_code": null,
+        "location_changed_at": null,
+        "best_before": null,
+        "best_before_changed_at": null,
+        "deleted_at": null
+      }
+    },
+    "storage_location_kind": {
+      "table": "storage_location_kind",
+      "comment": "kind:reference",
+      "columns": {
+        "code": null,
+        "label": null,
+        "rank": null,
+        "retired_at": null
       }
     },
     "storage_location": {
@@ -290,6 +305,7 @@
         "aisle_id": null,
         "default_unit_code": null,
         "is_staple": null,
+        "staple_changed_at": null,
         "created_at": null,
         "updated_at": null
       }

@@ -1,9 +1,10 @@
-import { stockLocationOptions } from '@/components/shopping/shopping'
-
-import type { I18n } from '@lingui/core'
 import type { Except } from 'type-fest'
 
-import type { Aisle, StockLocation } from '@/components/shopping/shopping'
+/** A storage location as a section of the stock. */
+type LocationOption = {
+  label: string;
+  value: StockLocation;
+}
 
 type PendingStockItem = {
   draft: StockItemDraft;
@@ -17,36 +18,58 @@ type PendingStockItem = {
 
 type StockItem = {
   id: string;
+  ingredientId: string;
 
   /** Always considered present, never added to the shopping list. */
   isBasic: boolean;
-  location: StockLocation;
   name: string;
   expiresOn?: Temporal.PlainDate;
 
-  /** Empty for a basic. */
+  /** Missing for a basic. */
+  location?: StockLocation;
+
+  /** Empty for a basic, and for a batch whose quantity is not known. */
   quantity?: string;
   unitCode?: string;
 }
 
 type StockItemChange = Partial<StockItemDraft>
 
-type StockItemDraft = Except<StockItem, 'id'>
+type StockItemDraft = Except<StockItem, 'id' | 'ingredientId'>
+
+/** Code of a storage location, from `GET /storage-location-kinds`. */
+type StockLocation = string
 
 /** A known ingredient that can be added to the stock. */
 type StockSuggestion = {
   id: string;
   name: string;
-  aisle?: Aisle;
+
+  /** Where its aisle is usually put away, if it has a usual place. */
+  location?: StockLocation;
   unitCode?: string;
 }
 
 /** Items expiring within this many days show in « À consommer bientôt ». */
 const EXPIRING_DAYS = 3
 
-/** Locations that hold items, in the order of stockLocationOptions. */
-const groupByLocation = (i18n: I18n, items: StockItem[]) => {
-  return stockLocationOptions(i18n)
+/** Where a new item goes when its aisle has no usual place. */
+const FALLBACK_LOCATION = 'pantry'
+
+/** The fields of `edited` that differ from `original`. */
+const changeOf = (original: StockItemDraft, edited: StockItemDraft): StockItemChange => {
+  const keys = ['expiresOn', 'isBasic', 'location', 'quantity', 'unitCode'] as const
+
+  return Object.fromEntries(keys.filter((key) => {
+    return !isSameValue(original[key], edited[key])
+  }).map((key) => {
+    return [key, edited[key]]
+  }))
+}
+
+/** Locations that hold items, in the order of `locations`. */
+const groupByLocation = (locations: LocationOption[], items: StockItem[]) => {
+  return locations
     .map(({ label, value }) => {
       return { items: items.filter((item) => {
         return item.location === value
@@ -61,6 +84,10 @@ const isExpiringSoon = ({ expiresOn, isBasic }: StockItem, today: Temporal.Plain
   return !isBasic && expiresOn !== undefined && today.until(expiresOn).days <= EXPIRING_DAYS
 }
 
+const isSameValue = (first: unknown, second: unknown) => {
+  return (first instanceof Temporal.PlainDate && second instanceof Temporal.PlainDate) ? first.equals(second) : first === second
+}
+
 /** The days a date can be chosen among, from today. */
 const upcomingDays = (today: Temporal.PlainDate, count: number) => {
   return Array.from({ length: count }, (_, index) => {
@@ -68,5 +95,5 @@ const upcomingDays = (today: Temporal.PlainDate, count: number) => {
   })
 }
 
-export { EXPIRING_DAYS, groupByLocation, isExpiringSoon, upcomingDays }
-export type { PendingStockItem, StockItem, StockItemChange, StockItemDraft, StockSuggestion }
+export { changeOf, EXPIRING_DAYS, FALLBACK_LOCATION, groupByLocation, isExpiringSoon, upcomingDays }
+export type { LocationOption, PendingStockItem, StockItem, StockItemChange, StockItemDraft, StockLocation, StockSuggestion }

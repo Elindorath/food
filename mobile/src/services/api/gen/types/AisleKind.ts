@@ -5,6 +5,7 @@
 
 export type AisleKind = {
   code: string;
+  defaultStorageLocationCode: string | null;
   label: string;
   rank: number;
 }
