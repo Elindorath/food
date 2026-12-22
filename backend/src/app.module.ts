@@ -13,6 +13,7 @@ import { IngredientsModule } from './ingredients/ingredients.module.ts'
 import { getLoggerParameters } from './logger/logger-parameters.ts'
 import { MealPlanModule } from './meal-plan/meal-plan.module.ts'
 import { RecipesModule } from './recipes/recipes.module.ts'
+import { RecipeRatingsModule } from './recipe-ratings/recipe-ratings.module.ts'
 import { ShoppingListModule } from './shopping-list/shopping-list.module.ts'
 import { StockModule } from './stock/stock.module.ts'
 import { StockConsumptionModule } from './stock-consumption/stock-consumption.module.ts'
@@ -39,6 +40,7 @@ const loggerParameters = getLoggerParameters(getLogConfig())
     IngredientsModule,
     LoggerModule.forRoot(loggerParameters),
     MealPlanModule,
+    RecipeRatingsModule,
     RecipesModule,
     ShoppingListModule,
     StockConsumptionModule,

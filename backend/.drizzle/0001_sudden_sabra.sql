@@ -138,11 +138,14 @@ CREATE TABLE "recipe_ingredient" (
 CREATE TABLE "recipe_rating" (
 	"recipe_id" uuid NOT NULL,
 	"user_id" uuid NOT NULL,
-	"value" integer NOT NULL,
+	"value" integer,
+	"remark" text,
+	"changed_at" timestamp with time zone NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "pk_recipe_rating" PRIMARY KEY("recipe_id","user_id"),
-	CONSTRAINT "ck_recipe_rating_value" CHECK ("recipe_rating"."value" between 1 and 5)
+	CONSTRAINT "ck_recipe_rating_value" CHECK ("recipe_rating"."value" between 1 and 5),
+	CONSTRAINT "ck_recipe_rating_remark" CHECK (("recipe_rating"."remark" is null or "recipe_rating"."value" is not null))
 );
 --> statement-breakpoint
 CREATE TABLE "recipe_step" (

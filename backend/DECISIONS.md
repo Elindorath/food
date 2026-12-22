@@ -135,6 +135,7 @@ l'être.
 |                     | Terminer                                   | Affectation : `PUT /me/cooking-sessions/{id}/finished` |
 |                     | Recommencer                                | Suppression (section « Mode cuisine »)                |
 | Ingrédient          | Créer                                      | Création avec identifiant client : `POST /ingredients`, ou l'ingrédient du même nom (section « Création d'ingrédient ») |
+| Avis                | Noter, changer, supprimer                  | Affectation : `PUT /me/recipes/{recipeId}/rating`, un `changedAt` pour la note et la remarque (section « Avis ») |
 | Recette             | Éditer                                     | Document riche                                        |
 | Compte              | Modifier                                   | Document riche                                        |
 
@@ -3327,7 +3328,7 @@ que les identifiants (section « Concurrence et cache »).
 | Réponse                    | `Recipe`, la représentation de la création, avec la `version` en `ETag`.                           |
 | Refus                      | Absente ou supprimée : 404 générique. Un `id` qui n'est pas un UUID : 422 sur le paramètre `id`.   |
 | Noms                       | L'application lit les ingrédients de la recette par `GET /ingredients?ids=…` (section « Référentiels »), les unités et les types de plat par leurs listes. |
-| Note                       | Absente du détail : la note moyenne n'est pas couverte par la `version`.                           |
+| Note                       | Absente de `Recipe` : la note moyenne n'est pas couverte par la `version`. L'application la lit par `GET /me/recipes/{recipeId}/rating` (section « Avis »). |
 | Modifier, supprimer        | `PATCH` et `DELETE /recipes/{id}` (section « Modification et suppression de recette »).            |
 | Mode cuisine               | Progression enregistrée par session de cuisine (section « Mode cuisine »).                         |
 | Unité ou type retiré       | L'unité s'affiche par son `code`, le type de plat est omis.                                        |
@@ -4135,3 +4136,49 @@ mesure.
   créé, ou celui du même nom, entre dans la recette, le stock ou la liste.
 - Le formulaire de recette ne propose que les unités de l'ingrédient, en création comme en modification.
 - Hors ligne, « Créer « … » » reste proposé : l'échec s'affiche dans la feuille, qui reste ouverte.
+
+## Avis
+
+Décidé le 2026-12-22.
+
+### Contexte
+
+Les listes de recettes affichent la moyenne de `recipe_rating`, mais aucune route n'écrit une note, et le détail
+n'en affiche aucune. Les maquettes donnent au détail une section « Avis » (moyenne, note et remarque de
+l'utilisateur, avis des membres du foyer) et à « Recette terminée » une étape « Comment c'était ? ». Le foyer
+n'existe pas encore (section « Autorisation », « Groupes d'utilisateurs »).
+
+### Décision
+
+| Sujet           | Comportement                                                                                       |
+| --------------- | -------------------------------------------------------------------------------------------------- |
+| Lecture         | `GET /me/recipes/{recipeId}/rating` : `ratingAverage` et `ratingCount` de tous les utilisateurs, `value` et `remark` de l'appelant, null sans avis. |
+| Écriture        | `PUT /me/recipes/{recipeId}/rating` : `{ value, remark, changedAt }`. Affectation (section « Forme des écritures ») : une écriture plus ancienne que celle stockée est ignorée ; 200 avec l'avis tel qu'il est. |
+| Suppression     | `value: null` retire la note et la remarque. La ligne garde `changed_at` : une écriture plus ancienne rejouée ensuite ne la fait pas revivre, une plus récente note de nouveau. |
+| Remarque        | Facultative, 1 000 caractères au plus après `trim`, jamais vide. Une remarque sans note : 422 sur `/remark`. Visible de son auteur seul. |
+| Refus           | Recette absente ou supprimée : 404. Note hors de 1 à 5 : 422 sur `/value`.                        |
+| Moyenne         | Les avis supprimés n'entrent ni dans la moyenne ni dans le compte, dans les listes comme ici.     |
+
+### Mise en œuvre
+
+- `recipe_rating.value` devient nullable ; `remark` et `changed_at` s'ajoutent. Une contrainte refuse une remarque
+  sans note.
+- L'écriture est un `insert … on conflict do update … where changed_at < excluded.changed_at`, comme les basiques.
+- `.drizzle` est régénéré : la base de développement ne contient pas de vraies données.
+
+### Alternatives écartées
+
+- **`DELETE` de la ligne** : un `PUT` plus ancien rejoué après la suppression ferait revivre la note.
+- **Moyenne dans `Recipe`** : elle change sans que la `version` change, et l'ETag servirait une moyenne périmée.
+- **Remarque visible de tous** : la maquette la destine au foyer ; sans foyer, son auteur seul la lit.
+
+### À différer
+
+| Sujet                                   | Déclencheur                                                        |
+| --------------------------------------- | ------------------------------------------------------------------ |
+| Avis des membres du foyer                | Les groupes d'utilisateurs (section « Autorisation »).             |
+| Écritures hors ligne des avis            | La file d'écritures hors ligne de l'application.                   |
+
+### Conséquences
+
+- API écrite le 2026-12-22 et vérifiée par ses tests e2e.

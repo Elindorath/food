@@ -6,7 +6,7 @@ import { listIngredientsQueryKey } from './gen/hooks/useListIngredients'
 import { generateId } from './generate-id'
 import { toCreateIngredient } from './to-create-ingredient'
 
-import type { NewIngredientValues } from '@/components/ingredient/new-ingredient'
+import type { CompleteIngredientValues } from '@/components/ingredient/new-ingredient'
 
 import type { Ingredient } from './gen/types/Ingredient'
 
@@ -31,7 +31,7 @@ export const useIngredientCreation = (onCreated: (ingredient: Ingredient) => voi
     error: creation.error,
     isPending: creation.isPending,
     reset: creation.reset,
-    create: (values: NewIngredientValues) => {
+    create: (values: CompleteIngredientValues) => {
       creation.mutate({ body: toCreateIngredient(values, id) })
     },
   }

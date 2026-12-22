@@ -13,14 +13,14 @@ import { initialValues, isComplete, measureCaption, MEASURES, toggleMeasure, uni
 
 import type { Option } from '@/account/settings'
 
-import type { Measure, MeasuredUnit, NewIngredientValues } from './new-ingredient'
+import type { CompleteIngredientValues, Measure, MeasuredUnit, NewIngredientValues } from './new-ingredient'
 
 export type NewIngredientSheetProps = {
   readonly aisles: Array<Option<string>>;
 
   /** The typed text the name starts from. */
   readonly name: string;
-  readonly onCreate: (values: NewIngredientValues) => void;
+  readonly onCreate: (values: CompleteIngredientValues) => void;
   readonly onDismiss: () => void;
   readonly units: MeasuredUnit[];
   readonly visible: boolean;
@@ -69,7 +69,9 @@ export const NewIngredientSheet = ({ name, aisles, bottomInset, error, isCreatin
                 disabled: isCreating || !isComplete(values),
                 label: t`Créer`,
                 onPress: () => {
-                  onCreate(values)
+                  if (isComplete(values)) {
+                    onCreate(values)
+                  }
                 },
               },
             ]

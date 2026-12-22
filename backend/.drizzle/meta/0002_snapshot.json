@@ -1,6 +1,6 @@
 {
-  "id": "495a0ada-80fd-439b-8884-b1cda240c48b",
-  "prevId": "1adc2360-96df-4bd2-84b3-77ae63e5798c",
+  "id": "d40e7e22-5e87-4a66-9b59-efa5a1cf2779",
+  "prevId": "d619f0ee-5a1e-44c2-8e36-9a0f333ca3de",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -1376,6 +1376,18 @@
           "name": "value",
           "type": "integer",
           "primaryKey": false,
+          "notNull": false
+        },
+        "remark": {
+          "name": "remark",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "changed_at": {
+          "name": "changed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
           "notNull": true
         },
         "created_at": {
@@ -1459,6 +1471,10 @@
         "ck_recipe_rating_value": {
           "name": "ck_recipe_rating_value",
           "value": "\"recipe_rating\".\"value\" between 1 and 5"
+        },
+        "ck_recipe_rating_remark": {
+          "name": "ck_recipe_rating_remark",
+          "value": "(\"recipe_rating\".\"remark\" is null or \"recipe_rating\".\"value\" is not null)"
         }
       },
       "isRLSEnabled": false

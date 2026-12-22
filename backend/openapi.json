@@ -718,6 +718,106 @@
         ]
       }
     },
+    "/me/recipes/{recipeId}/rating": {
+      "get": {
+        "operationId": "getRecipeRating",
+        "parameters": [
+          {
+            "name": "recipeId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecipeRating"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recipe absent or deleted"
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The average rating of a recipe and the rating of the caller",
+        "tags": [
+          "recipes"
+        ]
+      },
+      "put": {
+        "operationId": "setRecipeRating",
+        "parameters": [
+          {
+            "name": "recipeId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecipeRatingWrite"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The rating as it is now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecipeRating"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recipe absent or deleted"
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Rate a recipe, change the rating of the caller or remove it. A change older than the stored one is ignored; returns the rating as it is now",
+        "tags": [
+          "recipes"
+        ]
+      }
+    },
     "/me/recipes": {
       "get": {
         "operationId": "listMyRecipes",
@@ -2277,8 +2377,17 @@
             "description": "A unit of one of `measures`."
           },
           "measures": {
-            "minItems": 1,
             "type": "array",
+            "prefixItems": [
+              {
+                "type": "string",
+                "enum": [
+                  "MASS",
+                  "VOLUME",
+                  "COUNT"
+                ]
+              }
+            ],
             "items": {
               "type": "string",
               "enum": [
@@ -2287,6 +2396,7 @@
                 "COUNT"
               ]
             },
+            "minItems": 1,
             "description": "How the ingredient is measured: it takes every unit of these dimensions."
           }
         },
@@ -2605,6 +2715,91 @@
         },
         "required": [
           "changedAt"
+        ],
+        "additionalProperties": false
+      },
+      "RecipeRating": {
+        "type": "object",
+        "properties": {
+          "recipeId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "ratingAverage": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "ratingCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "remark": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 5
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "recipeId",
+          "ratingAverage",
+          "ratingCount",
+          "remark",
+          "value"
+        ]
+      },
+      "RecipeRatingWrite": {
+        "type": "object",
+        "properties": {
+          "changedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d\\.\\d{3}(?:Z))$"
+          },
+          "remark": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 5
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "changedAt",
+          "remark",
+          "value"
         ],
         "additionalProperties": false
       },

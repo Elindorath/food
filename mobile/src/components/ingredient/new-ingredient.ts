@@ -2,6 +2,9 @@ import { formatUnit } from '@/components/recipe/recipe-form'
 
 import type { UnitOption } from '@/components/recipe/recipe-form'
 
+/** Values an ingredient is created from: a name, at least one measure and a default unit. */
+type CompleteIngredientValues = NewIngredientValues & { measures: [Measure, ...Measure[]]; unitCode: string; }
+
 /** How an ingredient is measured: it takes every unit of these dimensions. */
 type Measure = 'COUNT' | 'MASS' | 'VOLUME'
 
@@ -24,7 +27,7 @@ const initialValues = (name: string): NewIngredientValues => {
   return { name: name.trim(), aisleCode: DEFAULT_AISLE_CODE, measures: [] }
 }
 
-const isComplete = (values: NewIngredientValues) => {
+const isComplete = (values: NewIngredientValues): values is CompleteIngredientValues => {
   return values.name.trim() !== '' && values.measures.length > 0 && values.unitCode !== undefined
 }
 
@@ -55,5 +58,5 @@ const unitsOf = (units: MeasuredUnit[], measures: Measure[]) => {
   })
 }
 
-export type { Measure, MeasuredUnit, NewIngredientValues }
+export type { CompleteIngredientValues, Measure, MeasuredUnit, NewIngredientValues }
 export { initialValues, isComplete, measureCaption, MEASURES, toggleMeasure, unitsOf }
