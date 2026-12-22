@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 
 import { computeShoppingList } from './shopping-list-calculation.ts'
 
-import type { AddedNeed, Coverage, IngredientInfo, MealNeed, ShoppingInput } from './shopping-list-calculation.ts'
+import type { AddedNeed, Coverage, IngredientInfo, MealNeed, ShoppingInput, StockBatch } from './shopping-list-calculation.ts'
 
 const FLOUR = '019b0f7e-0000-7000-8000-0000000f0001'
 const EGG = '019b0f7e-0000-7000-8000-0000000f0002'
@@ -39,8 +39,16 @@ const added = (ingredientId: string, overrides: Partial<AddedNeed> = {}): AddedN
   return { ingredientId, quantity: null, status: 'PENDING', unitCode: null, ...overrides }
 }
 
+const batch = (ingredientId: string, quantity?: [string, string]): StockBatch => {
+  return { ingredientId, quantity: quantity === undefined ? null : new Decimal(quantity[0]), unitCode: quantity?.[1] ?? null }
+}
+
 const compute = (input: Partial<ShoppingInput>) => {
-  return computeShoppingList({ added: [], coverages: [], gramsPerUnit: new Map(), ingredients, mealNeeds: [], units, ...input })
+  return computeList(input).items
+}
+
+const computeList = (input: Partial<ShoppingInput>) => {
+  return computeShoppingList({ added: [], coverages: [], gramsPerUnit: new Map(), ingredients, mealNeeds: [], stock: [], units, ...input })
 }
 
 // 250 g of flour for MEAL_1, checked unless `overrides` says otherwise.
@@ -170,5 +178,58 @@ describe(computeShoppingList, () => {
       { mealPlanEntryId: MEAL_1, recipeId: PANCAKES, date: '2026-12-21', quantity: 300, recipeTitle: 'Pancakes', slot: 'DINNER', unitCode: 'ml' },
       { mealPlanEntryId: MEAL_2, recipeId: PANCAKES, date: '2026-12-22', quantity: 250, recipeTitle: 'Pancakes', slot: 'LUNCH', unitCode: 'ml' },
     ])
+  })
+
+  it('should cover the needs with the stock in date order, and show what is left of each', () => {
+    expect.assertions(2)
+
+    const items = compute({
+      mealNeeds: [
+        need([FLOUR, '250', 'g'], { mealPlanEntryId: MEAL_2, recipeId: CAKE, date: MONDAY.add({ days: 1 }), recipeTitle: 'Cake' }),
+        need([FLOUR, '250', 'g']),
+      ],
+      stock: [batch(FLOUR, ['0.3', 'kg'])],
+    })
+
+    expect(lineOf(items, FLOUR)).toStrictEqual([{ quantity: 200, status: 'TO_BUY', unitCode: 'g' }])
+    expect(items[0]?.needs.map(({ mealPlanEntryId, quantity }) => {
+      return [mealPlanEntryId, quantity]
+    })).toStrictEqual([[MEAL_2, 200]])
+  })
+
+  it('should cover every need with a batch without quantity, but not with a batch that does not convert, nor a need added by hand', () => {
+    expect.assertions(3)
+
+    const items = compute({
+      added: [added(FLOUR, { quantity: new Decimal(500), unitCode: 'g' })],
+      mealNeeds: [need([EGG, '3', 'piece']), need([APPLE, '300', 'g'])],
+      stock: [batch(EGG), batch(APPLE, ['2', 'piece']), batch(FLOUR, ['1', 'kg'])],
+    })
+
+    expect(lineOf(items, EGG)).toStrictEqual([])
+    expect(lineOf(items, APPLE)).toStrictEqual([{ quantity: 300, status: 'TO_BUY', unitCode: 'g' }])
+    expect(lineOf(items, FLOUR)).toStrictEqual([{ quantity: 500, status: 'TO_BUY', unitCode: 'g' }])
+  })
+
+  it('should list by name the ingredients left out for the stock or as staples, but not those still on the list', () => {
+    expect.assertions(1)
+
+    const { stocked } = computeList({
+      mealNeeds: [need([SALT, '5', 'g']), need([EGG, '2', 'piece']), need([FLOUR, '250', 'g'])],
+      stock: [batch(EGG, ['6', 'piece']), batch(FLOUR, ['100', 'g'])],
+    })
+
+    expect(stocked).toStrictEqual([{ ingredientId: EGG, name: 'Eggs' }, { ingredientId: SALT, name: 'Salt' }])
+  })
+
+  it('should check a need net of the stock, and bring it back for the difference when the stock goes down', () => {
+    expect.assertions(2)
+
+    const mealNeeds = [need([FLOUR, '500', 'g'])]
+    const coverages = [flourCoverage()]
+
+    expect(lineOf(compute({ coverages, mealNeeds, stock: [batch(FLOUR, ['250', 'g'])] }), FLOUR))
+      .toStrictEqual([{ quantity: 250, status: 'CHECKED', unitCode: 'g' }])
+    expect(lineOf(compute({ coverages, mealNeeds }), FLOUR)).toStrictEqual([{ quantity: 250, status: 'TO_BUY', unitCode: 'g' }])
   })
 })

@@ -13,6 +13,7 @@ const API_URL = 'https://api.test'
 const MEAL_ID = '019b0f7e-0000-7000-8000-0000000000d1'
 const LEEK_ID = '019b0f7e-0000-7000-8000-0000000000f1'
 const LEMON_ID = '019b0f7e-0000-7000-8000-0000000000f2'
+const SALT_ID = '019b0f7e-0000-7000-8000-0000000000f3'
 
 const leeks = {
   ingredientId: LEEK_ID,
@@ -55,10 +56,16 @@ const stubApi = (handlers: { [route: string]: Handler; } = {}) => {
 
   const routes = new Map<string, Handler>(Object.entries({
     'GET /aisle-kinds': () => {
-      return Response.json({ items: [{ code: 'produce', label: 'Fruits et légumes', rank: 10 }], nextCursor: null })
+      return Response.json({ items: [{ code: 'produce', defaultStorageLocationCode: 'fridge', label: 'Fruits et légumes', rank: 10 }], nextCursor: null })
     },
     'GET /me/shopping-list': () => {
-      return Response.json({ items: [leeks] })
+      return Response.json({ items: [leeks], stocked: [] })
+    },
+    'GET /storage-location-kinds': () => {
+      return Response.json({
+        items: [{ code: 'fridge', label: 'Frigo', rank: 10 }, { code: 'pantry', label: 'Placard', rank: 30 }],
+        nextCursor: null,
+      })
     },
     'GET /units': () => {
       return Response.json({ items: [{ abbreviation: '', code: 'piece', dimension: 'COUNT', label: 'pièce' }], nextCursor: null })
@@ -98,7 +105,7 @@ describe(ShoppingListRoute, () => {
 
     stubApi({
       'GET /me/shopping-list': () => {
-        return Response.json({ items: [] })
+        return Response.json({ items: [], stocked: [] })
       },
     })
 
@@ -119,7 +126,7 @@ describe(ShoppingListRoute, () => {
         return noContent()
       },
       'GET /me/shopping-list': () => {
-        return Response.json({ items: [{ ...leeks, status }] })
+        return Response.json({ items: [{ ...leeks, status }], stocked: [] })
       },
     })
 
@@ -189,5 +196,81 @@ describe(ShoppingListRoute, () => {
     await waitFor(async () => {
       await expect(bodiesTo(fetchStub, `PUT /me/shopping-items/${LEMON_ID}/added`)).resolves.toMatchObject([{ quantity: null, unitCode: null }])
     })
+  })
+
+  it('should show the ingredients already in stock, and add one back by hand', async () => {
+    expect.assertions(1)
+
+    const fetchStub = stubApi({
+      [`PUT /me/shopping-items/${SALT_ID}/added`]: noContent,
+      'GET /me/shopping-list': () => {
+        return Response.json({ items: [leeks], stocked: [{ ingredientId: LEMON_ID, name: 'Citron' }, { ingredientId: SALT_ID, name: 'Sel' }] })
+      },
+    })
+
+    await renderRoute()
+    await fireEvent.press(await screen.findByText('Déjà en stock'))
+    await fireEvent.press(screen.getByText('Sel'))
+
+    await waitFor(async () => {
+      await expect(bodiesTo(fetchStub, `PUT /me/shopping-items/${SALT_ID}/added`)).resolves.toMatchObject([{ quantity: null, unitCode: null }])
+    })
+  })
+
+  it('should put the cart away at the location of its aisle, as a new batch, and take it out of the list', async () => {
+    expect.assertions(3)
+
+    let isPutAway = false
+    const fetchStub = stubApi({
+      'GET /me/shopping-list': () => {
+        return Response.json(isPutAway ? { items: [], stocked: [{ ingredientId: LEEK_ID, name: 'Poireau' }] } : { items: [{ ...leeks, status: 'CHECKED' }], stocked: [] })
+      },
+      'POST /me/shopping-list/put-away': () => {
+        isPutAway = true
+
+        return noContent()
+      },
+    })
+
+    await renderRoute()
+    await fireEvent.press(await screen.findByText('Ranger dans le stock'))
+    await screen.findByText('Frigo')
+    await fireEvent.press(screen.getByText('Ranger (1)'))
+
+    await waitFor(() => {
+      expect(screen.queryByText('Dans le panier')).toBeNull()
+    })
+
+    const bodies = await bodiesTo(fetchStub, 'POST /me/shopping-list/put-away')
+
+    expect(bodies).toMatchObject([{
+      items: [{
+        ingredientId: LEEK_ID,
+        addedNeed: false,
+        locationCode: 'fridge',
+        needs: [{ mealPlanEntryId: MEAL_ID, quantity: 3, unitCode: 'piece' }],
+        quantity: 3,
+        unitCode: 'piece',
+      }],
+    }])
+    expect(JSON.stringify(bodies)).toMatch(/"stockItemId":"[\da-f]{8}-[\da-f]{4}-7/u)
+  })
+
+  it('should bring the cart back and say so when putting it away fails', async () => {
+    expect.assertions(2)
+
+    stubApi({
+      'POST /me/shopping-list/put-away': problemResponse,
+      'GET /me/shopping-list': () => {
+        return Response.json({ items: [{ ...leeks, status: 'CHECKED' }], stocked: [] })
+      },
+    })
+
+    await renderRoute()
+    await fireEvent.press(await screen.findByText('Ranger dans le stock'))
+    await fireEvent.press(screen.getByText('Ranger (1)'))
+
+    await expect(screen.findByText("La liste n'a pas pu être modifiée. Vérifiez la connexion et réessayez.")).resolves.toBeOnTheScreen()
+    expect(screen.getByText('Dans le panier')).toBeOnTheScreen()
   })
 })

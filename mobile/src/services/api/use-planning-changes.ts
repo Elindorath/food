@@ -7,6 +7,7 @@ import { updateMealPlanEntryMutationOptions } from './gen/hooks/useUpdateMealPla
 import { generateId } from './generate-id'
 import { toMealSlot } from './to-planned-meal'
 import { planningWeeksKey } from './use-planning-week'
+import { shoppingListsKey } from './use-shopping-list'
 
 import type { QueryClient } from '@tanstack/react-query'
 
@@ -30,7 +31,7 @@ export const usePlanningChanges = () => {
   const creation = useMutation({
     ...createMealPlanEntryMutationOptions(),
     onSettled: async () => {
-      await queryClient.invalidateQueries({ queryKey: planningWeeksKey })
+      await refreshPlanned(queryClient)
     },
   })
   const update = useMutation({ ...updateMealPlanEntryMutationOptions<WeekSnapshot>(), ...optimisticWeeks(queryClient, editEntry) })
@@ -92,9 +93,14 @@ const optimisticWeeks = <Variables>(queryClient: QueryClient, edit: (entries: Me
       return snapshot
     },
     onSettled: async () => {
-      await queryClient.invalidateQueries({ queryKey: planningWeeksKey })
+      await refreshPlanned(queryClient)
     },
   }
+}
+
+/** The weeks of the planning, and the shopping lists that the planned meals make. */
+const refreshPlanned = async (queryClient: QueryClient) => {
+  await Promise.all([queryClient.invalidateQueries({ queryKey: planningWeeksKey }), queryClient.invalidateQueries({ queryKey: shoppingListsKey })])
 }
 
 const removeEntry = (entries: MealPlanEntry[], { path }: { path: { id: string; }; }) => {

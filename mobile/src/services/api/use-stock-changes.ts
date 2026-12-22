@@ -7,6 +7,7 @@ import { setIngredientStaple } from './gen/clients/setIngredientStaple'
 import { updateStockItem } from './gen/clients/updateStockItem'
 import { generateId } from './generate-id'
 import { toCreateStockItem, toStockItemPatch } from './to-stock-item'
+import { shoppingListsKey } from './use-shopping-list'
 import { stockKey } from './use-stock'
 
 import type { QueryClient } from '@tanstack/react-query'
@@ -119,7 +120,7 @@ const optimisticStock = (queryClient: QueryClient) => {
       return { snapshot }
     },
     onSettled: async () => {
-      await queryClient.invalidateQueries({ queryKey: stockKey })
+      await Promise.all([queryClient.invalidateQueries({ queryKey: stockKey }), queryClient.invalidateQueries({ queryKey: shoppingListsKey })])
     },
   }
 }

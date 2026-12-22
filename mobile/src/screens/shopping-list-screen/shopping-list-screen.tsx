@@ -11,14 +11,20 @@ import { useSheet } from '@/hooks/use-sheet'
 import { formatDateTime } from '@/utils/formatters'
 
 import type { UnitOption } from '@/components/recipe/recipe-form'
-import type { AisleOption, ShoppingItem, StockedIngredient, StockLocation } from '@/components/shopping/shopping'
+import type { Aisle, AisleOption, ShoppingItem, StockedIngredient } from '@/components/shopping/shopping'
 import type { IngredientSuggestion } from '@/components/shopping/shopping-item-autocomplete'
 import type { ShoppingItemChange } from '@/components/shopping/shopping-item-sheet'
+import type { LocationOption, StockLocation } from '@/components/stock/stock'
+
+const NO_AISLE_LOCATIONS = new Map<Aisle, StockLocation>()
 
 type ShoppingListScreenProps = {
 
   /** Last day of the planned meals the list covers. */
   readonly until: Temporal.PlainDate;
+
+  /** Where the items of each aisle are usually put away, by aisle code; the pantry for an aisle missing here. */
+  readonly aisleLocations?: Map<Aisle, StockLocation>;
 
   /** Labels of the aisles, by code. */
   readonly aisles?: AisleOption[];
@@ -30,6 +36,9 @@ type ShoppingListScreenProps = {
   readonly hasError?: boolean;
   readonly isLoading?: boolean;
   readonly items?: ShoppingItem[];
+
+  /** Where checked items can be put away. */
+  readonly locations?: LocationOption[];
 
   /** Date of the shown list while offline. */
   readonly offlineSince?: Temporal.Instant;
@@ -66,11 +75,13 @@ type ShoppingListScreenProps = {
 
 const ShoppingListScreen = ({
   testID,
+  aisleLocations = NO_AISLE_LOCATIONS,
   aisles = [],
   changeError,
   hasError = false,
   isLoading = false,
   items = [],
+  locations = [],
   offlineSince,
   onAddIngredient,
   onChangeItem,
@@ -126,10 +137,12 @@ const ShoppingListScreen = ({
           )
         }
         <ShoppingListContent
+          aisleLocations={aisleLocations}
           aisles={aisles}
           bottomInset={insets.bottom}
           isLoading={isLoading}
           items={items}
+          locations={locations}
           onAddIngredient={onAddIngredient}
           onChangePeriod={onChangePeriod}
           onCheckItem={onCheckItem}

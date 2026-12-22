@@ -836,6 +836,41 @@
         ]
       }
     },
+    "/me/shopping-list/put-away": {
+      "post": {
+        "operationId": "putAwayShopping",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShoppingPutAway"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Stored"
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Store checked items as new batches of the stock, as the app showed them. A batch sent again is left as it is",
+        "tags": [
+          "shopping"
+        ]
+      }
+    },
     "/me/shopping-items/{ingredientId}/added": {
       "put": {
         "operationId": "setShoppingItemAdded",
@@ -2321,10 +2356,17 @@
             "items": {
               "$ref": "#/components/schemas/ShoppingListItem"
             }
+          },
+          "stocked": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StockedIngredient"
+            }
           }
         },
         "required": [
-          "items"
+          "items",
+          "stocked"
         ]
       },
       "ShoppingListItem": {
@@ -2449,6 +2491,132 @@
           "TO_BUY",
           "CHECKED"
         ]
+      },
+      "StockedIngredient": {
+        "type": "object",
+        "properties": {
+          "ingredientId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "ingredientId",
+          "name"
+        ]
+      },
+      "ShoppingPutAway": {
+        "type": "object",
+        "properties": {
+          "changedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d\\.\\d{3}(?:Z))$"
+          },
+          "items": {
+            "minItems": 1,
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "ingredientId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                "stockItemId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                },
+                "addedNeed": {
+                  "type": "boolean"
+                },
+                "locationCode": {
+                  "type": "string"
+                },
+                "needs": {
+                  "maxItems": 100,
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "mealPlanEntryId": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      "quantity": {
+                        "anyOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "string",
+                            "pattern": "^[+-]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)$"
+                          }
+                        ]
+                      },
+                      "unitCode": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "mealPlanEntryId",
+                      "quantity",
+                      "unitCode"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "quantity": {
+                  "anyOf": [
+                    {
+                      "anyOf": [
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "string",
+                          "pattern": "^[+-]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)$"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "unitCode": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "ingredientId",
+                "stockItemId",
+                "addedNeed",
+                "locationCode",
+                "needs",
+                "quantity",
+                "unitCode"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "changedAt",
+          "items"
+        ],
+        "additionalProperties": false
       },
       "ShoppingItemAdded": {
         "type": "object",

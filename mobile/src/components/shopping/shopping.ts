@@ -1,11 +1,9 @@
 import { msg, select } from '@lingui/core/macro'
 
-import { translateOptions } from '@/account/settings'
 import { formatQuantity, formatShortWeekday } from '@/utils/formatters'
 
 import type { I18n } from '@lingui/core'
 
-import type { OptionMessages } from '@/account/settings'
 import type { Meal } from '@/components/planning/planning'
 import type { UnitOption } from '@/components/recipe/recipe-form'
 
@@ -46,40 +44,10 @@ type ShoppingUsage = {
   recipeTitle: string;
 }
 
-/** An ingredient of the planned meals that the stock already covers. */
+/** An ingredient of the planned meals left out of the list: the stock covers it, or it is a basic. */
 type StockedIngredient = {
   id: string;
   name: string;
-}
-
-type StockLocation = 'freezer' | 'fridge' | 'pantry' | 'produce'
-
-const STOCK_LOCATIONS: Array<OptionMessages<StockLocation>> = [
-  { label: msg`Frigo`, value: 'fridge' },
-  { label: msg`Congélateur`, value: 'freezer' },
-  { label: msg`Placard`, value: 'pantry' },
-  { label: msg`Fruits et légumes`, value: 'produce' },
-]
-
-/** Labeled in the active locale. */
-const stockLocationOptions = (i18n: I18n) => {
-  return translateOptions(i18n, STOCK_LOCATIONS)
-}
-
-const LOCATION_BY_AISLE = new Map<Aisle, StockLocation>([
-  ['bakery', 'pantry'],
-  ['butcher', 'fridge'],
-  ['dairy', 'fridge'],
-  ['fishmonger', 'fridge'],
-  ['frozen', 'freezer'],
-  ['grocery', 'pantry'],
-  ['produce', 'produce'],
-  ['spices', 'pantry'],
-])
-
-/** Where an item from this aisle is usually put away: the pantry for an aisle without a usual place. */
-const defaultLocation = (aisle: Aisle) => {
-  return LOCATION_BY_AISLE.get(aisle) ?? 'pantry'
 }
 
 /** @returns e.g. « 125 g », « 1,5 kg », « 6 » for a unit without abbreviation, empty without quantity */
@@ -139,5 +107,5 @@ const groupByAisle = (aisles: AisleOption[], items: ShoppingItem[]) => {
     .toArray()
 }
 
-export { defaultLocation, formatItemQuantity, formatItemSource, formatStockSummary, formatUsage, groupByAisle, stockLocationOptions }
-export type { Aisle, AisleOption, ShoppingItem, ShoppingUsage, StockedIngredient, StockLocation }
+export { formatItemQuantity, formatItemSource, formatStockSummary, formatUsage, groupByAisle }
+export type { Aisle, AisleOption, ShoppingItem, ShoppingUsage, StockedIngredient }

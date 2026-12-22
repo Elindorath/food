@@ -6,17 +6,23 @@ import { StyleSheet } from 'react-native-unistyles'
 
 import { labelOf } from '@/account/settings'
 import { ChoiceList } from '@/components/choice-list'
+import { FALLBACK_LOCATION } from '@/components/stock/stock'
 
-import { defaultLocation, formatItemQuantity, stockLocationOptions } from './shopping'
+import { formatItemQuantity } from './shopping'
 
 import type { UnitOption } from '@/components/recipe/recipe-form'
+import type { LocationOption, StockLocation } from '@/components/stock/stock'
 
-import type { ShoppingItem, StockLocation } from './shopping'
+import type { Aisle, ShoppingItem } from './shopping'
 
 export type PutAwaySheetProps = {
 
+  /** Where the items of each aisle are usually put away, by aisle code. */
+  readonly aisleLocations: Map<Aisle, StockLocation>;
+
   /** The checked items. */
   readonly items: ShoppingItem[];
+  readonly locations: LocationOption[];
   readonly onDismiss: () => void;
 
   /** Location of each item, by id. */
@@ -30,19 +36,19 @@ export type PutAwaySheetProps = {
 type PutAwayItemsProps = {
   readonly items: ShoppingItem[];
   readonly locationOf: (item: ShoppingItem) => StockLocation;
+  readonly locations: LocationOption[];
   readonly onPick: (id: string) => void;
   readonly units: UnitOption[];
 }
 
 /** Moves the checked items to the stock, each to a location proposed from its aisle. Locations open in the same sheet. */
-export const PutAwaySheet = ({ bottomInset, items, onDismiss, onPutAway, topInset, units, visible }: PutAwaySheetProps) => {
-  const { i18n, t } = useLingui()
-  const locations = stockLocationOptions(i18n)
-  const [chosen, setChosen] = useState<{ [id: string]: StockLocation; }>({})
+export const PutAwaySheet = ({ aisleLocations, bottomInset, items, locations, onDismiss, onPutAway, topInset, units, visible }: PutAwaySheetProps) => {
+  const { t } = useLingui()
+  const [chosen, setChosen] = useState<{ [id: string]: StockLocation | undefined; }>({})
   const [pickingId, setPickingId] = useState<string>()
 
   const locationOf = (item: ShoppingItem) => {
-    return chosen[item.id] ?? defaultLocation(item.aisle)
+    return chosen[item.id] ?? aisleLocations.get(item.aisle) ?? FALLBACK_LOCATION
   }
 
   const picking = items.find(({ id }) => {
@@ -96,7 +102,7 @@ export const PutAwaySheet = ({ bottomInset, items, onDismiss, onPutAway, topInse
     >
       {
         picking === undefined
-          ? <PutAwayItems items={items} locationOf={locationOf} onPick={setPickingId} units={units} />
+          ? <PutAwayItems items={items} locationOf={locationOf} locations={locations} onPick={setPickingId} units={units} />
           : (
               <ChoiceList
                 onSelect={
@@ -114,9 +120,8 @@ export const PutAwaySheet = ({ bottomInset, items, onDismiss, onPutAway, topInse
 }
 
 /** The checked items, each with the location it goes to. */
-const PutAwayItems = ({ items, locationOf, onPick, units }: PutAwayItemsProps) => {
+const PutAwayItems = ({ items, locationOf, locations, onPick, units }: PutAwayItemsProps) => {
   const { i18n } = useLingui()
-  const locations = stockLocationOptions(i18n)
 
   return (
     <View style={styles.list}>

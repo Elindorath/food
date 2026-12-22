@@ -4,8 +4,9 @@ import { fireEvent, instantAt, render, screen } from '@/test-utilities'
 
 import { ShoppingListScreen } from './shopping-list-screen'
 
-import type { ShoppingItem, StockLocation } from '@/components/shopping/shopping'
+import type { ShoppingItem } from '@/components/shopping/shopping'
 import type { ShoppingItemChange } from '@/components/shopping/shopping-item-sheet'
+import type { StockLocation } from '@/components/stock/stock'
 
 
 const until = Temporal.PlainDate.from('2026-11-15')
@@ -169,15 +170,25 @@ describe(ShoppingListScreen, () => {
     expect(screen.queryByText('Retiré de la liste : Tomates')).toBeNull()
   })
 
-  it('should put the cart away, each item to its location', async () => {
-    expect.assertions(2)
+  it('should put the cart away, each item to the location of its aisle or the one chosen', async () => {
+    expect.assertions(3)
 
     const onPutAway = vi.fn<(locations: { [id: string]: StockLocation; }) => void>()
 
     await render(
-      <ShoppingListScreen items={[tomatoes, flour, { ...butter, checked: true }]} onPutAway={onPutAway} units={units} until={until} />,
+      <ShoppingListScreen
+        aisleLocations={new Map([['dairy', 'fridge']])}
+        items={[tomatoes, flour, { ...butter, checked: true }]}
+        locations={[{ label: 'Frigo', value: 'fridge' }, { label: 'Congélateur', value: 'freezer' }, { label: 'Placard', value: 'pantry' }]}
+        onPutAway={onPutAway}
+        units={units}
+        until={until}
+      />,
     )
     await fireEvent.press(screen.getByText('Ranger dans le stock'))
+
+    expect(screen.getByText('Placard')).toBeOnTheScreen()
+
     await fireEvent.press(screen.getByTestId(`location-${flour.id}`))
     await fireEvent.press(screen.getByText('Congélateur'))
     await fireEvent.press(screen.getByText('Ranger (2)'))

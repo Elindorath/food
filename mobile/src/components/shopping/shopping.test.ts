@@ -1,7 +1,7 @@
 import { i18n } from '@lingui/core'
 import { describe, expect, it } from 'vitest'
 
-import { defaultLocation, formatItemQuantity, formatItemSource, formatStockSummary, formatUsage, groupByAisle } from './shopping'
+import { formatItemQuantity, formatItemSource, formatStockSummary, formatUsage, groupByAisle } from './shopping'
 
 import type { ShoppingItem } from './shopping'
 
@@ -67,14 +67,6 @@ describe('shopping', () => {
         ['Épicerie', ['i1', 'i3']],
         ['drinks', ['i4']],
       ])
-    })
-  })
-
-  describe(defaultLocation, () => {
-    it('should propose a location from the aisle, and the pantry for an aisle without a usual place', () => {
-      expect(defaultLocation('dairy')).toBe('fridge')
-      expect(defaultLocation('frozen')).toBe('freezer')
-      expect(defaultLocation('other')).toBe('pantry')
     })
   })
 })

@@ -4,7 +4,9 @@
 */
 
 import type { ShoppingListItem } from './ShoppingListItem'
+import type { StockedIngredient } from './StockedIngredient'
 
 export type ShoppingList = {
   items: ShoppingListItem[];
+  stocked: StockedIngredient[];
 }

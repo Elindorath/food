@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Param, Put, Query, SerializeOptions } from '@nestjs/common'
+import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post, Put, Query, SerializeOptions } from '@nestjs/common'
 import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger'
 
 import { currentPrincipal } from '../auth/current-principal.ts'
@@ -13,9 +13,10 @@ import {
   shoppingItemRemovedSchema,
   shoppingListQuerySchema,
   shoppingListSchema,
+  shoppingPutAwaySchema,
 } from './shopping-list-schema.ts'
 
-import type { ShoppingItemAdded, ShoppingItemChecked, ShoppingItemParameters, ShoppingItemRemoved, ShoppingListQuery } from './shopping-list-schema.ts'
+import type { ShoppingItemAdded, ShoppingItemChecked, ShoppingItemParameters, ShoppingItemRemoved, ShoppingListQuery, ShoppingPutAway } from './shopping-list-schema.ts'
 
 const APPLIED_OR_IGNORED = 'Applied, or ignored as older'
 
@@ -38,6 +39,18 @@ class ShoppingListController {
   @SerializeOptions({ schema: shoppingListSchema })
   public async list(@currentPrincipal() principal: SessionPrincipal, @Query({ schema: shoppingListQuerySchema }) query: ShoppingListQuery) {
     return this.shoppingListService.list(principal, query)
+  }
+
+  @Post('shopping-list/put-away')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({
+    operationId: 'putAwayShopping',
+    summary: 'Store checked items as new batches of the stock, as the app showed them. A batch sent again is left as it is',
+  })
+  @ApiResponse({ description: 'Stored', status: HttpStatus.NO_CONTENT })
+  @ApiResponse({ standardSchema: validationProblemSchema, status: HttpStatus.UNPROCESSABLE_ENTITY })
+  public async putAway(@currentPrincipal() principal: SessionPrincipal, @Body({ schema: shoppingPutAwaySchema }) body: ShoppingPutAway) {
+    await this.shoppingListService.putAway(principal, body)
   }
 
   @Put('shopping-items/:ingredientId/added')
