@@ -121,8 +121,11 @@ l'être.
 |                     | Retirer, annuler le retrait                | Affectation : `PUT /me/shopping-items/{ingredientId}/removed`, un `changedAt` par besoin |
 |                     | Ajouter à la main, changer sa quantité     | Affectation : `PUT /me/shopping-items/{ingredientId}/added` |
 | Liste de courses    | Ajouter les ingrédients d'une recette      | Commande : le serveur fusionne avec les articles existants |
-| Élément d'inventaire | Consommer, réapprovisionner               | Opération cumulative : `POST /me/inventory-items/{id}/adjustments` |
-|                     | Saisir la quantité constatée               | Affectation : `PUT /me/inventory-items/{id}/quantity` |
+| Lot du stock        | Ajouter                                    | Création avec identifiant client : `POST /me/stock-items` |
+|                     | Compter, déplacer, changer la date         | Affectation : `PATCH` en `application/json`, un `changedAt` pour la quantité et l'unité, un pour l'emplacement, un pour la date |
+|                     | Consommer, réapprovisionner                | Opération cumulative : `POST /me/stock-items/{id}/adjustments` (à venir, section « Stock ») |
+|                     | Retirer                                    | Suppression                                           |
+| Basique             | Ajouter, retirer                           | Affectation : `PUT /me/ingredient-preferences/{ingredientId}/staple` |
 | Repas planifié      | Ajouter une recette à un créneau           | Création avec identifiant client : `POST /me/meal-plan-entries` |
 |                     | Changer de jour, de repas, les portions    | Affectation : `PATCH` en `application/json`, un `changedAt` pour le jour et le repas, un pour les portions |
 |                     | Retirer                                    | Suppression                                           |
@@ -3546,8 +3549,9 @@ Les tables `unit` et `dish_type` sont des référentiels (`kind:reference`, reti
 | ------------------------------------ | --------------------------------------------- | ----------------------------------------------------- |
 | `GET /units` (`listUnits`)           | `abbreviation`, `code`, `dimension`, `label`  | Non retirées, par `code`.                             |
 | `GET /dish-types` (`listDishTypes`)  | `code`, `label`, `rank`, `imageUrl`           | Non retirés, par `rank`.                              |
-| `GET /aisle-kinds` (`listAisleKinds`) | `code`, `label`, `rank`                      | Non retirés, par `rank`.                              |
-| `GET /ingredients` (`listIngredients`) | `id`, `name`, `defaultUnitCode`             | Parmi `ids`, nom qui contient `q`, sans casse ni accents ; ceux qui commencent par `q` d'abord, puis par `(name, id)`. |
+| `GET /aisle-kinds` (`listAisleKinds`) | `code`, `label`, `rank`, `defaultStorageLocationCode` | Non retirés, par `rank`.                   |
+| `GET /storage-location-kinds` (`listStorageLocationKinds`) | `code`, `label`, `rank`  | Non retirés, par `rank`.                              |
+| `GET /ingredients` (`listIngredients`) | `id`, `name`, `defaultAisleCode`, `defaultUnitCode` | Parmi `ids`, nom qui contient `q`, sans casse ni accents ; ceux qui commencent par `q` d'abord, puis par `(name, id)`. |
 
 | Sujet        | Règle                                                                                                  |
 | ------------ | ------------------------------------------------------------------------------------------------------ |
@@ -3557,7 +3561,7 @@ Les tables `unit` et `dish_type` sont des référentiels (`kind:reference`, reti
 | `ids`        | Facultatif, répété pour chaque identifiant (`?ids=a&ids=b`), 1 à 100 UUID ; un identifiant inconnu est absent de la réponse. Le curseur porte une empreinte SHA-256 des identifiants triés et sans doublon : présenté avec d'autres `ids`, il est refusé en 422. |
 | Abréviation  | Colonne `unit.abbreviation`, écrite après une quantité (« 200 g ») ; vide quand le libellé s'écrit en entier (« 2 pièces »). |
 | Langue       | Libellés en français.                                                                                  |
-| Données      | Le script de développement (`yarn db:seed`) remplit les unités, rayons, types de plat et ingrédients, avec des valeurs nutritionnelles indicatives. |
+| Données      | Le script de développement (`yarn db:seed`) remplit les unités, rayons, emplacements, types de plat et ingrédients, avec des valeurs nutritionnelles indicatives. |
 
 ### Mise en œuvre
 
@@ -3880,3 +3884,67 @@ La liste est calculée à la lecture à partir des repas planifiés ; seul ce qu
   de la période demanderait un recalcul, et un article retiré pourrait revenir. Un ajout à la main reste
   stocké dans les deux cas.
 - **Écritures qui renvoient la ligne** : sa quantité dépend de la période ; l'application relit la liste.
+
+## Stock
+
+Décidé le 2026-12-22.
+
+### Contexte
+
+`stock_item` stockait une quantité courante par lot, sans horodatage ni suppression logique, et renvoyait à
+des emplacements propres à chaque utilisateur (`storage_location`). La section « Résolution des conflits »
+calcule pourtant la quantité à partir du dernier comptage et des ajustements faits après lui. Aucun code
+n'utilisait ces tables ; l'application gardait le stock en mémoire.
+
+### Décision
+
+| Sujet         | Comportement                                                                                       |
+| ------------- | -------------------------------------------------------------------------------------------------- |
+| Lot           | Un ingrédient, une quantité et son unité (ou aucune, quantité inconnue), un emplacement, une date facultative. Un ingrédient peut avoir plusieurs lots. |
+| Quantité      | `quantity` est le dernier comptage, daté par `quantity_changed_at`. Les ajustements, quand ils viendront, s'y ajouteront s'ils sont postérieurs : c'est la règle « dernier comptage + ajustements suivants », sans table des comptages. |
+| Lire          | `GET /me/stock-items`, paginé, par rang d'emplacement, nom d'ingrédient, puis id ; les lots retirés sont absents. |
+| Ajouter       | `POST /me/stock-items` avec un UUIDv7 du client, comme un repas planifié : rejeu à 200, 409 sur un id d'un autre utilisateur, 404 sur un lot retiré. Ses changements datent de l'heure de son id. |
+| Modifier      | `PATCH` avec `changedAt` : quantité et unité ensemble, emplacement, date. Chaque groupe garde le changement le plus récent ; `changedAt` est plafonné à l'heure du serveur. |
+| Retirer       | `DELETE`, suppression logique ; rejeu à 204.                                                       |
+| Basiques      | `user_ingredient_preference.is_staple` : `GET /me/staples` (par nom) et `PUT /me/ingredient-preferences/{ingredientId}/staple`, réponse 204. Un basique n'a pas de lot. |
+| Emplacements  | Référentiel `storage_location_kind` (Frigo, Congélateur, Placard, Fruits et légumes), comme les rayons. `aisle_kind.default_storage_location_code` propose l'emplacement d'un article d'après son rayon. |
+| Refus         | Ingrédient, emplacement ou unité inconnus : 422, ensemble ; un emplacement ou une unité retirés comptent comme inconnus. Lot d'un autre utilisateur ou retiré : 404. Ingrédient inconnu pour un basique : 404. |
+
+### Mise en œuvre
+
+- `stock_item` : `quantity` et `unit_code` facultatifs ensemble (contrainte), `quantity_changed_at`,
+  `location_code` et `location_changed_at`, `best_before_changed_at`, `deleted_at`.
+- `user_ingredient_preference.staple_changed_at`, nul avant le premier changement : la première écriture
+  s'applique.
+- Modules `stock` (lots et basiques) et `storage-location-kinds`, sur le modèle du planning et des rayons.
+- `storage_location`, propre à l'utilisateur, reste en place sans usage.
+
+### Conséquences
+
+- Une quantité négative ne peut pas encore exister : seuls les comptages l'écrivent.
+- API écrite le 2026-12-22 et vérifiée par ses tests e2e ; application branchée le 2026-12-22 (onglet Stock).
+  Les écritures s'affichent avant la réponse et reviennent en arrière si l'API refuse. La feuille d'un lot
+  envoie ses changements en un `PATCH` à sa fermeture ; une quantité vide ou invalide envoie quantité et unité
+  à `null`. Passer un lot en basique enregistre le basique, puis retire le lot. « Annuler » après un retrait
+  recrée le lot sous un nouvel identifiant.
+- `GET /ingredients` renvoie `defaultAisleCode` : l'application propose l'emplacement d'un nouvel article
+  d'après le rayon de l'ingrédient, ou le Placard quand le rayon n'en a pas.
+
+### À différer
+
+| Sujet                          | Déclencheur                                                        |
+| ------------------------------ | ------------------------------------------------------------------ |
+| Ajustements (`stock_adjustment`, événements avec `occurred_at`) | Le retrait du stock en fin de cuisine, ou un rangement qui complète un lot existant. |
+| Emplacements propres à l'utilisateur (`storage_location`, ordre fractionnaire) | Des emplacements personnalisés dessinés. |
+| Déduction du stock dans la liste de courses, « Ranger dans le stock » | L'étape suivante de cette verticale. |
+| Ingrédient créé depuis « Ajouter au stock » | La création d'un ingrédient. |
+| Rappels de péremption          | Le module de notifications de l'application.                       |
+| Écritures hors ligne du stock  | La file d'écritures hors ligne de l'application.                   |
+
+### Alternatives écartées
+
+- **Table des comptages à côté des ajustements** : seul le dernier comptage compte ; la colonne et son
+  horodatage le gardent.
+- **Quantité en dernière écriture gagnante sans ajustements à venir** : deux appareils qui consomment le même
+  lot hors ligne perdraient une consommation.
+- **Emplacements propres à l'utilisateur dès maintenant** : l'application n'en dessine que quatre, fixes.

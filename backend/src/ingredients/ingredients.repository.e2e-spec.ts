@@ -22,7 +22,7 @@ const PURE_JUICE = { id: '019b0f7e-0000-7000-8000-0000000e0005', name: '100% pur
 const DRESSING = { id: '019b0f7e-0000-7000-8000-0000000e0006', name: '1000 Island dressing' }
 
 const found = (ingredient: { id: string; name: string; }, isPrefix: boolean) => {
-  return { ...ingredient, defaultUnitCode: UNIT_CODE, isPrefix }
+  return { ...ingredient, defaultAisleCode: 'spices', defaultUnitCode: UNIT_CODE, isPrefix }
 }
 
 const insertIngredients = async (drizzleService: DrizzleService) => {

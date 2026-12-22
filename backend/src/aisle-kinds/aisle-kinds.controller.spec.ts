@@ -5,7 +5,7 @@ import { createApiApp } from '../testing/create-api-app.ts'
 import { AisleKindsController } from './aisle-kinds.controller.ts'
 import { AisleKindsService } from './aisle-kinds.service.ts'
 
-const aisleKind = { code: 'dairy', label: 'Dairy', rank: 20 }
+const aisleKind = { code: 'dairy', defaultStorageLocationCode: 'fridge', label: 'Dairy', rank: 20 }
 const calls: unknown[][] = []
 const aisleKindsService = {
   list: (...parameters: unknown[]) => {

@@ -10,8 +10,8 @@ import { IngredientsRepository } from './ingredients.repository.ts'
 import { IngredientsService } from './ingredients.service.ts'
 
 const rows = [
-  { id: '019b0f7e-0000-7000-8000-00000000000a', name: 'Sea salt', defaultUnitCode: 'g', isPrefix: true },
-  { id: '019b0f7e-0000-7000-8000-00000000000b', name: 'Parsley', defaultUnitCode: 'g', isPrefix: false },
+  { id: '019b0f7e-0000-7000-8000-00000000000a', name: 'Sea salt', defaultAisleCode: 'spices', defaultUnitCode: 'g', isPrefix: true },
+  { id: '019b0f7e-0000-7000-8000-00000000000b', name: 'Parsley', defaultAisleCode: 'spices', defaultUnitCode: 'g', isPrefix: false },
 ]
 
 const createService = async () => {
@@ -43,7 +43,7 @@ describe(IngredientsService, () => {
     const { keys, search, service } = await createService()
     const page = await service.search({ limit: 1, q: 'se' })
 
-    expect(page.items).toStrictEqual([{ id: rows[0]?.id, name: 'Sea salt', defaultUnitCode: 'g' }])
+    expect(page.items).toStrictEqual([{ id: rows[0]?.id, name: 'Sea salt', defaultAisleCode: 'spices', defaultUnitCode: 'g' }])
     expect(decodeCursor(page.nextCursor ?? '', keys)).toStrictEqual({ id: rows[0]?.id, name: 'Sea salt', ids: '', isPrefix: true, q: 'se' })
 
     await service.search({ cursor: page.nextCursor ?? '', limit: 1, q: 'se' })

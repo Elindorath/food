@@ -76,6 +76,10 @@ COMMENT ON TABLE "shopping_item" IS 'kind:entity';
 COMMENT ON TABLE "stock_item" IS 'kind:entity';
 --> statement-breakpoint
 
+-- "storage_location_kind"
+COMMENT ON TABLE "storage_location_kind" IS 'kind:reference';
+--> statement-breakpoint
+
 -- "storage_location"
 COMMENT ON TABLE "storage_location" IS 'kind:entity';
 --> statement-breakpoint

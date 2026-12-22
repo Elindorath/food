@@ -4,17 +4,19 @@ import { Trans, useLingui } from '@lingui/react/macro'
 import { View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
 
-import { formatShortDate } from '@/utils/formatters'
+import { parseQuantity } from '@/components/recipe/recipe-form'
+import { formatQuantity, formatShortDate } from '@/utils/formatters'
 
 import { CookWithStock } from './cook-with-stock'
 import { groupByLocation, isExpiringSoon } from './stock'
 
 import type { UnitOption } from '@/components/recipe/recipe-form'
 
-import type { StockItem } from './stock'
+import type { LocationOption, StockItem } from './stock'
 
 export type InventoryListsProps = {
   readonly items: StockItem[];
+  readonly locations: LocationOption[];
   readonly onOpenItem: (item: StockItem) => void;
   readonly onRemoveBasic: (item: StockItem) => void;
 
@@ -33,8 +35,8 @@ type InventoryItemProps = {
 }
 
 /** The items expiring soon, the other items by location, and the basics. */
-export const InventoryLists = ({ items, onCookWithStock, onOpenItem, onRemoveBasic, today, units }: InventoryListsProps) => {
-  const { i18n, t } = useLingui()
+export const InventoryLists = ({ items, locations, onCookWithStock, onOpenItem, onRemoveBasic, today, units }: InventoryListsProps) => {
+  const { t } = useLingui()
   const stocked = items.filter((item) => {
     return !item.isBasic
   })
@@ -72,7 +74,7 @@ export const InventoryLists = ({ items, onCookWithStock, onOpenItem, onRemoveBas
         )
       }
       {
-        groupByLocation(i18n, others).map(({ items: group, label, location }) => {
+        groupByLocation(locations, others).map(({ items: group, label, location }) => {
           return (
             <ContentSection key={location} title={label}>
               {
@@ -135,6 +137,7 @@ const InventoryItem = ({ isLast, item, onOpen, today, units }: InventoryItemProp
   const unit = units.find(({ code }) => {
     return code === item.unitCode
   })
+  const quantity = parseQuantity(item.quantity ?? '')
 
   return (
     <ListItem
@@ -150,11 +153,11 @@ const InventoryItem = ({ isLast, item, onOpen, today, units }: InventoryItemProp
       }
       showCaptionIcon={isExpiring}
       showDivider={!isLast}
-      suffix={(item.quantity === undefined || item.quantity === '') ? undefined : unit?.abbreviation}
+      suffix={quantity === undefined ? undefined : unit?.abbreviation}
       testID={`item-${item.id}`}
       tone={isExpiring ? 'warning' : 'neutral'}
       trailingIcon="chevronRight"
-      value={item.quantity}
+      value={quantity === undefined ? undefined : formatQuantity(i18n, quantity)}
     >
       {item.name}
     </ListItem>

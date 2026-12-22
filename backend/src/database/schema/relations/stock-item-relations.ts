@@ -2,7 +2,7 @@ import { relations } from 'drizzle-orm'
 
 import { ingredientTable } from '../ingredient-table.ts'
 import { stockItemTable } from '../stock-item-table.ts'
-import { storageLocationTable } from '../storage-location-table.ts'
+import { storageLocationKindTable } from '../storage-location-kind-table.ts'
 import { unitTable } from '../unit-table.ts'
 import { userTable } from '../user-table.ts'
 
@@ -12,9 +12,9 @@ const stockItemRelations = relations(stockItemTable, ({ one }) => {
       fields: [stockItemTable.ingredientId],
       references: [ingredientTable.id],
     }),
-    location: one(storageLocationTable, {
-      fields: [stockItemTable.locationId],
-      references: [storageLocationTable.id],
+    location: one(storageLocationKindTable, {
+      fields: [stockItemTable.locationCode],
+      references: [storageLocationKindTable.code],
     }),
     unit: one(unitTable, {
       fields: [stockItemTable.unitCode],

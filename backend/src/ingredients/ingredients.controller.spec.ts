@@ -5,7 +5,7 @@ import { createApiApp } from '../testing/create-api-app.ts'
 import { IngredientsController } from './ingredients.controller.ts'
 import { IngredientsService } from './ingredients.service.ts'
 
-const ingredient = { id: '019b0f7e-0000-7000-8000-00000000000a', name: 'Salt', defaultUnitCode: 'g' }
+const ingredient = { id: '019b0f7e-0000-7000-8000-00000000000a', name: 'Salt', defaultAisleCode: 'spices', defaultUnitCode: 'g' }
 const OTHER_ID = '019b0f7e-0000-7000-8000-00000000000b'
 const ingredientsService = {
   search: vi.fn<(...parameters: unknown[]) => Promise<unknown>>().mockResolvedValue({ items: [{ ...ingredient, isPrefix: true }], nextCursor: null }),

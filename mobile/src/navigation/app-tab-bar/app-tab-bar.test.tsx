@@ -23,7 +23,7 @@ describe(AppTabBar, () => {
     await fireEvent.press(screen.getByRole('tab', { name: 'Stock' }))
 
     expect(screen.getByRole('tab', { name: 'Stock', selected: true })).toBeVisible()
-    expect(screen.getByText('Votre stock est vide')).toBeVisible()
+    expect(screen.getByLabelText('Ajouter au stock')).toBeVisible()
   })
 
   it('should bring the focused tab back to its first screen when pressed again', async () => {

@@ -40,6 +40,7 @@ import { savedRecipeTable } from './schema/saved-recipe-table.ts'
 import { shoppingItemSourceTable } from './schema/shopping-item-source-table.ts'
 import { shoppingItemTable } from './schema/shopping-item-table.ts'
 import { stockItemTable } from './schema/stock-item-table.ts'
+import { storageLocationKindTable } from './schema/storage-location-kind-table.ts'
 import { storageLocationTable } from './schema/storage-location-table.ts'
 import { unitTable } from './schema/unit-table.ts'
 import { userAllergenTable } from './schema/user-allergen-table.ts'
@@ -86,6 +87,7 @@ export const schemaTables = {
   shoppingItemTable,
   stockItemRelations,
   stockItemTable,
+  storageLocationKindTable,
   storageLocationRelations,
   storageLocationTable,
   unitTable,

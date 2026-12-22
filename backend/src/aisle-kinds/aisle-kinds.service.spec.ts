@@ -13,7 +13,7 @@ import type { AsyncReturnType } from 'type-fest'
 type Row = AsyncReturnType<AisleKindsRepository['findPage']>[number]
 
 const createRow = (code: string, rank: number): Row => {
-  return { code, label: code, rank }
+  return { code, defaultStorageLocationCode: null, label: code, rank }
 }
 
 describe(AisleKindsService, () => {

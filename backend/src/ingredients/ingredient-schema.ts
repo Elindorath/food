@@ -25,6 +25,7 @@ const ingredientQuerySchema = paginationSchema.extend({
 const ingredientSchema = z.object({
   id: z.uuid(),
   name: z.string(),
+  defaultAisleCode: z.string(),
   defaultUnitCode: z.string(),
 }).meta({ id: 'Ingredient' })
 

@@ -45,7 +45,7 @@ class IngredientsService {
 
     return {
       items: items.map((row) => {
-        return { id: row.id, name: row.name, defaultUnitCode: row.defaultUnitCode }
+        return { id: row.id, name: row.name, defaultAisleCode: row.defaultAisleCode, defaultUnitCode: row.defaultUnitCode }
       }),
       nextCursor,
     }

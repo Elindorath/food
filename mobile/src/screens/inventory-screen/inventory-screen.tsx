@@ -7,30 +7,42 @@ import { StyleSheet } from 'react-native-unistyles'
 
 import { InventoryContent } from '@/components/stock/inventory-content'
 import { InventoryOverlays } from '@/components/stock/inventory-overlays'
+import { useItemSheet } from '@/components/stock/use-item-sheet'
 import { useSheet } from '@/hooks/use-sheet'
 
 import type { Reminder } from '@/account/settings'
 import type { UnitOption } from '@/components/recipe/recipe-form'
 import type { InventoryToast } from '@/components/stock/inventory-overlays'
-import type { PendingStockItem, StockItem, StockItemChange, StockItemDraft, StockSuggestion } from '@/components/stock/stock'
+import type { LocationOption, PendingStockItem, StockItem, StockItemChange, StockItemDraft, StockSuggestion } from '@/components/stock/stock'
 
 export type InventoryScreenProps = {
 
   /** Notifications were never asked: the first item saved with a date asks for them. */
   readonly askReminders?: boolean;
 
+  /** A change could not be saved; shown in a Toast until onDismissError. */
+  readonly changeError?: string;
+
   /** The stock could not be loaded. */
   readonly hasError?: boolean;
   readonly isLoading?: boolean;
   readonly items?: StockItem[];
 
+  /** Storage locations, in the order of the stock. */
+  readonly locations?: LocationOption[];
+
   /** Date of the shown stock while offline: the screen is read-only. */
   readonly offlineSince?: Temporal.Instant;
 
-  /** IngredientId is missing for an ingredient created from the typed text. */
-  readonly onAddItem?: (item: StockItemDraft, ingredientId?: string) => void;
+  readonly onAddItem?: (item: StockItemDraft, ingredientId: string) => void;
+
+  /** Called once the item sheet closes, with the fields changed in it; at once when the item is made a basic. */
   readonly onChangeItem?: (id: string, change: StockItemChange) => void;
   readonly onCookWithStock?: () => void;
+
+  /** Adds an item created from the typed text; without it, « Créer « … » » is not offered. */
+  readonly onCreateItem?: (item: StockItemDraft) => void;
+  readonly onDismissError?: () => void;
 
   /** Called from « Activer les rappels », before the system request. */
   readonly onEnableReminders?: () => void;
@@ -61,13 +73,17 @@ export type InventoryScreenProps = {
 export const InventoryScreen = ({
   testID,
   askReminders,
+  changeError,
   hasError = false,
   isLoading = false,
   items = [],
+  locations = [],
   offlineSince,
   onAddItem,
   onChangeItem,
   onCookWithStock,
+  onCreateItem,
+  onDismissError,
   onEnableReminders,
   onOpenShoppingList,
   onPostponeReminders,
@@ -84,7 +100,7 @@ export const InventoryScreen = ({
   const insets = useSafeAreaInsets()
   const { t } = useLingui()
   const draftSheet = useSheet<PendingStockItem>()
-  const itemSheet = useSheet<StockItem>()
+  const itemSheet = useItemSheet(items, onChangeItem)
   const [toast, setToast] = useState<InventoryToast>()
 
   if (hasError) {
@@ -112,7 +128,7 @@ export const InventoryScreen = ({
   }
 
   const remove = (item: StockItem) => {
-    itemSheet.close()
+    itemSheet.discard()
     onRemoveItem?.(item.id)
     setToast({ item, kind: 'removed' })
   }
@@ -121,8 +137,10 @@ export const InventoryScreen = ({
     <View style={styles.screen} testID={testID}>
       <ScreenLayout bottomInset={insets.bottom} header={{ title: t`Stock` }} topInset={insets.top}>
         <InventoryContent
+          canCreate={onCreateItem !== undefined}
           isLoading={isLoading}
           items={items}
+          locations={locations}
           offlineSince={offlineSince}
           onCookWithStock={onCookWithStock}
           onOfflinePress={
@@ -155,10 +173,11 @@ export const InventoryScreen = ({
       <InventoryOverlays
         askReminders={askReminders}
         bottomInset={insets.bottom}
+        changeError={changeError}
         draft={draftSheet.content}
         isDraftSheetVisible={draftSheet.visible}
         isItemSheetVisible={itemSheet.visible}
-        items={items}
+        locations={locations}
         onAddItem={onAddItem}
         onChangeDraft={
           (change) => {
@@ -167,9 +186,11 @@ export const InventoryScreen = ({
             })
           }
         }
-        onChangeItem={onChangeItem}
+        onChangeOpenItem={itemSheet.change}
+        onCreateItem={onCreateItem}
         onDismissDraftSheet={draftSheet.close}
-        onDismissItemSheet={itemSheet.close}
+        onDismissError={onDismissError}
+        onDismissItemSheet={itemSheet.dismiss}
         onDismissToast={
           () => {
             setToast(undefined)

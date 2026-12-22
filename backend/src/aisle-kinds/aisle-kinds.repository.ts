@@ -23,6 +23,7 @@ class AisleKindsRepository {
     return this.drizzleService.database
       .select({
         code: aisleKindTable.code,
+        defaultStorageLocationCode: aisleKindTable.defaultStorageLocationCode,
         label: aisleKindTable.label,
         rank: aisleKindTable.rank,
       })

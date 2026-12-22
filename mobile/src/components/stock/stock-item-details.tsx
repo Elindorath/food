@@ -6,14 +6,13 @@ import { StyleSheet } from 'react-native-unistyles'
 
 import { DEFAULT_SETTINGS, labelOf } from '@/account/settings'
 import { formatUnit } from '@/components/recipe/recipe-form'
-import { stockLocationOptions } from '@/components/shopping/shopping'
 import { device } from '@/utils/device'
 import { formatDays, formatLongDate } from '@/utils/formatters'
 
 import type { StockItemDraft } from './stock'
 import type { StockItemSheetProps } from './stock-item-sheet'
 
-type StockItemDetailsProps = Pick<StockItemSheetProps, 'locationHint' | 'onChange' | 'onRemove' | 'reminder' | 'remindersDisabled' | 'units'> & {
+type StockItemDetailsProps = Pick<StockItemSheetProps, 'locationHint' | 'locations' | 'onChange' | 'onRemove' | 'reminder' | 'remindersDisabled' | 'units'> & {
   readonly item: StockItemDraft;
   readonly onOpen: (step: 'date' | 'location' | 'unit') => void;
 }
@@ -22,6 +21,7 @@ type StockItemDetailsProps = Pick<StockItemSheetProps, 'locationHint' | 'onChang
 export const StockItemDetails = ({
   item,
   locationHint,
+  locations,
   onChange,
   onOpen,
   onRemove,
@@ -50,7 +50,6 @@ export const StockItemDetails = ({
   const unit = units.find(({ code }) => {
     return code === item.unitCode
   })
-  const locations = stockLocationOptions(i18n)
 
   return (
     <View style={styles.item}>
@@ -84,6 +83,7 @@ export const StockItemDetails = ({
         </View>
       </View>
       <Select
+        disabled={item.isBasic}
         helperText={locationHint}
         label={t`Emplacement`}
         onPress={
@@ -91,7 +91,7 @@ export const StockItemDetails = ({
             onOpen('location')
           }
         }
-        value={labelOf(locations, item.location)}
+        value={item.location === undefined ? undefined : labelOf(locations, item.location)}
       />
       <Select
         disabled={item.isBasic}

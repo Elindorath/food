@@ -6,6 +6,7 @@ import { View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
 
 import { DEFAULT_SETTINGS } from '@/account/settings'
+import { FloatingToast } from '@/components/floating-toast'
 
 import { ReminderPrompt } from './reminder-prompt'
 import { StockItemSheet } from './stock-item-sheet'
@@ -13,15 +14,18 @@ import { StockItemSheet } from './stock-item-sheet'
 import type { Reminder } from '@/account/settings'
 import type { UnitOption } from '@/components/recipe/recipe-form'
 
-import type { PendingStockItem, StockItem, StockItemChange, StockItemDraft } from './stock'
+import type { LocationOption, PendingStockItem, StockItem, StockItemChange, StockItemDraft } from './stock'
 
 type InventoryOverlaysProps = {
   readonly isDraftSheetVisible: boolean;
   readonly isItemSheetVisible: boolean;
-  readonly items: StockItem[];
+
+  readonly locations: LocationOption[];
   readonly onChangeDraft: (change: StockItemChange) => void;
   readonly onDismissDraftSheet: () => void;
-  readonly onDismissItemSheet: () => void;
+
+  /** Closes the sheet of the open item; returns it when it stays in the stock. */
+  readonly onDismissItemSheet: () => StockItem | undefined;
   readonly onDismissToast: () => void;
 
   /** Day the dates are compared with. */
@@ -31,10 +35,16 @@ type InventoryOverlaysProps = {
   /** Notifications were never asked: the first item saved with a date asks for them. */
   readonly askReminders?: boolean;
   readonly bottomInset?: number;
-  readonly draft?: PendingStockItem;
 
-  readonly onAddItem?: (item: StockItemDraft, ingredientId?: string) => void;
-  readonly onChangeItem?: (id: string, change: StockItemChange) => void;
+  /** A change could not be saved; shown in a Toast until onDismissError. */
+  readonly changeError?: string;
+  readonly draft?: PendingStockItem;
+  readonly onAddItem?: (item: StockItemDraft, ingredientId: string) => void;
+  readonly onChangeOpenItem?: (change: StockItemChange) => void;
+
+  /** Adds an item created from the typed text. */
+  readonly onCreateItem?: (item: StockItemDraft) => void;
+  readonly onDismissError?: () => void;
 
   /** Called from « Activer les rappels », before the system request. */
   readonly onEnableReminders?: () => void;
@@ -42,7 +52,7 @@ type InventoryOverlaysProps = {
   readonly onRemoveItem?: (item: StockItem) => void;
   readonly onRestoreItem?: (item: StockItem) => void;
 
-  /** The item of the item sheet, as it was opened: shown with its changes while it is listed. */
+  /** The item of the item sheet, with the changes made in it. */
   readonly openItem?: StockItem;
 
   /** Reminders as set in the account: turned off, they are not offered. */
@@ -62,14 +72,17 @@ const UNDO_DURATION = 5_000
 const InventoryOverlays = ({
   askReminders = false,
   bottomInset,
+  changeError,
   draft,
   isDraftSheetVisible,
   isItemSheetVisible,
-  items,
+  locations,
   onAddItem,
   onChangeDraft,
-  onChangeItem,
+  onChangeOpenItem,
+  onCreateItem,
   onDismissDraftSheet,
+  onDismissError,
   onDismissItemSheet,
   onDismissToast,
   onEnableReminders,
@@ -86,9 +99,6 @@ const InventoryOverlays = ({
 }: InventoryOverlaysProps) => {
   const { t } = useLingui()
   const [isAskingReminders, setIsAskingReminders] = useState(false)
-  const shownItem = items.find(({ id }) => {
-    return id === openItem?.id
-  }) ?? openItem
 
   const askRemindersFor = ({ expiresOn }: StockItemDraft) => {
     if (expiresOn !== undefined && askReminders && reminder.enabled) {
@@ -131,6 +141,7 @@ const InventoryOverlays = ({
         bottomInset={bottomInset}
         item={draft?.draft}
         locationHint={draft?.hasProposedLocation === true ? t`Proposé d’après le rayon de l’ingrédient.` : undefined}
+        locations={locations}
         onAdd={
           () => {
             if (draft === undefined) {
@@ -138,7 +149,13 @@ const InventoryOverlays = ({
             }
 
             onDismissDraftSheet()
-            onAddItem?.(draft.draft, draft.ingredientId)
+
+            if (draft.ingredientId === undefined) {
+              onCreateItem?.(draft.draft)
+            } else {
+              onAddItem?.(draft.draft, draft.ingredientId)
+            }
+
             askRemindersFor(draft.draft)
           }
         }
@@ -153,27 +170,26 @@ const InventoryOverlays = ({
       />
       <StockItemSheet
         bottomInset={bottomInset}
-        item={shownItem}
+        item={openItem}
+        locations={locations}
         onChange={
           (change) => {
-            if (shownItem !== undefined) {
-              onChangeItem?.(shownItem.id, change)
-            }
+            onChangeOpenItem?.(change)
           }
         }
         onDismiss={
           () => {
-            onDismissItemSheet()
+            const keptItem = onDismissItemSheet()
 
-            if (shownItem !== undefined && items.includes(shownItem)) {
-              askRemindersFor(shownItem)
+            if (keptItem !== undefined) {
+              askRemindersFor(keptItem)
             }
           }
         }
         onRemove={
           () => {
-            if (shownItem !== undefined) {
-              onRemoveItem?.(shownItem)
+            if (openItem !== undefined) {
+              onRemoveItem?.(openItem)
             }
           }
         }
@@ -197,6 +213,7 @@ const InventoryOverlays = ({
         topInset={topInset}
         visible={isAskingReminders}
       />
+      {changeError !== undefined && <FloatingToast onDismiss={onDismissError} toast={{ message: changeError, variant: 'error' }} />}
     </>
   )
 }

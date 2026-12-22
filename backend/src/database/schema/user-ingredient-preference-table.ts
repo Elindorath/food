@@ -1,6 +1,7 @@
 import { boolean, text, uuid } from 'drizzle-orm/pg-core'
 
 import { aisleTable } from './aisle-table.ts'
+import { buildTimestamp } from './column-helpers/build-timestamp.ts'
 import { ingredientTable } from './ingredient-table.ts'
 import { pgLinkTable } from './table-kinds/link.ts'
 import { unitTable } from './unit-table.ts'
@@ -16,6 +17,8 @@ const [userIngredientPreferenceTable, userIngredientPreferenceTriggers] = pgLink
     defaultUnitCode: text('default_unit_code'),
     // Staples are never added to the shopping list.
     isStaple: boolean('is_staple').notNull().default(false),
+    // Client time of the last change of `is_staple`, null before the first; the latest change wins.
+    stapleChangedAt: buildTimestamp('staple_changed_at'),
   },
   {
     modifiable: true,

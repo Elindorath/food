@@ -1,6 +1,6 @@
 {
-  "id": "e131c885-b2d3-4315-b6aa-2b03426385d3",
-  "prevId": "260149ba-b864-4b1b-9bdd-bca28638c299",
+  "id": "56e140fb-d26c-472a-ab9e-3a8cdb386349",
+  "prevId": "b293784d-652d-484c-acb3-d9a199a1f973",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -26,6 +26,12 @@
           "primaryKey": false,
           "notNull": true
         },
+        "default_storage_location_code": {
+          "name": "default_storage_location_code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "retired_at": {
           "name": "retired_at",
           "type": "timestamp with time zone",
@@ -33,8 +39,38 @@
           "notNull": false
         }
       },
-      "indexes": {},
-      "foreignKeys": {},
+      "indexes": {
+        "ix_aisle_kind_default_storage_location_code": {
+          "name": "ix_aisle_kind_default_storage_location_code",
+          "columns": [
+            {
+              "expression": "default_storage_location_code",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "fk_aisle_kind_default_storage_location_code": {
+          "name": "fk_aisle_kind_default_storage_location_code",
+          "tableFrom": "aisle_kind",
+          "columnsFrom": [
+            "default_storage_location_code"
+          ],
+          "tableTo": "storage_location_kind",
+          "columnsTo": [
+            "code"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
       "compositePrimaryKeys": {
         "pk_aisle_kind": {
           "name": "pk_aisle_kind",
@@ -2210,23 +2246,47 @@
           "name": "quantity",
           "type": "numeric(10, 2)",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
         },
         "unit_code": {
           "name": "unit_code",
           "type": "text",
           "primaryKey": false,
+          "notNull": false
+        },
+        "quantity_changed_at": {
+          "name": "quantity_changed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
           "notNull": true
         },
-        "location_id": {
-          "name": "location_id",
-          "type": "uuid",
+        "location_code": {
+          "name": "location_code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "location_changed_at": {
+          "name": "location_changed_at",
+          "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": true
         },
         "best_before": {
           "name": "best_before",
           "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "best_before_changed_at": {
+          "name": "best_before_changed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
         }
@@ -2262,11 +2322,11 @@
           "method": "btree",
           "concurrently": false
         },
-        "ix_stock_item_location_id": {
-          "name": "ix_stock_item_location_id",
+        "ix_stock_item_location_code": {
+          "name": "ix_stock_item_location_code",
           "columns": [
             {
-              "expression": "location_id",
+              "expression": "location_code",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -2354,18 +2414,18 @@
           "onUpdate": "no action",
           "onDelete": "no action"
         },
-        "fk_stock_item_location_id": {
-          "name": "fk_stock_item_location_id",
+        "fk_stock_item_location_code": {
+          "name": "fk_stock_item_location_code",
           "tableFrom": "stock_item",
           "columnsFrom": [
-            "location_id"
+            "location_code"
           ],
-          "tableTo": "storage_location",
+          "tableTo": "storage_location_kind",
           "columnsTo": [
-            "id"
+            "code"
           ],
           "onUpdate": "no action",
-          "onDelete": "restrict"
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -2377,6 +2437,67 @@
         }
       },
       "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "ck_stock_item_quantity": {
+          "name": "ck_stock_item_quantity",
+          "value": "(\"stock_item\".\"quantity\" is null or \"stock_item\".\"quantity\" > '0')"
+        },
+        "ck_stock_item_quantity_unit_code": {
+          "name": "ck_stock_item_quantity_unit_code",
+          "value": "((\"stock_item\".\"quantity\" is null and \"stock_item\".\"unit_code\" is null) or (\"stock_item\".\"quantity\" is not null and \"stock_item\".\"unit_code\" is not null))"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.storage_location_kind": {
+      "name": "storage_location_kind",
+      "schema": "",
+      "columns": {
+        "code": {
+          "name": "code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "label": {
+          "name": "label",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "rank": {
+          "name": "rank",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "retired_at": {
+          "name": "retired_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {
+        "pk_storage_location_kind": {
+          "name": "pk_storage_location_kind",
+          "columns": [
+            "code"
+          ]
+        }
+      },
+      "uniqueConstraints": {
+        "uq_storage_location_kind_rank": {
+          "name": "uq_storage_location_kind_rank",
+          "columns": [
+            "rank"
+          ],
+          "nullsNotDistinct": false
+        }
+      },
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
@@ -2703,6 +2824,12 @@
           "primaryKey": false,
           "notNull": true,
           "default": false
+        },
+        "staple_changed_at": {
+          "name": "staple_changed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
         },
         "created_at": {
           "name": "created_at",

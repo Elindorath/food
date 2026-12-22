@@ -115,7 +115,7 @@ msgstr "{mealName}: {title}, {meta}"
 msgid "{minutes} min"
 msgstr "{minutes} min"
 
-#: src/components/stock/inventory-overlays.tsx:119
+#: src/components/stock/inventory-overlays.tsx:126
 msgid "{name} retiré du stock"
 msgstr "{name} removed from pantry"
 
@@ -144,17 +144,17 @@ msgid "+ Ajouter une étape"
 msgstr "+ Add a step"
 
 #: src/components/stock/stock-item-details.tsx:99
-#: src/components/stock/stock-item-sheet.tsx:87
+#: src/components/stock/stock-item-sheet.tsx:89
 msgid "À consommer avant"
 msgstr "Use by"
 
 #: src/components/home/home-sections.tsx:122
-#: src/components/stock/inventory-lists.tsx:143
+#: src/components/stock/inventory-lists.tsx:146
 msgid "À consommer avant le {date}"
 msgstr "Use by {date}"
 
 #: src/components/home/home-sections.tsx:117
-#: src/components/stock/inventory-lists.tsx:55
+#: src/components/stock/inventory-lists.tsx:57
 msgid "À consommer bientôt"
 msgstr "Use soon"
 
@@ -208,7 +208,7 @@ msgstr "Added to the meal plan: {slot}"
 
 #: src/components/planning/add-to-planning-sheet.tsx:62
 #: src/components/planning/meal-slot.tsx:146
-#: src/components/stock/stock-item-sheet.tsx:99
+#: src/components/stock/stock-item-sheet.tsx:101
 msgid "Ajouter"
 msgstr "Add"
 
@@ -216,8 +216,8 @@ msgstr "Add"
 msgid "Ajouter au planning"
 msgstr "Add to meal plan"
 
-#: src/components/stock/stock-item-autocomplete.tsx:76
-#: src/components/stock/stock-item-autocomplete.tsx:82
+#: src/components/stock/stock-item-autocomplete.tsx:81
+#: src/components/stock/stock-item-autocomplete.tsx:87
 msgid "Ajouter au stock"
 msgstr "Add to pantry"
 
@@ -264,8 +264,8 @@ msgstr "English"
 #: src/components/recipe/recipe-actions.tsx:60
 #: src/components/recipe/recipe-detail-controls.tsx:186
 #: src/components/shopping/shopping-item-editor.tsx:62
-#: src/components/stock/inventory-overlays.tsx:110
-#: src/components/stock/stock-item-sheet.tsx:98
+#: src/components/stock/inventory-overlays.tsx:117
+#: src/components/stock/stock-item-sheet.tsx:100
 #: src/screens/account-screen/account-screen.tsx:223
 msgid "Annuler"
 msgstr "Cancel"
@@ -304,7 +304,7 @@ msgstr "Today"
 msgid "Basique"
 msgstr "Staple"
 
-#: src/components/stock/inventory-lists.tsx:98
+#: src/components/stock/inventory-lists.tsx:100
 msgid "Basiques"
 msgstr "Staples"
 
@@ -490,7 +490,7 @@ msgid "Elles s’appliquent d’office dans la recherche et le planning. Vous po
 msgstr "They apply automatically in search and the meal plan. You can remove them for a single search."
 
 #: src/components/stock/stock-item-details.tsx:88
-#: src/components/stock/stock-item-sheet.tsx:89
+#: src/components/stock/stock-item-sheet.tsx:91
 msgid "Emplacement"
 msgstr "Location"
 
@@ -517,7 +517,7 @@ msgstr "Steps"
 msgid "Ex. 20"
 msgstr "E.g. 20"
 
-#: src/components/stock/stock-item-details.tsx:69
+#: src/components/stock/stock-item-details.tsx:68
 msgid "Ex. 250"
 msgstr "E.g. 250"
 
@@ -605,7 +605,7 @@ msgstr "Offline · list from {date}"
 msgid "Hors ligne · planning du {date}"
 msgstr "Offline · meal plan from {date}"
 
-#: src/components/stock/inventory-content.tsx:65
+#: src/components/stock/inventory-content.tsx:71
 msgid "Hors ligne · stock du {date}"
 msgstr "Offline · pantry from {date}"
 
@@ -629,7 +629,7 @@ msgstr "Couldn't load the recipe"
 msgid "Impossible de charger le planning"
 msgstr "Couldn’t load the meal plan"
 
-#: src/screens/inventory-screen/inventory-screen.tsx:98
+#: src/screens/inventory-screen/inventory-screen.tsx:114
 msgid "Impossible de charger le stock"
 msgstr "Couldn’t load the pantry"
 
@@ -646,7 +646,7 @@ msgid "Indiquez le nom de la recette."
 msgstr "Enter the recipe name."
 
 #: src/components/planning/planning-overlays.tsx:91
-#: src/components/stock/inventory-overlays.tsx:125
+#: src/components/stock/inventory-overlays.tsx:132
 msgid "Indisponible hors ligne"
 msgstr "Unavailable offline"
 
@@ -663,7 +663,7 @@ msgstr "Ingredients"
 msgid "Ingrédients à éviter"
 msgstr "Ingredients to avoid"
 
-#: src/components/stock/inventory-lists.tsx:144
+#: src/components/stock/inventory-lists.tsx:147
 msgid "Jusqu’au {date}"
 msgstr "Until {date}"
 
@@ -725,7 +725,15 @@ msgstr "The meal plan is available offline. Changes will sync when you’re back
 msgid "Le planning, le stock et vos recettes restent consultables ; les idées de recettes reviendront avec le réseau."
 msgstr "The meal plan, the pantry and your recipes are still available; recipe ideas will come back when you’re online."
 
-#: src/components/stock/inventory-content.tsx:64
+#: src/navigation/inventory-route/inventory-route.tsx:105
+msgid "Le stock n'a pas pu être modifié."
+msgstr "The stock couldn’t be changed."
+
+#: src/navigation/inventory-route/inventory-route.tsx:105
+msgid "Le stock n'a pas pu être modifié. Vérifiez la connexion et réessayez."
+msgstr "The stock couldn’t be changed. Check your connection and try again."
+
+#: src/components/stock/inventory-content.tsx:70
 msgid "Le stock se consulte sans réseau. Les modifications reprendront au retour du réseau."
 msgstr "The pantry is available offline. Changes will sync when you’re back online."
 
@@ -830,7 +838,7 @@ msgstr "Open meal plan"
 msgid "Ouvrir le stock"
 msgstr "Open pantry"
 
-#: src/components/stock/inventory-content.tsx:73
+#: src/components/stock/inventory-content.tsx:79
 msgid "Ouvrir les courses"
 msgstr "Open shopping list"
 
@@ -918,7 +926,7 @@ msgstr "Food preferences"
 msgid "Préparation"
 msgstr "Prep"
 
-#: src/components/stock/inventory-overlays.tsx:133
+#: src/components/stock/inventory-overlays.tsx:140
 msgid "Proposé d’après le rayon de l’ingrédient."
 msgstr "Suggested from the ingredient’s aisle."
 
@@ -932,8 +940,8 @@ msgstr "Qty"
 
 #: src/components/shopping/shopping-item-sheet.tsx:82
 #: src/components/shopping/shopping-item-sheet.tsx:84
-#: src/components/stock/stock-item-details.tsx:60
-#: src/components/stock/stock-item-details.tsx:63
+#: src/components/stock/stock-item-details.tsx:59
+#: src/components/stock/stock-item-details.tsx:62
 msgid "Quantité"
 msgstr "Quantity"
 
@@ -965,7 +973,7 @@ msgstr "Put away in pantry"
 msgid "Ranger les courses"
 msgstr "Put away groceries"
 
-#: src/components/stock/inventory-content.tsx:75
+#: src/components/stock/inventory-content.tsx:81
 msgid "Rangez vos courses ou ajoutez ce que vous avez déjà. Le stock est déduit de la liste de courses."
 msgstr "Put away your groceries or add what you already have. Pantry items are taken off the shopping list."
 
@@ -1169,8 +1177,8 @@ msgid "Sombre"
 msgstr "Dark"
 
 #: src/navigation/tab-navigator/tab-navigator.tsx:42
-#: src/screens/inventory-screen/inventory-screen.tsx:93
-#: src/screens/inventory-screen/inventory-screen.tsx:122
+#: src/screens/inventory-screen/inventory-screen.tsx:109
+#: src/screens/inventory-screen/inventory-screen.tsx:138
 msgid "Stock"
 msgstr "Pantry"
 
@@ -1237,7 +1245,7 @@ msgstr "Theme"
 msgid "Touchez un créneau pour y ajouter une recette, ou planifiez-la depuis sa fiche."
 msgstr "Tap a slot to add a recipe, or plan one from its page."
 
-#: src/components/stock/inventory-lists.tsx:101
+#: src/components/stock/inventory-lists.tsx:103
 msgid "Toujours considérés comme présents : ils ne vont jamais dans la liste de courses."
 msgstr "Always considered in stock: they never go on the shopping list."
 
@@ -1276,8 +1284,8 @@ msgstr "A daily summary at {reminderTime}. You can turn it off in Settings."
 #: src/components/recipe/ingredient-input-row.tsx:57
 #: src/components/shopping/shopping-item-sheet.tsx:95
 #: src/components/shopping/shopping-item-sheet.tsx:192
-#: src/components/stock/stock-item-details.tsx:76
-#: src/components/stock/stock-item-sheet.tsx:90
+#: src/components/stock/stock-item-details.tsx:75
+#: src/components/stock/stock-item-sheet.tsx:92
 msgid "Unité"
 msgstr "Unit"
 
@@ -1306,7 +1314,7 @@ msgid "Végétarien inclut les recettes végétaliennes, pescétarien les recett
 msgstr "Vegetarian includes vegan recipes, pescatarian includes vegetarian recipes."
 
 #: src/components/recipe/pending-recipe.tsx:35
-#: src/screens/inventory-screen/inventory-screen.tsx:96
+#: src/screens/inventory-screen/inventory-screen.tsx:112
 #: src/screens/planning-screen/planning-screen.tsx:88
 #: src/screens/recipe-list-screen/recipe-list-screen.tsx:59
 #: src/screens/shopping-list-screen/shopping-list-screen.tsx:103
@@ -1338,7 +1346,7 @@ msgstr "Your recipes, meal plan, shopping list and pantry will be deleted. If yo
 msgid "Votre liste est vide"
 msgstr "Your list is empty"
 
-#: src/components/stock/inventory-content.tsx:77
+#: src/components/stock/inventory-content.tsx:83
 msgid "Votre stock est vide"
 msgstr "Your pantry is empty"
 
