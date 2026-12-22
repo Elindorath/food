@@ -3474,7 +3474,7 @@ incomplet et l'absence d'accents.
 
 | Paramètre         | Règle                                                                                          |
 | ----------------- | ---------------------------------------------------------------------------------------------- |
-| `q`               | Obligatoire, sans les espaces autour, 1 à 100 caractères. `%`, `_` et `\` s'y cherchent tels quels. |
+| `q`               | Sans les espaces autour, 1 à 100 caractères. `%`, `_` et `\` s'y cherchent tels quels. Obligatoire sans `ingredientIds` (section « Recherche par ingrédients »). |
 | `sort`            | `RELEVANCE` (par défaut), `DURATION` ou `RATING` (`RecipeSort`).                               |
 | `cursor`, `limit` | Pagination des collections. Le curseur porte `q` et `sort` : présenté avec d'autres valeurs, il est refusé en 422. |
 
@@ -3484,7 +3484,7 @@ incomplet et l'absence d'accents.
 | `RELEVANCE`  | `word_similarity(unaccent(q), unaccent(title))` décroissant, puis `(title, id)`. Une recette trouvée par sa seule description a un score faible. |
 | `DURATION`   | `prep_duration + cook_duration` croissant, puis `id`.                                          |
 | `RATING`     | Note moyenne décroissante, recettes sans note en dernier, puis `id`.                           |
-| Réponse      | `RecipeSearchPage` : `items` en `RecipeSummary`, `nextCursor`, et `total`, le nombre de recettes trouvées sur toutes les pages. |
+| Réponse      | `RecipeSearchPage` : `items` en `RecipeSearchItem` (un `RecipeSummary` et `missingIngredientCount`), `nextCursor`, et `total`, le nombre de recettes trouvées sur toutes les pages. |
 
 La ressemblance ne porte que sur le titre : sur une description longue, un passage ressemble plus souvent à
 `q` par hasard.
@@ -4192,3 +4192,65 @@ n'existe pas encore (section « Autorisation », « Groupes d'utilisateurs »).
   détail, feuille « Votre avis », et « Comment c'était ? » dans « Recette terminée ».
 - L'application affiche une écriture dès son envoi et la défait si l'API la refuse ; hors ligne, l'échec s'affiche,
   sans file d'attente.
+
+## Recherche par ingrédients
+
+Décidé le 2026-12-22.
+
+### Contexte
+
+« Cuisiner avec ce que j'ai » (Accueil, Stock, accueil de Search) promet les recettes faisables avec les
+ingrédients choisis. `GET /recipes` ne cherchait que par texte.
+
+### Décision
+
+`GET /recipes` prend `ingredientIds`, en plus de `q` (section « Recherche de recettes »).
+
+| Sujet          | Règle                                                                                           |
+| -------------- | ----------------------------------------------------------------------------------------------- |
+| `ingredientIds` | 1 à 20 identifiants, le paramètre répété ; triés et dédoublonnés. Un identifiant inconnu ne trouve rien. |
+| Filtre         | La recette contient au moins un des ingrédients. Avec `q`, les deux filtres s'appliquent.       |
+| Requête vide   | Ni `q` ni `ingredientIds` : 422 sur `q`.                                                        |
+| Manquants      | Ingrédients de la recette hors de la liste et hors des basiques de l'appelant (`user_ingredient_preference.is_staple`). |
+| `RELEVANCE`    | Nombre d'ingrédients choisis présents, décroissant ; puis manquants, croissant ; puis la ressemblance du titre à `q` s'il est donné ; puis `(title, id)`. |
+| `DURATION`, `RATING` | Inchangés : le filtre s'applique, pas le classement par ingrédients.                      |
+| Curseur        | Porte aussi la liste triée : présenté avec une autre liste, il est refusé en 422.               |
+| Réponse        | `missingIngredientCount` sur chaque recette, `null` sans `ingredientIds`.                       |
+
+Les basiques comptent comme disponibles : sans cela, presque toute recette manquerait de sel ou d'huile.
+
+### Mise en œuvre
+
+- Deux sous-requêtes corrélées sur `recipe_ingredient`, dont la clé primaire `(recipe_id, ingredient_id)` sert
+  d'index : le nombre d'ingrédients choisis et le nombre de manquants. Elles entrent dans le tri et la position
+  du curseur, `(matched, missing, score, title, id)`.
+- `RecipeSearchRepository` reçoit l'appelant pour lire ses basiques.
+
+### Comportement vérifié
+
+Appels sur l'application, base de développement, basiques de l'utilisateur de développement : sel, poivre,
+huile d'olive.
+
+| Cas                                         | Résultat                                                     |
+| ------------------------------------------- | ------------------------------------------------------------ |
+| Oignon                                      | 3 recettes, de 3 à 5 manquants                               |
+| Œuf, oignon, beurre                         | « Pain perdu » et « Tarte aux poireaux » (2 présents, 3 et 4 manquants), puis 3 recettes à 1 présent ; comptes vérifiés en SQL |
+| `q=tarte` ; `q=tarte` et oignon              | `missingIngredientCount` nul ; aucun résultat                |
+| Page de 1, puis le curseur avec la liste dans l'autre ordre | La page suivante                             |
+| Curseur avec une autre liste                | 422                                                          |
+| Sans paramètre ; `ingredientIds=oignon`     | 422 sur `q` ; 422 sur `ingredientIds`                        |
+| Identifiant inconnu                         | `total` 0                                                    |
+
+### Alternatives écartées
+
+- **Route dédiée** : doublerait la pagination, le tri et le comptage de `GET /recipes`.
+- **Toutes les recettes, triées par manquants** : sans filtre, une recette sans aucun des ingrédients
+  choisis peut passer devant.
+- **Basiques comptés comme manquants** : le sel ou l'huile pèseraient sur presque toutes les recettes.
+
+### À différer
+
+| Sujet                                   | Déclencheur                                                        |
+| --------------------------------------- | ------------------------------------------------------------------ |
+| Quantités en stock                       | Des recettes proposées alors que la quantité ne suffit pas : comparer au stock restant, converti. |
+| Index de `recipe_ingredient.ingredient_id` | Un catalogue assez grand pour que le filtre se voie.              |

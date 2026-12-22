@@ -16,19 +16,20 @@ type SearchRecipesResponses = {
 
 /**
  * `GET /recipes`
- * @summary Search the recipes whose title resembles a text, or whose title or description contains it
+ * @summary Search the recipes whose title resembles a text or whose title or description contains it, and that have one of the given ingredients
  */
 export function searchRecipes<ThrowOnError extends boolean = true>(options: Options<({
   body?: never;
   path?: never;
-  query: ({
+  query?: ({
   cursor?: string;
   limit?: number;
-  q: string;
+  ingredientIds?: string[];
+  q?: string;
   sort?: RecipeSortKey;
 });
   headers?: never;
-}), ThrowOnError>): Unwrappable<RequestResult<SearchRecipesResponses, ThrowOnError>> {
+}), ThrowOnError> = {}): Unwrappable<RequestResult<SearchRecipesResponses, ThrowOnError>> {
   const { client: apiClient = client, ...config } = options
 
   return withUnwrap<RequestResult<SearchRecipesResponses, ThrowOnError>>(apiClient<SearchRecipesResponses, ThrowOnError>({ method: 'GET', url: '/recipes', security: [securitySchemes.bearer], ...config, throwOnError: resolveThrowOnError(config.throwOnError, true) }))

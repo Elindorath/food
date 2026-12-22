@@ -13,20 +13,21 @@ import { queryOptions } from '@tanstack/react-query'
 type SearchRecipesOptions = {
   body?: never;
   path?: never;
-  query: ({
+  query?: ({
   cursor?: string;
   limit?: number;
-  q: string;
+  ingredientIds?: string[];
+  q?: string;
   sort?: RecipeSortKey;
 });
   headers?: never;
 }
 
-export const searchRecipesQueryKey = ({ query }: Omit<SearchRecipesOptions, 'headers'>) => [{ url: '/recipes' }, ...(query ? [query] : [])] as const
+export const searchRecipesQueryKey = ({ query }: Omit<SearchRecipesOptions, 'headers'> = {}) => [{ url: '/recipes' }, ...(query ? [query] : [])] as const
 
 export type SearchRecipesQueryKey = ReturnType<typeof searchRecipesQueryKey>
 
-export function searchRecipesQueryOptions({ query }: SearchRecipesOptions, config: Partial<Omit<RequestConfig, 'path' | 'query' | 'body' | 'headers' | 'cookies' | 'url' | 'throwOnError'>> = {}) {
+export function searchRecipesQueryOptions({ query }: SearchRecipesOptions = {}, config: Partial<Omit<RequestConfig, 'path' | 'query' | 'body' | 'headers' | 'cookies' | 'url' | 'throwOnError'>> = {}) {
   const queryKey = searchRecipesQueryKey({ query })
   return queryOptions<RecipeSearchPage, ResponseErrorConfig<ValidationProblem>, RecipeSearchPage, typeof queryKey>({
    queryKey,
