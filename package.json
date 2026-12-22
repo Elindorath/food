@@ -33,7 +33,7 @@
     "test:drizzle-pg-extended": "yarn workspace drizzle-pg-extended test",
     "test:eslint-plugin-drizzle-pg-dialect": "yarn workspace eslint-plugin-drizzle-pg-dialect test",
     "test:eslint-plugin-drizzle-pg-extended": "yarn workspace eslint-plugin-drizzle-pg-extended test",
-    "lint": "yarn workspaces foreach --all --exclude food --parallel run lint",
+    "lint": "yarn workspaces foreach --all --exclude food --parallel --jobs 4 run lint",
     "lint:backend": "yarn workspace @food/backend lint",
     "lint:design-system": "yarn workspace @food/design-system lint",
     "lint:mobile": "yarn workspace @food/mobile lint",
