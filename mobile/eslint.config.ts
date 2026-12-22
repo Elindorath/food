@@ -185,17 +185,8 @@ export default defineConfig(
     files: [...TYPESCRIPT_FILES, COMMONJS_CONFIG_FILE_GLOB],
     rules: {
       'unicorn/name-replacements': allowNames({
-        // TanStack Query infinite query options
-        getNextPageParam: true,
-        initialPageParam: true,
-        // TanStack Query option
-        mutationFn: true,
-        // TanStack Query infinite query function argument
-        pageParam: true,
         // React Navigation route field
         params: true,
-        // TanStack Query option
-        queryFn: true,
         // Metro resolver option
         sourceExts: true,
       }),

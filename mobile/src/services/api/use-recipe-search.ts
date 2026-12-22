@@ -17,7 +17,6 @@ const recipeSearchesKey = [{ url: '/recipes' }] as const
 
 /** The pages of a search; the first page has no cursor. */
 const recipeSearchOptions = (q: string, sort: RecipeSortKey) => {
-  /* eslint-disable perfectionist/sort-objects -- TanStack Query infers the page type from `queryFn` before `getNextPageParam`. */
   return infiniteQueryOptions({
     initialPageParam: '',
     queryKey: [...recipeSearchesKey, { q, sort }],
@@ -31,7 +30,6 @@ const recipeSearchOptions = (q: string, sort: RecipeSortKey) => {
       return page.nextCursor ?? undefined
     },
   })
-  /* eslint-enable perfectionist/sort-objects */
 }
 
 const selectResults = (pages: InfiniteData<RecipeSearchPage, string>) => {
