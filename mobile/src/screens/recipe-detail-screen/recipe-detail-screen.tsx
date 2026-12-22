@@ -3,17 +3,18 @@ import { ScrollView, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { StyleSheet } from 'react-native-unistyles'
 
-import { KeepAwake } from '@/components/keep-awake'
 import { RecipeDetailControls } from '@/components/recipe/recipe-detail-controls'
 import { RecipeHero } from '@/components/recipe/recipe-hero'
 import { RecipeIngredientsSection } from '@/components/recipe/recipe-ingredients-section'
 import { RecipeIntro } from '@/components/recipe/recipe-intro'
+import { RecipeReviewsSection } from '@/components/recipe/recipe-reviews-section'
 import { RecipeStepsSection } from '@/components/recipe/recipe-steps-section'
 
 import type { ScreenToast } from '@/components/floating-toast'
 import type { Slot } from '@/components/planning/planning'
-import type { UsedIngredient } from '@/components/recipe/finished-recipe'
+import type { FinishChoice, FinishedRecipe } from '@/components/recipe/finished-recipe'
 import type { Ingredient } from '@/components/recipe/ingredient-list'
+import type { RecipeReviewsSectionProps } from '@/components/recipe/recipe-reviews-section'
 import type { Step } from '@/components/recipe/step-list'
 
 type CookingProgress = {
@@ -35,22 +36,32 @@ type RecipeDetailScreenProps = {
   /** From 1 (très facile) to 5 (expert). */
   readonly difficulty?: number;
   readonly dishType?: string;
+
+  /** What « Recette terminée » shows; it is open while there is one. */
+  readonly finished?: FinishedRecipe;
+
   readonly imageUrl?: string;
 
   /** « Terminer » waits, e.g. while the stock is read. */
   readonly isFinishing?: boolean;
 
-  /** Cooking turns ingredients and steps into checklists and keeps the screen awake. */
+  /** Cooking turns ingredients and steps into checklists, and keeps the screen awake. */
   readonly mode?: 'consultation' | 'cooking';
+
   readonly onBack?: () => void;
+
+  /** « Valider » of « Recette terminée » calls it with the review once changed and the checked ingredients, « Ignorer » with neither. */
+  readonly onComplete?: (choice: FinishChoice) => void;
 
   /** Called once the deletion is confirmed. */
   readonly onDelete?: () => void;
+
   readonly onDismissToast?: () => void;
   readonly onEdit?: () => void;
 
   /** Leaves cooking; asks first when steps are checked. */
   readonly onExitCooking?: () => void;
+
   readonly onFinish?: () => void;
 
   /** Closes « Recette terminée » without finishing. */
@@ -58,27 +69,31 @@ type RecipeDetailScreenProps = {
 
   /** Called once a day, a meal and the servings are chosen in « Ajouter au planning ». */
   readonly onPlan?: (slot: Slot, servings: number) => void;
+
   readonly onProgressChange?: (progress: CookingProgress) => void;
 
   /** « Recommencer », once confirmed: the progress is dropped. */
   readonly onRestart?: () => void;
 
+  /** Rates the recipe, changes the review or, with no value, removes it. */
+  readonly onReview?: RecipeReviewsSectionProps['onReview'];
+
   /** Starts cooking, or resumes it. */
   readonly onStartCooking?: () => void;
 
-  /** « Valider » of « Recette terminée » calls it with the checked ingredients, « Ignorer » with none. */
-  readonly onUpdateStock?: (ingredients: UsedIngredient[]) => void;
   readonly preparationTime?: number;
 
   /** Kept between sessions: consultation offers to resume once steps are checked. */
   readonly progress?: CookingProgress;
+
   readonly rating?: number;
+
+  /** « Avis », in consultation, once loaded. */
+  readonly reviews?: RecipeReviewsSectionProps['reviews'];
   readonly servings?: number;
   readonly testID?: string;
-  readonly toast?: ScreenToast;
 
-  /** The ingredients « Recette terminée » shows; it is open while there are some. */
-  readonly usedIngredients?: UsedIngredient[];
+  readonly toast?: ScreenToast;
 }
 
 const NO_PROGRESS: CookingProgress = { ingredients: [], steps: [] }
@@ -89,11 +104,13 @@ const RecipeDetailScreen = ({
   description,
   difficulty,
   dishType,
+  finished,
   imageUrl,
   ingredients,
   isFinishing,
   mode = 'consultation',
   onBack,
+  onComplete,
   onDelete,
   onDismissToast,
   onEdit,
@@ -103,23 +120,22 @@ const RecipeDetailScreen = ({
   onPlan,
   onProgressChange,
   onRestart,
+  onReview,
   onStartCooking,
-  onUpdateStock,
   preparationTime = 0,
   progress = NO_PROGRESS,
   rating,
+  reviews,
   servings,
   steps,
   title,
   toast,
-  usedIngredients,
 }: RecipeDetailScreenProps) => {
   const insets = useSafeAreaInsets()
   const isCooking = mode === 'cooking'
 
   return (
     <View style={styles.screen} testID={testID}>
-      {isCooking && <KeepAwake />}
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <RecipeHero
           dishType={dishType}
@@ -158,13 +174,23 @@ const RecipeDetailScreen = ({
           }
           steps={steps}
         />
+        {
+          !isCooking && reviews !== undefined && onReview !== undefined && (
+            <>
+              <SectionDivider />
+              <RecipeReviewsSection bottomInset={insets.bottom} onReview={onReview} reviews={reviews} topInset={insets.top} />
+            </>
+          )
+        }
       </ScrollView>
       <RecipeDetailControls
         bottomInset={insets.bottom}
         checkedStepCount={progress.steps.length}
+        finished={finished}
         isCooking={isCooking}
         isFinishing={isFinishing}
         onBack={onBack}
+        onComplete={onComplete}
         onDelete={onDelete}
         onDismissToast={onDismissToast}
         onEdit={onEdit}
@@ -174,12 +200,10 @@ const RecipeDetailScreen = ({
         onPlan={onPlan}
         onRestart={onRestart}
         onStartCooking={onStartCooking}
-        onUpdateStock={onUpdateStock}
         servings={servings}
         stepCount={steps.length}
         toast={toast}
         topInset={insets.top}
-        usedIngredients={usedIngredients}
       />
     </View>
   )

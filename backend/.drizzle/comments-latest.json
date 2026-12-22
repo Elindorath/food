@@ -154,6 +154,8 @@
         "recipe_id": null,
         "user_id": null,
         "value": null,
+        "remark": null,
+        "changed_at": null,
         "created_at": null,
         "updated_at": null
       }

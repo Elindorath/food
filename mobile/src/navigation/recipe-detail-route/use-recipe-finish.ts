@@ -1,63 +1,110 @@
+import { msg } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 import { useState } from 'react'
 
 import { isRetryable } from '@/services/api/is-retryable'
 import { useStockConsumption } from '@/services/api/use-stock-consumption'
 
+import type { I18n } from '@lingui/core'
+
 import type { ScreenToast } from '@/components/floating-toast'
-import type { UsedIngredient } from '@/components/recipe/finished-recipe'
+import type { FinishChoice, FinishedRecipe } from '@/components/recipe/finished-recipe'
+import type { ReviewChange } from '@/components/recipe/reviews'
+
+type Finishing = {
+  onFinished: () => void;
+  onReview: (change: ReviewChange) => void;
+
+  /** The review the user has already, which « Recette terminée » starts from. */
+  review: ReviewChange;
+}
+
+/** What « Valider » sent; the Toast says it once the stock, if any, is taken. */
+type Sent = {
+  isReviewed: boolean;
+  isStockTaken: boolean;
+
+  /** Once the stock is taken. */
+  consumedId?: string;
+}
 
 type StockConsumption = ReturnType<typeof useStockConsumption>
 
 const UNDO_DURATION = 5_000
 
-const NO_INGREDIENTS: UsedIngredient[] = []
-
 /**
- * « Terminer » reads what cooking took from the stock and asks in « Recette terminée », or calls onFinished at once when
- * the stock holds none of the ingredients. The stock update ends in a Toast whose « Annuler » gives the stock back.
+ * « Terminer » reads what cooking took from the stock and opens « Recette terminée », which asks for a review and, when
+ * the stock holds some of the ingredients, what to take from it. « Valider » sends the review once changed through
+ * onReview, then takes the ingredients from the stock; « Annuler » of the Toast gives the stock back, not the review.
  */
-export const useRecipeFinish = (recipeId: string, onFinished: () => void) => {
+export const useRecipeFinish = (recipeId: string, { onFinished, onReview, review }: Finishing) => {
   const consumption = useStockConsumption(recipeId)
-  const [usedIngredients, setUsedIngredients] = useState(NO_INGREDIENTS)
-  const [consumedId, setConsumedId] = useState<string>()
-  const toast = useFinishToast(consumption, consumedId, () => {
-    setConsumedId(undefined)
+  const [finished, setFinished] = useState<FinishedRecipe>()
+  const [sent, setSent] = useState<Sent>()
+  const toast = useFinishToast(consumption, sent, () => {
+    setSent(undefined)
   })
 
   return {
+    finished,
     isReading: consumption.isReading,
     toast,
-    usedIngredients,
+
+    /** Finishes cooking, sends the review once changed, and takes `ingredients` from the stock; none, nothing is taken. */
+    complete: ({ ingredients, review: changed }: FinishChoice) => {
+      setFinished(undefined)
+      onFinished()
+
+      if (changed !== undefined) {
+        onReview(changed)
+      }
+
+      const taken = { isReviewed: changed !== undefined, isStockTaken: ingredients.length > 0 }
+
+      setSent(taken)
+
+      if (taken.isStockTaken) {
+        consumption.consume(ingredients, (consumedId) => {
+          setSent({ ...taken, consumedId })
+        })
+      }
+    },
     dismissSheet: () => {
-      setUsedIngredients(NO_INGREDIENTS)
+      setFinished(undefined)
     },
     dismissToast: () => {
       consumption.dismissErrors()
-      setConsumedId(undefined)
+      setSent(undefined)
     },
     finish: (servings: number) => {
       consumption.dismissErrors()
-      setConsumedId(undefined)
+      setSent(undefined)
       consumption.read(servings, (ingredients) => {
-        if (ingredients.length === 0) {
-          onFinished()
-        } else {
-          setUsedIngredients(ingredients)
-        }
+        setFinished({ ingredients, review })
       })
     },
-
-    /** Finishes cooking and takes `ingredients` from the stock; none, nothing is sent. */
-    updateStock: (ingredients: UsedIngredient[]) => {
-      setUsedIngredients(NO_INGREDIENTS)
-      onFinished()
-
-      if (ingredients.length > 0) {
-        consumption.consume(ingredients, setConsumedId)
-      }
-    },
   }
+}
+
+/** Why reading, taking or giving back the stock failed, if it did. */
+const consumptionErrorToast = (consumption: StockConsumption, i18n: I18n): ScreenToast | undefined => {
+  if (consumption.readError !== null) {
+    return errorToast(consumption.readError, i18n._(msg`Le stock n'a pas pu être lu.`), i18n._(msg`Le stock n'a pas pu être lu. Vérifiez la connexion et réessayez.`))
+  }
+
+  if (consumption.consumeError !== null) {
+    return errorToast(
+      consumption.consumeError,
+      i18n._(msg`Le stock n'a pas pu être mis à jour.`),
+      i18n._(msg`Le stock n'a pas pu être mis à jour. Vérifiez la connexion et réessayez.`),
+    )
+  }
+
+  if (consumption.cancelError !== null) {
+    return errorToast(consumption.cancelError, i18n._(msg`Le retrait n'a pas pu être annulé.`), i18n._(msg`Le retrait n'a pas pu être annulé. Vérifiez la connexion et réessayez.`))
+  }
+
+  return undefined
 }
 
 /** @param retry - Shown when the request may succeed once sent again, e.g. offline. */
@@ -65,28 +112,22 @@ const errorToast = (error: Error, failure: string, retry: string): ScreenToast =
   return { message: isRetryable(error) ? retry : failure, variant: 'error' }
 }
 
-/** « Stock mis à jour » with « Annuler », which gives back `consumedId` then calls onUndone; or why a step failed. */
-const useFinishToast = (consumption: StockConsumption, consumedId: string | undefined, onUndone: () => void): ScreenToast | undefined => {
-  const { t } = useLingui()
+/**
+ * « Avis enregistré »; « Stock mis à jour » or « Avis et stock enregistrés » with « Annuler », which gives the stock back
+ * then calls onUndone; or why a step failed.
+ */
+const useFinishToast = (consumption: StockConsumption, sent: Sent | undefined, onUndone: () => void): ScreenToast | undefined => {
+  const { i18n, t } = useLingui()
+  const failure = consumptionErrorToast(consumption, i18n)
 
-  if (consumption.readError !== null) {
-    return errorToast(consumption.readError, t`Le stock n'a pas pu être lu.`, t`Le stock n'a pas pu être lu. Vérifiez la connexion et réessayez.`)
+  if (failure !== undefined || sent === undefined) {
+    return failure
   }
 
-  if (consumption.consumeError !== null) {
-    return errorToast(
-      consumption.consumeError,
-      t`Le stock n'a pas pu être mis à jour.`,
-      t`Le stock n'a pas pu être mis à jour. Vérifiez la connexion et réessayez.`,
-    )
-  }
-
-  if (consumption.cancelError !== null) {
-    return errorToast(consumption.cancelError, t`Le retrait n'a pas pu être annulé.`, t`Le retrait n'a pas pu être annulé. Vérifiez la connexion et réessayez.`)
-  }
+  const { consumedId, isReviewed, isStockTaken } = sent
 
   if (consumedId === undefined) {
-    return undefined
+    return (isReviewed && !isStockTaken) ? { message: t`Avis enregistré`, variant: 'success' } : undefined
   }
 
   return {
@@ -98,7 +139,7 @@ const useFinishToast = (consumption: StockConsumption, consumedId: string | unde
       },
     },
     duration: UNDO_DURATION,
-    message: t`Stock mis à jour`,
+    message: isReviewed ? t`Avis et stock enregistrés` : t`Stock mis à jour`,
     variant: 'success',
   }
 }

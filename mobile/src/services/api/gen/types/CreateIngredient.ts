@@ -29,5 +29,5 @@ export type CreateIngredient = {
   /**
    * @description How the ingredient is measured: it takes every unit of these dimensions.
    */
-  measures: CreateIngredientMeasuresEnumKey[];
+  measures: [CreateIngredientMeasuresEnumKey, ...('MASS' | 'VOLUME' | 'COUNT')[]];
 }

@@ -41,6 +41,7 @@ const LEEK = '019b0f7e-0000-7000-8000-0000000f0001'
 const CREAM = '019b0f7e-0000-7000-8000-0000000f0002'
 const UNKNOWN_INGREDIENT = '019b0f7e-0000-7000-8000-0000000f0003'
 const RETIREMENT = Temporal.Instant.from('2026-12-01T00:00:00Z')
+const RATED_AT = Temporal.Instant.from('2026-12-01T20:00:00Z')
 
 const createRepository = (drizzleService: DrizzleService) => {
   const transactions = new Transactions(drizzleService)
@@ -81,8 +82,8 @@ const insertRecipes = async (drizzleService: DrizzleService) => {
       .where(queryCondition(eq(recipeTable.id, RECIPE_A2)))
     await current.insert(savedRecipeTable).values(insertValues(savedRecipeTable, [{ recipeId: RECIPE_B1, userId: USER_A }]))
     await current.insert(recipeRatingTable).values(insertValues(recipeRatingTable, [
-      { recipeId: RECIPE_A1, userId: USER_A, value: 4 },
-      { recipeId: RECIPE_A1, userId: USER_B, value: 5 },
+      { recipeId: RECIPE_A1, userId: USER_A, changedAt: RATED_AT, value: 4 },
+      { recipeId: RECIPE_A1, userId: USER_B, changedAt: RATED_AT, value: 5 },
     ]))
   })
 }

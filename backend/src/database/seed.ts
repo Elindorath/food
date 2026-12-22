@@ -198,11 +198,13 @@ const stockLines = [
   ['019b0000-0000-7000-8000-0000000005a8', 'Persil', null, null, 'produce', 4],
 ] as const
 
+const RATED_AT = Temporal.Instant.from('2026-12-01T20:00:00Z')
+
 const ratings = [
-  { recipeId: RECIPE_A1, userId: USER_A, value: 4 },
-  { recipeId: RECIPE_A1, userId: USER_B, value: 5 },
-  { recipeId: RECIPE_A2, userId: USER_A, value: 3 },
-  { recipeId: RECIPE_B1, userId: USER_B, value: 4 },
+  { recipeId: RECIPE_A1, userId: USER_A, changedAt: RATED_AT, remark: 'Parfait avec une pincée de fleur de sel.', value: 4 },
+  { recipeId: RECIPE_A1, userId: USER_B, changedAt: RATED_AT, remark: null, value: 5 },
+  { recipeId: RECIPE_A2, userId: USER_A, changedAt: RATED_AT, remark: 'Un peu moins de sucre la prochaine fois.', value: 3 },
+  { recipeId: RECIPE_B1, userId: USER_B, changedAt: RATED_AT, remark: null, value: 4 },
 ]
 /* eslint-enable @typescript-eslint/no-magic-numbers, sonarjs/no-duplicate-string */
 // cspell:enable

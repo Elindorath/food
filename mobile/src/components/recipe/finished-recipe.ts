@@ -1,3 +1,17 @@
+import type { ReviewChange } from './reviews'
+
+/** « Valider »: the review once changed, and the ingredients still checked. */
+type FinishChoice = {
+  ingredients: UsedIngredient[];
+  review?: ReviewChange;
+}
+
+/** What « Recette terminée » shows: the review the user has already, and the ingredients the stock holds. */
+type FinishedRecipe = {
+  ingredients: UsedIngredient[];
+  review: ReviewChange;
+}
+
 /** An ingredient of the recipe found in the stock: what cooking takes of it and what is left, in the unit of the recipe. */
 type UsedIngredient = {
   ingredientId: string;
@@ -15,4 +29,4 @@ type UsedIngredient = {
   unitCode: string;
 }
 
-export type { UsedIngredient }
+export type { FinishChoice, FinishedRecipe, UsedIngredient }

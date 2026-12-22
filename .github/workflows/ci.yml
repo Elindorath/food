@@ -20,6 +20,8 @@ jobs:
           - build
           - i18n:check
           - expo:check
+          # Regenerates the contract and the client: a difference from the committed files fails.
+          - openapi:check
     steps:
       - name: Checkout repository
         id: checkout

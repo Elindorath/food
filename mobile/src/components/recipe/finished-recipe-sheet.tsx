@@ -1,4 +1,4 @@
-import { BottomSheet, SelectableItem, spacing, Text } from '@food/design-system'
+import { BottomSheet, FormField, Rating, SelectableItem, spacing, Text } from '@food/design-system'
 import { msg, plural } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { useState } from 'react'
@@ -9,17 +9,18 @@ import { formatQuantity } from '@/utils/formatters'
 
 import type { I18n } from '@lingui/core'
 
-import type { UsedIngredient } from './finished-recipe'
+import type { FinishChoice, FinishedRecipe, UsedIngredient } from './finished-recipe'
+import type { ReviewChange } from './reviews'
 
 type FinishedRecipeSheetProps = {
-  /** The ingredients of the recipe the stock holds; the sheet is open while there are some. */
-  readonly ingredients: UsedIngredient[];
 
-
-  /** « Valider » calls it with the checked ingredients, « Ignorer » with none. */
-  readonly onUpdateStock: (ingredients: UsedIngredient[]) => void;
+  /** « Valider » calls it with the review once changed and the checked ingredients, « Ignorer » with neither. */
+  readonly onComplete: (choice: FinishChoice) => void;
   readonly servings: number;
   readonly bottomInset?: number;
+
+  /** What the sheet shows; it is open while there is one. */
+  readonly finished?: FinishedRecipe;
 
   /** Closes the sheet without finishing. */
   readonly onDismiss?: () => void;
@@ -33,14 +34,24 @@ type UsedIngredientRowProps = {
   readonly showDivider: boolean;
 }
 
-/** « Recette terminée »: what cooking took from the stock, each ingredient checked until unchecked. */
-export const FinishedRecipeSheet = ({ bottomInset, ingredients, onDismiss, onUpdateStock, servings, topInset }: FinishedRecipeSheetProps) => {
-  const { i18n, t } = useLingui()
-  const [unchecked, setUnchecked] = useState<string[]>([])
+const MAX_REMARK_LENGTH = 1_000
+const NO_INGREDIENTS: UsedIngredient[] = []
+const NO_REVIEW: ReviewChange = {}
 
-  const finish = (taken: UsedIngredient[]) => {
+/**
+ * « Recette terminée »: « Comment c'était ? », starting from the review the user has already, then, when the stock holds
+ * some of the ingredients, what cooking took from it, each ingredient checked until unchecked.
+ */
+export const FinishedRecipeSheet = ({ bottomInset, finished, onComplete, onDismiss, servings, topInset }: FinishedRecipeSheetProps) => {
+  const { i18n, t } = useLingui()
+  const ingredients = finished?.ingredients ?? NO_INGREDIENTS
+  const review = finished?.review ?? NO_REVIEW
+  const [unchecked, setUnchecked] = useState<string[]>([])
+  const [draft, setDraft] = useDraft(finished, review)
+
+  const complete = (choice: FinishChoice) => {
     setUnchecked([])
-    onUpdateStock(taken)
+    onComplete(choice)
   }
 
   return (
@@ -50,15 +61,18 @@ export const FinishedRecipeSheet = ({ bottomInset, ingredients, onDismiss, onUpd
           {
             label: t`Ignorer`,
             onPress: () => {
-              finish([])
+              complete({ ingredients: [] })
             },
           },
           {
             label: t`Valider`,
             onPress: () => {
-              finish(ingredients.filter(({ ingredientId }) => {
-                return !unchecked.includes(ingredientId)
-              }))
+              complete({
+                ingredients: ingredients.filter(({ ingredientId }) => {
+                  return !unchecked.includes(ingredientId)
+                }),
+                review: isChanged(review, draft) ? draft : undefined,
+              })
             },
           },
         ]
@@ -72,39 +86,80 @@ export const FinishedRecipeSheet = ({ bottomInset, ingredients, onDismiss, onUpd
       }
       title={t`Recette terminée`}
       topInset={topInset}
-      visible={ingredients.length > 0}
+      visible={finished !== undefined}
     >
-      <View style={styles.content}>
-        <View style={styles.intro}>
-          <Text variant="h5">
-            <Trans>
-              {'Mettre à jour le stock'}
-            </Trans>
-          </Text>
-          <Text textColor="secondary" variant="bodySmall">
-            {formatHelp(i18n, servings)}
-          </Text>
-        </View>
-        <View>
-          {
-            ingredients.map((ingredient, index) => {
-              return (
-                <UsedIngredientRow
-                  checked={!unchecked.includes(ingredient.ingredientId)}
-                  ingredient={ingredient}
-                  key={ingredient.ingredientId}
-                  onChange={
-                    (isChecked) => {
-                      setUnchecked(isChecked ? without(unchecked, ingredient.ingredientId) : [...unchecked, ingredient.ingredientId])
-                    }
+      {
+        finished !== undefined && (
+          <View style={styles.content}>
+            <View style={styles.part}>
+              <Text variant="h5">
+                <Trans>
+                  {'Comment c’était ?'}
+                </Trans>
+              </Text>
+              <Rating
+                accessibilityLabel={t`Votre note`}
+                onChange={
+                  (value) => {
+                    setDraft({ ...draft, value })
                   }
-                  showDivider={index < ingredients.length - 1}
-                />
+                }
+                size="large"
+                value={draft.value ?? 0}
+              />
+              <FormField
+                editable={draft.value !== undefined}
+                helperText={t`Facultative.`}
+                label={t`Remarque`}
+                maxLength={MAX_REMARK_LENGTH}
+                onChangeText={
+                  (remark) => {
+                    setDraft({ ...draft, remark })
+                  }
+                }
+                placeholder={t`Une remarque pour la prochaine fois ?`}
+                value={draft.remark ?? ''}
+                multiline
+              />
+            </View>
+            {
+              ingredients.length > 0 && (
+                <View style={styles.part}>
+                  <View style={styles.intro}>
+                    <Text variant="h5">
+                      <Trans>
+                        {'Mettre à jour le stock'}
+                      </Trans>
+                    </Text>
+                    <Text textColor="secondary" variant="bodySmall">
+                      {formatHelp(i18n, servings)}
+                    </Text>
+                  </View>
+                  <View>
+                    {
+                      ingredients.map((ingredient, index) => {
+                        return (
+                          <UsedIngredientRow
+                            checked={!unchecked.includes(ingredient.ingredientId)}
+                            ingredient={ingredient}
+                            key={ingredient.ingredientId}
+                            onChange={
+                              (isChecked) => {
+                                setUnchecked(isChecked ? without(unchecked, ingredient.ingredientId) : [...unchecked, ingredient.ingredientId])
+                              }
+                            }
+                            showDivider={index < ingredients.length - 1}
+                          />
+                        )
+                      })
+                    }
+                  </View>
+                </View>
               )
-            })
-          }
-        </View>
-      </View>
+            }
+          </View>
+        )
+      }
     </BottomSheet>
   )
 }
@@ -119,6 +174,11 @@ const formatHelp = (i18n: I18n, servings: number) => {
     one: 'Ingrédients utilisés pour # portion. Décochez ce que vous n’avez pas pris dans le stock.',
     other: 'Ingrédients utilisés pour # portions. Décochez ce que vous n’avez pas pris dans le stock.',
   })}`)
+}
+
+/** A remark without a rating is not a review: only a changed rating, or a changed remark under one, counts. */
+const isChanged = (review: ReviewChange, draft: ReviewChange) => {
+  return draft.value !== undefined && (draft.value !== review.value || (draft.remark ?? '').trim() !== (review.remark ?? '').trim())
 }
 
 /** « −250 g » taken, then « Reste 750 g », or « Épuisé (la recette en demande 200 g) » when cooking empties the stock. */
@@ -143,6 +203,19 @@ const UsedIngredientRow = ({ checked, ingredient, onChange, showDivider }: UsedI
   )
 }
 
+/** The review being written, started again from `review` at each opening of the sheet. */
+const useDraft = (finished: FinishedRecipe | undefined, review: ReviewChange) => {
+  const [draft, setDraft] = useState(review)
+  const [shown, setShown] = useState(finished)
+
+  if (finished !== shown) {
+    setShown(finished)
+    setDraft(review)
+  }
+
+  return [draft, setDraft] as const
+}
+
 const without = (ids: string[], id: string) => {
   return ids.filter((other) => {
     return other !== id
@@ -151,9 +224,12 @@ const without = (ids: string[], id: string) => {
 
 const styles = StyleSheet.create({
   content: {
-    gap: spacing['3'],
+    gap: spacing['6'],
   },
   intro: {
     gap: spacing['1'],
+  },
+  part: {
+    gap: spacing['3'],
   },
 })

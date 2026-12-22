@@ -15,6 +15,7 @@ import type { RecipeSearchPosition, RecipeSort } from './recipe-search.repositor
 
 // cspell:words carbonara carbonarra Blanquette blanquete brûlée crème Mijotée veau végétarienne
 const USER = '019b0f7e-0000-7000-8000-0000000a0001'
+const RATED_AT = Temporal.Instant.from('2026-12-01T20:00:00Z')
 const PRINCIPAL = { sessionId: 'session', userId: USER }
 
 const CARBONARA = { id: '019b0f7e-0000-7000-8000-0000000b0001', title: 'Spaghetti carbonara' }
@@ -53,8 +54,8 @@ const insertRecipes = async (drizzleService: DrizzleService) => {
       { ...recipe, ...DELETED, deletedAt: Temporal.Instant.from('2026-12-01T00:00:00Z') },
     ]))
     await current.insert(recipeRatingTable).values(insertValues(recipeRatingTable, [
-      { recipeId: CARBONARA.id, userId: USER, value: 3 },
-      { recipeId: CREME_BRULEE.id, userId: USER, value: 5 },
+      { recipeId: CARBONARA.id, userId: USER, changedAt: RATED_AT, value: 3 },
+      { recipeId: CREME_BRULEE.id, userId: USER, changedAt: RATED_AT, value: 5 },
     ]))
   })
 

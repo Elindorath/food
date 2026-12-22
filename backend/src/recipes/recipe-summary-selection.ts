@@ -23,8 +23,9 @@ const averageRating = aggregateSubquery(
     .from(recipeRatingTable)
     .where(queryCondition(ratingOfRecipe))
 )
+// A removed rating keeps its row with a null value, which neither aggregate counts.
 const ratingCount = aggregateSubquery(
-  queryBuilder.select({ value: count() }).from(recipeRatingTable)
+  queryBuilder.select({ value: count(recipeRatingTable.value) }).from(recipeRatingTable)
     .where(queryCondition(ratingOfRecipe))
 )
 
@@ -67,4 +68,4 @@ const toRecipeSummary = (row: RecipeSummaryRow): RecipeSummary => {
   }
 }
 
-export { averageRating, queryBuilder, recipeSummarySelection, toRecipeSummary }
+export { averageRating, queryBuilder, ratingCount, recipeSummarySelection, toRecipeSummary }

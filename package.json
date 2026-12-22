@@ -43,6 +43,7 @@
     "lint:eslint-plugin-drizzle-pg-extended": "yarn workspace eslint-plugin-drizzle-pg-extended lint",
     "type-check": "yarn workspaces foreach --all --exclude food --parallel run type-check",
     "i18n:check": "yarn workspace @food/mobile i18n:check",
+    "openapi:check": "yarn workspace @food/backend build && yarn workspace @food/backend openapi:generate && yarn workspace @food/backend openapi:lint && yarn workspace @food/mobile kubb generate && git add --intent-to-add -- backend/openapi.json mobile/src/services/api/gen && git diff --exit-code -- backend/openapi.json mobile/src/services/api/gen",
     "expo:check": "yarn workspace @food/mobile expo install --check && yarn workspace @food/design-system expo install --check"
   },
   "devDependencies": {

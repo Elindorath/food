@@ -13,7 +13,7 @@ import { CookingOverlays } from './cooking-overlays'
 import { RecipeActions } from './recipe-actions'
 import { RecipeDetailFooter } from './recipe-detail-footer'
 
-import type { UsedIngredient } from './finished-recipe'
+import type { FinishChoice, FinishedRecipe } from './finished-recipe'
 
 export type RecipeDetailControlsProps = {
   readonly checkedStepCount: number;
@@ -21,17 +21,26 @@ export type RecipeDetailControlsProps = {
   readonly stepCount: number;
   readonly bottomInset?: number;
 
+  /** What « Recette terminée » shows; it is open while there is one. */
+  readonly finished?: FinishedRecipe;
+
   /** « Terminer » waits, e.g. while the stock is read. */
   readonly isFinishing?: boolean;
+
   readonly onBack?: () => void;
+
+  /** « Valider » of « Recette terminée » calls it with the review once changed and the checked ingredients, « Ignorer » with neither. */
+  readonly onComplete?: (choice: FinishChoice) => void;
 
   /** Called once the deletion is confirmed. */
   readonly onDelete?: () => void;
+
   readonly onDismissToast?: () => void;
   readonly onEdit?: () => void;
 
   /** Leaves cooking; asks first when steps are checked. */
   readonly onExitCooking?: () => void;
+
   readonly onFinish?: () => void;
 
   /** Closes « Recette terminée » without finishing. */
@@ -45,24 +54,21 @@ export type RecipeDetailControlsProps = {
 
   /** Starts cooking, or resumes it. */
   readonly onStartCooking?: () => void;
-
-  /** « Valider » of « Recette terminée » calls it with the checked ingredients, « Ignorer » with none. */
-  readonly onUpdateStock?: (ingredients: UsedIngredient[]) => void;
   readonly servings?: number;
   readonly toast?: ScreenToast;
-  readonly topInset?: number;
 
-  /** The ingredients « Recette terminée » shows; it is open while there are some. */
-  readonly usedIngredients?: UsedIngredient[];
+  readonly topInset?: number;
 }
 
 /** The back and actions buttons over the photo, the footer, and the sheets and dialogs they open. */
 export const RecipeDetailControls = ({
   bottomInset = 0,
   checkedStepCount,
+  finished,
   isCooking,
   isFinishing,
   onBack,
+  onComplete,
   onDelete,
   onDismissToast,
   onEdit,
@@ -72,12 +78,10 @@ export const RecipeDetailControls = ({
   onPlan,
   onRestart,
   onStartCooking,
-  onUpdateStock,
   servings = DEFAULT_SERVINGS,
   stepCount,
   toast,
   topInset = 0,
-  usedIngredients = NO_INGREDIENTS,
 }: RecipeDetailControlsProps) => {
   const { t } = useLingui()
   const [areActionsVisible, setAreActionsVisible] = useState(false)
@@ -186,23 +190,21 @@ export const RecipeDetailControls = ({
         bottomInset={bottomInset}
         checkedStepCount={checkedStepCount}
         dialog={dialog}
+        finished={finished}
         onClose={closeDialog}
+        onComplete={onComplete}
         onExitCooking={onExitCooking}
         onFinishDismiss={onFinishDismiss}
         onRestart={onRestart}
-        onUpdateStock={onUpdateStock}
         servings={servings}
         stepCount={stepCount}
         topInset={topInset}
-        usedIngredients={usedIngredients}
       />
     </>
   )
 }
 
 const DEFAULT_SERVINGS = 4
-
-const NO_INGREDIENTS: UsedIngredient[] = []
 
 // The back and actions buttons sit 6 below the status bar, 4 from the edges.
 const TOP_ACTIONS_OFFSET = 6

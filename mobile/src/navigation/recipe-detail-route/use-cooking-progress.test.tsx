@@ -100,6 +100,7 @@ describe(useCookingProgress, () => {
     await renderDetail()
     await fireEvent.press(await screen.findByText('Reprendre · 1 / 1'))
     await fireEvent.press(screen.getByText('Terminer'))
+    await fireEvent.press(await screen.findByText('Ignorer'))
 
     await expect(screen.findByText('Commencer la recette')).resolves.toBeOnTheScreen()
 
