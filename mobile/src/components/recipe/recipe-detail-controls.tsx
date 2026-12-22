@@ -1,5 +1,4 @@
-import { Dialog, IconButton, spacing } from '@food/design-system'
-import { msg, plural } from '@lingui/core/macro'
+import { IconButton, spacing } from '@food/design-system'
 import { useLingui } from '@lingui/react/macro'
 import { useState } from 'react'
 import { View } from 'react-native'
@@ -10,16 +9,20 @@ import type { ScreenToast } from '../floating-toast'
 import { AddToPlanningSheet } from '../planning/add-to-planning-sheet'
 import type { Slot } from '../planning/planning'
 
+import { CookingOverlays } from './cooking-overlays'
 import { RecipeActions } from './recipe-actions'
 import { RecipeDetailFooter } from './recipe-detail-footer'
 
-import type { I18n } from '@lingui/core'
+import type { UsedIngredient } from './finished-recipe'
 
 export type RecipeDetailControlsProps = {
   readonly checkedStepCount: number;
   readonly isCooking: boolean;
   readonly stepCount: number;
   readonly bottomInset?: number;
+
+  /** « Terminer » waits, e.g. while the stock is read. */
+  readonly isFinishing?: boolean;
   readonly onBack?: () => void;
 
   /** Called once the deletion is confirmed. */
@@ -31,6 +34,9 @@ export type RecipeDetailControlsProps = {
   readonly onExitCooking?: () => void;
   readonly onFinish?: () => void;
 
+  /** Closes « Recette terminée » without finishing. */
+  readonly onFinishDismiss?: () => void;
+
   /** Called once a day, a meal and the servings are chosen. */
   readonly onPlan?: (slot: Slot, servings: number) => void;
 
@@ -39,9 +45,15 @@ export type RecipeDetailControlsProps = {
 
   /** Starts cooking, or resumes it. */
   readonly onStartCooking?: () => void;
+
+  /** « Valider » of « Recette terminée » calls it with the checked ingredients, « Ignorer » with none. */
+  readonly onUpdateStock?: (ingredients: UsedIngredient[]) => void;
   readonly servings?: number;
   readonly toast?: ScreenToast;
   readonly topInset?: number;
+
+  /** The ingredients « Recette terminée » shows; it is open while there are some. */
+  readonly usedIngredients?: UsedIngredient[];
 }
 
 /** The back and actions buttons over the photo, the footer, and the sheets and dialogs they open. */
@@ -49,21 +61,25 @@ export const RecipeDetailControls = ({
   bottomInset = 0,
   checkedStepCount,
   isCooking,
+  isFinishing,
   onBack,
   onDelete,
   onDismissToast,
   onEdit,
   onExitCooking,
   onFinish,
+  onFinishDismiss,
   onPlan,
   onRestart,
   onStartCooking,
+  onUpdateStock,
   servings = DEFAULT_SERVINGS,
   stepCount,
   toast,
   topInset = 0,
+  usedIngredients = NO_INGREDIENTS,
 }: RecipeDetailControlsProps) => {
-  const { i18n, t } = useLingui()
+  const { t } = useLingui()
   const [areActionsVisible, setAreActionsVisible] = useState(false)
   const [isPlanningVisible, setIsPlanningVisible] = useState(false)
   const [dialog, setDialog] = useState<'exit' | 'restart'>()
@@ -122,6 +138,7 @@ export const RecipeDetailControls = ({
         bottomInset={bottomInset}
         checkedStepCount={checkedStepCount}
         isCooking={isCooking}
+        isFinishing={isFinishing}
         onFinish={onFinish}
         onPlan={
           onPlan && (() => {
@@ -165,61 +182,27 @@ export const RecipeDetailControls = ({
         topInset={topInset}
         visible={areActionsVisible}
       />
-      <Dialog
-        actions={
-          [
-            { label: t`Continuer`, onPress: closeDialog, variant: 'secondary' },
-            { label: t`Quitter`, variant: 'primary', onPress: () => {
-              closeDialog()
-              onExitCooking?.()
-            } },
-          ]
-        }
-        message={formatExitMessage(i18n, checkedStepCount, stepCount)}
-        onDismiss={closeDialog}
-        title={t`Quitter le mode cuisine ?`}
-        visible={dialog === 'exit'}
-      />
-      <Dialog
-        actions={
-          [
-            { label: t`Annuler`, onPress: closeDialog, variant: 'secondary' },
-            {
-              label: t`Recommencer`,
-              variant: 'destructive',
-              onPress: () => {
-                closeDialog()
-                onRestart?.()
-              },
-            },
-          ]
-        }
-        message={formatRestartMessage(i18n, checkedStepCount)}
-        onDismiss={closeDialog}
-        title={t`Recommencer la recette ?`}
-        visible={dialog === 'restart'}
+      <CookingOverlays
+        bottomInset={bottomInset}
+        checkedStepCount={checkedStepCount}
+        dialog={dialog}
+        onClose={closeDialog}
+        onExitCooking={onExitCooking}
+        onFinishDismiss={onFinishDismiss}
+        onRestart={onRestart}
+        onUpdateStock={onUpdateStock}
+        servings={servings}
+        stepCount={stepCount}
+        topInset={topInset}
+        usedIngredients={usedIngredients}
       />
     </>
   )
 }
 
-/** @param checked - At least 1 */
-const formatExitMessage = (i18n: I18n, checked: number, total: number) => {
-  return i18n._(msg`${plural(checked, {
-    one: `# étape sur ${total} est cochée. Elle le restera : vous pourrez reprendre la recette plus tard.`,
-    other: `# étapes sur ${total} sont cochées. Elles le resteront : vous pourrez reprendre la recette plus tard.`,
-  })}`)
-}
-
-/** @param checked - At least 1 */
-const formatRestartMessage = (i18n: I18n, checked: number) => {
-  return i18n._(msg`${plural(checked, {
-    one: 'L’étape cochée sera décochée. Cette action est définitive.',
-    other: 'Les # étapes cochées seront décochées. Cette action est définitive.',
-  })}`)
-}
-
 const DEFAULT_SERVINGS = 4
+
+const NO_INGREDIENTS: UsedIngredient[] = []
 
 // The back and actions buttons sit 6 below the status bar, 4 from the edges.
 const TOP_ACTIONS_OFFSET = 6

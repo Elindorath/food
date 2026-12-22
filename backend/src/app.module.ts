@@ -14,6 +14,7 @@ import { MealPlanModule } from './meal-plan/meal-plan.module.ts'
 import { RecipesModule } from './recipes/recipes.module.ts'
 import { ShoppingListModule } from './shopping-list/shopping-list.module.ts'
 import { StockModule } from './stock/stock.module.ts'
+import { StockConsumptionModule } from './stock-consumption/stock-consumption.module.ts'
 import { StorageLocationKindsModule } from './storage-location-kinds/storage-location-kinds.module.ts'
 import { UnitsModule } from './units/units.module.ts'
 import { UsersModule } from './users/users.module.ts'
@@ -38,6 +39,7 @@ const loggerParameters = getLoggerParameters(getLogConfig())
     MealPlanModule,
     RecipesModule,
     ShoppingListModule,
+    StockConsumptionModule,
     StockModule,
     StorageLocationKindsModule,
     UnitsModule,

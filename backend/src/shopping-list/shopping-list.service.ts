@@ -5,6 +5,7 @@ import { capped } from '../common/capped-instant.ts'
 import { instantOfUuidv7 } from '../common/zod/client-id-schema.ts'
 import { Transactions } from '../database/transactions.ts'
 import { ProblemException } from '../problems/problem.ts'
+import { toConversionTables } from '../units/unit-conversion.ts'
 
 import { ShoppingListRepository } from './shopping-list.repository.ts'
 import { computeShoppingList } from './shopping-list-calculation.ts'
@@ -160,19 +161,14 @@ class ShoppingListService {
       ])
 
       return computeShoppingList({
+        ...toConversionTables(units, gramsPerUnit),
         added,
         coverages,
-        gramsPerUnit: new Map(gramsPerUnit.flatMap(({ ingredientId, gramsPerUnit: grams, unitCode }) => {
-          return grams === null ? [] : [[`${ingredientId}:${unitCode}`, grams] as const]
-        })),
         ingredients: new Map(ingredients.map(({ id, ...ingredient }) => {
           return [id, ingredient]
         })),
         mealNeeds,
         stock,
-        units: new Map(units.map(({ code, ...unit }) => {
-          return [code, unit]
-        })),
       })
     })
   }

@@ -14,13 +14,24 @@ type ScreenToast = {
   message: string;
   variant: ToastVariant;
   action?: ToastProps['action'];
+
+  /** In milliseconds; the Toast's own default when absent. */
+  duration?: number;
 }
 
 /** A Toast over the bottom of its parent. */
 const FloatingToast = ({ onDismiss, toast }: FloatingToastProps) => {
   return (
     <View pointerEvents="box-none" style={styles.toast}>
-      <Toast action={toast.action} key={toast.message} message={toast.message} onDismiss={onDismiss} variant={toast.variant} />
+      <Toast
+        action={toast.action}
+        duration={toast.duration}
+        key={toast.message}
+        message={toast.message}
+        onDismiss={onDismiss}
+        testID="screen-toast"
+        variant={toast.variant}
+      />
     </View>
   )
 }

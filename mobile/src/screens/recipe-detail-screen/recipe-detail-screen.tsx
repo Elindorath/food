@@ -12,6 +12,7 @@ import { RecipeStepsSection } from '@/components/recipe/recipe-steps-section'
 
 import type { ScreenToast } from '@/components/floating-toast'
 import type { Slot } from '@/components/planning/planning'
+import type { UsedIngredient } from '@/components/recipe/finished-recipe'
 import type { Ingredient } from '@/components/recipe/ingredient-list'
 import type { Step } from '@/components/recipe/step-list'
 
@@ -36,6 +37,9 @@ type RecipeDetailScreenProps = {
   readonly dishType?: string;
   readonly imageUrl?: string;
 
+  /** « Terminer » waits, e.g. while the stock is read. */
+  readonly isFinishing?: boolean;
+
   /** Cooking turns ingredients and steps into checklists and keeps the screen awake. */
   readonly mode?: 'consultation' | 'cooking';
   readonly onBack?: () => void;
@@ -49,12 +53,18 @@ type RecipeDetailScreenProps = {
   readonly onExitCooking?: () => void;
   readonly onFinish?: () => void;
 
+  /** Closes « Recette terminée » without finishing. */
+  readonly onFinishDismiss?: () => void;
+
   /** Called once a day, a meal and the servings are chosen in « Ajouter au planning ». */
   readonly onPlan?: (slot: Slot, servings: number) => void;
   readonly onProgressChange?: (progress: CookingProgress) => void;
 
   /** Starts cooking, or resumes it. */
   readonly onStartCooking?: () => void;
+
+  /** « Valider » of « Recette terminée » calls it with the checked ingredients, « Ignorer » with none. */
+  readonly onUpdateStock?: (ingredients: UsedIngredient[]) => void;
   readonly preparationTime?: number;
 
   /** Kept between sessions: consultation offers to resume once steps are checked. */
@@ -63,6 +73,9 @@ type RecipeDetailScreenProps = {
   readonly servings?: number;
   readonly testID?: string;
   readonly toast?: ScreenToast;
+
+  /** The ingredients « Recette terminée » shows; it is open while there are some. */
+  readonly usedIngredients?: UsedIngredient[];
 }
 
 const NO_PROGRESS: CookingProgress = { ingredients: [], steps: [] }
@@ -75,6 +88,7 @@ const RecipeDetailScreen = ({
   dishType,
   imageUrl,
   ingredients,
+  isFinishing,
   mode = 'consultation',
   onBack,
   onDelete,
@@ -82,9 +96,11 @@ const RecipeDetailScreen = ({
   onEdit,
   onExitCooking,
   onFinish,
+  onFinishDismiss,
   onPlan,
   onProgressChange,
   onStartCooking,
+  onUpdateStock,
   preparationTime = 0,
   progress = NO_PROGRESS,
   rating,
@@ -92,6 +108,7 @@ const RecipeDetailScreen = ({
   steps,
   title,
   toast,
+  usedIngredients,
 }: RecipeDetailScreenProps) => {
   const insets = useSafeAreaInsets()
   const isCooking = mode === 'cooking'
@@ -142,12 +159,14 @@ const RecipeDetailScreen = ({
         bottomInset={insets.bottom}
         checkedStepCount={progress.steps.length}
         isCooking={isCooking}
+        isFinishing={isFinishing}
         onBack={onBack}
         onDelete={onDelete}
         onDismissToast={onDismissToast}
         onEdit={onEdit}
         onExitCooking={onExitCooking}
         onFinish={onFinish}
+        onFinishDismiss={onFinishDismiss}
         onPlan={onPlan}
         onRestart={
           () => {
@@ -155,10 +174,12 @@ const RecipeDetailScreen = ({
           }
         }
         onStartCooking={onStartCooking}
+        onUpdateStock={onUpdateStock}
         servings={servings}
         stepCount={steps.length}
         toast={toast}
         topInset={insets.top}
+        usedIngredients={usedIngredients}
       />
     </View>
   )

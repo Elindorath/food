@@ -72,6 +72,14 @@ COMMENT ON TABLE "shopping_item_source" IS 'kind:component';
 COMMENT ON TABLE "shopping_item" IS 'kind:entity';
 --> statement-breakpoint
 
+-- "stock_adjustment"
+COMMENT ON TABLE "stock_adjustment" IS 'kind:component';
+--> statement-breakpoint
+
+-- "stock_consumption"
+COMMENT ON TABLE "stock_consumption" IS 'kind:entity';
+--> statement-breakpoint
+
 -- "stock_item"
 COMMENT ON TABLE "stock_item" IS 'kind:entity';
 --> statement-breakpoint

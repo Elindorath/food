@@ -9,8 +9,8 @@ import type { Recipe } from './gen/types/Recipe'
 
 export type RecipeDetail = Pick<
   RecipeDetailScreenProps,
-  'cookingTime' | 'description' | 'difficulty' | 'dishType' | 'imageUrl' | 'ingredients' | 'preparationTime' | 'servings' | 'steps' | 'title'
->
+  'cookingTime' | 'description' | 'difficulty' | 'dishType' | 'imageUrl' | 'ingredients' | 'preparationTime' | 'steps' | 'title'
+> & { servings: number; }
 
 type References = {
   dishTypes: DishType[];

@@ -10,7 +10,12 @@ const OFF = 'off'
 
 const TYPESCRIPT_FILES = ['**/*.ts', '**/*.tsx', '**/*.mts']
 const TEST_FILES = ['**/*.test.ts', '**/*.test.tsx']
-const TEST_SUPPORT_FILES = ['src/test-setup.ts', 'src/test-utilities.tsx', 'src/navigation/render-navigator.tsx']
+const TEST_SUPPORT_FILES = [
+  'src/test-setup.ts',
+  'src/test-utilities.tsx',
+  'src/navigation/render-navigator.tsx',
+  'src/navigation/recipe-detail-route/recipe-detail-stub.ts',
+]
 const TOOLING_FILES = ['*.config.ts', '*.config.mts']
 const COMMONJS_CONFIG_FILE_GLOB = '*.config.js'
 const LIBRARIES = ['react', 'react-compiler', 'react-native', 'tanstack-query', 'zod'] as const

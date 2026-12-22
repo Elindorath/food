@@ -124,7 +124,7 @@ l'être.
 |                     | Ranger les articles cochés                 | Création avec identifiant client et affectation : `POST /me/shopping-list/put-away`, un UUIDv7 par lot, un `changedAt` pour les coches |
 | Lot du stock        | Ajouter                                    | Création avec identifiant client : `POST /me/stock-items` |
 |                     | Compter, déplacer, changer la date         | Affectation : `PATCH` en `application/json`, un `changedAt` pour la quantité et l'unité, un pour l'emplacement, un pour la date |
-|                     | Consommer, réapprovisionner                | Opération cumulative : `POST /me/stock-items/{id}/adjustments` (à venir, section « Stock ») |
+|                     | Consommer en fin de cuisine, annuler       | Opération cumulative : `POST /me/stock-consumptions` avec identifiant client, annulée par `DELETE` (section « Fin de cuisine ») |
 |                     | Retirer                                    | Suppression                                           |
 | Basique             | Ajouter, retirer                           | Affectation : `PUT /me/ingredient-preferences/{ingredientId}/staple` |
 | Repas planifié      | Ajouter une recette à un créneau           | Création avec identifiant client : `POST /me/meal-plan-entries` |
@@ -3871,8 +3871,8 @@ La liste est calculée à la lecture à partir des repas planifiés ; seul ce qu
   avant la réponse et revient en arrière si l'API refuse ; le plus de « Déjà en stock » ajoute l'article à la main,
   sans quantité. Les écritures du stock et du planning relisent la liste.
 - Cocher enregistre le besoin net de stock : si le stock baisse ensuite, l'article revient pour la différence.
-- Le stock ne baisse pas encore en fin de cuisine : un lot reste compté pour les repas suivants, et la liste
-  peut sous-estimer les achats.
+- Un lot couvre les repas pour ce qu'il en reste après les retraits de fin de cuisine (section « Fin de cuisine ») ;
+  un lot vide ne couvre plus rien.
 - Un lot ajouté depuis l'onglet Stock pour un article coché, sans passer par « Ranger », compte avec la coche :
   si le besoin grandit ensuite, la différence n'est pas rachetée.
 
@@ -3912,8 +3912,8 @@ n'utilisait ces tables ; l'application gardait le stock en mémoire.
 | Sujet         | Comportement                                                                                       |
 | ------------- | -------------------------------------------------------------------------------------------------- |
 | Lot           | Un ingrédient, une quantité et son unité (ou aucune, quantité inconnue), un emplacement, une date facultative. Un ingrédient peut avoir plusieurs lots. |
-| Quantité      | `quantity` est le dernier comptage, daté par `quantity_changed_at`. Les ajustements, quand ils viendront, s'y ajouteront s'ils sont postérieurs : c'est la règle « dernier comptage + ajustements suivants », sans table des comptages. |
-| Lire          | `GET /me/stock-items`, paginé, par rang d'emplacement, nom d'ingrédient, puis id ; les lots retirés sont absents. |
+| Quantité      | `quantity` est le dernier comptage, daté par `quantity_changed_at`. Ce qui reste y ajoute les ajustements postérieurs (section « Fin de cuisine ») : c'est la règle « dernier comptage + ajustements suivants », sans table des comptages. |
+| Lire          | `GET /me/stock-items`, paginé, par rang d'emplacement, nom d'ingrédient, puis id ; `quantity` est ce qui reste. Les lots retirés et les lots vides sont absents. |
 | Ajouter       | `POST /me/stock-items` avec un UUIDv7 du client, comme un repas planifié : rejeu à 200, 409 sur un id d'un autre utilisateur, 404 sur un lot retiré. Ses changements datent de l'heure de son id. |
 | Modifier      | `PATCH` avec `changedAt` : quantité et unité ensemble, emplacement, date. Chaque groupe garde le changement le plus récent ; `changedAt` est plafonné à l'heure du serveur. |
 | Retirer       | `DELETE`, suppression logique ; rejeu à 204.                                                       |
@@ -3932,7 +3932,8 @@ n'utilisait ces tables ; l'application gardait le stock en mémoire.
 
 ### Conséquences
 
-- Une quantité négative ne peut pas encore exister : seuls les comptages l'écrivent.
+- Une quantité négative n'existe que par deux retraits simultanés hors du verrou, ce que le verrou des lots
+  empêche ; un lot à zéro ou moins est absent des lectures.
 - API écrite le 2026-12-22 et vérifiée par ses tests e2e ; application branchée le 2026-12-22 (onglet Stock).
   Les écritures s'affichent avant la réponse et reviennent en arrière si l'API refuse. La feuille d'un lot
   envoie ses changements en un `PATCH` à sa fermeture ; une quantité vide ou invalide envoie quantité et unité
@@ -3945,7 +3946,6 @@ n'utilisait ces tables ; l'application gardait le stock en mémoire.
 
 | Sujet                          | Déclencheur                                                        |
 | ------------------------------ | ------------------------------------------------------------------ |
-| Ajustements (`stock_adjustment`, événements avec `occurred_at`) | Le retrait du stock en fin de cuisine. Un rangement crée toujours un nouveau lot. |
 | Emplacements propres à l'utilisateur (`storage_location`, ordre fractionnaire) | Des emplacements personnalisés dessinés. |
 | Ingrédient créé depuis « Ajouter au stock » | La création d'un ingrédient. |
 | Rappels de péremption          | Le module de notifications de l'application.                       |
@@ -3958,3 +3958,68 @@ n'utilisait ces tables ; l'application gardait le stock en mémoire.
 - **Quantité en dernière écriture gagnante sans ajustements à venir** : deux appareils qui consomment le même
   lot hors ligne perdraient une consommation.
 - **Emplacements propres à l'utilisateur dès maintenant** : l'application n'en dessine que quatre, fixes.
+
+## Fin de cuisine
+
+Décidé le 2026-12-22.
+
+### Contexte
+
+Le stock ne baissait que par un nouveau comptage : un lot restait compté pour les repas suivants, et la liste de
+courses pouvait sous-estimer les achats. La règle « dernier comptage + ajustements suivants » (section
+« Résolution des conflits ») et le report des ajustements (section « Stock ») attendaient le retrait du stock en
+fin de cuisine. La feuille « Recette terminée » le dessine : les ingrédients en stock de la recette, cochés par
+défaut, avec le retrait plafonné au stock, puis « Annuler » dans le Toast.
+
+### Décision
+
+| Sujet         | Comportement                                                                                       |
+| ------------- | -------------------------------------------------------------------------------------------------- |
+| Aperçu        | `GET /me/recipe-stock/{recipeId}?servings=N` : pour chaque ingrédient de la recette que le stock contient, dans l'ordre de la recette, le besoin pour `N` portions, ce que le stock en contient et le retrait (le besoin, plafonné au stock), dans l'unité de la recette, au centième. Recette absente ou supprimée : 404. |
+| Retrait       | `POST /me/stock-consumptions` : identifiant client, recette, `occurredAt` et, par ingrédient, la quantité et l'unité retirées. Rejeu à 200 sans nouveau retrait, 409 sur un id d'un autre utilisateur, 404 après annulation. |
+| Répartition   | Chaque quantité est prise sur les lots de l'ingrédient par date limite la plus proche (sans date en dernier), puis du plus ancien, chacun jusqu'à ce qu'il en reste ; le surplus est ignoré. Elle est enregistrée dans l'unité de chaque lot, au millième. |
+| Lots comptés  | Lots de quantité connue et dont l'unité se convertit (mêmes règles que la liste de courses). Un lot sans quantité, un basique ou un ingrédient absent du stock ne sont ni proposés ni retirés. |
+| Annuler       | `DELETE /me/stock-consumptions/{id}` : les ajustements du retrait ne comptent plus, un lot vidé revient. Rejeu à 204 ; retrait d'un autre utilisateur : 404. |
+| Ce qui reste  | Dernier comptage + ajustements des retraits non annulés dont `occurredAt` suit `quantity_changed_at`, dans l'unité du lot. Un lot à zéro est absent du stock et de la liste de courses. |
+| Refus         | Recette, ingrédient ou unité inconnus : 422, ensemble. Une recette supprimée est acceptée : un retrait fait hors ligne s'applique encore. Un ingrédient en double : 422. |
+
+### Mise en œuvre
+
+- `stock_consumption` (entité) : utilisateur, recette, `occurred_at` plafonné à l'heure du serveur,
+  `cancelled_at`.
+- `stock_adjustment` (composante du retrait, clé `(stock_consumption_id, stock_item_id)`) : la variation du lot,
+  négative pour un retrait, et son unité, en `numeric(10, 3)` : un gramme pris sur un lot compté en kilogrammes.
+- `stockLeft` (`src/stock/stock-left.ts`) calcule ce qui reste par une sous-requête ; le stock, la liste de courses
+  et le retrait la partagent. La conversion d'unités est commune à la liste et au retrait
+  (`src/units/unit-conversion.ts`).
+- Le retrait verrouille les lots de ses ingrédients (`for update`) : deux retraits simultanés ne prennent pas la
+  même quantité.
+- Module `stock-consumption`.
+
+### Conséquences
+
+- API écrite le 2026-12-22 et vérifiée par ses tests e2e ; application branchée le même jour : « Terminer » lit
+  l'aperçu, « Valider » termine la cuisine sans attendre le retrait, et « Annuler » reste offert 5 s dans le Toast.
+- Un comptage daté avant un retrait, même synchronisé après, garde le retrait ; un comptage daté après l'efface.
+- Un ajustement dont l'unité n'est plus celle du lot (comptage antérieur au retrait, synchronisé après, dans une
+  autre unité) est ignoré.
+- La forme `POST /me/stock-items/{id}/adjustments` envisagée par la section « Forme des écritures » est
+  remplacée par un retrait groupé : la feuille retire plusieurs ingrédients, sur plusieurs lots, en une
+  opération annulable.
+
+### À différer
+
+| Sujet                          | Déclencheur                                                        |
+| ------------------------------ | ------------------------------------------------------------------ |
+| Avis de fin de cuisine (« Comment c'était ? ») | La route des notes (`recipe_rating`).                    |
+| Progression du mode cuisine (`cooking_session`) | La session de cuisine et sa route (section « Consultation de recette »). |
+| Ajustement à la main d'un lot (réapprovisionner, jeter) | Un geste dessiné ; un comptage le remplace aujourd'hui. |
+| Écritures hors ligne du retrait | La file d'écritures hors ligne de l'application.                  |
+
+### Alternatives écartées
+
+- **Ajustements par lot, envoyés par l'application** : elle devrait connaître les lots, leurs unités et les
+  facteurs de conversion, et un retrait sur trois lots demanderait trois écritures à annuler ensemble.
+- **Annulation par des ajustements inverses** : le retrait resterait visible dans l'historique comme deux
+  opérations, et un rejeu de l'annulation demanderait sa propre clé.
+- **Lot supprimé quand il est vide** : « Annuler » devrait le recréer, sous un nouvel identifiant.
