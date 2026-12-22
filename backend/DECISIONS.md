@@ -130,6 +130,10 @@ l'être.
 | Repas planifié      | Ajouter une recette à un créneau           | Création avec identifiant client : `POST /me/meal-plan-entries` |
 |                     | Changer de jour, de repas, les portions    | Affectation : `PATCH` en `application/json`, un `changedAt` pour le jour et le repas, un pour les portions |
 |                     | Retirer                                    | Suppression                                           |
+| Session de cuisine  | Commencer                                  | Création avec identifiant client : `POST /me/cooking-sessions` |
+|                     | Cocher, décocher                           | Affectation : `PUT /me/cooking-sessions/{id}/progress`, un `changedAt` pour toutes les cases |
+|                     | Terminer                                   | Affectation : `PUT /me/cooking-sessions/{id}/finished` |
+|                     | Recommencer                                | Suppression (section « Mode cuisine »)                |
 | Recette             | Éditer                                     | Document riche                                        |
 | Compte              | Modifier                                   | Document riche                                        |
 
@@ -3325,7 +3329,7 @@ que les identifiants (section « Concurrence et cache »).
 | Noms                       | L'application lit les ingrédients de la recette par `GET /ingredients?ids=…` (section « Référentiels »), les unités et les types de plat par leurs listes. |
 | Note                       | Absente du détail : la note moyenne n'est pas couverte par la `version`.                           |
 | Modifier, supprimer        | `PATCH` et `DELETE /recipes/{id}` (section « Modification et suppression de recette »).            |
-| Mode cuisine               | Local à l'écran : la progression est perdue en le quittant.                                        |
+| Mode cuisine               | Progression enregistrée par session de cuisine (section « Mode cuisine »).                         |
 | Unité ou type retiré       | L'unité s'affiche par son `code`, le type de plat est omis.                                        |
 
 ### Mise en œuvre
@@ -3343,7 +3347,6 @@ recette, que le sérialiseur filtre.
 | Sujet                         | Déclencheur                                                                       |
 | ----------------------------- | --------------------------------------------------------------------------------- |
 | Note dans le détail           | La route des notes.                                                               |
-| Progression du mode cuisine   | La session de cuisine (`cooking_session`) et sa route.                            |
 | Unités et types de plat retirés | Le premier retrait : leurs listes les incluent avec un champ `retired`, que le formulaire filtre. |
 
 ## Modification et suppression de recette
@@ -4012,7 +4015,6 @@ défaut, avec le retrait plafonné au stock, puis « Annuler » dans le Toast.
 | Sujet                          | Déclencheur                                                        |
 | ------------------------------ | ------------------------------------------------------------------ |
 | Avis de fin de cuisine (« Comment c'était ? ») | La route des notes (`recipe_rating`).                    |
-| Progression du mode cuisine (`cooking_session`) | La session de cuisine et sa route (section « Consultation de recette »). |
 | Ajustement à la main d'un lot (réapprovisionner, jeter) | Un geste dessiné ; un comptage le remplace aujourd'hui. |
 | Écritures hors ligne du retrait | La file d'écritures hors ligne de l'application.                  |
 
@@ -4023,3 +4025,56 @@ défaut, avec le retrait plafonné au stock, puis « Annuler » dans le Toast.
 - **Annulation par des ajustements inverses** : le retrait resterait visible dans l'historique comme deux
   opérations, et un rejeu de l'annulation demanderait sa propre clé.
 - **Lot supprimé quand il est vide** : « Annuler » devrait le recréer, sous un nouvel identifiant.
+
+## Mode cuisine
+
+Décidé le 2026-12-22.
+
+### Contexte
+
+La progression du mode cuisine vivait dans l'écran : la quitter, ou quitter l'application, la perdait. La maquette
+la conserve par recette : « Reprendre · N / M » et « Recommencer » en consultation, et le Dialog « Quitter le mode
+cuisine ? » promet que les cases cochées « le resteront ». La table `cooking_session` existait sans route ; la
+règle « Recette modifiée pendant le mode cuisine » (section « Résolution des conflits ») fixait déjà le
+changement de version.
+
+### Décision
+
+| Sujet           | Comportement                                                                                       |
+| --------------- | -------------------------------------------------------------------------------------------------- |
+| Session         | `POST /me/cooking-sessions` : identifiant client, recette, portions ; la session suit la version courante de la recette. Rejeu à 200, 409 sur un id d'un autre utilisateur, recette absente ou supprimée : 422. |
+| Reprise         | `GET /me/recipes/{recipeId}/cooking-session` : la dernière session en cours de l'utilisateur pour la recette (`id` le plus grand), ou 404. |
+| Cases cochées   | `PUT /me/cooking-sessions/{id}/progress` : les ingrédients (par `ingredient.id`) et les étapes (par position) cochés, la version de la recette et un `changedAt`. Toutes les cases ensemble, la plus récente l'emporte. |
+| Version         | Des cases envoyées pour une autre version que la version courante sont ignorées. Celles d'une version antérieure sont vidées à la lecture et remplacées à la prochaine écriture, quel que soit son `changedAt`. |
+| Terminer        | `PUT /me/cooking-sessions/{id}/finished` : `finished_at`, plafonné à l'heure du serveur. |
+| Recommencer     | `DELETE /me/cooking-sessions/{id}` : `abandoned_at`. Rejeu à 204. |
+| Session close   | Terminée ou abandonnée, une session n'accepte plus d'écriture : un envoi rejoué ne la rouvre pas, et la prochaine case cochée ouvre une nouvelle session. |
+| Refus           | Ingrédient absent de la recette, étape inexistante ou case en double : 422. Session d'un autre utilisateur : 404. |
+
+### Mise en œuvre
+
+- `cooking_session` reçoit `progress_changed_at`, l'horodatage des cases, vide tant qu'aucune n'a été envoyée : les
+  premières cases s'appliquent même envoyées dans la milliseconde de l'identifiant de la session.
+- Une session est désignée par son identifiant, pas par sa recette : un « Recommencer » rejoué ne ferme pas une
+  session ouverte depuis sur un autre appareil.
+- Module `cooking-sessions`.
+
+### Alternatives écartées
+
+- **Une progression par recette** (`PUT /me/cooking-progress/{recipeId}`) : sans identifiant, un abandon ou une fin
+  rejoués hors ligne fermeraient la session suivante.
+- **Une affectation par case** : un horodatage par case pour une liste que le même utilisateur coche, le plus
+  souvent sur un seul appareil.
+
+### À différer
+
+| Sujet                                   | Déclencheur                                                        |
+| --------------------------------------- | ------------------------------------------------------------------ |
+| Reprise hors ligne                      | Le cache persisté de TanStack Query (section « Données du compte »). |
+| Lien avec le repas planifié (`meal_plan_entry_id`) | L'ouverture du mode cuisine depuis un repas du planning. |
+| Portions de la session                  | Les portions réglables du détail.                                  |
+
+### Conséquences
+
+- API écrite le 2026-12-22 et vérifiée par ses tests e2e ; l'application est branchée le même jour : elle lit la session à l'ouverture du détail et envoie ses écritures l'une après l'autre, affichées tout de suite.
+- Les sessions terminées gardent un historique des recettes cuisinées.

@@ -49,6 +49,7 @@ CREATE TABLE "cooking_session" (
 	"recipe_version" integer NOT NULL,
 	"checked_ingredient_ids" uuid[] DEFAULT '{}' NOT NULL,
 	"checked_step_positions" integer[] DEFAULT '{}' NOT NULL,
+	"progress_changed_at" timestamp with time zone,
 	"finished_at" timestamp with time zone,
 	"abandoned_at" timestamp with time zone,
 	CONSTRAINT "pk_cooking_session" PRIMARY KEY("id"),

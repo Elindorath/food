@@ -32,6 +32,9 @@ const [cookingSessionTable, cookingSessionTriggers] = pgEntityTable(
      * component row elsewhere: a position designates a step only within `recipe_version`.
      */
     checkedStepPositions: withDefault(integer('checked_step_positions').array().notNull(), []),
+    // Client time of the last change of the checks, which are sent together; the latest change wins. Null until the first.
+    progressChangedAt: buildTimestamp('progress_changed_at'),
+    // A finished or abandoned session takes no more writes.
     finishedAt: buildTimestamp('finished_at'),
     abandonedAt: buildTimestamp('abandoned_at'),
   },
