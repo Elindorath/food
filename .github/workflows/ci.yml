@@ -52,12 +52,13 @@ jobs:
             chromium
 
       # Babel output of vitest-native, keyed by content: only the files a change touches compile again.
+      # At the root: after a fresh install, mobile has no node_modules of its own, so vitest-native uses the one holding react-native.
       - name: Restore vitest-native cache
         id: vitest-native-cache
         if: matrix.check == 'test'
         uses: actions/cache@v6
         with:
-          path: mobile/node_modules/.cache/vitest-native
+          path: node_modules/.cache/vitest-native
           key: vitest-native-${{ runner.os }}-${{ hashFiles('yarn.lock') }}-${{ github.sha }}
           restore-keys: |
             vitest-native-${{ runner.os }}-${{ hashFiles('yarn.lock') }}-
