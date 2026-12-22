@@ -42,8 +42,6 @@ type InventoryOverlaysProps = {
   readonly onAddItem?: (item: StockItemDraft, ingredientId: string) => void;
   readonly onChangeOpenItem?: (change: StockItemChange) => void;
 
-  /** Adds an item created from the typed text. */
-  readonly onCreateItem?: (item: StockItemDraft) => void;
   readonly onDismissError?: () => void;
 
   /** Called from « Activer les rappels », before the system request. */
@@ -80,7 +78,6 @@ const InventoryOverlays = ({
   onAddItem,
   onChangeDraft,
   onChangeOpenItem,
-  onCreateItem,
   onDismissDraftSheet,
   onDismissError,
   onDismissItemSheet,
@@ -150,11 +147,7 @@ const InventoryOverlays = ({
 
             onDismissDraftSheet()
 
-            if (draft.ingredientId === undefined) {
-              onCreateItem?.(draft.draft)
-            } else {
-              onAddItem?.(draft.draft, draft.ingredientId)
-            }
+            onAddItem?.(draft.draft, draft.ingredientId)
 
             askRemindersFor(draft.draft)
           }

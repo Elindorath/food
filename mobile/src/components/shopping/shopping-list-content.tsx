@@ -50,7 +50,9 @@ type ShoppingListContentProps = {
   /** Makes the period pressable, to choose its last day. */
   readonly onChangePeriod?: () => void;
   readonly onCheckItem?: (id: string, isChecked: boolean) => void;
-  readonly onCreateItem?: (name: string) => void;
+
+  /** Offers « Créer « … » » for the typed text; `add` puts the ingredient created in the list. */
+  readonly onCreateIngredient?: (name: string, add: (ingredientId: string) => void) => void;
   readonly onOpenPlanning?: () => void;
 
   /** Moves the checked items to the stock. */
@@ -107,7 +109,7 @@ const ShoppingListContent = ({
   onAddIngredient,
   onChangePeriod,
   onCheckItem,
-  onCreateItem,
+  onCreateIngredient,
   onOpenItem,
   onOpenPlanning,
   onPutAway,
@@ -236,7 +238,7 @@ const ShoppingListContent = ({
       }
       <ShoppingItemAutocomplete
         onAddIngredient={onAddIngredient}
-        onCreateItem={onCreateItem}
+        onCreateIngredient={onCreateIngredient}
         onQueryChange={onQueryChange}
         suggestions={suggestions}
       />

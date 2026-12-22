@@ -6,6 +6,8 @@ import { RecipeFormScreen } from './recipe-form-screen'
 
 import type { RecipeFormData } from '@/components/recipe/recipe-form'
 
+import type { RecipeFormScreenProps } from './recipe-form-screen'
+
 const units = [
   { name: 'gramme', abbreviation: 'g', code: 'g' },
   { name: 'kilogramme', abbreviation: 'kg', code: 'kg' },
@@ -89,7 +91,7 @@ describe(RecipeFormScreen, () => {
           {
             difficulty: 2,
             dishTypeCode: 'MAIN',
-            ingredients: [{ name: 'Farine', quantity: 250, unitCode: '' }],
+            ingredients: [{ ingredientId: 'flour', name: 'Farine', quantity: 250, unitCode: '' }],
             servings: 12,
             steps: [],
             title: 'Cookies',
@@ -102,6 +104,30 @@ describe(RecipeFormScreen, () => {
     await fireEvent.press(screen.getByText('kg (kilogramme)'))
 
     expect(screen.getByText('kg')).toBeOnTheScreen()
+  })
+
+  it('should offer only the units the ingredient is measured in', async () => {
+    expect.assertions(2)
+
+    await render(
+      <RecipeFormScreen
+        initialValues={
+          {
+            difficulty: 2,
+            dishTypeCode: 'MAIN',
+            ingredients: [{ ingredientId: 'flour', name: 'Farine', quantity: 250, unitCode: '', unitCodes: ['g'] }],
+            servings: 12,
+            steps: [],
+            title: 'Cookies',
+          }
+        }
+        units={units}
+      />,
+    )
+    await fireEvent.press(screen.getByText('Unité'))
+
+    expect(screen.getByText('g (gramme)')).toBeOnTheScreen()
+    expect(screen.queryByText('kg (kilogramme)')).toBeNull()
   })
 
   it('should confirm before discarding changes', async () => {
@@ -140,7 +166,7 @@ describe(RecipeFormScreen, () => {
 
     expect(screen.queryByText('Créer « Safran »')).toBeNull()
 
-    await rerender(<RecipeFormScreen canCreateIngredient />)
+    await rerender(<RecipeFormScreen onCreateIngredient={vi.fn<NonNullable<RecipeFormScreenProps['onCreateIngredient']>>()} />)
     await fireEvent.changeText(screen.getByPlaceholderText('Ajouter un ingrédient'), 'Safran')
 
     expect(screen.getByText('Créer « Safran »')).toBeOnTheScreen()

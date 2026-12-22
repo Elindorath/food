@@ -9,6 +9,7 @@ import { getDatabaseConfig, getMigrationCredentials } from '../config/database-c
 import { aisleKindTable } from './schema/aisle-kind-table.ts'
 import { dishTypeTable } from './schema/dish-type-table.ts'
 import { ingredientTable } from './schema/ingredient-table.ts'
+import { ingredientUnitTable } from './schema/ingredient-unit-table.ts'
 import { recipeIngredientTable } from './schema/recipe-ingredient-table.ts'
 import { recipeRatingTable } from './schema/recipe-rating-table.ts'
 import { recipeTable } from './schema/recipe-table.ts'
@@ -154,6 +155,23 @@ const ingredients = ([
   }
 })
 
+// Units of the ingredients not measured in every unit of their default unit's dimension.
+const unitsOf = new Map<string, string[]>([
+  ['Ail', ['g', 'piece']],
+  ['Beurre', ['g', 'kg', 'tbsp']],
+  ['Cannelle', ['g', 'pinch', 'tbsp', 'tsp']],
+  ['Citron', ['g', 'piece']],
+  ['Curry en poudre', ['g', 'pinch', 'tbsp', 'tsp']],
+  ['Farine de blé', ['g', 'kg', 'tbsp', 'tsp']],
+  ['Fleur de sel', ['g', 'pinch', 'tsp']],
+  ['Oignon', ['g', 'kg', 'piece']],
+  ['Poireau', ['g', 'kg', 'piece']],
+  ['Poivre noir', ['g', 'pinch', 'tsp']],
+  ['Sel', ['g', 'pinch', 'tsp']],
+  ['Sucre', ['g', 'kg', 'tbsp', 'tsp']],
+  ['Tomate', ['g', 'kg', 'piece']],
+])
+
 // Lines of each recipe as [ingredient name, quantity, unit], in their order.
 const recipeLines = [
   [RECIPE_A1, [['Poireau', '3', 'piece'], ['Crème fraîche', '20', 'cl'], ['Œuf', '3', 'piece'], ['Gruyère', '100', 'g'], ['Farine de blé', '250', 'g'], ['Beurre', '125', 'g'], ['Sel', '1', 'pinch']]],
@@ -204,6 +222,26 @@ const ingredientIdOf = (stored: Array<{ id: string; name: string; }>) => {
 
     return id
   }
+}
+
+// Every unit of the default unit's dimension, but a count unit alone: a pinch is not a piece.
+const toIngredientUnits = (idOf: (name: string) => string) => {
+  return ingredients.flatMap(({ name, defaultUnitCode }) => {
+    const dimension = units.find(({ code }) => {
+      return code === defaultUnitCode
+    })?.dimension
+    const ofDimension = dimension === 'COUNT'
+      ? [defaultUnitCode]
+      : units.filter((unit) => {
+          return unit.dimension === dimension
+        }).map(({ code }) => {
+          return code
+        })
+
+    return (unitsOf.get(name) ?? ofDimension).map((unitCode) => {
+      return { ingredientId: idOf(name), unitCode }
+    })
+  })
 }
 
 const toRecipeIngredients = (idOf: (name: string) => string) => {
@@ -260,6 +298,8 @@ await database.transaction(async (transaction) => {
 
   const idOf = ingredientIdOf(await transaction.select({ id: ingredientTable.id, name: ingredientTable.name }).from(ingredientTable))
 
+  await transaction.insert(ingredientUnitTable).values(insertValues(ingredientUnitTable, toIngredientUnits(idOf)))
+    .onConflictDoNothing()
   await transaction.insert(recipeIngredientTable).values(insertValues(recipeIngredientTable, toRecipeIngredients(idOf)))
     .onConflictDoNothing()
   await transaction.insert(userIngredientPreferenceTable).values(insertValues(userIngredientPreferenceTable, toStaplePreferences(idOf)))

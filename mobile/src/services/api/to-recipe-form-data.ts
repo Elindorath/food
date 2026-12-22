@@ -4,15 +4,15 @@ import type { RecipeFormData } from '@/components/recipe/recipe-form'
 
 import type { Recipe } from './gen/types/Recipe'
 
-/** The form of a recipe; `ingredientNames` holds the name of each of its ingredients, by id. */
-export function toRecipeFormData(recipe: Recipe, ingredientNames: ReadonlyMap<string, string>): RecipeFormData {
+/** The form of a recipe; `ingredientNames` and `ingredientUnits` hold the name and the units of each of its ingredients, by id. */
+export function toRecipeFormData(recipe: Recipe, ingredientNames: ReadonlyMap<string, string>, ingredientUnits?: ReadonlyMap<string, string[]>): RecipeFormData {
   return {
     cookingTime: minutesOf(recipe.cookDuration),
     description: recipe.description ?? undefined,
     difficulty: recipe.difficulty,
     dishTypeCode: recipe.dishTypeCode,
     ingredients: recipe.ingredients.map(({ ingredientId, quantity, unitCode }) => {
-      return { ingredientId, name: ingredientNames.get(ingredientId) ?? '', quantity, unitCode }
+      return { ingredientId, name: ingredientNames.get(ingredientId) ?? '', quantity, unitCode, unitCodes: ingredientUnits?.get(ingredientId) }
     }),
     preparationTime: minutesOf(recipe.prepDuration),
     servings: recipe.servings,

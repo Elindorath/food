@@ -11,7 +11,6 @@ const formData: RecipeFormData = {
   dishTypeCode: 'MAIN',
   ingredients: [
     { ingredientId: 'i1', name: 'Potimarron', quantity: 800, unitCode: 'g' },
-    { name: 'Nouveau', quantity: 1, unitCode: 'g' },
   ],
   photoUrl: 'file:///photo.jpg',
   preparationTime: 15,
@@ -21,7 +20,7 @@ const formData: RecipeFormData = {
 }
 
 describe(toRecipePatch, () => {
-  it('should send every member of the form, without id, photo, ingredient names or ingredients without id', () => {
+  it('should send every member of the form, without id, photo or ingredient names', () => {
     expect(toRecipePatch(formData)).toStrictEqual({
       cookDuration: 'PT25M',
       description: 'Doux',

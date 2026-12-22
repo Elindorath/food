@@ -48,7 +48,9 @@ type ShoppingListScreenProps = {
   /** Makes the period pressable, to choose its last day. */
   readonly onChangePeriod?: () => void;
   readonly onCheckItem?: (id: string, isChecked: boolean) => void;
-  readonly onCreateItem?: (name: string) => void;
+
+  /** Offers « Créer « … » » for the typed text; `add` puts the ingredient created in the list. */
+  readonly onCreateIngredient?: (name: string, add: (ingredientId: string) => void) => void;
   readonly onDismissError?: () => void;
   readonly onOpenPlanning?: () => void;
 
@@ -87,7 +89,7 @@ const ShoppingListScreen = ({
   onChangeItem,
   onChangePeriod,
   onCheckItem,
-  onCreateItem,
+  onCreateIngredient,
   onDismissError,
   onOpenPlanning,
   onPutAway,
@@ -146,7 +148,7 @@ const ShoppingListScreen = ({
           onAddIngredient={onAddIngredient}
           onChangePeriod={onChangePeriod}
           onCheckItem={onCheckItem}
-          onCreateItem={onCreateItem}
+          onCreateIngredient={onCreateIngredient}
           onOpenItem={itemSheet.open}
           onOpenPlanning={onOpenPlanning}
           onPutAway={onPutAway}

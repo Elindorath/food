@@ -12,6 +12,7 @@ import { useSheet } from '@/hooks/use-sheet'
 
 import type { Reminder } from '@/account/settings'
 import type { UnitOption } from '@/components/recipe/recipe-form'
+import type { InventoryContentProps } from '@/components/stock/inventory-content'
 import type { InventoryToast } from '@/components/stock/inventory-overlays'
 import type { LocationOption, PendingStockItem, StockItem, StockItemChange, StockItemDraft, StockSuggestion } from '@/components/stock/stock'
 
@@ -40,8 +41,8 @@ export type InventoryScreenProps = {
   readonly onChangeItem?: (id: string, change: StockItemChange) => void;
   readonly onCookWithStock?: () => void;
 
-  /** Adds an item created from the typed text; without it, « Créer « … » » is not offered. */
-  readonly onCreateItem?: (item: StockItemDraft) => void;
+  /** Offers « Créer « … » » for the typed text; `start` starts an item from the ingredient created. */
+  readonly onCreateIngredient?: NonNullable<InventoryContentProps['onCreateIngredient']>;
   readonly onDismissError?: () => void;
 
   /** Called from « Activer les rappels », before the system request. */
@@ -82,7 +83,7 @@ export const InventoryScreen = ({
   onAddItem,
   onChangeItem,
   onCookWithStock,
-  onCreateItem,
+  onCreateIngredient,
   onDismissError,
   onEnableReminders,
   onOpenShoppingList,
@@ -137,12 +138,12 @@ export const InventoryScreen = ({
     <View style={styles.screen} testID={testID}>
       <ScreenLayout bottomInset={insets.bottom} header={{ title: t`Stock` }} topInset={insets.top}>
         <InventoryContent
-          canCreate={onCreateItem !== undefined}
           isLoading={isLoading}
           items={items}
           locations={locations}
           offlineSince={offlineSince}
           onCookWithStock={onCookWithStock}
+          onCreateIngredient={onCreateIngredient}
           onOfflinePress={
             () => {
               setToast({ kind: 'offline' })
@@ -187,7 +188,6 @@ export const InventoryScreen = ({
           }
         }
         onChangeOpenItem={itemSheet.change}
-        onCreateItem={onCreateItem}
         onDismissDraftSheet={draftSheet.close}
         onDismissError={onDismissError}
         onDismissItemSheet={itemSheet.dismiss}

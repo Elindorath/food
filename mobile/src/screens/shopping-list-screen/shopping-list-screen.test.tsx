@@ -76,16 +76,19 @@ describe(ShoppingListScreen, () => {
     expect(onCheckItem).toHaveBeenCalledWith('i1', true)
   })
 
-  it('should add a known ingredient or create an item', async () => {
+  it('should add a known ingredient or one created from the typed text', async () => {
     expect.assertions(2)
 
     const onAddIngredient = vi.fn<(id: string) => void>()
-    const onCreateItem = vi.fn<(name: string) => void>()
 
     await render(
       <ShoppingListScreen
         onAddIngredient={onAddIngredient}
-        onCreateItem={onCreateItem}
+        onCreateIngredient={
+          (name, add) => {
+            add(`created-${name}`)
+          }
+        }
         suggestions={[{ id: 'c1', name: 'Citron' }]}
         until={until}
       />,
@@ -95,8 +98,8 @@ describe(ShoppingListScreen, () => {
     await fireEvent.changeText(screen.getByLabelText('Ajouter un article'), 'cit')
     await fireEvent.press(screen.getByText('Créer « cit »'))
 
-    expect(onAddIngredient).toHaveBeenCalledWith('c1')
-    expect(onCreateItem).toHaveBeenCalledWith('cit')
+    expect(onAddIngredient).toHaveBeenNthCalledWith(1, 'c1')
+    expect(onAddIngredient).toHaveBeenNthCalledWith(2, 'created-cit')
   })
 
   it('should list the meals of an item from its sheet, without a quantity to edit', async () => {

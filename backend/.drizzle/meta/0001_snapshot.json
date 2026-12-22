@@ -1,6 +1,6 @@
 {
-  "id": "b41313d7-3981-49b7-a782-7cd7ab1ccdb3",
-  "prevId": "54a7be4f-b4fa-4a32-81a6-aeb1890da5f3",
+  "id": "1adc2360-96df-4bd2-84b3-77ae63e5798c",
+  "prevId": "33a2bcad-10d5-4f58-ba44-5e0d5fc1bfd1",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -736,37 +736,37 @@
           "name": "kcal",
           "type": "numeric(6, 1)",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
         },
         "protein": {
           "name": "protein",
           "type": "numeric(5, 1)",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
         },
         "carbs": {
           "name": "carbs",
           "type": "numeric(5, 1)",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
         },
         "fat": {
           "name": "fat",
           "type": "numeric(5, 1)",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
         },
         "fiber": {
           "name": "fiber",
           "type": "numeric(5, 1)",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
         },
         "diet_rank": {
           "name": "diet_rank",
           "type": "integer",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
         }
       },
       "indexes": {

@@ -8,12 +8,9 @@ import { IngredientInputRow } from './ingredient-input-row'
 import { formatUnit } from './recipe-form'
 import { UnitSheet } from './unit-sheet'
 
-import type { Except } from 'type-fest'
-
 import type { IngredientOption, RecipeFormValues, UnitOption } from './recipe-form'
 
 export type RecipeIngredientFieldsProps = {
-  readonly canCreateIngredient: boolean;
   readonly ingredients: FormIngredient[];
   readonly onChange: (ingredients: FormIngredient[]) => void;
 
@@ -27,6 +24,9 @@ export type RecipeIngredientFieldsProps = {
   readonly unitErrors: number[];
   readonly units: UnitOption[];
   readonly bottomInset?: number;
+
+  /** Offers « Créer » for the typed name; `add` puts the ingredient created in the recipe. */
+  readonly onCreateIngredient?: (name: string, add: (ingredient: IngredientOption) => void) => void;
   readonly onQueryChange?: (query: string) => void;
   readonly topInset?: number;
 }
@@ -36,9 +36,9 @@ type FormIngredient = RecipeFormValues['ingredients'][number]
 /** The ingredients of a recipe with their quantity and unit, and the field that adds one. */
 export const RecipeIngredientFields = ({
   bottomInset,
-  canCreateIngredient,
   ingredients,
   onChange,
+  onCreateIngredient,
   onQueryChange,
   options,
   quantityErrors,
@@ -57,8 +57,8 @@ export const RecipeIngredientFields = ({
     }))
   }
 
-  const addIngredient = (ingredient: Except<FormIngredient, 'key'>) => {
-    onChange([...ingredients, { ...ingredient, key: generateId() }])
+  const addIngredient = ({ id, name, defaultUnitCode = '', unitCodes }: IngredientOption) => {
+    onChange([...ingredients, { ingredientId: id, name, key: generateId(), quantity: '', unitCode: defaultUnitCode, unitCodes }])
     setQuery('')
   }
 
@@ -108,11 +108,9 @@ export const RecipeIngredientFields = ({
           }
         }
         onCreate={
-          canCreateIngredient
-            ? (name) => {
-                addIngredient({ name: name.trim(), quantity: '', unitCode: '' })
-              }
-            : undefined
+          onCreateIngredient && ((name) => {
+            onCreateIngredient(name.trim(), addIngredient)
+          })
         }
         onSelectOption={
           ({ key }) => {
@@ -121,7 +119,7 @@ export const RecipeIngredientFields = ({
             })
 
             if (option !== undefined) {
-              addIngredient({ ingredientId: option.id, name: option.name, quantity: '', unitCode: option.defaultUnitCode ?? '' })
+              addIngredient(option)
             }
           }
         }
@@ -152,9 +150,18 @@ export const RecipeIngredientFields = ({
         }
         selectedCode={unitSheetIngredient?.unitCode}
         topInset={topInset}
-        units={units}
+        units={unitsOf(units, unitSheetIngredient?.unitCodes)}
         visible={unitSheetIngredient !== undefined}
       />
     </ContentSection>
   )
+}
+
+/** The units an ingredient is measured in, or every unit when they are unknown. */
+const unitsOf = (units: UnitOption[], unitCodes?: string[]) => {
+  return unitCodes === undefined
+    ? units
+    : units.filter(({ code }) => {
+        return unitCodes.includes(code)
+      })
 }

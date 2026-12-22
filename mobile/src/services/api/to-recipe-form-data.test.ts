@@ -23,15 +23,15 @@ const recipe: Recipe = {
 const ingredientNames = new Map([['i1', 'Potimarron']])
 
 describe(toRecipeFormData, () => {
-  it('should give the durations in minutes, and leave no time and no description empty', () => {
-    expect(toRecipeFormData(recipe, ingredientNames)).toStrictEqual({
+  it('should give the durations in minutes and the units of the ingredients, and leave no time and no description empty', () => {
+    expect(toRecipeFormData(recipe, ingredientNames, new Map([['i1', ['g', 'kg']]]))).toStrictEqual({
       cookingTime: 90,
       description: undefined,
       difficulty: 3,
       dishTypeCode: 'MAIN',
       ingredients: [
-        { ingredientId: 'i1', name: 'Potimarron', quantity: 800, unitCode: 'g' },
-        { ingredientId: 'i2', name: '', quantity: 1, unitCode: 'piece' },
+        { ingredientId: 'i1', name: 'Potimarron', quantity: 800, unitCode: 'g', unitCodes: ['g', 'kg'] },
+        { ingredientId: 'i2', name: '', quantity: 1, unitCode: 'piece', unitCodes: undefined },
       ],
       preparationTime: undefined,
       servings: 4,

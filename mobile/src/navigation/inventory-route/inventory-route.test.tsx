@@ -18,6 +18,7 @@ const BUTTER_ID = '019b0f7e-0000-7000-8000-0000000005a1'
 const BUTTER_INGREDIENT = '019b0f7e-0000-7000-8000-0000000000b1'
 const SALT_INGREDIENT = '019b0f7e-0000-7000-8000-0000000000b2'
 const CREAM_INGREDIENT = '019b0f7e-0000-7000-8000-0000000000b3'
+const FENNEL_INGREDIENT = '019b0f7e-0000-7000-8000-0000000000b4'
 
 const butter: StockItem = {
   id: BUTTER_ID,
@@ -44,7 +45,7 @@ const problemResponse = () => {
 }
 
 const REFERENCE_DATA = new Map<string, unknown[]>([
-  ['/aisle-kinds', [{ code: 'dairy', defaultStorageLocationCode: 'fridge', label: 'Crèmerie', rank: 20 }]],
+  ['/aisle-kinds', [{ code: 'dairy', defaultStorageLocationCode: 'fridge', label: 'Crèmerie', rank: 20 }, { code: 'grocery', defaultStorageLocationCode: 'pantry', label: 'Épicerie', rank: 50 }]],
   ['/ingredients', [{ id: CREAM_INGREDIENT, name: 'Crème fraîche', defaultAisleCode: 'dairy', defaultUnitCode: 'cl' }]],
   ['/storage-location-kinds', [{ code: 'fridge', label: 'Frigo', rank: 10 }, { code: 'pantry', label: 'Placard', rank: 30 }]],
   ['/units', [{ abbreviation: 'g', code: 'g', dimension: 'MASS', label: 'gramme' }, { abbreviation: 'cl', code: 'cl', dimension: 'VOLUME', label: 'centilitre' }]],
@@ -102,6 +103,10 @@ class FakeStockApi {
   }
 
   private async write(request: Request, path: string): Promise<Response> {
+    if (path === '/ingredients') {
+      return Response.json({ id: FENNEL_INGREDIENT, name: 'Fenouil', defaultAisleCode: 'grocery', defaultUnitCode: 'g', unitCodes: ['g'] }, { status: 201 })
+    }
+
     if (request.method === 'POST') {
       const batch = await bodyOf(request)
       const created = { ...batch, name: typeof batch.ingredientId === 'string' ? NAMES.get(batch.ingredientId) : undefined }
@@ -203,6 +208,30 @@ describe(InventoryRoute, () => {
       { body: { ingredientId: CREAM_INGREDIENT, bestBefore: null, locationCode: 'fridge', quantity: 20, unitCode: 'cl' }, method: 'POST', path: '/me/stock-items' },
     ])
     await expect(screen.findByText('Crème fraîche')).resolves.toBeOnTheScreen()
+  })
+
+  it('should start an item from an ingredient created from the typed text, at the location of its aisle', async () => {
+    expect.assertions(2)
+
+    const writes = stubApi({ items: [] })
+
+    await renderRoute()
+    await fireEvent.changeText(await screen.findByLabelText('Ajouter au stock'), 'Fenouil')
+    await fireEvent.press(await screen.findByText('Créer « Fenouil »'))
+    await fireEvent.press(screen.getByText('Au poids'))
+    await fireEvent.press(screen.getByText('Unité par défaut'))
+    await fireEvent.press(screen.getByText('g'))
+    await fireEvent.press(screen.getByText('Créer'))
+
+    await expect(screen.findByText('Proposé d’après le rayon de l’ingrédient.')).resolves.toBeOnTheScreen()
+
+    await fireEvent.changeText(screen.getByLabelText('Quantité'), '300')
+    await fireEvent.press(screen.getByText('Ajouter'))
+
+    expect(writes).toMatchObject([
+      { body: { name: 'Fenouil', defaultAisleCode: 'grocery', defaultUnitCode: 'g', measures: ['MASS'] }, method: 'POST', path: '/ingredients' },
+      { body: { ingredientId: FENNEL_INGREDIENT, locationCode: 'pantry', quantity: 300, unitCode: 'g' }, method: 'POST', path: '/me/stock-items' },
+    ])
   })
 
   it('should send the changes of a batch in one write once its sheet closes', async () => {

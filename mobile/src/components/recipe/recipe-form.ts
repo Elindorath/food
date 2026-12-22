@@ -6,6 +6,9 @@ type IngredientOption = {
   id: string;
   name: string;
   defaultUnitCode?: string;
+
+  /** The units the ingredient is measured in; every unit when missing. */
+  unitCodes?: string[];
 }
 
 type RecipeFormData = {
@@ -46,12 +49,13 @@ type RecipeFormErrors = {
 
 type RecipeFormIngredient = {
 
+  ingredientId: string;
   name: string;
   quantity: number;
   unitCode: string;
 
-  /** Missing for an ingredient created from the form. */
-  ingredientId?: string;
+  /** The units the ingredient is measured in; every unit when missing. */
+  unitCodes?: string[];
 }
 
 /** The sections that hold a field to check. */
@@ -69,7 +73,7 @@ type RecipeFormValues = {
   description: string;
   difficulty: string;
   dishTypeCode: string;
-  ingredients: Array<{ key: string; name: string; quantity: string; unitCode: string; ingredientId?: string; }>;
+  ingredients: Array<{ ingredientId: string; key: string; name: string; quantity: string; unitCode: string; unitCodes?: string[]; }>;
   preparationTime: string;
   servings: number;
   steps: Array<{ duration: string; instruction: string; key: string; }>;

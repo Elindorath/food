@@ -6,11 +6,12 @@ import { InventoryScreen } from '@/screens/inventory-screen/inventory-screen'
 import { isRetryable } from '@/services/api/is-retryable'
 import { useStock } from '@/services/api/use-stock'
 import { useStockChanges } from '@/services/api/use-stock-changes'
-import { useStockSuggestions } from '@/services/api/use-stock-suggestions'
 import { useStorageLocationKinds } from '@/services/api/use-storage-location-kinds'
 import { useUnits } from '@/services/api/use-units'
 
 import type { TabParameterList } from '../types'
+
+import { useStockIngredients } from './use-stock-ingredients'
 
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs'
 
@@ -29,62 +30,66 @@ export const InventoryRoute = ({ navigation }: BottomTabScreenProps<TabParameter
   const changes = useStockChanges()
   const changeError = useChangeError(changes.error)
   const [query, setQuery] = useState('')
-  const suggestions = useStockSuggestions(query)
+  const ingredients = useStockIngredients(query)
   const reminders = useReminders()
   const items = stock.data ?? []
 
   return (
-    <InventoryScreen
-      askReminders={reminders.isUnasked}
-      changeError={changeError}
-      hasError={stock.isError}
-      isLoading={stock.isPending}
-      items={items}
-      locations={locations.data}
-      onAddItem={changes.add}
-      onChangeItem={
-        (id, change) => {
-          const item = findItem(items, id)
+    <>
+      <InventoryScreen
+        askReminders={reminders.isUnasked}
+        changeError={changeError}
+        hasError={stock.isError}
+        isLoading={stock.isPending}
+        items={items}
+        locations={locations.data}
+        onAddItem={changes.add}
+        onChangeItem={
+          (id, change) => {
+            const item = findItem(items, id)
 
-          if (item !== undefined) {
-            changes.change(item, change)
+            if (item !== undefined) {
+              changes.change(item, change)
+            }
           }
         }
-      }
-      onCookWithStock={
-        () => {
-          navigation.navigate('recipes', { screen: 'search' })
-        }
-      }
-      onDismissError={changes.dismissError}
-      onEnableReminders={reminders.enable}
-      onOpenShoppingList={
-        () => {
-          navigation.navigate('shoppingList')
-        }
-      }
-      onPostponeReminders={reminders.postpone}
-      onQueryChange={setQuery}
-      onRemoveItem={
-        (id) => {
-          const item = findItem(items, id)
-
-          if (item !== undefined) {
-            changes.remove(item)
+        onCookWithStock={
+          () => {
+            navigation.navigate('recipes', { screen: 'search' })
           }
         }
-      }
-      onRestoreItem={changes.restore}
-      onRetry={
-        () => {
-          void stock.refetch()
+        onCreateIngredient={ingredients.onCreateIngredient}
+        onDismissError={changes.dismissError}
+        onEnableReminders={reminders.enable}
+        onOpenShoppingList={
+          () => {
+            navigation.navigate('shoppingList')
+          }
         }
-      }
-      reminder={reminders.reminder}
-      remindersDisabled={reminders.isDisabled}
-      suggestions={suggestions}
-      units={units.data}
-    />
+        onPostponeReminders={reminders.postpone}
+        onQueryChange={setQuery}
+        onRemoveItem={
+          (id) => {
+            const item = findItem(items, id)
+
+            if (item !== undefined) {
+              changes.remove(item)
+            }
+          }
+        }
+        onRestoreItem={changes.restore}
+        onRetry={
+          () => {
+            void stock.refetch()
+          }
+        }
+        reminder={reminders.reminder}
+        remindersDisabled={reminders.isDisabled}
+        suggestions={ingredients.suggestions}
+        units={units.data}
+      />
+      {ingredients.sheet}
+    </>
   )
 }
 

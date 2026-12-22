@@ -11,9 +11,7 @@ type PendingStockItem = {
 
   /** The location was proposed from the ingredient's aisle. */
   hasProposedLocation: boolean;
-
-  /** Missing for an ingredient created from the typed text. */
-  ingredientId?: string;
+  ingredientId: string;
 }
 
 type StockItem = {
