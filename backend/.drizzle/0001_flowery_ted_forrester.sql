@@ -25,9 +25,11 @@ CREATE TABLE "aisle" (
 --> statement-breakpoint
 CREATE TABLE "allergen" (
 	"id" uuid DEFAULT uuidv7() NOT NULL,
+	"code" text NOT NULL,
 	"label" text NOT NULL,
 	"retired_at" timestamp with time zone,
 	CONSTRAINT "pk_allergen" PRIMARY KEY("id"),
+	CONSTRAINT "uq_allergen_code" UNIQUE("code"),
 	CONSTRAINT "uq_allergen_label" UNIQUE("label")
 );
 --> statement-breakpoint

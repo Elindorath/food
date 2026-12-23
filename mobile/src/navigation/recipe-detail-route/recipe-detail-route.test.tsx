@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
+import { DEFAULT_SETTINGS } from '@/account/settings'
+import { storeSettings } from '@/account/stored-settings'
 import { startOfWeek } from '@/components/planning/planning'
 import { versionedRecipeQueryOptions } from '@/services/api/versioned-recipe'
 import { fireEvent, screen, waitFor } from '@/test-utilities'
@@ -312,6 +314,28 @@ describe(RecipeDetailRoute, () => {
     const body: unknown = await write.json()
 
     expect(body).toMatchObject({ recipeId: RECIPE_ID, items: [{ ingredientId: FLOUR_ID, quantity: 75, unitCode: 'g' }] })
+  })
+
+  it('should point out the ingredient the food preferences avoid', async () => {
+    expect.hasAssertions()
+
+    storeSettings({ ...DEFAULT_SETTINGS, avoidedIngredients: [{ id: EGG_ID, name: 'Œuf' }] })
+    stubApi({
+      [`GET /me/recipe-stock/${RECIPE_ID}`]: () => {
+        return Response.json({
+          items: [{ ingredientId: EGG_ID, name: 'Œuf', inShoppingList: false, inStock: 6, isStaple: false, missing: 0, needed: 3, take: 3, unitCode: 'piece' }],
+        })
+      },
+    })
+
+    await renderDetail()
+
+    await expect(screen.findByText('Œuf, exclu de vos préférences.')).resolves.toBeOnTheScreen()
+    expect(screen.getByText('Contient un ingrédient à éviter')).toBeOnTheScreen()
+
+    await waitFor(() => {
+      expect(screen.getByText('À éviter')).toBeOnTheScreen()
+    })
   })
 
   it('should say when the recipe is planned, then move that meal from « Replanifier »', async () => {

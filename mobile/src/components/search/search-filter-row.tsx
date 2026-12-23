@@ -28,8 +28,14 @@ type SearchShortcut = {
   onPress: () => void;
 }
 
-const formatResultCount = (i18n: I18n, count: number) => {
-  return i18n._(msg`${plural(count, { one: '# recette', other: '# recettes' })}`)
+/** The longest text the API accepts. */
+const SEARCH_MAX_LENGTH = 100
+
+/** @returns e.g. « 12 recettes », or « 12 recettes · selon vos préférences » when `hasPreferences` */
+const formatResultCount = (i18n: I18n, count: number, hasPreferences = false) => {
+  const recipes = i18n._(msg`${plural(count, { one: '# recette', other: '# recettes' })}`)
+
+  return hasPreferences ? i18n._(msg`${recipes} · selon vos préférences`) : recipes
 }
 
 /** « Filtres » when it opens the panel, then the active filters or, without any, the shortcuts. */
@@ -58,5 +64,5 @@ const SearchFilterRow = ({ active = [], count, onPress, shortcuts = [] }: Search
   )
 }
 
-export { formatResultCount, SearchFilterRow }
+export { formatResultCount, SEARCH_MAX_LENGTH, SearchFilterRow }
 export type { SearchFilter, SearchFilters, SearchShortcut }

@@ -9,6 +9,7 @@ import { usePlanningWeek } from '@/services/api/use-planning-week'
 import { useRecipeSearch } from '@/services/api/use-recipe-search'
 
 import type { RootStackParameterList, TabParameterList } from '../types'
+import { useSearchPreferences } from '../use-search-preferences'
 
 import { usePlanningChangeError } from './use-planning-change-error'
 
@@ -58,6 +59,7 @@ export const PlanningRoute = ({ navigation, route }: PlanningRouteProps) => {
           navigation.navigate('recipeDetail', { recipeId })
         }
       }
+      onOpenSlotSheet={search.reset}
       onRemoveMeal={changes.remove}
       onRestoreMeal={
         ({ date, meal, recipe, servings }) => {
@@ -69,20 +71,25 @@ export const PlanningRoute = ({ navigation, route }: PlanningRouteProps) => {
           void week.refetch()
         }
       }
-      search={search}
+      search={search.panel}
       today={today}
       weekStart={weekStart}
     />
   )
 }
 
-/** The search of the sheet that fills a slot, as the text is typed. */
-const useSlotSearch = (): PlanningScreenProps['search'] => {
+/**
+ * The search of the sheet that fills a slot, as the text is typed and within the food preferences; `reset` empties it
+ * and applies every preference again.
+ */
+const useSlotSearch = () => {
   const [query, setQuery] = useState('')
   const [sort, setSort] = useState<SearchSort>('RELEVANCE')
-  const search = useRecipeSearch(query, sort)
-
-  return {
+  const preferences = useSearchPreferences()
+  const search = useRecipeSearch(query, sort, { preferences: preferences.query })
+  const panel: PlanningScreenProps['search'] = {
+    filters: preferences.filters.length === 0 ? undefined : { active: preferences.filters },
+    hasPreferences: preferences.isApplied,
     isError: search.isError,
     isLoading: search.isLoading,
     isLoadingMore: search.isLoadingMore,
@@ -95,6 +102,14 @@ const useSlotSearch = (): PlanningScreenProps['search'] => {
     sort,
     onSearch: () => {
       Keyboard.dismiss()
+    },
+  }
+
+  return {
+    panel,
+    reset: () => {
+      setQuery('')
+      preferences.reset()
     },
   }
 }

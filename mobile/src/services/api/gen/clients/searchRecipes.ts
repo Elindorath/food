@@ -4,6 +4,8 @@
 */
 
 import type { Options, Unwrappable, RequestResult } from '../.kubb/client'
+import type { AllergenCodeKey } from '../types/AllergenCode'
+import type { DietKey } from '../types/Diet'
 import type { RecipeSearchPage } from '../types/RecipeSearchPage'
 import type { RecipeSortKey } from '../types/RecipeSort'
 import type { ValidationProblem } from '../types/ValidationProblem'
@@ -24,6 +26,9 @@ export function searchRecipes<ThrowOnError extends boolean = true>(options: Opti
   query?: ({
   cursor?: string;
   limit?: number;
+  diet?: DietKey;
+  excludedAllergens?: [AllergenCodeKey, ...AllergenCodeKey[]];
+  excludedIngredientIds?: string[];
   ingredientIds?: string[];
   q?: string;
   sort?: RecipeSortKey;

@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 
+import { DEFAULT_SETTINGS } from '@/account/settings'
+import { storeSettings } from '@/account/stored-settings'
 import { client } from '@/services/api/gen/.kubb/client'
 import { fireEvent, screen, waitFor, within } from '@/test-utilities'
 
@@ -169,5 +171,41 @@ describe(PlanningRoute, () => {
 
     await expect(screen.findByText("Le planning n'a pas pu être modifié. Vérifiez la connexion et réessayez.")).resolves.toBeOnTheScreen()
     expect(screen.getByLabelText('Actions sur Risotto')).toBeOnTheScreen()
+  })
+
+  it('should search the typed text within the food preferences, all applied again once a slot opens again', async () => {
+    expect.assertions(4)
+
+    storeSettings({ ...DEFAULT_SETTINGS, diet: 'vegetarian' })
+
+    const fetchStub = stubApi({
+      'GET /recipes': () => {
+        return Response.json({ items: [{ ...recipe, missingIngredientCount: null }], nextCursor: null, total: 1 })
+      },
+    })
+
+    const searchRisotto = async () => {
+      const [slot] = await screen.findAllByLabelText('Ajouter un repas le midi')
+
+      await fireEvent.press(slot)
+      await fireEvent.changeText(screen.getByPlaceholderText('Recette, ingrédient, catégorie'), 'risotto')
+    }
+
+    await renderPlanning()
+    await searchRisotto()
+
+    await expect(screen.findByText('1 recette · selon vos préférences')).resolves.toBeOnTheScreen()
+
+    const [firstSearch] = requestsTo(fetchStub, 'GET /recipes')
+
+    expect(firstSearch.url).toContain('diet=VEGETARIAN')
+
+    await fireEvent.press(screen.getByLabelText('Retirer Végétarien'))
+
+    await expect(screen.findByText('1 recette')).resolves.toBeOnTheScreen()
+
+    await searchRisotto()
+
+    await expect(screen.findByText('1 recette · selon vos préférences')).resolves.toBeOnTheScreen()
   })
 })

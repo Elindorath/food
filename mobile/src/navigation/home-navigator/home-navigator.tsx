@@ -4,7 +4,6 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack'
 import { languageOptions, themeOptions, unitSystemOptions, useSettings } from '@/account/settings'
 import { useReminderSettings } from '@/reminders/use-reminder-settings'
 import { AccountScreen } from '@/screens/account-screen/account-screen'
-import { FoodPreferencesScreen } from '@/screens/food-preferences-screen/food-preferences-screen'
 import { OptionScreen } from '@/screens/option-screen/option-screen'
 
 import appConfig from '../../../app.json'
@@ -12,6 +11,7 @@ import appConfig from '../../../app.json'
 import { HomeRoute } from '../home-route/home-route'
 import type { HomeStackParameterList } from '../types'
 
+import { FoodPreferencesRoute } from './food-preferences-route'
 import { RemindersRoute } from './reminders-route'
 
 import type { NativeStackScreenProps } from '@react-navigation/native-stack'
@@ -59,22 +59,6 @@ const AccountRoute = ({ navigation }: HomeStackScreenProps<'account'>) => {
       }
       settings={{ ...settings, reminder }}
       version={appConfig.expo.version}
-    />
-  )
-}
-
-const FoodPreferencesRoute = ({ navigation }: HomeStackScreenProps<'foodPreferences'>) => {
-  const { settings, updateSettings } = useSettings()
-
-  return (
-    <FoodPreferencesScreen
-      onBack={
-        () => {
-          navigation.goBack()
-        }
-      }
-      onChange={updateSettings}
-      value={settings}
     />
   )
 }
@@ -166,4 +150,4 @@ const UnitSystemRoute = ({ navigation }: HomeStackScreenProps<'unitSystem'>) => 
   )
 }
 
-export { AccountRoute, FoodPreferencesRoute, HomeNavigator, LanguageRoute, ThemeRoute, UnitSystemRoute }
+export { AccountRoute, HomeNavigator, LanguageRoute, ThemeRoute, UnitSystemRoute }

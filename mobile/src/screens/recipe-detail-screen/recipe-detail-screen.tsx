@@ -32,6 +32,9 @@ type RecipeDetailScreenProps = {
   readonly ingredients: Ingredient[];
   readonly steps: Step[];
   readonly title: string;
+
+  /** Names of the ingredients the food preferences avoid, pointed out by a Banner. */
+  readonly avoidedIngredients?: string[];
   readonly cookingTime?: number;
   readonly description?: string;
 
@@ -117,6 +120,7 @@ const NO_PROGRESS: CookingProgress = { ingredients: [], steps: [] }
 
 const RecipeDetailScreen = ({
   testID,
+  avoidedIngredients = [],
   cookingTime = 0,
   description,
   difficulty,
@@ -167,6 +171,7 @@ const RecipeDetailScreen = ({
           topInset={insets.top}
         />
         <RecipeIntro
+          avoidedIngredients={avoidedIngredients}
           cookingTime={cookingTime}
           description={description}
           difficulty={difficulty}

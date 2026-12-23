@@ -9,6 +9,7 @@ import { useStock } from '@/services/api/use-stock'
 import { useUnits } from '@/services/api/use-units'
 
 import type { RecipesStackParameterList, RootStackParameterList } from '../types'
+import { useSearchPreferences } from '../use-search-preferences'
 
 import type { CompositeScreenProps } from '@react-navigation/native'
 import type { NativeStackScreenProps } from '@react-navigation/native-stack'
@@ -24,8 +25,8 @@ type SearchRouteProps = CompositeScreenProps<
 >
 
 /**
- * Searches as the text is typed, and by the ingredients chosen in « Cuisiner avec ce que j'ai »; without either, shows
- * the home of Search.
+ * Searches as the text is typed, and by the ingredients chosen in « Cuisiner avec ce que j'ai », within the food
+ * preferences; without text nor ingredients, shows the home of Search.
  */
 export const SearchRoute = ({ navigation, route }: SearchRouteProps) => {
   const insets = useSafeAreaInsets()
@@ -33,30 +34,31 @@ export const SearchRoute = ({ navigation, route }: SearchRouteProps) => {
   const [sort, setSort] = useState<SearchSort>('RELEVANCE')
   const { chosen, isChoosing, setChosen, setIsChoosing } = useChoosing(route.params)
   const { hasBatches, items, units } = useStockToCookWith()
-  const search = useRecipeSearch(query, sort, chosen.map(({ ingredientId }) => {
+  const chosenIds = chosen.map(({ ingredientId }) => {
     return ingredientId
-  }))
+  })
+  const preferences = useSearchPreferences(chosenIds)
+  const search = useRecipeSearch(query, sort, { ingredientIds: chosenIds, preferences: preferences.query })
+  const filters = [
+    ...chosen.map(({ ingredientId, name }) => {
+      return {
+        label: name,
+        onRemove: () => {
+          setChosen(chosen.filter((ingredient) => {
+            return ingredient.ingredientId !== ingredientId
+          }))
+        },
+      }
+    }),
+    ...preferences.filters,
+  ]
 
   return (
     <>
       <SearchScreen
         autoFocus={route.params?.chooseIngredients !== true && route.params?.ingredients === undefined}
-        filters={
-          chosen.length === 0
-            ? undefined
-            : {
-                active: chosen.map(({ ingredientId, name }) => {
-                  return {
-                    label: name,
-                    onRemove: () => {
-                      setChosen(chosen.filter((ingredient) => {
-                        return ingredient.ingredientId !== ingredientId
-                      }))
-                    },
-                  }
-                }),
-              }
-        }
+        filters={filters.length === 0 ? undefined : { active: filters }}
+        hasPreferences={preferences.isApplied}
         isError={search.isError}
         isLoading={search.isLoading}
         isLoadingMore={search.isLoadingMore}

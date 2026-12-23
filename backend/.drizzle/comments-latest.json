@@ -31,6 +31,7 @@
       "comment": "kind:reference",
       "columns": {
         "id": null,
+        "code": null,
         "label": null,
         "retired_at": null
       }

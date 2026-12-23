@@ -38,9 +38,13 @@ export type PlanningScreenProps = {
   readonly onDismissError?: () => void;
   readonly onOpenRecipe?: (recipeId: string) => void;
 
+  /** The sheet that fills an empty slot opens: its search starts afresh. */
+  readonly onOpenSlotSheet?: () => void;
+
   /** Called at once; the Toast then offers onRestoreMeal for a few seconds. */
   readonly onRemoveMeal?: (id: string) => void;
   readonly onRestoreMeal?: (meal: PlannedMeal) => void;
+
   readonly onRetry?: () => void;
 
   /** Search of the sheet that fills an empty slot. */
@@ -66,6 +70,7 @@ export const PlanningScreen = ({
   onChangeWeek,
   onDismissError,
   onOpenRecipe,
+  onOpenSlotSheet,
   onRemoveMeal,
   onRestoreMeal,
   onRetry,
@@ -121,6 +126,7 @@ export const PlanningScreen = ({
           onOpenSlot={
             (slot) => {
               unlessOffline(() => {
+                onOpenSlotSheet?.()
                 slotSheet.open(slot)
               })
             }

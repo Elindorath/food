@@ -132,7 +132,7 @@ describe(useRecipeSearch, () => {
     }
 
     const { rerender, result } = await renderHook(({ ingredientIds }: { ingredientIds: string[]; }) => {
-      return useRecipeSearch('', 'RELEVANCE', ingredientIds)
+      return useRecipeSearch('', 'RELEVANCE', { ingredientIds })
     }, { initialProps: { ingredientIds: [] as string[] }, wrapper })
 
     expect(result.current.results).toBeUndefined()

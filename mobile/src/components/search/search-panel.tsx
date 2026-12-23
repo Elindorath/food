@@ -6,7 +6,7 @@ import { StyleSheet } from 'react-native-unistyles'
 import { RecipeRow } from '@/components/recipe/recipe-row'
 import { RecipeRowListSkeleton } from '@/components/recipe/recipe-row-list'
 
-import { formatResultCount, SearchFilterRow } from './search-filter-row'
+import { formatResultCount, SEARCH_MAX_LENGTH, SearchFilterRow } from './search-filter-row'
 import { SearchHome } from './search-home'
 
 import type { Except } from 'type-fest'
@@ -18,8 +18,10 @@ export type SearchPanelProps = Except<SearchScreenProps, 'autoFocus' | 'onBack' 
 /** The search of SearchScreen inside a sheet, which scrolls it: the results are not a list of their own. */
 export const SearchPanel = ({
   filters,
+  hasPreferences,
   isError = false,
   isLoading = false,
+  onQueryChange,
   onRecipePress,
   onRetry,
   onSearch,
@@ -28,6 +30,7 @@ export const SearchPanel = ({
   ...home
 }: SearchPanelProps) => {
   const { i18n, t } = useLingui()
+  const isSearching = results !== undefined || isLoading
 
   const renderBody = () => {
     if (isLoading) {
@@ -56,7 +59,7 @@ export const SearchPanel = ({
       <View>
         <View style={styles.count}>
           <Text textColor="secondary" variant="caption">
-            {formatResultCount(i18n, resultCount ?? results.length)}
+            {formatResultCount(i18n, resultCount ?? results.length, hasPreferences)}
           </Text>
         </View>
         {
@@ -83,9 +86,15 @@ export const SearchPanel = ({
   return (
     <View style={styles.container}>
       <View style={styles.search}>
-        <SearchBar onSearch={onSearch} placeholder={t`Recette, ingrédient, catégorie`} />
+        <SearchBar
+          maxLength={SEARCH_MAX_LENGTH}
+          onChangeText={onQueryChange}
+          onSearch={onSearch}
+          placeholder={t`Recette, ingrédient, catégorie`}
+          returnKeyType="search"
+        />
         {
-          filters !== undefined && !isError && (
+          filters !== undefined && !isError && isSearching && (
             <ScrollView contentContainerStyle={styles.filters} showsHorizontalScrollIndicator={false} horizontal>
               <SearchFilterRow {...filters} />
             </ScrollView>

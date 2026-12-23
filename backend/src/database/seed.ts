@@ -7,7 +7,9 @@ import { Pool } from 'pg'
 import { getDatabaseConfig, getMigrationCredentials } from '../config/database-config.ts'
 
 import { aisleKindTable } from './schema/aisle-kind-table.ts'
+import { allergenTable } from './schema/allergen-table.ts'
 import { dishTypeTable } from './schema/dish-type-table.ts'
+import { ingredientAllergenTable } from './schema/ingredient-allergen-table.ts'
 import { ingredientTable } from './schema/ingredient-table.ts'
 import { ingredientUnitTable } from './schema/ingredient-unit-table.ts'
 import { recipeIngredientTable } from './schema/recipe-ingredient-table.ts'
@@ -155,6 +157,17 @@ const ingredients = ([
   }
 })
 
+const allergens = [
+  { code: 'GLUTEN', label: 'Gluten' },
+  { code: 'LACTOSE', label: 'Lactose' },
+]
+
+// Allergens of the catalogue's ingredients, by allergen code.
+const ingredientsWith = new Map([
+  ['GLUTEN', ['Farine de blé', 'Pâtes', 'Pain de mie']],
+  ['LACTOSE', ['Beurre', 'Lait', 'Crème fraîche', 'Gruyère']],
+])
+
 // Units of the ingredients not measured in every unit of their default unit's dimension.
 const unitsOf = new Map<string, string[]>([
   ['Ail', ['g', 'piece']],
@@ -226,6 +239,20 @@ const ingredientIdOf = (stored: Array<{ id: string; name: string; }>) => {
   }
 }
 
+const toIngredientAllergens = (idOf: (name: string) => string, allergenIdOf: Map<string, string>) => {
+  return [...ingredientsWith].flatMap(([code, names]) => {
+    const allergenId = allergenIdOf.get(code)
+
+    if (allergenId === undefined) {
+      throw new Error(`Unknown seed allergen: ${code}`)
+    }
+
+    return names.map((name) => {
+      return { allergenId, ingredientId: idOf(name) }
+    })
+  })
+}
+
 // Every unit of the default unit's dimension, but a count unit alone: a pinch is not a piece.
 const toIngredientUnits = (idOf: (name: string) => string) => {
   return ingredients.flatMap(({ name, defaultUnitCode }) => {
@@ -289,6 +316,19 @@ await database.transaction(async (transaction) => {
   await transaction.insert(dishTypeTable).values(insertValues(dishTypeTable, dishTypes))
     .onConflictDoNothing()
   await transaction.insert(ingredientTable).values(insertValues(ingredientTable, ingredients))
+    .onConflictDoNothing()
+  await transaction.insert(allergenTable).values(insertValues(allergenTable, allergens))
+    .onConflictDoNothing()
+})
+
+await database.transaction(async (transaction) => {
+  const idOf = ingredientIdOf(await transaction.select({ id: ingredientTable.id, name: ingredientTable.name }).from(ingredientTable))
+  const storedAllergens = await transaction.select({ id: allergenTable.id, code: allergenTable.code }).from(allergenTable)
+  const allergenIdOf = new Map(storedAllergens.map(({ id, code }) => {
+    return [code, id]
+  }))
+
+  await transaction.insert(ingredientAllergenTable).values(insertValues(ingredientAllergenTable, toIngredientAllergens(idOf, allergenIdOf)))
     .onConflictDoNothing()
 })
 

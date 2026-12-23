@@ -47,6 +47,7 @@ export const RecipeDetailRoute = ({ navigation, route }: NativeStackScreenProps<
   return (
     <RecipeDetailScreen
       {...detail}
+      avoidedIngredients={shown.avoidedIngredients}
       finished={shown.cooking.finishing.finished}
       ingredients={shown.ingredients}
       isFinishing={shown.cooking.finishing.isReading}

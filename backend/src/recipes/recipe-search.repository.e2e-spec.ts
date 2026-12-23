@@ -4,7 +4,9 @@ import { describe, expect } from 'vitest'
 
 import type { DrizzleService } from '../database/drizzle.service.ts'
 import { aisleKindTable } from '../database/schema/aisle-kind-table.ts'
+import { allergenTable } from '../database/schema/allergen-table.ts'
 import { dishTypeTable } from '../database/schema/dish-type-table.ts'
+import { ingredientAllergenTable } from '../database/schema/ingredient-allergen-table.ts'
 import { ingredientTable } from '../database/schema/ingredient-table.ts'
 import { recipeIngredientTable } from '../database/schema/recipe-ingredient-table.ts'
 import { recipeRatingTable } from '../database/schema/recipe-rating-table.ts'
@@ -35,6 +37,11 @@ const EGG = '019b0f7e-0000-7000-8000-0000000c0002'
 const ONION = '019b0f7e-0000-7000-8000-0000000c0003'
 const SALT = '019b0f7e-0000-7000-8000-0000000c0004'
 const TOMATO = '019b0f7e-0000-7000-8000-0000000c0005'
+
+// Codes and labels differ from those of the other e2e files, whose transactions run at the same time.
+const EGG_ALLERGEN = 'search-egg'
+
+const EGG_ALLERGEN_ID = '019b0f7e-0000-7000-8000-0000000d0001'
 
 // Salt is a staple of the user.
 const INGREDIENTS_OF = {
@@ -76,14 +83,18 @@ const insertRecipes = async (drizzleService: DrizzleService) => {
   await database.insert(unitTable).values(insertValues(unitTable, [{ abbreviation: 'g', code: 'search-g', dimension: 'MASS' as const, label: 'gram', toBase: new Decimal(1) }]))
   await database.insert(aisleKindTable).values(insertValues(aisleKindTable, [{ code: 'search-grocery', label: 'Grocery', rank: 330 }]))
   await database.insert(ingredientTable).values(insertValues(ingredientTable, [
-    { id: BACON, name: 'Bacon' },
-    { id: EGG, name: 'Egg' },
-    { id: ONION, name: 'Onion' },
-    { id: SALT, name: 'Salt' },
-    { id: TOMATO, name: 'Tomato' },
+    { id: BACON, name: 'Bacon', dietRank: 3 },
+    { id: EGG, name: 'Egg', dietRank: 1 },
+    { id: ONION, name: 'Onion', dietRank: 0 },
+    { id: SALT, name: 'Salt', dietRank: 0 },
+    // Of unknown diet.
+    { id: TOMATO, name: 'Tomato', dietRank: null },
   ].map((ingredient) => {
-    return { ...ingredient, carbs: zero, defaultAisleCode: 'search-grocery', defaultUnitCode: 'search-g', dietRank: 0, fat: zero, fiber: zero, kcal: zero, protein: zero }
+    return { ...ingredient, carbs: zero, defaultAisleCode: 'search-grocery', defaultUnitCode: 'search-g', fat: zero, fiber: zero, kcal: zero, protein: zero }
   })))
+
+  await database.insert(allergenTable).values(insertValues(allergenTable, [{ id: EGG_ALLERGEN_ID, code: EGG_ALLERGEN, label: 'Search egg' }]))
+  await database.insert(ingredientAllergenTable).values(insertValues(ingredientAllergenTable, [{ allergenId: EGG_ALLERGEN_ID, ingredientId: EGG }]))
   await transactions.write(PRINCIPAL, async () => {
     const { current } = transactions
     const recipe = { createdByUserId: USER, difficulty: 2, dishTypeCode: 'PASTA' }
@@ -200,9 +211,25 @@ describe(RecipeSearchRepository, () => {
     })
 
     it.for([
+      { name: 'a diet', criteria: { ...byText('e'), maxDietRank: 1 }, found: [CREME_BRULEE.id] },
+      { name: 'a diet, leaving out the ingredients of unknown diet', criteria: { ...byText('e'), maxDietRank: 3 }, found: [CARBONARA.id, CREME_BRULEE.id, BLANQUETTE.id] },
+      { name: 'an allergen', criteria: { ...byText('e'), excludedAllergens: [EGG_ALLERGEN] }, found: [BLANQUETTE.id] },
+      { name: 'an ingredient', criteria: { ...byText('e'), excludedIngredientIds: [TOMATO] }, found: [CARBONARA.id, CREME_BRULEE.id, BLANQUETTE.id] },
+    ])('should leave out the recipes excluded by $name', async ({ criteria, found }, { drizzleService }) => {
+      expect.assertions(1)
+
+      const repository = await insertRecipes(drizzleService)
+
+      const rows = await repository.search({ ...criteria, sort: 'DURATION' }, firstPage)
+
+      expect(idsOf(rows)).toStrictEqual(found)
+    })
+
+    it.for([
       { name: 'a text', criteria: byText('e') },
       { name: 'ingredients', criteria: byIngredients(EGG, BACON) },
       { name: 'a text and ingredients', criteria: { ...byIngredients(EGG), text: 'e' } },
+      { name: 'a text and exclusions', criteria: { ...byText('e'), excludedIngredientIds: [TOMATO], maxDietRank: 3 } },
     ].flatMap((search) => {
       return (['DURATION', 'RATING', 'RELEVANCE'] as const).map((sort) => {
         return { ...search, sort }
@@ -221,6 +248,7 @@ describe(RecipeSearchRepository, () => {
     it.for([
       { name: 'a text', count: 2, criteria: byText('carbonarra') },
       { name: 'ingredients', count: 3, criteria: byIngredients(EGG) },
+      { name: 'ingredients and exclusions', count: 1, criteria: { ...byIngredients(BACON), excludedAllergens: [EGG_ALLERGEN] } },
     ])('should count the live recipes the search by $name reads', async ({ count, criteria }, { drizzleService }) => {
       expect.assertions(1)
 
