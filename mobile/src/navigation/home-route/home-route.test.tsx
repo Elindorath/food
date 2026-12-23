@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 
+import { DEFAULT_SETTINGS } from '@/account/settings'
+import { storeSettings } from '@/account/stored-settings'
 import { startOfWeek } from '@/components/planning/planning'
 import { client } from '@/services/api/gen/.kubb/client'
 import { fireEvent, screen, setOnline, waitFor } from '@/test-utilities'
@@ -11,7 +13,9 @@ import { HomeRoute } from './home-route'
 type Handler = (request: Request) => Promise<Response> | Response
 
 const API_URL = 'https://api.test'
+const IDEAS_ROUTE = 'GET /me/recipe-ideas'
 const CREAM_ID = '019b0f7e-0000-7000-8000-0000000005a1'
+const IDEA_ID = '019b0f7e-0000-7000-8000-0000000000b2'
 const MEAL_ID = '019b0f7e-0000-7000-8000-0000000000d1'
 const RECIPE_ID = '019b0f7e-0000-7000-8000-0000000000b1'
 
@@ -63,7 +67,7 @@ const shoppingItem = (ingredientId: string, status: string) => {
   return { ingredientId, name: ingredientId, added: null, aisleCode: 'produce', needs: [], quantity: 1, recipeNeeds: [], status, unitCode: null }
 }
 
-/** Points the client at `API_URL` and answers each request by `METHOD /path`; by default, a risotto tonight and cream to use tomorrow. */
+/** Points the client at `API_URL` and answers each request by `METHOD /path`; by default, a risotto tonight, cream to use tomorrow and a velouté as idea. */
 const stubApi = (handlers: { [route: string]: Handler; } = {}) => {
   client.setConfig({ baseURL: API_URL })
 
@@ -85,6 +89,9 @@ const stubApi = (handlers: { [route: string]: Handler; } = {}) => {
     },
     'GET /units': () => {
       return page([{ abbreviation: 'cl', code: 'cl', dimension: 'VOLUME', label: 'centilitre' }])
+    },
+    [IDEAS_ROUTE]: () => {
+      return Response.json({ items: [{ ...recipe, id: IDEA_ID, title: 'Velouté' }] })
     },
     ...handlers,
   }))
@@ -120,6 +127,53 @@ describe(HomeRoute, () => {
     const { searchParams: searchParameters } = new URL(requestsTo(fetchStub, 'GET /me/meal-plan-entries')[0]?.url ?? API_URL)
 
     expect(searchParameters.get('from')).toBe(startOfWeek(today).toString())
+  })
+
+  it('should show the recipe ideas that suit the food preferences', async () => {
+    expect.assertions(4)
+
+    storeSettings({ ...DEFAULT_SETTINGS, diet: 'vegetarian', restrictions: ['glutenFree'] })
+
+    const fetchStub = stubApi()
+
+    await renderNavigator()
+
+    await expect(screen.findByText('Velouté')).resolves.toBeOnTheScreen()
+
+    const { searchParams: searchParameters } = new URL(requestsTo(fetchStub, IDEAS_ROUTE)[0]?.url ?? API_URL)
+
+    expect(searchParameters.get('today')).toBe(today.toString())
+    expect(searchParameters.get('diet')).toBe('VEGETARIAN')
+    expect(searchParameters.getAll('excludedAllergens')).toStrictEqual(['GLUTEN'])
+  })
+
+  it('should read the recipe ideas again when coming back to the home', async () => {
+    expect.assertions(2)
+
+    const fetchStub = stubApi()
+
+    await renderNavigator()
+    await screen.findByText('Velouté')
+
+    expect(requestsTo(fetchStub, IDEAS_ROUTE)).toHaveLength(1)
+
+    await fireEvent.press(screen.getByRole('tab', { name: 'Stock' }))
+    await fireEvent.press(screen.getByRole('tab', { name: 'Accueil' }))
+
+    await waitFor(() => {
+      expect(requestsTo(fetchStub, IDEAS_ROUTE)).toHaveLength(2)
+    })
+  })
+
+  it('should hide the recipe ideas that could not be loaded, and keep the rest', async () => {
+    expect.assertions(2)
+
+    stubApi({ [IDEAS_ROUTE]: problemResponse })
+
+    await renderNavigator()
+
+    await expect(screen.findByText('Risotto')).resolves.toBeOnTheScreen()
+    expect(screen.queryByText('Idées de recettes')).toBeNull()
   })
 
   it('should welcome a first launch, without recipe, meal or batch', async () => {

@@ -109,6 +109,59 @@ describe(useCookingProgress, () => {
     })
   })
 
+  it('should record the recipe as cooked when finished without any check, in a session opened then', async () => {
+    expect.assertions(3)
+
+    const fetchStub = stubApi()
+
+    await renderDetail()
+    await fireEvent.press(await screen.findByText('Commencer la recette'))
+    await fireEvent.press(screen.getByText('Terminer'))
+    await fireEvent.press(await screen.findByText('Ignorer'))
+
+    await waitFor(() => {
+      expect(requestsTo(fetchStub, 'PUT /me/cooking-sessions/:id/finished')).toHaveLength(1)
+    })
+
+    const [opening] = requestsTo(fetchStub, 'POST /me/cooking-sessions')
+    const [finishing] = requestsTo(fetchStub, 'PUT /me/cooking-sessions/:id/finished')
+    const id = SESSION_IN_PATH.exec(finishing.url)?.groups?.id
+
+    expect(id).toMatch(UUID_V7)
+    await expect(opening.clone().json()).resolves.toStrictEqual({ id, recipeId: RECIPE_ID, servings: 4 })
+  })
+
+  it('should finish a session whose creation failed, once created', async () => {
+    expect.assertions(2)
+
+    let creationCount = 0
+    const fetchStub = stubApi({
+      'POST /me/cooking-sessions': async (request) => {
+        creationCount += 1
+
+        return creationCount === 1
+          ? Response.json({ status: 500, title: 'Internal Server Error', type: 'about:blank' }, {
+              headers: { 'Content-Type': 'application/problem+json' },
+              status: 500,
+            })
+          : Response.json(await request.json(), { status: 201 })
+      },
+    })
+
+    await renderDetail()
+    await fireEvent.press(await screen.findByText('Commencer la recette'))
+    await fireEvent.press(screen.getByText('Mélanger la farine et les œufs.'))
+    await screen.findByText('La progression n\'a pas pu être enregistrée. Vérifiez la connexion.')
+    await fireEvent.press(screen.getByText('Terminer'))
+    await fireEvent.press(await screen.findByText('Ignorer'))
+
+    await waitFor(() => {
+      expect(requestsTo(fetchStub, 'PUT /me/cooking-sessions/:id/finished')).toHaveLength(1)
+    })
+
+    expect(requestsTo(fetchStub, 'POST /me/cooking-sessions')).toHaveLength(2)
+  })
+
   it('should keep the checks and say so when they cannot be saved', async () => {
     expect.assertions(2)
 

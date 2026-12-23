@@ -4047,7 +4047,7 @@ changement de version.
 | Reprise         | `GET /me/recipes/{recipeId}/cooking-session` : la dernière session en cours de l'utilisateur pour la recette (`id` le plus grand), ou 404. |
 | Cases cochées   | `PUT /me/cooking-sessions/{id}/progress` : les ingrédients (par `ingredient.id`) et les étapes (par position) cochés, la version de la recette et un `changedAt`. Toutes les cases ensemble, la plus récente l'emporte. |
 | Version         | Des cases envoyées pour une autre version que la version courante sont ignorées. Celles d'une version antérieure sont vidées à la lecture et remplacées à la prochaine écriture, quel que soit son `changedAt`. |
-| Terminer        | `PUT /me/cooking-sessions/{id}/finished` : `finished_at`, plafonné à l'heure du serveur. |
+| Terminer        | `PUT /me/cooking-sessions/{id}/finished` : `finished_at`, plafonné à l'heure du serveur. Sans case cochée, l'application ouvre d'abord une session : la recette compte comme cuisinée. |
 | Recommencer     | `DELETE /me/cooking-sessions/{id}` : `abandoned_at`. Rejeu à 204. |
 | Session close   | Terminée ou abandonnée, une session n'accepte plus d'écriture : un envoi rejoué ne la rouvre pas, et la prochaine case cochée ouvre une nouvelle session. |
 | Refus           | Ingrédient absent de la recette, étape inexistante ou case en double : 422. Session d'un autre utilisateur : 404. |
@@ -4742,6 +4742,13 @@ planning.
   recherche.
 - Les conditions sur les ingrédients (`src/recipes/recipe-ingredient-conditions.ts`) et les paramètres des
   préférences (`src/recipes/food-preference-schema.ts`) sont communs à la recherche ; `withStockLeft` l'est au stock.
+
+### Côté application
+
+- `useRecipeIdeas` relit les idées à chaque retour sur l'Accueil, et non après chaque écriture : elles dépendent du
+  stock, du planning, des cuisines, des notes et des recettes.
+- Une préférence modifiée fait disparaître les idées précédentes jusqu'à la réponse suivante : une recette tout juste
+  exclue ne reste pas affichée.
 
 ### Comportement vérifié
 

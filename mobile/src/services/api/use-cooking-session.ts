@@ -12,12 +12,15 @@ import type { CookingProgress } from '@/screens/recipe-detail-screen/recipe-deta
 import type { CookingSession } from './gen/types/CookingSession'
 import type { VersionedRecipe } from './versioned-recipe'
 
+type OpenedSession = Pick<CookingSession, 'id' | 'recipeId' | 'servings'>
+
 const NO_PROGRESS: CookingProgress = { ingredients: [], steps: [] }
 
 /**
  * The cooking progress of the recipe, kept by the API: the first check opens a session, each change sends every check,
- * and finishing or starting over ends it. Writes are sent one after another and show at once; a failed one is not
- * undone, since the next change sends every check again. Checks made for another version of the recipe show none.
+ * and finishing or starting over ends it. Finishing without any check opens a session first, to record that the recipe
+ * was cooked. Writes are sent one after another and show at once; a failed one is not undone, since the next change sends
+ * every check again. Checks made for another version of the recipe show none.
  * A session opens with `servings`, those of the recipe without them, and keeps them; `servings` are those of the session
  * shown.
  */
@@ -26,28 +29,24 @@ export const useCookingSession = (recipeId: string, versioned: VersionedRecipe |
   const stored = useQuery(sessionQuery).data ?? null
   const show = useShowSession(sessionQuery.queryKey)
   const writing = useSerialWriting(recipeId)
-  // Sessions opened here until the API stores them: a failed creation is sent again with the next change.
-  const unopened = useRef(new Set<string>()).current
+  const opening = useSessionOpening(recipeId)
   const version = versioned === undefined ? undefined : versionOfEtag(versioned.etag)
-
-  /** Ends the session in progress, if any: the request is skipped when the API never stored it. */
-  const end = (send: (id: string) => Promise<unknown>) => {
-    if (stored === null) {
-      return
-    }
-
-    void show(null)
-    writing.mutate(async () => {
-      return unopened.has(stored.id) ? undefined : send(stored.id)
-    })
-  }
 
   return {
     dismissError: writing.reset,
     error: writing.error,
     ...shownSession(stored, versioned),
+
+    /** Sends nothing when the API never stored the session. */
     abandon: () => {
-      end(cookingSessionRequests.abandon)
+      if (stored === null) {
+        return
+      }
+
+      void show(null)
+      writing.mutate(async () => {
+        return opening.isPending(stored.id) ? undefined : cookingSessionRequests.abandon(stored.id)
+      })
     },
     change: (progress: CookingProgress) => {
       if (versioned === undefined || version === undefined) {
@@ -55,28 +54,27 @@ export const useCookingSession = (recipeId: string, versioned: VersionedRecipe |
       }
 
       const checks = toChecks(progress, versioned.recipe)
-      const session = { id: stored?.id ?? generateId(), recipeId, servings: stored?.servings ?? servings ?? versioned.recipe.servings }
+      const session = opening.sessionOf(stored, servings ?? versioned.recipe.servings)
       const changedAt = apiNow()
-
-      if (stored === null) {
-        unopened.add(session.id)
-      }
 
       void show({ abandonedAt: null, finishedAt: null, ...session, ...stored, ...checks, recipeVersion: version })
       writing.mutate(async () => {
-        if (unopened.has(session.id)) {
-          await cookingSessionRequests.open(session)
-          unopened.delete(session.id)
-        }
-
+        await opening.send(session)
         await cookingSessionRequests.setProgress(session.id, { ...checks, changedAt, recipeVersion: version })
       })
     },
     finish: () => {
+      if (versioned === undefined) {
+        return
+      }
+
+      const session = opening.sessionOf(stored, servings ?? versioned.recipe.servings)
       const changedAt = apiNow()
 
-      end(async (id) => {
-        return cookingSessionRequests.finish(id, changedAt)
+      void show(null)
+      writing.mutate(async () => {
+        await opening.send(session)
+        await cookingSessionRequests.finish(session.id, changedAt)
       })
     },
   }
@@ -97,6 +95,40 @@ const useSerialWriting = (recipeId: string) => {
     },
     scope: { id: `cooking-session:${recipeId}` },
   })
+}
+
+/** The sessions opened here until the API stores them: a failed creation is sent again with the next write. */
+const useSessionOpening = (recipeId: string) => {
+  const unopened = useRef(new Set<string>()).current
+
+  return {
+    isPending: (id: string) => {
+      return unopened.has(id)
+    },
+
+    /** Sends the creation of the session, unless the API stores it already. */
+    send: async (session: OpenedSession) => {
+      if (!unopened.has(session.id)) {
+        return
+      }
+
+      await cookingSessionRequests.open(session)
+      unopened.delete(session.id)
+    },
+
+    /** The session in progress, or a new one for `servings`. */
+    sessionOf: (stored: CookingSession | null, servings: number): OpenedSession => {
+      if (stored !== null) {
+        return { id: stored.id, recipeId, servings: stored.servings }
+      }
+
+      const session = { id: generateId(), recipeId, servings }
+
+      unopened.add(session.id)
+
+      return session
+    },
+  }
 }
 
 /** Shows the session at once, once a read under way is cancelled: it would bring the session back as it was. */
