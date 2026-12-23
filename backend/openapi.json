@@ -728,6 +728,114 @@
         ]
       }
     },
+    "/me/recent-searches": {
+      "post": {
+        "operationId": "addRecentSearch",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecentSearchWrite"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The recent searches as they are now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecentSearches"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Put a text first in the recent searches of the caller, without its earlier occurrence; returns them as they are now",
+        "tags": [
+          "recipes"
+        ]
+      },
+      "get": {
+        "operationId": "listRecentSearches",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecentSearches"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthenticationProblem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The recent searches of the caller, most recent first",
+        "tags": [
+          "recipes"
+        ]
+      }
+    },
+    "/me/recent-searches/{query}": {
+      "delete": {
+        "operationId": "removeRecentSearch",
+        "parameters": [
+          {
+            "name": "query",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Removed, or absent"
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Remove a text from the recent searches of the caller, if it is there",
+        "tags": [
+          "recipes"
+        ]
+      }
+    },
     "/me/recipes/{recipeId}/rating": {
       "get": {
         "operationId": "getRecipeRating",
@@ -2893,6 +3001,72 @@
         ],
         "additionalProperties": false
       },
+      "RecentSearchWrite": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "additionalProperties": false
+      },
+      "RecentSearches": {
+        "type": "object",
+        "properties": {
+          "queries": {
+            "maxItems": 10,
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The texts searched by the caller, most recent first, 10 at most."
+          }
+        },
+        "required": [
+          "queries"
+        ]
+      },
+      "AuthenticationProblem": {
+        "type": "object",
+        "properties": {
+          "detail": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "authentication-required"
+                ]
+              },
+              {
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "required": [
+          "status",
+          "title",
+          "type",
+          "code"
+        ]
+      },
       "RecipeRating": {
         "type": "object",
         "properties": {
@@ -4640,42 +4814,6 @@
         },
         "required": [
           "id"
-        ]
-      },
-      "AuthenticationProblem": {
-        "type": "object",
-        "properties": {
-          "detail": {
-            "type": "string"
-          },
-          "status": {
-            "type": "integer"
-          },
-          "title": {
-            "type": "string"
-          },
-          "type": {
-            "type": "string"
-          },
-          "code": {
-            "anyOf": [
-              {
-                "type": "string",
-                "enum": [
-                  "authentication-required"
-                ]
-              },
-              {
-                "type": "string"
-              }
-            ]
-          }
-        },
-        "required": [
-          "status",
-          "title",
-          "type",
-          "code"
         ]
       }
     }
