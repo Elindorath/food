@@ -13,7 +13,9 @@ const principal = { sessionId: 'development', userId: DEVELOPMENT_USER_ID }
 
 const consumption = { id: CONSUMPTION_ID, recipeId: RECIPE_ID, occurredAt: '2026-12-22T19:00:00.000Z' }
 
-const recipeStock = { items: [{ ingredientId: FLOUR, name: 'Flour', inStock: 600, needed: 375, take: 375, unitCode: 'g' }] }
+const recipeStock = {
+  items: [{ ingredientId: FLOUR, name: 'Flour', inShoppingList: false, inStock: 600, isStaple: false, missing: 0, needed: 375, take: 375, unitCode: 'g' }],
+}
 
 const stockConsumptionService = {
   cancel: vi.fn<(...parameters: unknown[]) => Promise<unknown>>(),

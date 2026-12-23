@@ -17,5 +17,6 @@ export type ShoppingItemChecked = {
     quantity: number | string;
     unitCode: string;
   }[];
+  recipeNeeds: string[];
   checked: boolean;
 }

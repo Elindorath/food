@@ -20,6 +20,7 @@ import { userTable } from '../database/schema/user-table.ts'
 import { Transactions } from '../database/transactions.ts'
 import { ProblemException } from '../problems/problem.ts'
 import { ShoppingListRepository } from '../shopping-list/shopping-list.repository.ts'
+import { ShoppingListService } from '../shopping-list/shopping-list.service.ts'
 import { StockRepository } from '../stock/stock.repository.ts'
 import { StockService } from '../stock/stock.service.ts'
 import { it } from '../testing/database-test.ts'
@@ -107,6 +108,7 @@ const insertStock = async (drizzleService: DrizzleService) => {
 
   return {
     consumptions: new StockConsumptionService(new StockConsumptionRepository(transactions), transactions),
+    shopping: new ShoppingListService(new ShoppingListRepository(transactions), transactions),
     stock: new StockService(new StockRepository(transactions), transactions, pageCursors),
     // What the shopping list subtracts from the needs.
     shoppingStock: async () => {
@@ -143,15 +145,18 @@ const quantities = async (stock: StockService, principal = PRINCIPAL_A) => {
 
 describe(StockConsumptionService, () => {
   describe('recipeStock', () => {
-    it('should give, for the servings, what the stock holds of the recipe ingredients and what cooking takes', async ({ drizzleService }) => {
+    it('should give, for the servings, what the stock holds and lacks of each ingredient, and what cooking takes', async ({ drizzleService }) => {
       expect.assertions(1)
 
-      const { consumptions } = await insertStock(drizzleService)
+      const { consumptions, shopping } = await insertStock(drizzleService)
 
-      await expect(consumptions.recipeStock(PRINCIPAL_A, PANCAKES, 6)).resolves.toStrictEqual({
+      await shopping.setRecipeNeeds(PRINCIPAL_A, { recipeId: PANCAKES, changedAt: COOKED, items: [{ ingredientId: EGG, quantity: new Decimal(2), unitCode: 'cons-piece' }] })
+
+      await expect(consumptions.recipeStock(PRINCIPAL_A, PANCAKES, 8)).resolves.toStrictEqual({
         items: [
-          { ingredientId: FLOUR, name: 'Flour', inStock: 700, needed: 375, take: 375, unitCode: 'cons-g' },
-          { ingredientId: EGG, name: 'Eggs', inStock: 6, needed: 6, take: 6, unitCode: 'cons-piece' },
+          { ingredientId: FLOUR, name: 'Flour', inShoppingList: false, inStock: 700, isStaple: false, missing: 0, needed: 500, take: 500, unitCode: 'cons-g' },
+          { ingredientId: EGG, name: 'Eggs', inShoppingList: true, inStock: 6, isStaple: false, missing: 2, needed: 8, take: 6, unitCode: 'cons-piece' },
+          { ingredientId: BUTTER, name: 'Butter', inShoppingList: false, inStock: 0, isStaple: false, missing: 0, needed: 100, take: 0, unitCode: 'cons-g' },
         ],
       })
     })
@@ -240,7 +245,7 @@ describe(StockConsumptionService, () => {
         [SOME_BUTTER]: [null, null],
       })
       await expect(consumptions.create(PRINCIPAL_A, pancakes())).rejects.toThrow(NotFoundException)
-      await expect(consumptions.recipeStock(PRINCIPAL_A, PANCAKES, 4)).resolves.toMatchObject({ items: [{ inStock: 700 }, { inStock: 6 }] })
+      await expect(consumptions.recipeStock(PRINCIPAL_A, PANCAKES, 4)).resolves.toMatchObject({ items: [{ inStock: 700 }, { inStock: 6 }, { inStock: 0 }] })
     })
 
     it('should not find a consumption of another user', async ({ drizzleService }) => {

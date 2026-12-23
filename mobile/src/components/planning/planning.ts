@@ -1,7 +1,7 @@
 import { msg } from '@lingui/core/macro'
 
 import { deviceLocale, regionalLocale } from '@/i18n'
-import { formatShortWeekday, formatWeekday } from '@/utils/formatters'
+import { formatLongDate, formatShortWeekday, formatWeekday } from '@/utils/formatters'
 
 import type { I18n, MessageDescriptor } from '@lingui/core'
 
@@ -60,6 +60,14 @@ const formatDayNames = (i18n: I18n, days: Temporal.PlainDate[]) => {
   return list.format(days.map((day) => {
     return weekday.format(day)
   }))
+}
+
+/** @returns e.g. « Prévue vendredi 13 novembre, soir » */
+const formatPlannedOn = (i18n: I18n, { date, meal }: Slot) => {
+  const day = formatLongDate(i18n, date)
+  const slot = mealLabel(i18n, meal).toLocaleLowerCase(i18n.locale)
+
+  return i18n._(msg`Prévue ${day}, ${slot}`)
 }
 
 /** @returns e.g. "ven. 13 · Soir" */
@@ -136,6 +144,7 @@ export {
   endOfWeek,
   formatDay,
   formatDayNames,
+  formatPlannedOn,
   formatShortSlot,
   formatSlot,
   formatWeekRange,

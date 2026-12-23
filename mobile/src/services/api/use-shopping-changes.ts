@@ -8,7 +8,7 @@ import { setShoppingItemAdded } from './gen/clients/setShoppingItemAdded'
 import { setShoppingItemChecked } from './gen/clients/setShoppingItemChecked'
 import { setShoppingItemRemoved } from './gen/clients/setShoppingItemRemoved'
 import { generateId } from './generate-id'
-import { shoppingListsKey } from './use-shopping-list'
+import { refreshShoppingLists, shoppingListsKey } from './use-shopping-list'
 import { stockKey } from './use-stock'
 
 import type { QueryClient } from '@tanstack/react-query'
@@ -91,7 +91,7 @@ const additionOptions = (queryClient: QueryClient) => {
       return setShoppingItemAdded({ body: { ...change, changedAt: apiNow() }, path: { ingredientId } }).unwrap()
     },
     onSettled: async () => {
-      await queryClient.invalidateQueries({ queryKey: shoppingListsKey })
+      await refreshShoppingLists(queryClient)
     },
   }
 }
@@ -133,7 +133,7 @@ const optimisticLists = <Change>(queryClient: QueryClient, edit: (list: Shopping
       return snapshot
     },
     onSettled: async () => {
-      await queryClient.invalidateQueries({ queryKey: shoppingListsKey })
+      await refreshShoppingLists(queryClient)
     },
   }
 }
@@ -165,6 +165,7 @@ const putAwayOptions = (queryClient: QueryClient) => {
               locationCode: locations[item.id] ?? FALLBACK_LOCATION,
               needs: shownNeedsOf(item),
               quantity: item.quantity ?? null,
+              recipeNeeds: recipeIdsOf(item),
               unitCode: item.unitCode ?? null,
             }
           }),
@@ -173,9 +174,16 @@ const putAwayOptions = (queryClient: QueryClient) => {
     },
     ...optimisticLists(queryClient, putAwayItems),
     onSettled: async () => {
-      await Promise.all([queryClient.invalidateQueries({ queryKey: shoppingListsKey }), queryClient.invalidateQueries({ queryKey: stockKey })])
+      await Promise.all([refreshShoppingLists(queryClient), queryClient.invalidateQueries({ queryKey: stockKey })])
     },
   }
+}
+
+/** The recipes of the needs added from recipes. */
+const recipeIdsOf = (item: ShoppingItem) => {
+  return (item.recipeNeeds ?? []).map(({ recipeId }) => {
+    return recipeId
+  })
 }
 
 /** A removal hides the item; its undo waits for the list to be read again. */
@@ -199,7 +207,7 @@ const shownNeedsOf = (item: ShoppingItem) => {
   })
 }
 
-/** What a check or a removal covers: the needs as the list shows them, and the need added by hand. */
+/** What a check or a removal covers: the needs as the list shows them, and those added by hand or from recipes. */
 const statusBody = (item: ShoppingItem) => {
-  return { addedNeed: item.added !== undefined, changedAt: apiNow(), needs: shownNeedsOf(item) }
+  return { addedNeed: item.added !== undefined, changedAt: apiNow(), needs: shownNeedsOf(item), recipeNeeds: recipeIdsOf(item) }
 }

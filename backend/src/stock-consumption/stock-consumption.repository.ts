@@ -1,9 +1,10 @@
 import { Injectable } from '@nestjs/common'
 import { asc, sortKeys } from 'drizzle-pg-dialect/asc-desc/asc-desc'
-import { eq } from 'drizzle-pg-dialect/comparison/comparison'
+import { coalesce } from 'drizzle-pg-dialect/coalesce/coalesce'
+import { eq, ne } from 'drizzle-pg-dialect/comparison/comparison'
 import { eqAny } from 'drizzle-pg-dialect/eq-any/eq-any'
 import { isNotNull, isNull } from 'drizzle-pg-dialect/is-null/is-null'
-import { and } from 'drizzle-pg-dialect/logical/logical'
+import { and, or } from 'drizzle-pg-dialect/logical/logical'
 import { now } from 'drizzle-pg-dialect/now/now'
 import { queryCondition } from 'drizzle-pg-dialect/query-condition/query-condition'
 import { conflictDoNothing, insertValues, updateSet } from 'drizzle-pg-dialect/row-values/row-values'
@@ -12,10 +13,13 @@ import { ingredientTable } from '../database/schema/ingredient-table.ts'
 import { ingredientUnitTable } from '../database/schema/ingredient-unit-table.ts'
 import { recipeIngredientTable } from '../database/schema/recipe-ingredient-table.ts'
 import { recipeTable } from '../database/schema/recipe-table.ts'
+import { shoppingItemTable } from '../database/schema/shopping-item-table.ts'
+import { shoppingRecipeNeedTable } from '../database/schema/shopping-recipe-need-table.ts'
 import { stockAdjustmentTable } from '../database/schema/stock-adjustment-table.ts'
 import { stockConsumptionTable } from '../database/schema/stock-consumption-table.ts'
 import { stockItemTable } from '../database/schema/stock-item-table.ts'
 import { unitTable } from '../database/schema/unit-table.ts'
+import { userIngredientPreferenceTable } from '../database/schema/user-ingredient-preference-table.ts'
 import { Transactions } from '../database/transactions.ts'
 import { stockLeft, withStockLeft } from '../stock/stock-left.ts'
 
@@ -70,6 +74,23 @@ class StockConsumptionRepository {
       .where(queryCondition(and(eqAny(ingredientUnitTable.ingredientId, ingredientIds), isNotNull(ingredientUnitTable.gramsPerUnit))))
   }
 
+  // Ingredients among these on the shopping list of the user by hand or from a recipe, and not removed.
+  public async findListedIngredientIds(userId: string, ingredientIds: string[]) {
+    const rows = await this.transactions.current
+      .selectDistinct({ ingredientId: shoppingItemTable.ingredientId })
+      .from(shoppingItemTable)
+      .leftJoin(shoppingRecipeNeedTable, queryCondition(eq(shoppingRecipeNeedTable.shoppingItemId, shoppingItemTable.id)))
+      .where(queryCondition(and(
+        eq(shoppingItemTable.userId, userId),
+        eqAny(shoppingItemTable.ingredientId, ingredientIds),
+        or(and(eq(shoppingItemTable.added, true), ne(shoppingItemTable.addedStatus, 'REMOVED')), ne(shoppingRecipeNeedTable.status, 'REMOVED')),
+      )))
+
+    return new Set(rows.map(({ ingredientId }) => {
+      return ingredientId
+    }))
+  }
+
   // A recipe, deleted or not.
   public async findRecipe(id: string) {
     const [row] = await this.transactions.current
@@ -80,17 +101,21 @@ class StockConsumptionRepository {
     return row
   }
 
-  // The ingredients of a recipe, in its order.
-  public async findRecipeLines(recipeId: string) {
+  // The ingredients of a recipe, in its order, with whether the user keeps each as a staple.
+  public async findRecipeLines(userId: string, recipeId: string) {
+    const preference = userIngredientPreferenceTable
+
     return this.transactions.current
       .select({
         ingredientId: recipeIngredientTable.ingredientId,
         name: ingredientTable.name,
+        isStaple: coalesce(preference.isStaple, false),
         quantity: recipeIngredientTable.quantity,
         unitCode: recipeIngredientTable.unitCode,
       })
       .from(recipeIngredientTable)
       .innerJoin(ingredientTable, queryCondition(eq(ingredientTable.id, recipeIngredientTable.ingredientId)))
+      .leftJoin(preference, queryCondition(and(eq(preference.ingredientId, ingredientTable.id), eq(preference.userId, userId))))
       .where(queryCondition(eq(recipeIngredientTable.recipeId, recipeId)))
       .orderBy(sortKeys(asc(recipeIngredientTable.position)))
   }

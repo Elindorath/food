@@ -17,6 +17,7 @@ import { recipeIngredientTable } from '../database/schema/recipe-ingredient-tabl
 import { recipeTable } from '../database/schema/recipe-table.ts'
 import { shoppingItemSourceTable } from '../database/schema/shopping-item-source-table.ts'
 import { shoppingItemTable } from '../database/schema/shopping-item-table.ts'
+import { shoppingRecipeNeedTable } from '../database/schema/shopping-recipe-need-table.ts'
 import { stockItemTable } from '../database/schema/stock-item-table.ts'
 import { storageLocationKindTable } from '../database/schema/storage-location-kind-table.ts'
 import { unitTable } from '../database/schema/unit-table.ts'
@@ -30,7 +31,14 @@ import type { ShoppingStatus } from './shopping-list-calculation.ts'
 
 type AddedWrite = { changedAt: Temporal.Instant; quantity: BigNumber | null; unitCode: string | null; }
 
+type NewRecipeNeed = typeof shoppingRecipeNeedTable.$inferInsert
+
 type NewStockItem = typeof stockItemTable.$inferInsert
+
+// Sets the needs of these recipes to `status`; setting `PENDING` undoes only `undone`.
+type RecipeNeedStatusWrite = { changedAt: Temporal.Instant; recipeIds: string[]; status: ShoppingStatus; undone?: ShoppingStatus | undefined; }
+
+type RecipeNeedWrite = { changedAt: Temporal.Instant; quantity: BigNumber; recipeId: string; unitCode: string; }
 
 type SourceWrite = { changedAt: Temporal.Instant; mealPlanEntryId: string; quantity: BigNumber; status: ShoppingStatus; unitCode: string; }
 
@@ -149,6 +157,33 @@ class ShoppingListRepository {
     }))
   }
 
+  // A recipe, deleted or not.
+  public async findRecipe(id: string) {
+    const [row] = await this.transactions.current
+      .select({ deletedAt: recipeTable.deletedAt })
+      .from(recipeTable)
+      .where(queryCondition(eq(recipeTable.id, id)))
+
+    return row
+  }
+
+  // The needs the user added from recipes, removed or not.
+  public async findRecipeNeeds(userId: string) {
+    return this.transactions.current
+      .select({
+        ingredientId: shoppingItemTable.ingredientId,
+        recipeId: shoppingRecipeNeedTable.recipeId,
+        quantity: shoppingRecipeNeedTable.quantity,
+        recipeTitle: recipeTable.title,
+        status: shoppingRecipeNeedTable.status,
+        unitCode: shoppingRecipeNeedTable.unitCode,
+      })
+      .from(shoppingRecipeNeedTable)
+      .innerJoin(shoppingItemTable, queryCondition(eq(shoppingItemTable.id, shoppingRecipeNeedTable.shoppingItemId)))
+      .innerJoin(recipeTable, queryCondition(eq(recipeTable.id, shoppingRecipeNeedTable.recipeId)))
+      .where(queryCondition(eq(shoppingItemTable.userId, userId)))
+  }
+
   // What is left of the batches of these ingredients in the stock of the user.
   public async findStock(userId: string, ingredientIds: string[]) {
     return this.transactions.current
@@ -197,6 +232,18 @@ class ShoppingListRepository {
       .where(queryCondition(eq(ingredientTable.id, ingredientId)))
 
     return row !== undefined
+  }
+
+  // Known ids among these.
+  public async knownIngredientIds(ids: string[]) {
+    const rows = await this.transactions.current
+      .select({ id: ingredientTable.id })
+      .from(ingredientTable)
+      .where(queryCondition(eqAny(ingredientTable.id, ids)))
+
+    return new Set(rows.map(({ id }) => {
+      return id
+    }))
   }
 
   // Known codes among these.
@@ -252,6 +299,38 @@ class ShoppingListRepository {
         eq(shoppingItemTable.id, itemId),
         or(isNull(shoppingItemTable.addedStatusChangedAt), lt(shoppingItemTable.addedStatusChangedAt, changedAt)),
         undone === undefined ? undefined : eq(shoppingItemTable.addedStatus, undone),
+      )))
+  }
+
+  // To buy again, with its new quantity, if more recent than the stored need.
+  public async setRecipeNeed(itemId: string, need: RecipeNeedWrite) {
+    const proposed = excluded(shoppingRecipeNeedTable)
+    const row: NewRecipeNeed = { ...need, shoppingItemId: itemId, status: 'PENDING' }
+
+    await this.transactions.current
+      .insert(shoppingRecipeNeedTable)
+      .values(insertValues(shoppingRecipeNeedTable, row))
+      .onConflictDoUpdate(conflictUpdate(shoppingRecipeNeedTable, {
+        set: { changedAt: proposed.changedAt, quantity: proposed.quantity, status: proposed.status, unitCode: proposed.unitCode },
+        setWhere: lt(shoppingRecipeNeedTable.changedAt, proposed.changedAt),
+        target: [shoppingRecipeNeedTable.shoppingItemId, shoppingRecipeNeedTable.recipeId],
+      }))
+  }
+
+  // Each need is written only if more recent than the stored one.
+  public async setRecipeNeedStatus(itemId: string, { changedAt, recipeIds, status, undone }: RecipeNeedStatusWrite) {
+    if (recipeIds.length === 0) {
+      return
+    }
+
+    await this.transactions.current
+      .update(shoppingRecipeNeedTable)
+      .set(updateSet(shoppingRecipeNeedTable, { changedAt, status }))
+      .where(queryCondition(and(
+        eq(shoppingRecipeNeedTable.shoppingItemId, itemId),
+        eqAny(shoppingRecipeNeedTable.recipeId, recipeIds),
+        lt(shoppingRecipeNeedTable.changedAt, changedAt),
+        undone === undefined ? undefined : eq(shoppingRecipeNeedTable.status, undone),
       )))
   }
 

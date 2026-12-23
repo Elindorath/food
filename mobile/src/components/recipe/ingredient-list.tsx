@@ -4,7 +4,7 @@ import { IngredientRow } from './ingredient-row'
 
 import type { IngredientRowProps } from './ingredient-row'
 
-type Ingredient = Pick<IngredientRowProps, 'name' | 'quantity' | 'unit'>
+type Ingredient = Pick<IngredientRowProps, 'caption' | 'name' | 'quantity' | 'tone' | 'unit'>
 
 type IngredientListProps = {
   readonly ingredients: Ingredient[];

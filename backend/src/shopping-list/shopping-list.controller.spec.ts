@@ -7,6 +7,7 @@ import { ShoppingListService } from './shopping-list.service.ts'
 
 const INGREDIENT_ID = '019b0f7e-0000-7000-8000-0000000000f1'
 const MEAL_ID = '019b0f7e-0000-7000-8000-0000000000e1'
+const RECIPE_ID = '019b0f7e-0000-7000-8000-0000000000a1'
 const STOCK_ITEM_ID = '019b0f7e-0000-7000-8000-0000000000b1'
 const CHANGED_AT = '2026-12-21T10:00:00.000Z'
 const principal = { sessionId: 'development', userId: DEVELOPMENT_USER_ID }
@@ -18,6 +19,7 @@ const item = {
   aisleCode: 'grocery',
   needs: [],
   quantity: 250,
+  recipeNeeds: [{ recipeId: RECIPE_ID, quantity: 250, recipeTitle: 'Cookies', unitCode: 'g' }],
   status: 'TO_BUY',
   unitCode: 'g',
 }
@@ -27,6 +29,7 @@ const shoppingListService = {
   putAway: vi.fn<(...parameters: unknown[]) => Promise<unknown>>(),
   setAdded: vi.fn<(...parameters: unknown[]) => Promise<unknown>>(),
   setChecked: vi.fn<(...parameters: unknown[]) => Promise<unknown>>(),
+  setRecipeNeeds: vi.fn<(...parameters: unknown[]) => Promise<unknown>>(),
   setRemoved: vi.fn<(...parameters: unknown[]) => Promise<unknown>>(),
 }
 
@@ -77,7 +80,7 @@ describe(ShoppingListController, () => {
 
       const response = await app.inject({
         method: 'PUT',
-        payload: { addedNeed: true, changedAt: CHANGED_AT, checked: true, needs: [{ mealPlanEntryId: MEAL_ID, quantity: 250, unitCode: 'g' }] },
+        payload: { addedNeed: true, changedAt: CHANGED_AT, checked: true, needs: [{ mealPlanEntryId: MEAL_ID, quantity: 250, unitCode: 'g' }], recipeNeeds: [RECIPE_ID] },
         url: `/me/shopping-items/${INGREDIENT_ID}/checked`,
       })
 
@@ -85,7 +88,7 @@ describe(ShoppingListController, () => {
       expect(shoppingListService.setChecked.mock.calls).toMatchObject([[
         principal,
         INGREDIENT_ID,
-        { addedNeed: true, changedAt: Temporal.Instant.from(CHANGED_AT), isSet: true, needs: [{ mealPlanEntryId: MEAL_ID, unitCode: 'g' }] },
+        { addedNeed: true, changedAt: Temporal.Instant.from(CHANGED_AT), isSet: true, needs: [{ mealPlanEntryId: MEAL_ID, unitCode: 'g' }], recipeNeeds: [RECIPE_ID] },
       ]])
     })
   })
@@ -98,12 +101,12 @@ describe(ShoppingListController, () => {
 
       const undone = await app.inject({
         method: 'PUT',
-        payload: { addedNeed: false, changedAt: CHANGED_AT, needs: [], removed: false },
+        payload: { addedNeed: false, changedAt: CHANGED_AT, needs: [], recipeNeeds: [], removed: false },
         url: `/me/shopping-items/${INGREDIENT_ID}/removed`,
       })
       const refused = await app.inject({
         method: 'PUT',
-        payload: { addedNeed: false, changedAt: CHANGED_AT, needs: [{ mealPlanEntryId: MEAL_ID, quantity: 0, unitCode: 'g' }], removed: true },
+        payload: { addedNeed: false, changedAt: CHANGED_AT, needs: [{ mealPlanEntryId: MEAL_ID, quantity: 0, unitCode: 'g' }], recipeNeeds: [], removed: true },
         url: `/me/shopping-items/${INGREDIENT_ID}/removed`,
       })
 
@@ -111,7 +114,7 @@ describe(ShoppingListController, () => {
       expect(shoppingListService.setRemoved.mock.calls).toStrictEqual([[
         principal,
         INGREDIENT_ID,
-        { addedNeed: false, changedAt: Temporal.Instant.from(CHANGED_AT), isSet: false, needs: [] },
+        { addedNeed: false, changedAt: Temporal.Instant.from(CHANGED_AT), isSet: false, needs: [], recipeNeeds: [] },
       ]])
       expect(refused.statusCode).toBe(422)
       expect(refused.json()).toMatchObject({ errors: [{ pointer: '/needs/0/quantity' }] })
@@ -146,6 +149,7 @@ describe(ShoppingListController, () => {
       locationCode: 'pantry',
       needs: [{ mealPlanEntryId: MEAL_ID, quantity: 250, unitCode: 'g' }],
       quantity: 250,
+      recipeNeeds: [],
       unitCode: 'g',
     }
 
@@ -171,6 +175,41 @@ describe(ShoppingListController, () => {
       expect.assertions(2)
 
       const response = await app.inject({ method: 'POST', payload: { changedAt: CHANGED_AT, items }, url: '/me/shopping-list/put-away' })
+
+      expect(response.statusCode).toBe(422)
+      expect(response.json()).toMatchObject({ errors: [{ pointer }] })
+    })
+  })
+
+  describe('setRecipeNeeds (PUT /me/shopping-list/recipe-needs)', () => {
+    const recipeNeed = { ingredientId: INGREDIENT_ID, quantity: 75, unitCode: 'g' }
+
+    it('should pass the needs of the recipe and the change, and answer 204', async ({ app }) => {
+      expect.assertions(2)
+
+      shoppingListService.setRecipeNeeds.mockClear().mockResolvedValueOnce(undefined)
+
+      const response = await app.inject({
+        method: 'PUT',
+        payload: { recipeId: RECIPE_ID, changedAt: CHANGED_AT, items: [recipeNeed] },
+        url: '/me/shopping-list/recipe-needs',
+      })
+
+      expect(response.statusCode).toBe(204)
+      expect(shoppingListService.setRecipeNeeds.mock.calls).toMatchObject([[
+        principal,
+        { recipeId: RECIPE_ID, changedAt: Temporal.Instant.from(CHANGED_AT), items: [{ ingredientId: INGREDIENT_ID, unitCode: 'g' }] },
+      ]])
+    })
+
+    it.for([
+      { case: 'no item', items: [], pointer: '/items' },
+      { case: 'an ingredient twice', items: [recipeNeed, recipeNeed], pointer: '/items/1/ingredientId' },
+      { case: 'a quantity that is not positive', items: [{ ...recipeNeed, quantity: 0 }], pointer: '/items/0/quantity' },
+    ])('should refuse $case', async ({ items, pointer }, { app }) => {
+      expect.assertions(2)
+
+      const response = await app.inject({ method: 'PUT', payload: { recipeId: RECIPE_ID, changedAt: CHANGED_AT, items }, url: '/me/shopping-list/recipe-needs' })
 
       expect(response.statusCode).toBe(422)
       expect(response.json()).toMatchObject({ errors: [{ pointer }] })

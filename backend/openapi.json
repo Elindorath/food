@@ -583,6 +583,16 @@
             }
           },
           {
+            "name": "recipeId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          {
             "name": "from",
             "required": true,
             "in": "query",
@@ -625,7 +635,7 @@
             }
           }
         },
-        "summary": "List the planned meals of the caller between two dates, in the order of their days and slots",
+        "summary": "List the planned meals of the caller between two dates, of one recipe when asked, in the order of their days and slots",
         "tags": [
           "meal-plan"
         ]
@@ -1390,6 +1400,41 @@
         ]
       }
     },
+    "/me/shopping-list/recipe-needs": {
+      "put": {
+        "operationId": "setShoppingRecipeNeeds",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShoppingRecipeNeeds"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Applied, or ignored as older"
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Add to buy what a recipe misses, or its new quantity. A change older than the stored one is ignored",
+        "tags": [
+          "shopping"
+        ]
+      }
+    },
     "/me/shopping-items/{ingredientId}/removed": {
       "put": {
         "operationId": "setShoppingItemRemoved",
@@ -1580,7 +1625,7 @@
             }
           }
         },
-        "summary": "The ingredients of a recipe the stock of the caller holds, with what cooking it for the servings takes",
+        "summary": "The ingredients of a recipe for the servings, with what the stock of the caller holds and lacks of each, and what cooking it takes",
         "tags": [
           "stock"
         ]
@@ -3436,6 +3481,12 @@
               "null"
             ]
           },
+          "recipeNeeds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShoppingListRecipeNeed"
+            }
+          },
           "status": {
             "$ref": "#/components/schemas/ShoppingItemStatus"
           },
@@ -3453,6 +3504,7 @@
           "aisleCode",
           "needs",
           "quantity",
+          "recipeNeeds",
           "status",
           "unitCode"
         ]
@@ -3495,6 +3547,31 @@
           "quantity",
           "recipeTitle",
           "slot",
+          "unitCode"
+        ]
+      },
+      "ShoppingListRecipeNeed": {
+        "type": "object",
+        "properties": {
+          "recipeId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "quantity": {
+            "type": "number"
+          },
+          "recipeTitle": {
+            "type": "string"
+          },
+          "unitCode": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "recipeId",
+          "quantity",
+          "recipeTitle",
           "unitCode"
         ]
       },
@@ -3605,6 +3682,15 @@
                     }
                   ]
                 },
+                "recipeNeeds": {
+                  "maxItems": 100,
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  }
+                },
                 "unitCode": {
                   "type": [
                     "string",
@@ -3619,6 +3705,7 @@
                 "locationCode",
                 "needs",
                 "quantity",
+                "recipeNeeds",
                 "unitCode"
               ],
               "additionalProperties": false
@@ -3716,6 +3803,15 @@
               "additionalProperties": false
             }
           },
+          "recipeNeeds": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
           "checked": {
             "type": "boolean"
           }
@@ -3724,7 +3820,64 @@
           "addedNeed",
           "changedAt",
           "needs",
+          "recipeNeeds",
           "checked"
+        ],
+        "additionalProperties": false
+      },
+      "ShoppingRecipeNeeds": {
+        "type": "object",
+        "properties": {
+          "recipeId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "changedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d\\.\\d{3}(?:Z))$"
+          },
+          "items": {
+            "minItems": 1,
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "ingredientId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                "quantity": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "string",
+                      "pattern": "^[+-]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)$"
+                    }
+                  ]
+                },
+                "unitCode": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "ingredientId",
+                "quantity",
+                "unitCode"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "recipeId",
+          "changedAt",
+          "items"
         ],
         "additionalProperties": false
       },
@@ -3773,6 +3926,15 @@
               "additionalProperties": false
             }
           },
+          "recipeNeeds": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
           "removed": {
             "type": "boolean"
           }
@@ -3781,6 +3943,7 @@
           "addedNeed",
           "changedAt",
           "needs",
+          "recipeNeeds",
           "removed"
         ],
         "additionalProperties": false
@@ -3932,7 +4095,16 @@
           "name": {
             "type": "string"
           },
+          "inShoppingList": {
+            "type": "boolean"
+          },
           "inStock": {
+            "type": "number"
+          },
+          "isStaple": {
+            "type": "boolean"
+          },
+          "missing": {
             "type": "number"
           },
           "needed": {
@@ -3948,7 +4120,10 @@
         "required": [
           "ingredientId",
           "name",
+          "inShoppingList",
           "inStock",
+          "isStaple",
+          "missing",
           "needed",
           "take",
           "unitCode"

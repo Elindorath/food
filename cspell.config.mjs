@@ -69,5 +69,7 @@ export default {
     'Submittables',
     'unstock',
     'volatilities',
+    // French words missing from the dictionary
+    'replanifier',
   ],
 }

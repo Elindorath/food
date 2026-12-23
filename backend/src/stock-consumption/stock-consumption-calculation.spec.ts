@@ -32,7 +32,7 @@ const consumed = (ingredientId: string, quantity: string, unitCode: string) => {
 }
 
 const line = (ingredientId: string, name: string, [quantity, unitCode]: [string, string]) => {
-  return { ingredientId, name, quantity: new Decimal(quantity), unitCode }
+  return { ingredientId, name, isStaple: false, quantity: new Decimal(quantity), unitCode }
 }
 
 const plain = (adjustments: ReturnType<typeof toAdjustments>) => {
@@ -49,27 +49,41 @@ describe('stock consumption calculation', () => {
       const items = toRecipeStock(tables, {
         batches: [batch('flour-1', FLOUR, ['0.5', 'kg']), batch('flour-2', FLOUR, ['100', 'g']), batch('egg-1', EGG, ['2', 'piece'])],
         lines: [line(FLOUR, 'Flour', ['250', 'g']), line(EGG, 'Eggs', ['3', 'piece'])],
+        listed: new Set([EGG]),
         recipeServings: 4,
         servings: 6,
       })
 
       expect(items).toStrictEqual([
-        { ingredientId: FLOUR, name: 'Flour', inStock: 600, needed: 375, take: 375, unitCode: 'g' },
-        { ingredientId: EGG, name: 'Eggs', inStock: 2, needed: 4.5, take: 2, unitCode: 'piece' },
+        { ingredientId: FLOUR, name: 'Flour', inShoppingList: false, inStock: 600, isStaple: false, missing: 0, needed: 375, take: 375, unitCode: 'g' },
+        { ingredientId: EGG, name: 'Eggs', inShoppingList: true, inStock: 2, isStaple: false, missing: 2.5, needed: 4.5, take: 2, unitCode: 'piece' },
       ])
     })
 
-    it('should leave out the lines the stock holds nothing of: no batch, no known quantity, or a unit that does not convert', () => {
+    it('should miss what the stock lacks, but nothing of a staple nor with a batch without quantity, which holds nothing known', () => {
       expect.assertions(1)
 
       const items = toRecipeStock(tables, {
         batches: [batch('salt-1', SALT), batch('butter-1', BUTTER, ['20', 'ml']), batch('egg-1', EGG, ['100', 'g'])],
-        lines: [line(FLOUR, 'Flour', ['250', 'g']), line(SALT, 'Salt', ['5', 'g']), line(BUTTER, 'Butter', ['50', 'g']), line(EGG, 'Eggs', ['3', 'piece'])],
+        lines: [
+          { ...line(FLOUR, 'Flour', ['250', 'g']), isStaple: true },
+          line(SALT, 'Salt', ['5', 'g']),
+          line(BUTTER, 'Butter', ['50', 'g']),
+          line(EGG, 'Eggs', ['3', 'piece']),
+        ],
+        listed: new Set(),
         recipeServings: 4,
         servings: 4,
       })
 
-      expect(items).toStrictEqual([{ ingredientId: EGG, name: 'Eggs', inStock: 2, needed: 3, take: 2, unitCode: 'piece' }])
+      expect(items.map(({ name, inStock, missing, take }) => {
+        return { name, inStock, missing, take }
+      })).toStrictEqual([
+        { name: 'Flour', inStock: 0, missing: 0, take: 0 },
+        { name: 'Salt', inStock: 0, missing: 0, take: 0 },
+        { name: 'Butter', inStock: 0, missing: 50, take: 0 },
+        { name: 'Eggs', inStock: 2, missing: 1, take: 2 },
+      ])
     })
   })
 

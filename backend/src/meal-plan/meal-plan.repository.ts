@@ -71,8 +71,12 @@ class MealPlanRepository {
     return row
   }
 
-  // Live meals of the user from `from` to `to` included, after `after`.
-  public async findPlanned(userId: string, { from, to }: { from: Temporal.PlainDate; to: Temporal.PlainDate; }, page: { after: MealPlanPosition | undefined; limit: number; }) {
+  // Live meals of the user from `from` to `to` included, of `recipeId` when given, after `after`.
+  public async findPlanned(
+    userId: string,
+    { recipeId, from, to }: { from: Temporal.PlainDate; recipeId: string | undefined; to: Temporal.PlainDate; },
+    page: { after: MealPlanPosition | undefined; limit: number; },
+  ) {
     const { after } = page
     const { id, date, deletedAt, slot } = mealPlanEntryTable
 
@@ -81,6 +85,7 @@ class MealPlanRepository {
       isNull(deletedAt),
       gte(date, from),
       lte(date, to),
+      recipeId === undefined ? undefined : eq(mealPlanEntryTable.recipeId, recipeId),
       after === undefined ? undefined : afterPosition(after),
     ))
       .orderBy(sortKeys(asc(date), asc(slot), asc(retiredDishType), asc(dishTypeTable.rank), asc(id)))

@@ -21,13 +21,16 @@ type IngredientInfo = {
   unitCode: string;
 }
 
-type Line = { added: AddedNeed | undefined; ingredientId: string; needs: LineNeed[]; unitCode: string; }
+type Line = { added: AddedNeed | undefined; ingredientId: string; needs: LineNeed[]; recipeNeeds: LineRecipeNeed[]; unitCode: string; }
 
 // A meal need in the unit of its line, with what is left to buy.
 type LineNeed = { need: MealNeed; quantity: BigNumber; remaining: BigNumber; status: ShoppingStatus; }
 
 // A meal need in `unitCode`, net of the stock, and how the user last checked or removed it.
 type LineNeedInput = { coverage: Coverage | undefined; need: MealNeed; quantity: BigNumber; unitCode: string; }
+
+// A need added from a recipe, in the unit of its line.
+type LineRecipeNeed = { need: RecipeNeed; quantity: BigNumber; }
 
 // A line of a recipe planned for a meal, before scaling to the meal's servings.
 type MealNeed = {
@@ -43,6 +46,9 @@ type MealNeed = {
   unitCode: string;
 }
 
+// What a recipe missed of an ingredient, added from the recipe: the stock never covers it.
+type RecipeNeed = { ingredientId: string; quantity: BigNumber; recipeId: string; recipeTitle: string; status: ShoppingStatus; unitCode: string; }
+
 type ShoppingInput = {
   added: AddedNeed[];
   coverages: Coverage[];
@@ -50,6 +56,7 @@ type ShoppingInput = {
   gramsPerUnit: Map<string, BigNumber>;
   ingredients: Map<string, IngredientInfo>;
   mealNeeds: MealNeed[];
+  recipeNeeds: RecipeNeed[];
   stock: StockBatch[];
   units: Map<string, Unit>;
 }
@@ -61,6 +68,7 @@ type ShoppingListItem = {
   name: string;
   needs: ShoppingListNeed[];
   quantity: number | null;
+  recipeNeeds: ShoppingListRecipeNeed[];
   status: 'CHECKED' | 'TO_BUY';
   unitCode: string | null;
 }
@@ -74,6 +82,8 @@ type ShoppingListNeed = {
   slot: MealSlot;
   unitCode: string;
 }
+
+type ShoppingListRecipeNeed = { quantity: number; recipeId: string; recipeTitle: string; unitCode: string; }
 
 type ShoppingStatus = 'CHECKED' | 'PENDING' | 'REMOVED'
 
@@ -134,13 +144,25 @@ const addMealNeeds = (input: ShoppingInput, lines: Map<string, Line>, covered: S
   }
 }
 
+// On the line of the ingredient's unit when its quantity converts to it, else on the line of its own unit.
+const addRecipeNeeds = (input: ShoppingInput, lines: Map<string, Line>) => {
+  for (const need of input.recipeNeeds) {
+    const ingredient = input.ingredients.get(need.ingredientId)
+    const converted = ingredient === undefined ? undefined : converterFor(input, need.ingredientId)(need.quantity, need.unitCode, ingredient.unitCode)
+
+    if (ingredient !== undefined && need.status !== 'REMOVED') {
+      lineOf(lines, need.ingredientId, converted === undefined ? need.unitCode : ingredient.unitCode).recipeNeeds.push({ need, quantity: converted ?? need.quantity })
+    }
+  }
+}
+
 const byMealDate = (first: MealNeed, second: MealNeed) => {
   return Temporal.PlainDate.compare(first.date, second.date) || (SLOT_ORDER[first.slot] - SLOT_ORDER[second.slot])
 }
 
 /*
- * The shopping list of the planned meals and the needs added by hand: one line per ingredient, in the user's unit for
- * it, plus one per unit that does not convert to it.
+ * The shopping list of the planned meals and the needs added by hand or from recipes: one line per ingredient, in the
+ * user's unit for it, plus one per unit that does not convert to it.
  * A line is to buy while one of its needs is neither checked nor removed, or has grown since; it is in the cart once all
  * its needs left are checked. Lines by aisle rank, then name.
  */
@@ -150,6 +172,7 @@ const computeShoppingList = (input: ShoppingInput): { items: ShoppingListItem[];
 
   addMealNeeds(input, lines, covered)
   addAddedNeeds(input, lines)
+  addRecipeNeeds(input, lines)
 
   const items = lines.values()
     .toArray()
@@ -176,7 +199,7 @@ const computeShoppingList = (input: ShoppingInput): { items: ShoppingListItem[];
 
 const lineOf = (lines: Map<string, Line>, ingredientId: string, unitCode: string) => {
   const key = `${ingredientId}:${unitCode}`
-  const line = lines.get(key) ?? { ingredientId, added: undefined, needs: [], unitCode }
+  const line = lines.get(key) ?? { ingredientId, added: undefined, needs: [], recipeNeeds: [], unitCode }
 
   lines.set(key, line)
 
@@ -194,8 +217,11 @@ const lineQuantities = (line: Line, kept: LineNeed[], isToBuy: boolean) => {
   })
   const addedQuantity = line.added?.quantity ?? undefined
   const isAddedCounted = addedQuantity !== undefined && (!isToBuy || line.added?.status === 'PENDING')
+  const recipeQuantities = line.recipeNeeds.flatMap(({ need, quantity }) => {
+    return (!isToBuy || need.status === 'PENDING') ? [quantity] : []
+  })
 
-  return isAddedCounted ? [...needQuantities, addedQuantity] : needQuantities
+  return [...needQuantities, ...(isAddedCounted ? [addedQuantity] : []), ...recipeQuantities]
 }
 
 // The need in the ingredient's unit, or in the recipe's unit when it does not convert, and what the stock leaves of it.
@@ -265,13 +291,15 @@ const toItem = (input: ShoppingInput, line: Line, ingredient: IngredientInfo): S
   const kept = line.needs.filter(({ remaining, status }) => {
     return status !== 'REMOVED' || remaining.isGreaterThan(0)
   })
-  const isToBuy = line.added?.status === 'PENDING' || kept.some(({ remaining }) => {
+  const isToBuy = line.added?.status === 'PENDING' || line.recipeNeeds.some(({ need }) => {
+    return need.status === 'PENDING'
+  }) || kept.some(({ remaining }) => {
     return remaining.isGreaterThan(0)
   })
   const quantities = lineQuantities(line, kept, isToBuy)
   const { added } = line
 
-  if (added === undefined && kept.length === 0) {
+  if (added === undefined && kept.length === 0 && line.recipeNeeds.length === 0) {
     return undefined
   }
 
@@ -284,6 +312,7 @@ const toItem = (input: ShoppingInput, line: Line, ingredient: IngredientInfo): S
     aisleCode: ingredient.aisleCode,
     needs: toShoppingListNeeds(input, line, kept),
     quantity: quantities.length === 0 ? null : shownQuantity(input, sum(quantities), line.unitCode),
+    recipeNeeds: toShoppingListRecipeNeeds(input, line),
     status: isToBuy ? 'TO_BUY' : 'CHECKED',
     unitCode: quantities.length === 0 ? null : line.unitCode,
   }
@@ -318,6 +347,17 @@ const toShoppingListNeeds = (input: ShoppingInput, line: Line, needs: LineNeed[]
     })
 }
 
+// By recipe title.
+const toShoppingListRecipeNeeds = (input: ShoppingInput, line: Line): ShoppingListRecipeNeed[] => {
+  return line.recipeNeeds
+    .map(({ need, quantity }) => {
+      return { recipeId: need.recipeId, quantity: shownQuantity(input, quantity, line.unitCode), recipeTitle: need.recipeTitle, unitCode: line.unitCode }
+    })
+    .toSorted((first, second) => {
+      return collator.compare(first.recipeTitle, second.recipeTitle)
+    })
+}
+
 // By name.
 const toStocked = (input: ShoppingInput, ingredientIds: Set<string>): StockedIngredient[] => {
   return ingredientIds.values()
@@ -333,5 +373,18 @@ const toStocked = (input: ShoppingInput, ingredientIds: Set<string>): StockedIng
 }
 
 export { computeShoppingList }
-export type { AddedNeed, Coverage, IngredientInfo, MealNeed, ShoppingInput, ShoppingListItem, ShoppingListNeed, ShoppingStatus, StockBatch, StockedIngredient }
+export type {
+  AddedNeed,
+  Coverage,
+  IngredientInfo,
+  MealNeed,
+  RecipeNeed,
+  ShoppingInput,
+  ShoppingListItem,
+  ShoppingListNeed,
+  ShoppingListRecipeNeed,
+  ShoppingStatus,
+  StockBatch,
+  StockedIngredient,
+}
 

@@ -7,10 +7,21 @@ import type { RecipeDetailScreenProps } from '@/screens/recipe-detail-screen/rec
 import type { DishType } from './gen/types/DishType'
 import type { Recipe } from './gen/types/Recipe'
 
-export type RecipeDetail = Pick<
+/** An ingredient line for the recipe's servings, with what scales it and finds its stock. */
+type DetailIngredient = {
+  ingredientId: string;
+  name: string;
+  quantity: number;
+
+  /** Its abbreviation, or its name without one. */
+  unit: string;
+  unitCode: string;
+}
+
+type RecipeDetail = Pick<
   RecipeDetailScreenProps,
-  'cookingTime' | 'description' | 'difficulty' | 'dishType' | 'imageUrl' | 'ingredients' | 'preparationTime' | 'steps' | 'title'
-> & { servings: number; }
+  'cookingTime' | 'description' | 'difficulty' | 'dishType' | 'imageUrl' | 'preparationTime' | 'steps' | 'title'
+> & { ingredients: DetailIngredient[]; servings: number; }
 
 type References = {
   dishTypes: DishType[];
@@ -33,13 +44,15 @@ export function toRecipeDetail(recipe: Recipe, { dishTypes, ingredientNames, uni
     imageUrl: recipe.photoUrl ?? undefined,
     ingredients: recipe.ingredients.map(({ ingredientId, quantity, unitCode }) => {
       return {
-      // An ingredient is never deleted: its name is always found.
+        ingredientId,
+        // An ingredient is never deleted: its name is always found.
         name: ingredientNames.get(ingredientId) ?? '',
         quantity,
         // A retired unit is no longer listed: its code stands in.
         unit: formatUnit(units.find(({ code }) => {
           return code === unitCode
         })) ?? unitCode,
+        unitCode,
       }
     }),
     preparationTime: isoDurationToMinutes(recipe.prepDuration),
@@ -53,3 +66,5 @@ export function toRecipeDetail(recipe: Recipe, { dishTypes, ingredientNames, uni
     title: recipe.title,
   }
 }
+
+export type { DetailIngredient, RecipeDetail }

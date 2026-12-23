@@ -32,7 +32,17 @@ type ShoppingItem = {
   /** The part added by hand, with or without its quantity. */
   added?: { quantity?: number; unitCode?: string; };
   quantity?: number;
+
+  /** The parts added from recipes, by recipe title. */
+  recipeNeeds?: ShoppingRecipeNeed[];
   unitCode?: string;
+}
+
+/** What a recipe missed of the item, added from the recipe, in the item's unit. */
+type ShoppingRecipeNeed = {
+  quantity: number;
+  recipeId: string;
+  recipeTitle: string;
 }
 
 /** A planned meal that needs the item, in the item's unit. */
@@ -62,14 +72,16 @@ const formatItemQuantity = (i18n: I18n, { quantity, unitCode }: { quantity?: num
 }
 
 /** @returns e.g. « Pour : Salade de tomates, Ratatouille », or « Ajouté à la main » */
-const formatItemSource = (i18n: I18n, { usages }: ShoppingItem) => {
-  if (usages.length === 0) {
+const formatItemSource = (i18n: I18n, { recipeNeeds = [], usages }: ShoppingItem) => {
+  const titles = [...usages, ...recipeNeeds].map(({ recipeTitle }) => {
+    return recipeTitle
+  })
+
+  if (titles.length === 0) {
     return i18n._(msg`Ajouté à la main`)
   }
 
-  const recipes = [...new Set(usages.map((usage) => {
-    return usage.recipeTitle
-  }))].join(', ')
+  const recipes = [...new Set(titles)].join(', ')
 
   return i18n._(msg`Pour : ${recipes}`)
 }
@@ -108,4 +120,4 @@ const groupByAisle = (aisles: AisleOption[], items: ShoppingItem[]) => {
 }
 
 export { formatItemQuantity, formatItemSource, formatStockSummary, formatUsage, groupByAisle }
-export type { Aisle, AisleOption, ShoppingItem, ShoppingUsage, StockedIngredient }
+export type { Aisle, AisleOption, ShoppingItem, ShoppingRecipeNeed, ShoppingUsage, StockedIngredient }

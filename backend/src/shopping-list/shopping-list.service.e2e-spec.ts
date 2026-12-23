@@ -31,6 +31,7 @@ const PRINCIPAL_B = { sessionId: 'session', userId: USER_B }
 const FLOUR = '019b0f7e-0000-7000-8000-0000000f0011'
 const EGG = '019b0f7e-0000-7000-8000-0000000f0012'
 const UNKNOWN = '019b0f7e-0000-7000-8000-0000000f0019'
+const UNKNOWN_RECIPE = '019b0f7e-0000-7000-8000-0000000a0019'
 const PANCAKES = '019b0f7e-0000-7000-8000-0000000a0011'
 
 const MONDAY_MEAL = '019b0f7e-0001-7000-8000-0000000e0011'
@@ -56,6 +57,7 @@ const flourPutAway = {
   locationCode: 'shop-pantry',
   needs: [{ mealPlanEntryId: MONDAY_MEAL, quantity: new Decimal(250), unitCode: 'shop-g' }, { mealPlanEntryId: TUESDAY_MEAL, quantity: new Decimal(125), unitCode: 'shop-g' }],
   quantity: new Decimal(475),
+  recipeNeeds: [],
   unitCode: 'shop-g',
 }
 
@@ -141,15 +143,15 @@ describe(ShoppingListService, () => {
     const service = await insertMeals(drizzleService)
     const needs = [flourNeed(MONDAY_MEAL, 250), flourNeed(TUESDAY_MEAL, 125)]
 
-    await service.setChecked(PRINCIPAL_A, FLOUR, { addedNeed: false, changedAt: LATER, isSet: true, needs })
+    await service.setChecked(PRINCIPAL_A, FLOUR, { addedNeed: false, changedAt: LATER, isSet: true, needs, recipeNeeds: [] })
 
     await expect(flourOf(service)).resolves.toStrictEqual([{ quantity: 375, status: 'CHECKED' }])
 
-    await service.setChecked(PRINCIPAL_A, FLOUR, { addedNeed: false, changedAt: EARLIER, isSet: false, needs })
+    await service.setChecked(PRINCIPAL_A, FLOUR, { addedNeed: false, changedAt: EARLIER, isSet: false, needs, recipeNeeds: [] })
 
     await expect(flourOf(service)).resolves.toStrictEqual([{ quantity: 375, status: 'CHECKED' }])
 
-    await service.setChecked(PRINCIPAL_A, FLOUR, { addedNeed: false, changedAt: LATER.add({ minutes: 1 }), isSet: false, needs })
+    await service.setChecked(PRINCIPAL_A, FLOUR, { addedNeed: false, changedAt: LATER.add({ minutes: 1 }), isSet: false, needs, recipeNeeds: [] })
 
     await expect(flourOf(service)).resolves.toStrictEqual([{ quantity: 375, status: 'TO_BUY' }])
   })
@@ -160,8 +162,8 @@ describe(ShoppingListService, () => {
     const service = await insertMeals(drizzleService)
     const needs = [flourNeed(MONDAY_MEAL, 250), flourNeed(TUESDAY_MEAL, 125), flourNeed(MEAL_OF_B, 250)]
 
-    await service.setRemoved(PRINCIPAL_A, FLOUR, { addedNeed: false, changedAt: EARLIER, isSet: true, needs })
-    await service.setChecked(PRINCIPAL_A, FLOUR, { addedNeed: false, changedAt: LATER, isSet: false, needs })
+    await service.setRemoved(PRINCIPAL_A, FLOUR, { addedNeed: false, changedAt: EARLIER, isSet: true, needs, recipeNeeds: [] })
+    await service.setChecked(PRINCIPAL_A, FLOUR, { addedNeed: false, changedAt: LATER, isSet: false, needs, recipeNeeds: [] })
 
     await expect(flourOf(service)).resolves.toStrictEqual([])
     await expect(service.list({ sessionId: 'session', userId: USER_B }, WEEK)).resolves.toMatchObject({ items: [{ status: 'TO_BUY' }, { status: 'TO_BUY' }] })
@@ -178,7 +180,7 @@ describe(ShoppingListService, () => {
 
     await expect(flourOf(service)).resolves.toStrictEqual([{ quantity: 475, status: 'TO_BUY' }])
 
-    await service.setRemoved(PRINCIPAL_A, FLOUR, { addedNeed: true, changedAt: LATER, isSet: true, needs: [] })
+    await service.setRemoved(PRINCIPAL_A, FLOUR, { addedNeed: true, changedAt: LATER, isSet: true, needs: [], recipeNeeds: [] })
 
     await expect(flourOf(service)).resolves.toStrictEqual([{ quantity: 375, status: 'TO_BUY' }])
 
@@ -198,6 +200,7 @@ describe(ShoppingListService, () => {
       changedAt: EARLIER,
       isSet: true,
       needs: [{ mealPlanEntryId: MONDAY_MEAL, quantity: new Decimal(1), unitCode: 'shop-cup' }],
+      recipeNeeds: [],
     })).rejects.toThrow(ProblemException)
   })
 
@@ -233,7 +236,7 @@ describe(ShoppingListService, () => {
     const transactions = new Transactions(drizzleService)
 
     await service.setAdded(PRINCIPAL_A, FLOUR, { changedAt: EARLIER, quantity: new Decimal(100), unitCode: 'shop-g' })
-    await service.setChecked(PRINCIPAL_A, FLOUR, { addedNeed: true, changedAt: EARLIER, isSet: true, needs: flourPutAway.needs })
+    await service.setChecked(PRINCIPAL_A, FLOUR, { addedNeed: true, changedAt: EARLIER, isSet: true, needs: flourPutAway.needs, recipeNeeds: [] })
     await service.putAway(PRINCIPAL_A, { changedAt: LATER, items: [flourPutAway] })
     await service.putAway(PRINCIPAL_A, { changedAt: LATER, items: [flourPutAway] })
 
@@ -274,5 +277,42 @@ describe(ShoppingListService, () => {
       .rejects.toMatchObject({ members: { errors: [{ pointer: '/items/0/unitCode' }, { pointer: '/items/0/locationCode' }] } })
     await expect(service.putAway(PRINCIPAL_A, { changedAt: LATER, items: [{ ...flourPutAway, stockItemId: BATCH_OF_B }] }))
       .rejects.toMatchObject({ code: 'id-conflict' })
+  })
+
+  it('should add what a recipe misses to buy, ignore an older change, and store it on a put away', async ({ drizzleService }) => {
+    expect.assertions(3)
+
+    const service = await insertMeals(drizzleService)
+    const recipeNeeds = { recipeId: PANCAKES, changedAt: LATER, items: [{ ingredientId: FLOUR, quantity: new Decimal(100), unitCode: 'shop-g' }] }
+
+    await service.setRecipeNeeds(PRINCIPAL_A, recipeNeeds)
+    await service.setRecipeNeeds(PRINCIPAL_A, recipeNeeds)
+    await service.setRecipeNeeds(PRINCIPAL_A, { ...recipeNeeds, changedAt: EARLIER, items: [{ ingredientId: FLOUR, quantity: new Decimal(200), unitCode: 'shop-g' }] })
+
+    const { items } = await service.list(PRINCIPAL_A, WEEK)
+
+    expect(items.find(({ ingredientId }) => {
+      return ingredientId === FLOUR
+    })).toMatchObject({ quantity: 475, recipeNeeds: [{ recipeId: PANCAKES, quantity: 100, recipeTitle: 'Pancakes', unitCode: 'shop-g' }], status: 'TO_BUY' })
+
+    await service.setChecked(PRINCIPAL_A, FLOUR, { addedNeed: false, changedAt: LATER.add({ minutes: 1 }), isSet: true, needs: flourPutAway.needs, recipeNeeds: [PANCAKES] })
+
+    await expect(flourOf(service)).resolves.toStrictEqual([{ quantity: 475, status: 'CHECKED' }])
+
+    await service.putAway(PRINCIPAL_A, { changedAt: LATER.add({ minutes: 2 }), items: [{ ...flourPutAway, addedNeed: false, recipeNeeds: [PANCAKES] }] })
+
+    await expect(flourOf(service)).resolves.toStrictEqual([])
+  })
+
+  it('should refuse an unknown recipe and ingredient together, then an unknown unit', async ({ drizzleService }) => {
+    expect.assertions(2)
+
+    const service = await insertMeals(drizzleService)
+    const item = { ingredientId: FLOUR, quantity: new Decimal(100), unitCode: 'shop-g' }
+
+    await expect(service.setRecipeNeeds(PRINCIPAL_A, { recipeId: UNKNOWN_RECIPE, changedAt: EARLIER, items: [{ ...item, ingredientId: UNKNOWN }] }))
+      .rejects.toMatchObject({ members: { errors: [{ pointer: '/recipeId' }, { pointer: '/items/0/ingredientId' }] } })
+    await expect(service.setRecipeNeeds(PRINCIPAL_A, { recipeId: PANCAKES, changedAt: EARLIER, items: [{ ...item, unitCode: 'shop-cup' }] }))
+      .rejects.toMatchObject({ members: { errors: [{ pointer: '/items/0/unitCode' }] } })
   })
 })

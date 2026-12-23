@@ -17,5 +17,6 @@ export type ShoppingItemRemoved = {
     quantity: number | string;
     unitCode: string;
   }[];
+  recipeNeeds: string[];
   removed: boolean;
 }

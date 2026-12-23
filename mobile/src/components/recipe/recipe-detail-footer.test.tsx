@@ -27,6 +27,26 @@ describe(RecipeDetailFooter, () => {
     expect(onPlan).toHaveBeenCalledExactlyOnceWith()
   })
 
+  it('should say when the recipe is planned, and offer to move it', async () => {
+    expect.assertions(2)
+
+    const onPlan = vi.fn<() => void>()
+
+    await render(
+      <RecipeDetailFooter
+        checkedStepCount={0}
+        isCooking={false}
+        onPlan={onPlan}
+        planned={{ date: Temporal.PlainDate.from('2026-11-13'), meal: 'dinner' }}
+        stepCount={4}
+      />,
+    )
+    await fireEvent.press(screen.getByText('Replanifier'))
+
+    expect(screen.getByText('Prévue vendredi 13 novembre, soir')).toBeOnTheScreen()
+    expect(onPlan).toHaveBeenCalledExactlyOnceWith()
+  })
+
   it('should offer to resume or restart once steps are checked', async () => {
     expect.assertions(2)
 

@@ -28,6 +28,7 @@ export type ShoppingPutAway = {
       unitCode: string;
     }[];
     quantity: (number | string) | null;
+    recipeNeeds: string[];
     unitCode: string | null;
   }[];
 }

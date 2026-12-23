@@ -59,7 +59,7 @@ class StockConsumptionController {
   }
 
   @Get('recipe-stock/:recipeId')
-  @ApiOperation({ operationId: 'getRecipeStock', summary: 'The ingredients of a recipe the stock of the caller holds, with what cooking it for the servings takes' })
+  @ApiOperation({ operationId: 'getRecipeStock', summary: 'The ingredients of a recipe for the servings, with what the stock of the caller holds and lacks of each, and what cooking it takes' })
   @ApiResponse({ standardSchema: recipeStockSchema, status: HttpStatus.OK })
   @ApiResponse({ standardSchema: validationProblemSchema, status: HttpStatus.UNPROCESSABLE_ENTITY })
   @SerializeOptions({ schema: recipeStockSchema })

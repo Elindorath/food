@@ -141,13 +141,13 @@ describe(MealPlanController, () => {
 
       mealPlanService.list.mockClear().mockResolvedValueOnce({ items: [entry], nextCursor: null })
 
-      const response = await app.inject({ method: 'GET', url: '/me/meal-plan-entries?from=2026-12-21&to=2026-12-27' })
+      const response = await app.inject({ method: 'GET', url: `/me/meal-plan-entries?from=2026-12-21&to=2026-12-27&recipeId=${RECIPE_ID}` })
 
       expect(response.statusCode).toBe(200)
       expect(response.json()).toStrictEqual({ items: [entry], nextCursor: null })
       expect(mealPlanService.list.mock.calls).toStrictEqual([[
         principal,
-        { from: Temporal.PlainDate.from('2026-12-21'), limit: 20, to: Temporal.PlainDate.from('2026-12-27') },
+        { recipeId: RECIPE_ID, from: Temporal.PlainDate.from('2026-12-21'), limit: 20, to: Temporal.PlainDate.from('2026-12-27') },
       ]])
     })
 

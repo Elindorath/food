@@ -9,6 +9,7 @@ import { mealSlotSchema } from '../meal-plan/meal-plan-schema.ts'
 
 const MAX_NEEDS = 100
 const MAX_PUT_AWAY_ITEMS = 100
+const MAX_RECIPE_NEED_ITEMS = 100
 
 // Meals planned from `from` to `to` included.
 const shoppingListQuerySchema = z.object({
@@ -27,6 +28,14 @@ const shoppingListNeedSchema = z.object({
   unitCode: z.string(),
 }).meta({ id: 'ShoppingListNeed' })
 
+const shoppingListRecipeNeedSchema = z.object({
+  recipeId: z.uuid(),
+  // In the unit of its item, rounded up.
+  quantity: z.number(),
+  recipeTitle: z.string(),
+  unitCode: z.string(),
+}).meta({ id: 'ShoppingListRecipeNeed' })
+
 const shoppingListItemSchema = z.object({
   ingredientId: z.uuid(),
   name: z.string(),
@@ -37,6 +46,8 @@ const shoppingListItemSchema = z.object({
   needs: z.array(shoppingListNeedSchema),
   // To buy, or in the cart once every need left is checked; null when only a need without quantity is left.
   quantity: z.number().nullable(),
+  // The needs added from recipes, by recipe title.
+  recipeNeeds: z.array(shoppingListRecipeNeedSchema),
   status: z.enum(['TO_BUY', 'CHECKED']).meta({ id: 'ShoppingItemStatus' }),
   unitCode: z.string().nullable(),
 }).meta({ id: 'ShoppingListItem' })
@@ -66,6 +77,9 @@ const shownNeedsShape = {
   changedAt: instantSchema.transform(parseInstant),
   // eslint-disable-next-line zod/prefer-tuple-over-array-length -- A maximum, not a fixed length.
   needs: z.array(shownNeedSchema).max(MAX_NEEDS),
+  // The recipes of the needs added from recipes.
+  // eslint-disable-next-line zod/prefer-tuple-over-array-length -- A maximum, not a fixed length.
+  recipeNeeds: z.array(z.uuid()).max(MAX_NEEDS),
 }
 
 const shoppingItemCheckedSchema = z.strictObject({ ...shownNeedsShape, checked: z.boolean() }).meta({ id: 'ShoppingItemChecked' })
@@ -96,6 +110,9 @@ const putAwayItemSchema = z.strictObject({
   // eslint-disable-next-line zod/prefer-tuple-over-array-length -- A maximum, not a fixed length.
   needs: z.array(shownNeedSchema).max(MAX_NEEDS),
   quantity: quantitySchema.nullable(),
+  // Also stores the needs added from these recipes.
+  // eslint-disable-next-line zod/prefer-tuple-over-array-length -- A maximum, not a fixed length.
+  recipeNeeds: z.array(z.uuid()).max(MAX_NEEDS),
   unitCode: z.string().nullable(),
 }).superRefine(({ quantity, unitCode }, context) => {
   if ((quantity === null) !== (unitCode === null)) {
@@ -109,6 +126,25 @@ const shoppingPutAwaySchema = z.strictObject({
   items: z.array(putAwayItemSchema).min(1).max(MAX_PUT_AWAY_ITEMS),
 }).meta({ id: 'ShoppingPutAway' })
 
+// What a recipe misses, added to the shopping list from it.
+const shoppingRecipeNeedsSchema = z.strictObject({
+  recipeId: z.uuid(),
+  changedAt: instantSchema.transform(parseInstant),
+  // eslint-disable-next-line zod/prefer-tuple-over-array-length -- Bounds, not a fixed length.
+  items: z.array(z.strictObject({ ingredientId: z.uuid(), quantity: quantitySchema, unitCode: z.string() })).min(1).max(MAX_RECIPE_NEED_ITEMS),
+}).superRefine(({ items }, context) => {
+  const seen = new Set<string>()
+
+  for (const [index, { ingredientId }] of items.entries()) {
+    if (seen.has(ingredientId)) {
+      context.addIssue({ code: 'custom', message: 'An ingredient appears once', path: ['items', index, 'ingredientId'] })
+    }
+
+    seen.add(ingredientId)
+  }
+})
+  .meta({ id: 'ShoppingRecipeNeeds' })
+
 type ShoppingItemAdded = z.output<typeof shoppingItemAddedSchema>
 type ShoppingItemChecked = z.output<typeof shoppingItemCheckedSchema>
 type ShoppingItemParameters = z.output<typeof shoppingItemParametersSchema>
@@ -116,6 +152,7 @@ type ShoppingItemRemoved = z.output<typeof shoppingItemRemovedSchema>
 type ShoppingList = z.output<typeof shoppingListSchema>
 type ShoppingListQuery = z.output<typeof shoppingListQuerySchema>
 type ShoppingPutAway = z.output<typeof shoppingPutAwaySchema>
+type ShoppingRecipeNeeds = z.output<typeof shoppingRecipeNeedsSchema>
 type ShownNeed = z.output<typeof shownNeedSchema>
 
 export {
@@ -126,5 +163,16 @@ export {
   shoppingListQuerySchema,
   shoppingListSchema,
   shoppingPutAwaySchema,
+  shoppingRecipeNeedsSchema,
 }
-export type { ShoppingItemAdded, ShoppingItemChecked, ShoppingItemParameters, ShoppingItemRemoved, ShoppingList, ShoppingListQuery, ShoppingPutAway, ShownNeed }
+export type {
+  ShoppingItemAdded,
+  ShoppingItemChecked,
+  ShoppingItemParameters,
+  ShoppingItemRemoved,
+  ShoppingList,
+  ShoppingListQuery,
+  ShoppingPutAway,
+  ShoppingRecipeNeeds,
+  ShownNeed,
+}

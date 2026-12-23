@@ -3,10 +3,20 @@ import { queryOptions, useQuery } from '@tanstack/react-query'
 import { getShoppingList } from './gen/clients/getShoppingList'
 import { toShoppingItem } from './to-shopping-item'
 
+import type { QueryClient } from '@tanstack/react-query'
+
 import type { ShoppingList } from './gen/types/ShoppingList'
 
 /** Prefix of the key of every shopping list, to refresh them once an item changes. */
 const shoppingListsKey = [{ url: '/me/shopping-list' }] as const
+
+/** Prefix of the key of every recipe stock overview, which tells what the shopping list holds. */
+const recipeStocksKey = [{ url: '/me/recipe-stock/:recipeId' }] as const
+
+/** The shopping lists, and the recipe stock overviews that read them. */
+const refreshShoppingLists = async (queryClient: QueryClient) => {
+  await Promise.all([queryClient.invalidateQueries({ queryKey: shoppingListsKey }), queryClient.invalidateQueries({ queryKey: recipeStocksKey })])
+}
 
 /** The items to buy and in the cart, and the ingredients left out for the stock or as basics. */
 const selectShoppingList = ({ items, stocked }: ShoppingList) => {
@@ -37,4 +47,4 @@ const useShoppingList = (from: Temporal.PlainDate, until: Temporal.PlainDate) =>
   return useQuery(shoppingListQueryOptions(from, until))
 }
 
-export { shoppingListsKey, useShoppingList }
+export { recipeStocksKey, refreshShoppingLists, shoppingListsKey, useShoppingList }

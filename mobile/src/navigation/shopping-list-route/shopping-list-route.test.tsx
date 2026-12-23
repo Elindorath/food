@@ -22,6 +22,7 @@ const leeks = {
   aisleCode: 'produce',
   needs: [{ mealPlanEntryId: MEAL_ID, recipeId: 'r1', date: '2099-01-08', quantity: 3, recipeTitle: 'Tarte aux poireaux', slot: 'DINNER', unitCode: 'piece' }],
   quantity: 3,
+  recipeNeeds: [],
   status: 'TO_BUY',
   unitCode: 'piece',
 }
@@ -137,7 +138,7 @@ describe(ShoppingListRoute, () => {
 
     await waitFor(async () => {
       await expect(bodiesTo(fetchStub, `PUT /me/shopping-items/${LEEK_ID}/checked`)).resolves.toMatchObject([
-        { addedNeed: false, checked: true, needs: [{ mealPlanEntryId: MEAL_ID, quantity: 3, unitCode: 'piece' }] },
+        { addedNeed: false, checked: true, needs: [{ mealPlanEntryId: MEAL_ID, quantity: 3, unitCode: 'piece' }], recipeNeeds: [] },
       ])
     })
   })
@@ -271,6 +272,7 @@ describe(ShoppingListRoute, () => {
         locationCode: 'fridge',
         needs: [{ mealPlanEntryId: MEAL_ID, quantity: 3, unitCode: 'piece' }],
         quantity: 3,
+        recipeNeeds: [],
         unitCode: 'piece',
       }],
     }])

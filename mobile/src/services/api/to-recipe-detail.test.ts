@@ -53,9 +53,9 @@ describe(toRecipeDetail, () => {
 
   it('should name each ingredient, with the abbreviation of its unit, its label without one, or its code once retired', () => {
     expect(toRecipeDetail(recipe, references).ingredients).toStrictEqual([
-      { name: 'Farine', quantity: 250, unit: 'g' },
-      { name: 'Œuf', quantity: 3, unit: 'pièce' },
-      { name: 'Sel', quantity: 1, unit: 'pinch' },
+      { ingredientId: FLOUR_ID, name: 'Farine', quantity: 250, unit: 'g', unitCode: 'g' },
+      { ingredientId: EGG_ID, name: 'Œuf', quantity: 3, unit: 'pièce', unitCode: 'piece' },
+      { ingredientId: SALT_ID, name: 'Sel', quantity: 1, unit: 'pinch', unitCode: 'pinch' },
     ])
   })
 

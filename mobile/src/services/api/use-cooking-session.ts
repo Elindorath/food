@@ -18,8 +18,10 @@ const NO_PROGRESS: CookingProgress = { ingredients: [], steps: [] }
  * The cooking progress of the recipe, kept by the API: the first check opens a session, each change sends every check,
  * and finishing or starting over ends it. Writes are sent one after another and show at once; a failed one is not
  * undone, since the next change sends every check again. Checks made for another version of the recipe show none.
+ * A session opens with `servings`, those of the recipe without them, and keeps them; `servings` are those of the session
+ * shown.
  */
-export const useCookingSession = (recipeId: string, versioned: VersionedRecipe | undefined) => {
+export const useCookingSession = (recipeId: string, versioned: VersionedRecipe | undefined, servings?: number) => {
   const sessionQuery = cookingSessionQueryOptions(recipeId)
   const stored = useQuery(sessionQuery).data ?? null
   const show = useShowSession(sessionQuery.queryKey)
@@ -43,7 +45,7 @@ export const useCookingSession = (recipeId: string, versioned: VersionedRecipe |
   return {
     dismissError: writing.reset,
     error: writing.error,
-    progress: progressOf(stored, versioned),
+    ...shownSession(stored, versioned),
     abandon: () => {
       end(cookingSessionRequests.abandon)
     },
@@ -53,7 +55,7 @@ export const useCookingSession = (recipeId: string, versioned: VersionedRecipe |
       }
 
       const checks = toChecks(progress, versioned.recipe)
-      const session = { id: stored?.id ?? generateId(), recipeId, servings: versioned.recipe.servings }
+      const session = { id: stored?.id ?? generateId(), recipeId, servings: stored?.servings ?? servings ?? versioned.recipe.servings }
       const changedAt = apiNow()
 
       if (stored === null) {
@@ -80,11 +82,11 @@ export const useCookingSession = (recipeId: string, versioned: VersionedRecipe |
   }
 }
 
-/** The checks of the session, if made for the version of the recipe shown. */
-const progressOf = (stored: CookingSession | null, versioned: VersionedRecipe | undefined) => {
-  const isShown = stored !== null && versioned !== undefined && stored.recipeVersion === versionOfEtag(versioned.etag)
-
-  return isShown ? toCookingProgress(stored, versioned.recipe) : NO_PROGRESS
+/** The progress and the servings of the session, if made for the version of the recipe shown. */
+const shownSession = (stored: CookingSession | null, versioned: VersionedRecipe | undefined) => {
+  return (stored !== null && versioned !== undefined && stored.recipeVersion === versionOfEtag(versioned.etag))
+    ? { progress: toCookingProgress(stored, versioned.recipe), servings: stored.servings }
+    : { progress: NO_PROGRESS, servings: undefined }
 }
 
 /** Writes of the session, sent one after another. */

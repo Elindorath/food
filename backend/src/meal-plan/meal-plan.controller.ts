@@ -59,7 +59,7 @@ class MealPlanController {
   }
 
   @Get()
-  @ApiOperation({ operationId: 'listMealPlanEntries', summary: 'List the planned meals of the caller between two dates, in the order of their days and slots' })
+  @ApiOperation({ operationId: 'listMealPlanEntries', summary: 'List the planned meals of the caller between two dates, of one recipe when asked, in the order of their days and slots' })
   @ApiResponse({ standardSchema: mealPlanEntryPageSchema, status: HttpStatus.OK })
   @ApiResponse({ standardSchema: validationProblemSchema, status: HttpStatus.UNPROCESSABLE_ENTITY })
   @SerializeOptions({ schema: mealPlanEntryPageSchema })

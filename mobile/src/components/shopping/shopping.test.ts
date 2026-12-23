@@ -40,6 +40,8 @@ describe('shopping', () => {
       ]
 
       expect(formatItemSource(i18n, item({ usages }))).toBe('Pour : Salade de tomates, Ratatouille')
+      expect(formatItemSource(i18n, item({ recipeNeeds: [{ recipeId: 'r1', quantity: 2, recipeTitle: 'Ratatouille' }, { recipeId: 'r2', quantity: 1, recipeTitle: 'Tian' }], usages })))
+        .toBe('Pour : Salade de tomates, Ratatouille, Tian')
       expect(formatItemSource(i18n, item({}))).toBe('Ajouté à la main')
     })
 

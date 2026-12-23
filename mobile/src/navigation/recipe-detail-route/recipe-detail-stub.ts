@@ -4,6 +4,8 @@ import { client } from '@/services/api/gen/.kubb/client'
 
 import { createQueryClient, renderNavigator } from '../render-navigator'
 
+import { forgetRecipeServings } from './recipe-servings'
+
 type Handler = (request: Request) => Promise<Response> | Response
 
 const API_URL = 'https://api.test'
@@ -57,8 +59,9 @@ const recipeResponse = () => {
   return Response.json(recipe, { headers: [['ETag', '"1"']] })
 }
 
-/** Opens the detail of `RECIPE_ID` over the tabs. */
+/** Opens the detail of `RECIPE_ID` over the tabs, in an app just started: no servings chosen yet. */
 const renderDetail = async (queryClient = createQueryClient()) => {
+  forgetRecipeServings()
   await renderNavigator({ initialState: { routes: [{ name: 'tabs' }, { name: 'recipeDetail', params: { recipeId: RECIPE_ID } }] }, queryClient })
 }
 
@@ -105,8 +108,8 @@ const cookingSessionRoutes: { [route: string]: Handler; } = {
 
 /**
  * Points the client at `API_URL` and answers each request by `METHOD /path`, each id matching `:id`; by default, the
- * recipe of the caller, its references, a stock without its ingredients, no rating, and no cooking session in progress;
- * writes succeed.
+ * recipe of the caller, its references, a stock without its ingredients, no planned meal, no rating, and no cooking
+ * session in progress; writes succeed.
  */
 const stubApi = (handlers: { [route: string]: Handler; } = {}) => {
   client.setConfig({ baseURL: API_URL })
@@ -129,6 +132,9 @@ const stubApi = (handlers: { [route: string]: Handler; } = {}) => {
     },
     'GET /me': () => {
       return Response.json({ id: AUTHOR_ID })
+    },
+    'GET /me/meal-plan-entries': () => {
+      return Response.json({ items: [], nextCursor: null })
     },
     'GET /me/recipes': () => {
       return Response.json({ items: [], nextCursor: null })

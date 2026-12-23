@@ -14,6 +14,8 @@ import type { ScreenToast } from '@/components/floating-toast'
 import type { Slot } from '@/components/planning/planning'
 import type { FinishChoice, FinishedRecipe } from '@/components/recipe/finished-recipe'
 import type { Ingredient } from '@/components/recipe/ingredient-list'
+import type { RecipeDetailControlsProps } from '@/components/recipe/recipe-detail-controls'
+import type { ShoppingAction } from '@/components/recipe/recipe-ingredients-section'
 import type { RecipeReviewsSectionProps } from '@/components/recipe/recipe-reviews-section'
 import type { Step } from '@/components/recipe/step-list'
 
@@ -44,6 +46,12 @@ type RecipeDetailScreenProps = {
 
   /** « Terminer » waits, e.g. while the stock is read. */
   readonly isFinishing?: boolean;
+
+  /** The servings are those of the cooking session in progress, which keeps them. */
+  readonly isServingsLocked?: boolean;
+
+  /** Ingredients the stock lacks and the shopping list does not hold. */
+  readonly missingCount?: number;
 
   /** Cooking turns ingredients and steps into checklists, and keeps the screen awake. */
   readonly mode?: 'consultation' | 'cooking';
@@ -78,8 +86,14 @@ type RecipeDetailScreenProps = {
   /** Rates the recipe, changes the review or, with no value, removes it. */
   readonly onReview?: RecipeReviewsSectionProps['onReview'];
 
+  /** Sets the servings the quantities are for. */
+  readonly onServingsChange?: (servings: number) => void;
+
   /** Starts cooking, or resumes it. */
   readonly onStartCooking?: () => void;
+
+  /** The next meal of the recipe: the footer says when and offers « Replanifier ». */
+  readonly plannedMeal?: NonNullable<RecipeDetailControlsProps['plannedMeal']>;
 
   readonly preparationTime?: number;
 
@@ -91,6 +105,9 @@ type RecipeDetailScreenProps = {
   /** « Avis », in consultation, once loaded. */
   readonly reviews?: RecipeReviewsSectionProps['reviews'];
   readonly servings?: number;
+
+  /** Below the ingredients, in consultation. */
+  readonly shoppingAction?: ShoppingAction;
   readonly testID?: string;
 
   readonly toast?: ScreenToast;
@@ -108,6 +125,8 @@ const RecipeDetailScreen = ({
   imageUrl,
   ingredients,
   isFinishing,
+  isServingsLocked = false,
+  missingCount,
   mode = 'consultation',
   onBack,
   onComplete,
@@ -121,12 +140,15 @@ const RecipeDetailScreen = ({
   onProgressChange,
   onRestart,
   onReview,
+  onServingsChange,
   onStartCooking,
+  plannedMeal,
   preparationTime = 0,
   progress = NO_PROGRESS,
   rating,
   reviews,
   servings,
+  shoppingAction,
   steps,
   title,
   toast,
@@ -157,11 +179,14 @@ const RecipeDetailScreen = ({
           checked={progress.ingredients}
           ingredients={ingredients}
           isCooking={isCooking}
+          missingCount={missingCount}
           onToggle={
             (index) => {
               onProgressChange?.({ ...progress, ingredients: toggle(progress.ingredients, index) })
             }
           }
+          servings={servings === undefined ? undefined : { disabled: isServingsLocked, onChange: onServingsChange, value: servings }}
+          shoppingAction={shoppingAction}
         />
         <SectionDivider />
         <RecipeStepsSection
@@ -200,6 +225,7 @@ const RecipeDetailScreen = ({
         onPlan={onPlan}
         onRestart={onRestart}
         onStartCooking={onStartCooking}
+        plannedMeal={plannedMeal}
         servings={servings}
         stepCount={steps.length}
         toast={toast}

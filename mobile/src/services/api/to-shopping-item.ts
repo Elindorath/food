@@ -14,6 +14,9 @@ const toShoppingItem = (item: ShoppingListItem): ShoppingItem => {
     aisle: item.aisleCode,
     checked: item.status === 'CHECKED',
     quantity: item.quantity ?? undefined,
+    recipeNeeds: item.recipeNeeds.map(({ recipeId, quantity, recipeTitle }) => {
+      return { recipeId, quantity, recipeTitle }
+    }),
     unitCode: item.unitCode ?? undefined,
     usages: item.needs.map((need) => {
       return {

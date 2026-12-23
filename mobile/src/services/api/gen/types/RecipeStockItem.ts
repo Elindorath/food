@@ -9,7 +9,10 @@ export type RecipeStockItem = {
    */
   ingredientId: string;
   name: string;
+  inShoppingList: boolean;
   inStock: number;
+  isStaple: boolean;
+  missing: number;
   needed: number;
   take: number;
   unitCode: string;

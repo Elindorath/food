@@ -5,6 +5,7 @@
 
 import type { ShoppingItemStatusKey } from './ShoppingItemStatus'
 import type { ShoppingListNeed } from './ShoppingListNeed'
+import type { ShoppingListRecipeNeed } from './ShoppingListRecipeNeed'
 
 export type ShoppingListItem = {
   /**
@@ -19,6 +20,7 @@ export type ShoppingListItem = {
   aisleCode: string;
   needs: ShoppingListNeed[];
   quantity: number | null;
+  recipeNeeds: ShoppingListRecipeNeed[];
   status: ShoppingItemStatusKey;
   unitCode: string | null;
 }

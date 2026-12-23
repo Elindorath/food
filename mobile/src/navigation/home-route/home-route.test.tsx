@@ -60,7 +60,7 @@ const requestsTo = (fetchStub: ReturnType<typeof stubApi>, route: string) => {
 }
 
 const shoppingItem = (ingredientId: string, status: string) => {
-  return { ingredientId, name: ingredientId, added: null, aisleCode: 'produce', needs: [], quantity: 1, status, unitCode: null }
+  return { ingredientId, name: ingredientId, added: null, aisleCode: 'produce', needs: [], quantity: 1, recipeNeeds: [], status, unitCode: null }
 }
 
 /** Points the client at `API_URL` and answers each request by `METHOD /path`; by default, a risotto tonight and cream to use tomorrow. */
