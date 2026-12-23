@@ -63,8 +63,8 @@ export const HomeRoute = ({ navigation }: HomeRouteProps) => {
         }
       }
       onOpenItem={
-        () => {
-          navigation.navigate('inventory')
+        (itemId) => {
+          navigation.navigate('inventory', { itemId })
         }
       }
       onOpenPlanning={openPlanning}

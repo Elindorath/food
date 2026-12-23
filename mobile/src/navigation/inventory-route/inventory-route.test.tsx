@@ -187,6 +187,20 @@ const stubApi = ({ items = [butter], refuse, staples = [salt] }: { items?: Stock
 }
 
 describe(InventoryRoute, () => {
+  it('should open the sheet of the item pressed on the home, each time', async () => {
+    expect.assertions(1)
+
+    stubApi({ items: [{ ...butter, bestBefore: Temporal.Now.plainDateISO().add({ days: 1 }).toString() }] })
+
+    await renderNavigator()
+    await fireEvent.press(await screen.findByText('Beurre'))
+    await closeItemSheet()
+    await fireEvent.press(screen.getByRole('tab', { name: 'Accueil' }))
+    await fireEvent.press(await screen.findByText('Beurre'))
+
+    await expect(screen.findByText('Retirer du stock')).resolves.toBeOnTheScreen()
+  })
+
   it('should list the batches by location and the basics as chips', async () => {
     expect.assertions(3)
 

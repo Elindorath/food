@@ -18,7 +18,7 @@ import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs'
 import type { StockItem } from '@/components/stock/stock'
 
 /** The batches and the basics of the stock. */
-export const InventoryRoute = ({ navigation }: BottomTabScreenProps<TabParameterList, 'inventory'>) => {
+export const InventoryRoute = ({ navigation, route }: BottomTabScreenProps<TabParameterList, 'inventory'>) => {
   const stock = useStock()
   const { hasError, isLoading, offlineSince } = useReadState(stock)
   const locations = useStorageLocationKinds()
@@ -57,6 +57,11 @@ export const InventoryRoute = ({ navigation }: BottomTabScreenProps<TabParameter
         onCreateIngredient={ingredients.onCreateIngredient}
         onDismissError={changes.dismissError}
         onEnableReminders={reminders.enable}
+        onOpenRequestedItem={
+          () => {
+            navigation.setParams({ itemId: undefined })
+          }
+        }
         onOpenShoppingList={
           () => {
             navigation.navigate('shoppingList')
@@ -81,6 +86,7 @@ export const InventoryRoute = ({ navigation }: BottomTabScreenProps<TabParameter
         }
         reminder={reminders.reminder}
         remindersDisabled={reminders.isDisabled}
+        requestedItemId={stock.data && route.params?.itemId}
         suggestions={ingredients.suggestions}
         units={units.data}
       />

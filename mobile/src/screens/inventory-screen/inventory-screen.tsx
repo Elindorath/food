@@ -47,6 +47,9 @@ export type InventoryScreenProps = {
 
   /** Called from « Activer les rappels », before the system request. */
   readonly onEnableReminders?: () => void;
+
+  /** Called once requestedItemId was handled, whether the item is still in the stock or not. */
+  readonly onOpenRequestedItem?: () => void;
   readonly onOpenShoppingList?: () => void;
   readonly onPostponeReminders?: () => void;
   readonly onQueryChange?: (query: string) => void;
@@ -62,6 +65,9 @@ export type InventoryScreenProps = {
   /** Notifications were refused or postponed. */
   readonly remindersDisabled?: boolean;
 
+  /** Item whose sheet opens at once, as if it was pressed. */
+  readonly requestedItemId?: string;
+
   /** Known ingredients matching the typed text. */
   readonly suggestions?: StockSuggestion[];
   readonly testID?: string;
@@ -72,6 +78,7 @@ export type InventoryScreenProps = {
 }
 
 export const InventoryScreen = ({
+  requestedItemId,
   testID,
   askReminders,
   changeError,
@@ -86,6 +93,7 @@ export const InventoryScreen = ({
   onCreateIngredient,
   onDismissError,
   onEnableReminders,
+  onOpenRequestedItem,
   onOpenShoppingList,
   onPostponeReminders,
   onQueryChange,
@@ -101,8 +109,18 @@ export const InventoryScreen = ({
   const insets = useSafeAreaInsets()
   const { t } = useLingui()
   const draftSheet = useSheet<PendingStockItem>()
-  const itemSheet = useItemSheet(items, onChangeItem)
   const [toast, setToast] = useState<InventoryToast>()
+
+  /** Read-only offline: the controls stay visible and explain why they do nothing. */
+  const unlessOffline = (action: () => void) => {
+    if (offlineSince === undefined) {
+      action()
+    } else {
+      setToast({ kind: 'offline' })
+    }
+  }
+
+  const itemSheet = useItemSheet(items, { requestedItemId, guard: unlessOffline, onChangeItem, onOpenRequestedItem })
 
   if (hasError) {
     return (
@@ -117,15 +135,6 @@ export const InventoryScreen = ({
         </View>
       </View>
     )
-  }
-
-  /** Read-only offline: the controls stay visible and explain why they do nothing. */
-  const unlessOffline = (action: () => void) => {
-    if (offlineSince === undefined) {
-      action()
-    } else {
-      setToast({ kind: 'offline' })
-    }
   }
 
   const remove = (item: StockItem) => {
@@ -149,13 +158,7 @@ export const InventoryScreen = ({
               setToast({ kind: 'offline' })
             }
           }
-          onOpenItem={
-            (item) => {
-              unlessOffline(() => {
-                itemSheet.open(item)
-              })
-            }
-          }
+          onOpenItem={itemSheet.open}
           onOpenShoppingList={onOpenShoppingList}
           onQueryChange={onQueryChange}
           onRemoveBasic={

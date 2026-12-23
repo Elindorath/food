@@ -63,6 +63,38 @@ describe(InventoryScreen, () => {
     expect(onCookWithStock).toHaveBeenCalledExactlyOnceWith()
   })
 
+  it('should open the sheet of the requested item, and call back', async () => {
+    expect.assertions(2)
+
+    const onOpenRequestedItem = vi.fn<() => void>()
+
+    await render(<InventoryScreen items={[butter]} locations={locations} onOpenRequestedItem={onOpenRequestedItem} requestedItemId={butter.id} today={today} units={units} />)
+
+    expect(screen.getByText('Retirer du stock')).toBeOnTheScreen()
+    expect(onOpenRequestedItem).toHaveBeenCalledExactlyOnceWith()
+  })
+
+  it('should call back without a sheet when the requested item left the stock', async () => {
+    expect.assertions(2)
+
+    const onOpenRequestedItem = vi.fn<() => void>()
+
+    await render(<InventoryScreen items={[butter]} locations={locations} onOpenRequestedItem={onOpenRequestedItem} requestedItemId={cream.id} today={today} units={units} />)
+
+    expect(screen.queryByText('Retirer du stock')).toBeNull()
+    expect(onOpenRequestedItem).toHaveBeenCalledExactlyOnceWith()
+  })
+
+  it('should show the calendar in the language of the app, without a region', async () => {
+    expect.assertions(1)
+
+    await render(<InventoryScreen items={[flour]} locations={locations} today={today} units={units} />)
+    await fireEvent.press(screen.getByText('Farine'))
+    await fireEvent.press(screen.getByText('Choisir une date'))
+
+    expect(screen.getByTestId('date-picker')).toHaveProp('locale', 'fr')
+  })
+
   it('should list the basics as chips', async () => {
     expect.assertions(3)
 
