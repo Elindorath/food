@@ -5,9 +5,9 @@ import { createMealPlanEntryMutationOptions } from './gen/hooks/useCreateMealPla
 import { deleteMealPlanEntryMutationOptions } from './gen/hooks/useDeleteMealPlanEntry'
 import { updateMealPlanEntryMutationOptions } from './gen/hooks/useUpdateMealPlanEntry'
 import { generateId } from './generate-id'
+import { refreshShoppingLists } from './shopping-lists'
 import { toMealSlot } from './to-planned-meal'
 import { planningWeeksKey } from './use-planning-week'
-import { refreshShoppingLists } from './use-shopping-list'
 
 import type { QueryClient } from '@tanstack/react-query'
 

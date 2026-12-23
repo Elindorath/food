@@ -1,4 +1,4 @@
-import { CollectionLayout } from '@food/design-system'
+import { Banner, CollectionLayout } from '@food/design-system'
 import { useLingui } from '@lingui/react/macro'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
@@ -10,9 +10,11 @@ import type { ScreenToast } from '@/components/floating-toast'
 import type { RecipeSummary } from '@/components/recipe/recipe'
 
 export type RecipeListScreenProps = {
-  readonly recipes: RecipeSummary[];
   readonly isError?: boolean;
   readonly isLoading?: boolean;
+
+  /** The shown recipes come from the device: they open, but none can be added. */
+  readonly isOffline?: boolean;
   readonly onAddRecipe?: () => void;
   readonly onDismissToast?: () => void;
 
@@ -20,6 +22,7 @@ export type RecipeListScreenProps = {
   readonly onOpenSearch?: () => void;
   readonly onRecipePress?: (id: string) => void;
   readonly onRetry?: () => void;
+  readonly recipes?: RecipeSummary[];
   readonly testID?: string;
   readonly toast?: ScreenToast;
 }
@@ -28,12 +31,13 @@ export const RecipeListScreen = ({
   testID,
   isError = false,
   isLoading = false,
+  isOffline = false,
   onAddRecipe,
   onDismissToast,
   onOpenSearch,
   onRecipePress,
   onRetry,
-  recipes,
+  recipes = [],
   toast,
 }: RecipeListScreenProps) => {
   const insets = useSafeAreaInsets()
@@ -84,6 +88,15 @@ export const RecipeListScreen = ({
         testID={testID}
         topInset={insets.top}
       >
+        {
+          isOffline && (
+            <Banner
+              message={t`Vos recettes s’ouvrent sans réseau. Les modifications et la recherche reprendront au retour du réseau.`}
+              title={t`Hors ligne`}
+              variant="warning"
+            />
+          )
+        }
         <RecipeTileGrid onRecipePress={onRecipePress} recipes={recipes} />
       </CollectionLayout>
       {toast !== undefined && <FloatingToast onDismiss={onDismissToast} toast={toast} />}

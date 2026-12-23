@@ -39,4 +39,4 @@ const useUnits = () => {
   return useQuery(allUnitsQueryOptions)
 }
 
-export { useMeasuredUnits, useUnits }
+export { allUnitsQueryOptions, useMeasuredUnits, useUnits }

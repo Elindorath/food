@@ -56,6 +56,7 @@ type ShoppingUsage = {
 
 /** An ingredient of the planned meals left out of the list: the stock covers it, or it is a basic. */
 type StockedIngredient = {
+  aisle: Aisle;
   id: string;
   name: string;
 }
@@ -102,7 +103,7 @@ const formatUsage = (i18n: I18n, { date, meal, recipeTitle }: ShoppingUsage) => 
   return i18n._(msg`${recipeTitle} · ${day}, ${select(meal, { dinner: 'soir', lunch: 'midi', other: '' })}`)
 }
 
-/** Aisles that hold items, in the order of the items; an aisle missing from `aisles` is labeled by its code. */
+/** Aisles that hold items, in the order of `aisles`; one missing from `aisles` comes last, labeled by its code. */
 const groupByAisle = (aisles: AisleOption[], items: ShoppingItem[]) => {
   const groups = new Map<Aisle, ShoppingItem[]>()
 
@@ -110,13 +111,20 @@ const groupByAisle = (aisles: AisleOption[], items: ShoppingItem[]) => {
     groups.set(item.aisle, [...(groups.get(item.aisle) ?? []), item])
   }
 
-  return groups.entries()
-    .map(([aisle, group]) => {
-      return { aisle, items: group, label: aisles.find(({ value }) => {
-        return value === aisle
-      })?.label ?? aisle }
+  const known = aisles.filter(({ value }) => {
+    return groups.has(value)
+  })
+  const unknown = groups.keys().filter((aisle) => {
+    return known.every(({ value }) => {
+      return value !== aisle
     })
-    .toArray()
+  }).map((aisle) => {
+    return { label: aisle, value: aisle }
+  }).toArray()
+
+  return [...known, ...unknown].map(({ label, value }) => {
+    return { aisle: value, items: groups.get(value) ?? [], label }
+  })
 }
 
 export { formatItemQuantity, formatItemSource, formatStockSummary, formatUsage, groupByAisle }

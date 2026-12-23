@@ -51,8 +51,11 @@ type ShoppingListContentProps = {
   readonly onChangePeriod?: () => void;
   readonly onCheckItem?: (id: string, isChecked: boolean) => void;
 
-  /** Offers « Créer « … » » for the typed text; `add` puts the ingredient created in the list. */
-  readonly onCreateIngredient?: (name: string, add: (ingredientId: string) => void) => void;
+  /** Offers « Créer « … » » for the typed text. */
+  readonly onCreateIngredient?: (name: string) => void;
+
+  /** Called instead of creating an ingredient or choosing where to put the items away, while offline. */
+  readonly onOfflinePress?: () => void;
   readonly onOpenPlanning?: () => void;
 
   /** Moves the checked items to the stock. */
@@ -110,6 +113,7 @@ const ShoppingListContent = ({
   onChangePeriod,
   onCheckItem,
   onCreateIngredient,
+  onOfflinePress,
   onOpenItem,
   onOpenPlanning,
   onPutAway,
@@ -179,9 +183,9 @@ const ShoppingListContent = ({
                 && (
                   <Button
                     onPress={
-                      () => {
+                      onOfflinePress ?? (() => {
                         setIsPuttingAway(true)
-                      }
+                      })
                     }
                     variant="secondary"
                   >
@@ -238,7 +242,7 @@ const ShoppingListContent = ({
       }
       <ShoppingItemAutocomplete
         onAddIngredient={onAddIngredient}
-        onCreateIngredient={onCreateIngredient}
+        onCreateIngredient={onCreateIngredient && (onOfflinePress ?? onCreateIngredient)}
         onQueryChange={onQueryChange}
         suggestions={suggestions}
       />

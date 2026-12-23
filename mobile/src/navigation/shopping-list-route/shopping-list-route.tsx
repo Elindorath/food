@@ -1,17 +1,12 @@
-import { useLingui } from '@lingui/react/macro'
-import { useState } from 'react'
-
 import { endOfWeek } from '@/components/planning/planning'
 import { ShoppingListScreen } from '@/screens/shopping-list-screen/shopping-list-screen'
-import { isRetryable } from '@/services/api/is-retryable'
-import { useIngredientOptions } from '@/services/api/use-ingredient-options'
 import { useShoppingChanges } from '@/services/api/use-shopping-changes'
-import { useShoppingList } from '@/services/api/use-shopping-list'
 
-import { useNewIngredient } from '../new-ingredient/new-ingredient'
 import type { TabParameterList } from '../types'
 
+import { useShoppingIngredients } from './use-shopping-ingredients'
 import { useShoppingReferences } from './use-shopping-references'
+import { useShownList } from './use-shown-list'
 
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs'
 
@@ -20,26 +15,23 @@ import type { ShoppingItem } from '@/components/shopping/shopping'
 /** The list of the meals planned from today to the end of the week, and the items added by hand. */
 export const ShoppingListRoute = ({ navigation }: BottomTabScreenProps<TabParameterList, 'shoppingList'>) => {
   const { from, until } = shoppingPeriod()
-  const list = useShoppingList(from, until)
+  const { items, stocked, ...list } = useShownList(from, until)
   const references = useShoppingReferences()
   const changes = useShoppingChanges()
-  const changeError = useChangeError(changes.error)
-  const [query, setQuery] = useState('')
-  const suggestions = useIngredientOptions(query)
-  const ingredientSheet = useNewIngredient()
-  const items = list.data?.items ?? []
+  const ingredients = useShoppingIngredients(changes.addIngredient)
 
   return (
     <>
       <ShoppingListScreen
         aisleLocations={references.aisleLocations}
         aisles={references.aisles}
-        changeError={changeError}
-        hasError={list.isError}
-        isLoading={list.isPending}
+        changeError={list.changeError}
+        hasError={list.hasError}
+        isLoading={list.isLoading}
         items={items}
         locations={references.locations}
-        onAddIngredient={changes.add}
+        offlineSince={list.offlineSince}
+        onAddIngredient={ingredients.onAddIngredient}
         onChangeItem={
           (id, change) => {
             const item = findItem(items, id)
@@ -58,14 +50,8 @@ export const ShoppingListRoute = ({ navigation }: BottomTabScreenProps<TabParame
             }
           }
         }
-        onCreateIngredient={
-          (name, add) => {
-            ingredientSheet.open(name, ({ id }) => {
-              add(id)
-            })
-          }
-        }
-        onDismissError={changes.dismissError}
+        onCreateIngredient={ingredients.onCreateIngredient}
+        onDismissError={list.dismissChangeError}
         onOpenPlanning={
           () => {
             navigation.navigate('planning')
@@ -78,7 +64,7 @@ export const ShoppingListRoute = ({ navigation }: BottomTabScreenProps<TabParame
             }), chosen)
           }
         }
-        onQueryChange={setQuery}
+        onQueryChange={ingredients.onQueryChange}
         onRemoveItem={
           (id) => {
             const item = findItem(items, id)
@@ -89,18 +75,24 @@ export const ShoppingListRoute = ({ navigation }: BottomTabScreenProps<TabParame
           }
         }
         onRestoreItem={changes.restore}
-        onRetry={
-          () => {
-            void list.refetch()
+        onRetry={list.retry}
+        onUnstock={
+          (id) => {
+            const ingredient = stocked.find((covered) => {
+              return covered.id === id
+            })
+
+            if (ingredient !== undefined) {
+              changes.addIngredient({ ...ingredient, defaultAisleCode: ingredient.aisle })
+            }
           }
         }
-        onUnstock={changes.add}
-        stocked={list.data?.stocked}
-        suggestions={suggestions}
+        stocked={stocked}
+        suggestions={ingredients.suggestions}
         units={references.units}
         until={until}
       />
-      {ingredientSheet.sheet}
+      {ingredients.sheet}
     </>
   )
 }
@@ -116,15 +108,4 @@ const shoppingPeriod = () => {
   const today = Temporal.Now.plainDateISO()
 
   return { from: today, until: endOfWeek(today) }
-}
-
-/** The message of a change the API refused, or undefined. */
-const useChangeError = (error: Error | null) => {
-  const { t } = useLingui()
-
-  if (error === null) {
-    return undefined
-  }
-
-  return isRetryable(error) ? t`La liste n'a pas pu être modifiée. Vérifiez la connexion et réessayez.` : t`La liste n'a pas pu être modifiée.`
 }

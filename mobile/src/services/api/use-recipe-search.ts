@@ -3,8 +3,11 @@ import { useState } from 'react'
 
 import { useDebouncedValue } from '@/hooks/use-debounced-value'
 
+import { useIsOnline } from '../network/use-is-online'
+
 import { searchRecipes } from './gen/clients/searchRecipes'
 import { toRecipeSummary } from './to-recipe-summary'
+import { typedQuery } from './typed-query'
 
 import type { InfiniteData } from '@tanstack/react-query'
 
@@ -35,6 +38,7 @@ type RecipeSearchOptions = {
 
 const recipeCountOptions = (parameters: ReturnType<typeof searchQueryOf>) => {
   return queryOptions({
+    ...typedQuery,
     queryKey: [...recipeSearchesKey, parameters, 'count'],
     queryFn: async ({ signal }) => {
       const page = await searchRecipes({ query: { ...parameters, limit: 1 }, signal }).unwrap()
@@ -47,6 +51,7 @@ const recipeCountOptions = (parameters: ReturnType<typeof searchQueryOf>) => {
 /** The pages of a search by text, ingredients and filters; the first page has no cursor. */
 const recipeSearchOptions = (search: RecipeSearch) => {
   return infiniteQueryOptions({
+    ...typedQuery,
     initialPageParam: '',
     queryKey: [...recipeSearchesKey, searchQueryOf(search)],
     select: selectResults,
@@ -97,7 +102,7 @@ const useRecipeCount = (query: string, { enabled, filters = {}, ingredientIds = 
 
 /**
  * The recipes matching the typed text once typing pauses, having one of `ingredientIds` and within `filters`, page
- * after page. Without text nor ingredients, there is no search unless `isFiltered`.
+ * after page. Without text nor ingredients, there is no search unless `isFiltered`; offline, a search is an error.
  */
 const useRecipeSearch = (query: string, sort: RecipeSortKey, { filters = {}, ingredientIds = [], isFiltered = false }: RecipeSearchOptions = {}) => {
   const q = useDebouncedValue(query.trim(), SEARCH_DELAY_MS)
@@ -108,11 +113,13 @@ const useRecipeSearch = (query: string, sort: RecipeSortKey, { filters = {}, ing
     placeholderData: keepPreviousData,
   })
   const isTyped = query.trim() !== '' || ids.length > 0 || isFiltered
+  // Offline, only the results already read are shown, not those of another search.
+  const isUnavailable = !useIsOnline() && isTyped && (search.data === undefined || search.isPlaceholderData)
 
   return {
     // A failed next page keeps the results already shown.
-    isError: search.isError && !search.isFetchNextPageError,
-    isLoading: isTyped && search.isPending,
+    isError: isUnavailable || (search.isError && !search.isFetchNextPageError),
+    isLoading: isTyped && search.isPending && !isUnavailable,
     isLoadingMore: search.isFetchingNextPage,
     results: isTyped ? search.data?.results : undefined,
     total: search.data?.total,

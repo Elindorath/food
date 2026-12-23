@@ -5,7 +5,7 @@ import { useState } from 'react'
 import { PendingRecipe } from '@/components/recipe/pending-recipe'
 import { toRecipeFormData } from '@/services/api/to-recipe-form-data'
 import { useIngredientUnits } from '@/services/api/use-ingredient-names'
-import { useVersionedRecipe } from '@/services/api/use-recipe-detail'
+import { unavailableAmong, useVersionedRecipe } from '@/services/api/use-recipe-detail'
 import { useRecipeUpdate } from '@/services/api/use-recipe-update'
 
 import { RecipeForm } from './recipe-form'
@@ -33,11 +33,7 @@ export const RecipeEdition = ({ recipeId, onClose }: RecipeEditionProps) => {
 
   return (
     <PendingRecipe
-      failedQueries={
-        queries.filter((query) => {
-          return query.isError
-        })
-      }
+      failedQueries={unavailableAmong(queries)}
       header={{ leftActions: [{ icon: 'x', label: t`Fermer`, onPress: onClose }], title: t`Modifier la recette` }}
       isNotFound={isNotFound}
     />

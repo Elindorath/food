@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { DEFAULT_SETTINGS } from '@/account/settings'
 import { storeSettings } from '@/account/stored-settings'
 import { client } from '@/services/api/gen/.kubb/client'
-import { fireEvent, screen, waitFor, within } from '@/test-utilities'
+import { fireEvent, screen, setOnline, waitFor, within } from '@/test-utilities'
 
 import { renderNavigator } from '../render-navigator'
 
@@ -327,5 +327,54 @@ describe(PlanningRoute, () => {
     await expect(screen.findByText('1 recette')).resolves.toBeOnTheScreen()
     expect(requestsTo(fetchStub, 'GET /recipes').at(-1)?.url).toContain('dishTypeCodes=DESSERT')
     expect(screen.getByLabelText('Retirer Dessert')).toBeOnTheScreen()
+  })
+
+  it('should keep showing the week it read once offline, read-only', async () => {
+    expect.assertions(2)
+
+    stubApi()
+
+    await renderPlanning()
+    await screen.findByText('Risotto')
+    await setOnline(false)
+
+    expect(screen.getByText(/^Hors ligne · planning du/u)).toBeOnTheScreen()
+
+    await fireEvent.press(screen.getAllByLabelText('Ajouter un repas le midi')[0])
+
+    expect(screen.getByText('Indisponible hors ligne')).toBeOnTheScreen()
+  })
+
+  it('should come back offline from a week it never read', async () => {
+    expect.assertions(2)
+
+    stubApi()
+
+    await renderPlanning()
+    await screen.findByText('Risotto')
+    await setOnline(false)
+    await fireEvent.press(screen.getByLabelText('Semaine suivante'))
+
+    expect(screen.getByText('Impossible de charger le planning')).toBeOnTheScreen()
+
+    await fireEvent.press(screen.getByLabelText('Semaine précédente'))
+
+    expect(screen.getByText('Risotto')).toBeOnTheScreen()
+  })
+
+  it('should show the search of a slot as unavailable when the network drops', async () => {
+    expect.assertions(1)
+
+    stubApi()
+
+    await renderPlanning()
+
+    const [slot] = await screen.findAllByLabelText('Ajouter un repas le midi')
+
+    await fireEvent.press(slot)
+    await setOnline(false)
+    await fireEvent.press(await screen.findByRole('button', { name: 'Dessert' }))
+
+    await expect(screen.findByText('Recherche indisponible')).resolves.toBeOnTheScreen()
   })
 })

@@ -1,21 +1,52 @@
-import { queryOptions, useQuery } from '@tanstack/react-query'
+import { queryOptions, useMutationState, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useCallback } from 'react'
+
+import { useIsOnline } from '../network/use-is-online'
 
 import { getShoppingList } from './gen/clients/getShoppingList'
+import { applyShoppingChanges } from './shopping-change'
+import { shoppingListsKey } from './shopping-lists'
+import { shoppingChangesKey } from './shopping-queue'
 import { toShoppingItem } from './to-shopping-item'
 
 import type { QueryClient } from '@tanstack/react-query'
 
 import type { ShoppingList } from './gen/types/ShoppingList'
+import type { ShoppingChangeState } from './shopping-queue'
 
-/** Prefix of the key of every shopping list, to refresh them once an item changes. */
-const shoppingListsKey = [{ url: '/me/shopping-list' }] as const
+/**
+ * The list last read from the API, with the changes still to send. Offline, days whose list was never read show the
+ * list last read: the list of a day starts on that day.
+ */
+export const useShoppingList = (from: Temporal.PlainDate, until: Temporal.PlainDate) => {
+  const queryClient = useQueryClient()
+  const isOnline = useIsOnline()
+  const waiting = useMutationState<ShoppingChangeState>({ filters: { mutationKey: shoppingChangesKey, status: 'pending' } })
+  const select = useCallback((list: ShoppingList) => {
+    return selectShoppingList(applyShoppingChanges(list, waiting.flatMap(({ variables }) => {
+      return variables === undefined ? [] : [variables]
+    })))
+  }, [waiting])
 
-/** Prefix of the key of every recipe stock overview, which tells what the shopping list holds. */
-const recipeStocksKey = [{ url: '/me/recipe-stock/:recipeId' }] as const
+  return useQuery({
+    ...shoppingListQueryOptions(from, until),
+    select,
+    initialData: () => {
+      return isOnline ? undefined : latestList(queryClient)?.data
+    },
+    initialDataUpdatedAt: () => {
+      return latestList(queryClient)?.dataUpdatedAt
+    },
+  })
+}
 
-/** The shopping lists, and the recipe stock overviews that read them. */
-const refreshShoppingLists = async (queryClient: QueryClient) => {
-  await Promise.all([queryClient.invalidateQueries({ queryKey: shoppingListsKey }), queryClient.invalidateQueries({ queryKey: recipeStocksKey })])
+/** The list last read from the API, whatever its days. */
+const latestList = (queryClient: QueryClient) => {
+  return queryClient.getQueryCache().findAll({ queryKey: shoppingListsKey }).map(({ queryKey }) => {
+    return queryClient.getQueryState<ShoppingList>(queryKey)
+  }).reduce((latest, list) => {
+    return (list?.dataUpdatedAt ?? 0) > (latest?.dataUpdatedAt ?? 0) ? list : latest
+  }, undefined)
 }
 
 /** The items to buy and in the cart, and the ingredients left out for the stock or as basics. */
@@ -24,8 +55,8 @@ const selectShoppingList = ({ items, stocked }: ShoppingList) => {
     items: items.map((item) => {
       return toShoppingItem(item)
     }),
-    stocked: stocked.map(({ ingredientId, name }) => {
-      return { id: ingredientId, name }
+    stocked: stocked.map(({ ingredientId, name, aisleCode }) => {
+      return { id: ingredientId, name, aisle: aisleCode }
     }),
   }
 }
@@ -36,15 +67,8 @@ const shoppingListQueryOptions = (from: Temporal.PlainDate, until: Temporal.Plai
 
   return queryOptions({
     queryKey: [...shoppingListsKey, range],
-    select: selectShoppingList,
     queryFn: async ({ signal }) => {
       return getShoppingList({ query: range, signal }).unwrap()
     },
   })
 }
-
-const useShoppingList = (from: Temporal.PlainDate, until: Temporal.PlainDate) => {
-  return useQuery(shoppingListQueryOptions(from, until))
-}
-
-export { recipeStocksKey, refreshShoppingLists, shoppingListsKey, useShoppingList }

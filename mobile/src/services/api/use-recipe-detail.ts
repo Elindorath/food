@@ -5,7 +5,9 @@ import { toRecipeDetail } from './to-recipe-detail'
 import { useDishTypes } from './use-dish-types'
 import { useIngredientNames } from './use-ingredient-names'
 import { useUnits } from './use-units'
-import { versionedRecipeQueryOptions } from './versioned-recipe'
+import { ingredientIdsOf, versionedRecipeQueryOptions } from './versioned-recipe'
+
+import type { UseQueryResult } from '@tanstack/react-query'
 
 type Recipe = Parameters<typeof toRecipeDetail>[0]
 type References = Parameters<typeof toRecipeDetail>[1]
@@ -19,6 +21,13 @@ const detailOf = (recipe: Recipe | undefined, { dishTypes, ingredientNames, unit
   return isLoaded ? toRecipeDetail(recipe, { dishTypes, ingredientNames, units }) : undefined
 }
 
+/** The reads that failed, or that wait for the network without anything to show. */
+const unavailableAmong = (queries: UseQueryResult[]) => {
+  return queries.filter(({ isError, isPaused, isPending }) => {
+    return isError || (isPaused && isPending)
+  })
+}
+
 /** A recipe with the names of its ingredients, units and dish type, once every one of them is loaded, and the recipe as the API sends it. */
 const useRecipeDetail = (recipeId: string) => {
   const { ingredientNames, isNotFound, queries, versioned } = useVersionedRecipe(recipeId)
@@ -28,9 +37,7 @@ const useRecipeDetail = (recipeId: string) => {
   return {
     authorId: versioned?.recipe.authorId,
     detail: detailOf(versioned?.recipe, { dishTypes: dishTypes.data, ingredientNames, units: units.data }),
-    failedQueries: [...queries, units, dishTypes].filter((query) => {
-      return query.isError
-    }),
+    failedQueries: unavailableAmong([...queries, units, dishTypes]),
     isNotFound,
     versioned,
   }
@@ -39,9 +46,7 @@ const useRecipeDetail = (recipeId: string) => {
 /** A recipe, the ETag of its version and the names of its ingredients. */
 const useVersionedRecipe = (recipeId: string) => {
   const versioned = useQuery(versionedRecipeQueryOptions(recipeId))
-  const ingredientIds = versioned.data?.recipe.ingredients.map(({ ingredientId }) => {
-    return ingredientId
-  }) ?? []
+  const ingredientIds = versioned.data === undefined ? [] : ingredientIdsOf(versioned.data.recipe)
   const ingredientNames = useIngredientNames(ingredientIds)
 
   return {
@@ -52,4 +57,4 @@ const useVersionedRecipe = (recipeId: string) => {
   }
 }
 
-export { useRecipeDetail, useVersionedRecipe }
+export { unavailableAmong, useRecipeDetail, useVersionedRecipe }

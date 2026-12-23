@@ -50,15 +50,24 @@ describe('shopping', () => {
     })
 
     it('should lowercase the stocked ingredients after the first', () => {
-      expect(formatStockSummary([{ id: 's1', name: 'Huile d’olive' }, { id: 's2', name: 'Sel' }, { id: 's3', name: 'Poivre' }]))
+      expect(formatStockSummary([
+        { id: 's1', name: 'Huile d’olive', aisle: 'grocery' },
+        { id: 's2', name: 'Sel', aisle: 'spices' },
+        { id: 's3', name: 'Poivre', aisle: 'spices' },
+      ]))
         .toBe('Huile d’olive, sel, poivre')
     })
   })
 
   describe(groupByAisle, () => {
-    it('should group the items by aisle in their order, and label an unknown aisle by its code', () => {
+    it('should group the items by aisle in the order of the aisles, and end with an unknown aisle, labeled by its code', () => {
       const aisles = [{ label: 'Fruits et légumes', value: 'produce' }, { label: 'Épicerie', value: 'grocery' }]
-      const groups = groupByAisle(aisles, [item({ id: 'i2', aisle: 'produce' }), item({ id: 'i1', aisle: 'grocery' }), item({ id: 'i3', aisle: 'grocery' }), item({ id: 'i4', aisle: 'drinks' })])
+      const groups = groupByAisle(aisles, [
+        item({ id: 'i4', aisle: 'drinks' }),
+        item({ id: 'i1', aisle: 'grocery' }),
+        item({ id: 'i2', aisle: 'produce' }),
+        item({ id: 'i3', aisle: 'grocery' }),
+      ])
 
       expect(groups.map(({ items, label }) => {
         return [label, items.map(({ id }) => {

@@ -3874,13 +3874,12 @@ La liste est calculée à la lecture à partir des repas planifiés ; seul ce qu
 - Un repas supprimé garde ses couvertures, sans effet.
 - La base locale suit le schéma par un `.drizzle` régénéré, tant qu'aucune base n'a de vraies données.
 - API écrite le 2026-12-21 et vérifiée par ses tests e2e ; application branchée le 2026-12-21 (onglet
-  Courses). Cocher et retirer s'affichent avant la réponse et reviennent en arrière si l'API refuse ; un
-  ajout attend la réponse, qui seule donne le rayon et la quantité.
+  Courses). Cocher, retirer, ajouter et « Ranger » s'affichent avant la réponse et disparaissent si l'API refuse
+  (file de Courses, section « Hors ligne côté application »).
 - « Annuler » après un retrait envoie `removed: false` avec les besoins affichés : l'article revient à sa
   place à la lecture suivante, la liste étant calculée.
-- Déduction du stock et rangement écrits le 2026-12-22, application branchée le même jour : « Ranger » s'affiche
-  avant la réponse et revient en arrière si l'API refuse ; le plus de « Déjà en stock » ajoute l'article à la main,
-  sans quantité. Les écritures du stock et du planning relisent la liste.
+- Déduction du stock et rangement écrits le 2026-12-22, application branchée le même jour ; le plus de
+  « Déjà en stock » ajoute l'article à la main, sans quantité. Les écritures du stock et du planning relisent la liste.
 - Cocher enregistre le besoin net de stock : si le stock baisse ensuite, l'article revient pour la différence.
 - Un lot couvre les repas pour ce qu'il en reste après les retraits de fin de cuisine (section « Fin de cuisine ») ;
   un lot vide ne couvre plus rien.
@@ -3895,7 +3894,6 @@ La liste est calculée à la lecture à partir des repas planifiés ; seul ce qu
 | Corriger la quantité d'un article calculé | Une règle pour une correction suivie d'un nouveau repas. |
 | Période choisie par l'utilisateur, `user_settings.shopping_horizon` | Un réglage de la période dans l'application. |
 | Vider le panier des ajouts cochés | Une action « Vider le panier » dessinée. |
-| Écritures hors ligne de la liste | La file d'écritures hors ligne de l'application. |
 | Delta de la liste (`sync_version`, `/me/changes`) | La synchronisation par delta (section « Suivi des changements »). |
 
 ### Alternatives écartées
@@ -4653,3 +4651,62 @@ Appels sur l'application, base de développement ; résultats comparés au SQL.
 | ---------------------------- | --------------------------------------------------------------------------- |
 | Suggestions selon les filtres | Des suggestions qui mènent à « Aucune recette » une fois les préférences appliquées. |
 | Index des suggestions        | Le même que celui de la recherche (« Index de la recherche »).             |
+
+## Hors ligne côté application
+
+Décidé le 2026-12-23.
+
+### Contexte
+
+Sans réseau, TanStack Query met les requêtes en pause : un écran jamais lu restait en chargement, et rien ne
+survivait à la fermeture de l'application. Les maquettes demandent le contenu déjà lu avec sa date, Planning, Stock
+et Mes recettes en lecture seule, et une liste de courses modifiable.
+
+### Décision
+
+| Sujet                | Règle                                                                                          |
+| -------------------- | ---------------------------------------------------------------------------------------------- |
+| Réseau               | `expo-network` renseigne `onlineManager`. Un état inconnu compte comme connecté.               |
+| Cache                | Toutes les lectures sont gardées dans MMKV, 7 jours après leur dernière réponse, sauf ce qui suit la frappe (recherche, suggestions, ingrédients cherchés). |
+| Version              | Une autre version de l'application repart sans cache.                                          |
+| Hors ligne, déjà lu  | Le contenu et la date de sa lecture, même si sa dernière relecture avait échoué.               |
+| Hors ligne, jamais lu | L'état d'erreur de l'écran.                                                                   |
+| Mes recettes         | Afficher la liste lit aussi chaque recette absente du cache, avec les noms de ses ingrédients. |
+| Liste de courses     | Sa période commence chaque jour : hors ligne, une période jamais lue montre la dernière liste lue, avec sa date. |
+| Écritures            | Envoyées même hors ligne : elles échouent aussitôt, avec les messages d'échec existants.       |
+| Écritures de Courses | Une file enregistrée dans MMKV, à part du cache : sans limite de durée, gardée d'une version à l'autre. Les changements partent un par un, dans l'ordre et datés du geste. « Ranger » passe par la file, mais n'est pas proposé hors ligne. |
+| API injoignable      | Sans réponse, ou avec 408, 429 ou 5xx, un changement de Courses est renvoyé jusqu'à ce qu'il passe. Après deux échecs, Courses montre le bandeau hors ligne. |
+| Changement refusé    | Toute autre réponse 4xx le retire de la file : il disparaît de la liste et un Toast nomme l'article. Les suivants partent. |
+| Suggestions de Courses | Hors ligne, parmi les ingrédients déjà lus (recettes et recherches). Créer un ingrédient demande le réseau. |
+
+### Mise en œuvre
+
+- `services/network` : `watchNetwork` et `useIsOnline`. En développement, les liens `food://dev/offline` et
+  `food://dev/online` coupent et rétablissent le réseau de l'application, ce que le simulateur ne permet pas :
+  `xcrun simctl openurl booted food://dev/offline`.
+- `services/api/query-client.ts` : options du client et du cache enregistré ; `typedQuery` marque les lectures qui
+  n'y vont pas.
+- `useReadState` donne à une route son erreur, son chargement et la date de ses données.
+- `services/api/shopping-queue.ts` : la file est celle des mutations de TanStack Query (même `scope`), écrite dans MMKV
+  à chaque événement et relancée au démarrage. `useShoppingQueue` en donne l'état.
+- `useShoppingList` applique les changements en attente à la dernière liste lue (`applyShoppingChanges`), sans la
+  modifier : un refus n'a rien à défaire. Un changement envoyé est écrit dans la liste en cache, qui garde la date de
+  sa lecture, et les listes sont relues après le dernier.
+- La quantité totale d'un article ajouté à la main que des repas demandent aussi vient de l'API, à la relecture.
+
+### Alternatives écartées
+
+- **Laisser les écritures en pause** (comportement par défaut) : un formulaire envoyé hors ligne resterait en cours
+  sans rien dire.
+- **Garder seulement les lectures réussies** (comportement par défaut) : une relecture ratée effacerait du cache
+  enregistré les données encore affichées.
+- **`NetInfo`** : même service, hors du SDK Expo.
+- **Garder la file dans le cache enregistré** : elle serait perdue après 7 jours ou à la mise à jour de l'application.
+
+### À différer
+
+| Sujet                                        | Déclencheur                                                     |
+| -------------------------------------------- | --------------------------------------------------------------- |
+| Effacement du cache et de la file à la déconnexion | La connexion ; une session expirée devra garder la file.  |
+| Création d'un ingrédient hors ligne          | Le besoin : l'API peut répondre un ingrédient existant, donc un autre id. |
+| Photos hors ligne                            | Une recette ouverte hors ligne sans sa photo.                   |

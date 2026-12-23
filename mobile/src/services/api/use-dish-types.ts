@@ -16,6 +16,8 @@ const allDishTypesQueryOptions = queryOptions({
 })
 
 /** Every dish type not retired, by rank. */
-export const useDishTypes = () => {
+const useDishTypes = () => {
   return useQuery(allDishTypesQueryOptions)
 }
+
+export { allDishTypesQueryOptions, useDishTypes }

@@ -4,7 +4,7 @@ import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { DEFAULT_SETTINGS } from '@/account/settings'
 import { storeSettings } from '@/account/stored-settings'
 import { notificationResponse } from '@/reminders/notification-response-stub'
-import { fireEvent, screen, waitFor } from '@/test-utilities'
+import { fireEvent, screen, setOnline, waitFor } from '@/test-utilities'
 
 import { renderNavigator, tabState } from '../render-navigator'
 
@@ -286,5 +286,17 @@ describe('SearchRoute', () => {
 
     await expect(screen.findByText('Spaghetti carbonara')).resolves.toBeOnTheScreen()
     expect(searchesOf(fetchStub).at(-1)).toStrictEqual({ diet: 'VEGETARIAN', sort: 'RELEVANCE' })
+  })
+
+  it('should say the search is unavailable offline', async () => {
+    expect.assertions(1)
+
+    stubApi()
+
+    await renderSearch()
+    await setOnline(false)
+    await search('carbonara')
+
+    await expect(screen.findByText('Recherche indisponible')).resolves.toBeOnTheScreen()
   })
 })

@@ -1,20 +1,13 @@
 import * as z from 'zod'
 
 import { isLocale } from '@/i18n'
+import { parseJson } from '@/utils/parse-json'
 import { storage } from '@/utils/storage'
 
 import type { LanguagePreference, Settings } from './settings'
 
 const SETTINGS_KEY = 'settings'
 const LAST_HOUR = 23
-
-const parseJson = (text: string): unknown => {
-  try {
-    return JSON.parse(text)
-  } catch {
-    return undefined
-  }
-}
 
 /** The settings kept on the device, completed with `defaults`. */
 const readStoredSettings = (defaults: Settings): Settings => {
