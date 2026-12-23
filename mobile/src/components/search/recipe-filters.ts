@@ -300,5 +300,6 @@ export {
   QUICK_MINUTES,
   toFilterQuery,
   TOTAL_MINUTES,
+  withoutIngredient,
 }
 export type { ActiveFilter, DishTypeLabel, FilterIngredient, MinRating, RecipeFilterQuery, RecipeFilters }

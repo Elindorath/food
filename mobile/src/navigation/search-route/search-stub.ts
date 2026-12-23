@@ -12,6 +12,7 @@ const RECIPE_ID = '019b0f7e-0000-7000-8000-0000000000b1'
 const CREAM_ID = '019b0f7e-0000-7000-8000-0000000000c1'
 const BUTTER_ID = '019b0f7e-0000-7000-8000-0000000000c2'
 const MILK_ID = '019b0f7e-0000-7000-8000-0000000000c3'
+const SEARCH_PLACEHOLDER = 'Recette, ingrédient, catégorie'
 
 const today = Temporal.Now.plainDateISO()
 
@@ -72,6 +73,12 @@ const renderSearch = async () => {
   await renderNavigator({ initialState: tabState('recipes', 'recipeList', 'search') })
 }
 
+/** Types `text`, then presses the search key. */
+const search = async (text: string) => {
+  await type(text)
+  await fireEvent(screen.getByPlaceholderText(SEARCH_PLACEHOLDER), 'submitEditing', { nativeEvent: { text } })
+}
+
 /** The query of each `GET /recipes` sent so far. */
 const searchesOf = (fetchStub: ReturnType<typeof stubApi>) => {
   return fetchStub.mock.calls.flatMap(([request]) => {
@@ -113,6 +120,9 @@ const stubApi = (handlers: { [route: string]: Handler; } = {}) => {
     'GET /recipes': () => {
       return Response.json(searchPage)
     },
+    'GET /search-suggestions': () => {
+      return Response.json({ ingredients: [], recipes: [] })
+    },
     'GET /units': () => {
       return Response.json({ items: [{ abbreviation: 'cl', code: 'cl', dimension: 'VOLUME', label: 'centilitre' }], nextCursor: null })
     },
@@ -138,7 +148,7 @@ const stubApi = (handlers: { [route: string]: Handler; } = {}) => {
 }
 
 const type = async (text: string) => {
-  await fireEvent.changeText(screen.getByPlaceholderText('Recette, ingrédient, catégorie'), text)
+  await fireEvent.changeText(screen.getByPlaceholderText(SEARCH_PLACEHOLDER), text)
 }
 
 export {
@@ -152,6 +162,7 @@ export {
   RECIPE_ID,
   renderChoosing,
   renderSearch,
+  search,
   searchesOf,
   searchPage,
   stubApi,

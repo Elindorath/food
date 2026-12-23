@@ -17,6 +17,7 @@ import {
   RECIPE_ID,
   renderChoosing,
   renderSearch,
+  search,
   searchesOf,
   searchPage,
   stubApi,
@@ -24,13 +25,13 @@ import {
 } from './search-stub'
 
 describe('SearchRoute', () => {
-  it('should search the typed text once typing pauses', async () => {
+  it('should search the text submitted with the search key', async () => {
     expect.assertions(3)
 
     const fetchStub = stubApi()
 
     await renderSearch()
-    await type('  carbonara ')
+    await search('  carbonara ')
 
     await expect(screen.findByText('Spaghetti carbonara')).resolves.toBeOnTheScreen()
     expect(screen.getByText('1 recette')).toBeOnTheScreen()
@@ -43,7 +44,7 @@ describe('SearchRoute', () => {
     const fetchStub = stubApi()
 
     await renderSearch()
-    await type('carbonara')
+    await search('carbonara')
     await fireEvent.press(await screen.findByLabelText('Trier par Pertinence'))
     await fireEvent.press(screen.getByText('Plus rapides'))
 
@@ -58,7 +59,7 @@ describe('SearchRoute', () => {
     stubApi()
 
     await renderSearch()
-    await type('carbonara')
+    await search('carbonara')
     await screen.findByText('Spaghetti carbonara')
     await type('')
 
@@ -71,7 +72,7 @@ describe('SearchRoute', () => {
     const fetchStub = stubApi()
 
     await renderSearch()
-    await type('carbonara')
+    await search('carbonara')
     await fireEvent.press(await screen.findByText('Spaghetti carbonara'))
 
     expect(fetchStub.mock.calls.map(([request]) => {
@@ -93,7 +94,7 @@ describe('SearchRoute', () => {
     })
 
     await renderSearch()
-    await type('carbonara')
+    await search('carbonara')
     await fireEvent.press(await screen.findByText('Réessayer'))
 
     await expect(screen.findByText('Spaghetti carbonara')).resolves.toBeOnTheScreen()
@@ -174,7 +175,7 @@ describe('SearchRoute', () => {
     const fetchStub = stubApi()
 
     await renderSearch()
-    await type('carbonara')
+    await search('carbonara')
 
     await expect(screen.findByText('1 recette · selon vos préférences')).resolves.toBeOnTheScreen()
     expect(searchesOf(fetchStub)).toStrictEqual([{ diet: 'VEGETARIAN', excludedAllergens: 'GLUTEN', excludedIngredientIds: MILK_ID, q: 'carbonara', sort: 'RELEVANCE' }])
@@ -190,7 +191,7 @@ describe('SearchRoute', () => {
     const fetchStub = stubApi()
 
     await renderSearch()
-    await type('carbonara')
+    await search('carbonara')
     await fireEvent.press(await screen.findByLabelText('Retirer Végétalien'))
 
     await expect(screen.findByText('1 recette')).resolves.toBeOnTheScreen()
@@ -235,7 +236,7 @@ describe('SearchRoute', () => {
     const fetchStub = stubApi()
 
     await renderSearch()
-    await type('carbonara')
+    await search('carbonara')
     await fireEvent.press(await screen.findByRole('button', { name: 'Filtres' }))
     await fireEvent.press(await screen.findByText('Dessert'))
 

@@ -3529,7 +3529,6 @@ contre « Tarte aux pommes », sous le seuil.
 | Index de la recherche                  | Un catalogue assez grand pour que le parcours se voie : index trigramme sur une fonction `immutable` qui appelle `unaccent`, pour `recipe.title` comme pour `ingredient.name`. La requête garde `<%`, que l'index sert. |
 | Note moyenne indexée                   | Un tri par note lent : colonne de moyenne entretenue par trigger.           |
 | Ingrédients et types de plat dans `q`  | Des recherches qui ne trouvent pas une recette par ce qu'elle contient.     |
-| Suggestions pendant la frappe          | Une route de recherche rapide sur les titres, ingrédients et types de plat. |
 
 ### Alternatives écartées
 
@@ -4575,3 +4574,82 @@ Appels sur l'application, base de développement ; la table relue en SQL.
 | Sujet                         | Déclencheur                                                              |
 | ----------------------------- | ------------------------------------------------------------------------ |
 | Ordre par heure de recherche  | Des recherches faites hors ligne sur deux appareils qui s'affichent dans le mauvais ordre. |
+
+## Suggestions de recherche
+
+Décidé le 2026-12-23.
+
+### Contexte
+
+La maquette « Search — Saisie » montre, pendant la frappe, des suggestions groupées : des recettes, des
+ingrédients (« Recettes avec … ») et des types de plat, la partie tapée en gras. `GET /recipes` est trop lourde
+pour être appelée à chaque frappe (total, filtres, curseur), et `GET /ingredients?q=` propose tout le catalogue,
+des ingrédients d'aucune recette compris.
+
+### Décision
+
+`GET /search-suggestions?q=` répond `SearchSuggestions` : `recipes` (`id`, `title`) et `ingredients` (`id`,
+`name`), 3 au plus chacun, sans pagination.
+
+| Sujet          | Règle                                                                                       |
+| -------------- | ------------------------------------------------------------------------------------------- |
+| `q`            | Obligatoire, sans espaces autour, de 1 à 100 caractères ; sinon 422 sur `q`.                |
+| Correspondance | Un mot du titre ou du nom commence par `q`, sans casse ni accents : `tom` trouve « Tarte à la tomate », pas « Fantôme ». |
+| Ordre          | Les titres ou noms qui commencent par `q`, puis les autres ; chacun par titre ou nom, puis `id`. |
+| Recettes       | Non supprimées, sans les filtres de la recherche : une suggestion mène à la recette elle-même. |
+| Ingrédients    | Ceux d'au moins une recette non supprimée, pour que « Recettes avec … » trouve quelque chose. |
+| Types de plat  | Absents : l'application a déjà la liste (`GET /dish-types`) et la filtre elle-même.         |
+
+### Mise en œuvre
+
+- La correspondance est `unaccent(title) ~* unaccent('\m' || q)`, `q` échappé : `\m` marque le début d'un mot,
+  après une espace, une apostrophe ou un tiret. `drizzle-pg-dialect` reçoit `regexMatchIgnoringCase` (`~*`) et
+  `wordStartPattern`, qui échappe les caractères spéciaux des expressions rationnelles.
+- `SearchSuggestionsService` lance les deux requêtes ensemble, hors transaction, comme la recherche.
+- Aucun index ne sert l'expression : comme pour la recherche (section « Recherche de recettes », « Index de la
+  recherche »), le parcours de table suffit à la taille du catalogue.
+
+### Côté application
+
+- **Saisie et recherche séparées** : la barre garde le texte tapé, la recherche le texte validé, par la touche
+  Rechercher, une recherche récente ou une suggestion. Tant qu'ils diffèrent, les suggestions (`useSearchSuggestions`,
+  250 ms après la dernière frappe) remplacent l'accueil ou les résultats ; `GET /recipes` n'est plus appelée pendant
+  la frappe. Vider la barre revient à l'accueil.
+- **Recette suggérée** : agit comme un résultat, ouverte dans Search, planifiée dans la feuille du Planning, sans
+  enregistrer de recherche récente.
+- **« Recettes avec {ingrédient} »** : ajoute l'ingrédient au filtre « Avec ces ingrédients » (et le retire de ceux à
+  éviter), vide la barre et cherche sans texte.
+- **Catégories** : les types de plat dont un mot commence par le texte, 3 au plus, filtrés dans l'application ; en
+  choisir une garde ce type dans les filtres, comme une tuile de l'accueil.
+- **Partie en gras** : calculée dans l'application avec la même règle que l'API (début de mot, sans casse ni accents,
+  « œ » pour « oe »).
+
+### Comportement vérifié
+
+Appels sur l'application, base de développement ; résultats comparés au SQL.
+
+| Cas                                     | Résultat                                                              |
+| --------------------------------------- | --------------------------------------------------------------------- |
+| `po`                                    | « Tarte aux poireaux », « Velouté de potimarron » ; Poireau, Potimarron, « Curry en poudre » |
+| `veloute` ; `bœuf`                      | « Velouté de potimarron » ; « Bœuf bourguignon » et « Bœuf à braiser » |
+| `tom`                                   | L'ingrédient Tomate seul : aucune recette n'a de mot en `tom`         |
+| `a.b` ; `l'`                            | Rien : les caractères spéciaux sont pris tels quels                   |
+| `q` absent ; d'espaces                  | 422 sur `q`                                                           |
+| Réponse                                 | `Cache-Control: no-store`                                             |
+
+### Alternatives écartées
+
+- **`GET /recipes` et `GET /ingredients` appelées par l'application** : deux appels par frappe, le total et les
+  filtres calculés pour rien, et des ingrédients qui ne mènent à aucune recette.
+- **Sous-chaîne (`ilike '%q%'`)** : `tom` suggère « Fantôme ».
+- **`ilike 'q%' or ilike '% q%'`** : manque les mots après une apostrophe ou un tiret (« l'oignon »,
+  « pommes-de-terre »).
+- **Ressemblance (`<%`)** : tolère les fautes, mais une suggestion porte sur un début de mot encore incomplet,
+  que la ressemblance note mal.
+
+### À différer
+
+| Sujet                        | Déclencheur                                                                 |
+| ---------------------------- | --------------------------------------------------------------------------- |
+| Suggestions selon les filtres | Des suggestions qui mènent à « Aucune recette » une fois les préférences appliquées. |
+| Index des suggestions        | Le même que celui de la recherche (« Index de la recherche »).             |

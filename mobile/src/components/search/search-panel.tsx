@@ -8,6 +8,7 @@ import { RecipeRowListSkeleton } from '@/components/recipe/recipe-row-list'
 
 import { formatResultCount, SEARCH_MAX_LENGTH, searchEmptyStateOf, SearchFilterRow } from './search-filter-row'
 import { SearchHome } from './search-home'
+import { SearchSuggestions } from './search-suggestions'
 
 import type { Except } from 'type-fest'
 
@@ -28,6 +29,7 @@ export const SearchPanel = ({
   query,
   resultCount,
   results,
+  suggestions,
   ...home
 }: SearchPanelProps) => {
   const { i18n, t } = useLingui()
@@ -95,14 +97,14 @@ export const SearchPanel = ({
           value={query}
         />
         {
-          filters !== undefined && !isError && (
+          filters !== undefined && !isError && suggestions === undefined && (
             <ScrollView contentContainerStyle={styles.filters} showsHorizontalScrollIndicator={false} horizontal>
               <SearchFilterRow {...filters} />
             </ScrollView>
           )
         }
       </View>
-      {renderBody()}
+      {suggestions === undefined ? renderBody() : <SearchSuggestions {...suggestions} onRecipePress={onRecipePress} query={query ?? ''} />}
     </View>
   )
 }

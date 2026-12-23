@@ -85,4 +85,26 @@ describe(SearchScreen, () => {
     expect(screen.getByText('Recherche indisponible')).toBeOnTheScreen()
     expect(onRetry).toHaveBeenCalledExactlyOnceWith()
   })
+
+  it('should show the suggestions instead of the results and the filters, a recipe opening as a result does', async () => {
+    expect.assertions(3)
+
+    const onRecipePress = vi.fn<(id: string) => void>()
+
+    await render(
+      <SearchScreen
+        filters={{ active: [{ label: 'Dessert', onRemove: vi.fn<() => void>() }], count: 1, onPress: vi.fn<() => void>(), shortcuts: [] }}
+        onRecipePress={onRecipePress}
+        query="gau"
+        results={[{ id: 'r1', title: 'Crêpes' }]}
+        suggestions={{ categories: [], ingredients: [], recipes: [{ id: 'r2', title: 'Gaufres' }] }}
+      />,
+    )
+    await fireEvent.press(screen.getByText('Gaufres'))
+
+    expect(screen.queryByText('Crêpes')).toBeNull()
+    expect(screen.queryByLabelText('Retirer Dessert')).toBeNull()
+    expect(onRecipePress).toHaveBeenCalledExactlyOnceWith('r2')
+  })
 })
+

@@ -66,6 +66,9 @@ const stubApi = (handlers: { [route: string]: Handler; } = {}) => {
     'GET /me/recent-searches': () => {
       return Response.json({ queries: [] })
     },
+    'GET /search-suggestions': () => {
+      return Response.json({ ingredients: [], recipes: [] })
+    },
     ...handlers,
   }))
   const fetchStub = vi.fn<(request: Request) => Promise<Response>>(async (request) => {
@@ -195,6 +198,7 @@ describe(PlanningRoute, () => {
 
       await fireEvent.press(slot)
       await fireEvent.changeText(screen.getByPlaceholderText('Recette, ingrédient, catégorie'), 'risotto')
+      await fireEvent(screen.getByPlaceholderText('Recette, ingrédient, catégorie'), 'submitEditing', { nativeEvent: { text: 'risotto' } })
     }
 
     await renderPlanning()
@@ -259,6 +263,7 @@ describe(PlanningRoute, () => {
 
     await fireEvent.press(slot)
     await fireEvent.changeText(screen.getByPlaceholderText('Recette, ingrédient, catégorie'), 'risotto')
+    await fireEvent(screen.getByPlaceholderText('Recette, ingrédient, catégorie'), 'submitEditing', { nativeEvent: { text: 'risotto' } })
     await screen.findByText('1 recette')
 
     // The week shows the risotto planned on Thursday too, before the result.
@@ -266,11 +271,41 @@ describe(PlanningRoute, () => {
 
     await fireEvent.press(result)
 
+    // Once by the search key, once by the recipe planned.
     await waitFor(() => {
-      expect(requestsTo(fetchStub, 'POST /me/recent-searches')).toHaveLength(1)
+      expect(requestsTo(fetchStub, 'POST /me/recent-searches')).toHaveLength(2)
     })
 
-    await expect(requestsTo(fetchStub, 'POST /me/recent-searches')[0]?.json()).resolves.toStrictEqual({ query: 'risotto' })
+    await expect(requestsTo(fetchStub, 'POST /me/recent-searches')[1]?.json()).resolves.toStrictEqual({ query: 'risotto' })
+  })
+
+  it('should plan a suggested recipe, without recording the text typed', async () => {
+    expect.hasAssertions()
+
+    const fetchStub = stubApi({
+      'GET /search-suggestions': () => {
+        return Response.json({ ingredients: [], recipes: [{ id: RECIPE_ID, title: 'Risotto' }] })
+      },
+      'POST /me/meal-plan-entries': () => {
+        return Response.json(risotto, { status: 201 })
+      },
+    })
+
+    await renderPlanning()
+
+    const [slot] = await screen.findAllByLabelText('Ajouter un repas le midi')
+
+    await fireEvent.press(slot)
+    await fireEvent.changeText(screen.getByPlaceholderText('Recette, ingrédient, catégorie'), 'ris')
+    await fireEvent.press(await screen.findByRole('button', { name: 'Risotto' }))
+
+    await waitFor(() => {
+      expect(requestsTo(fetchStub, 'POST /me/meal-plan-entries')).toHaveLength(1)
+    })
+
+    await expect(requestsTo(fetchStub, 'POST /me/meal-plan-entries')[0]?.json()).resolves.toMatchObject({ recipeId: RECIPE_ID })
+    expect(requestsTo(fetchStub, 'GET /recipes')).toStrictEqual([])
+    expect(requestsTo(fetchStub, 'POST /me/recent-searches')).toStrictEqual([])
   })
 
   it('should search the dish type of a tile pressed in the sheet of the slot', async () => {

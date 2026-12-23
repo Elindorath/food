@@ -9,7 +9,7 @@ import { useRecipeSearch } from '@/services/api/use-recipe-search'
 
 import type { RecipesStackParameterList, RootStackParameterList } from '../types'
 import { useRecipeFilters } from '../use-recipe-filters'
-import { useSearchHome } from '../use-search-home'
+import { useSearchHome, useSearchText } from '../use-search-home'
 
 import { useStockToCookWith } from './use-stock-to-cook-with'
 
@@ -27,19 +27,20 @@ type SearchRouteProps = CompositeScreenProps<
 >
 
 /**
- * Searches as the text is typed, by the ingredients chosen in « Cuisiner avec ce que j'ai » and within the filters,
- * which start from the food preferences; without text, ingredients nor a filter other than a preference, shows the
- * home of Search. A text is recorded among the recent searches by the search key or by opening one of its recipes.
+ * Suggests as the text is typed, and searches it with the search key, by the ingredients chosen in « Cuisiner avec ce
+ * que j'ai » and within the filters, which start from the food preferences; without text, ingredients nor a filter
+ * other than a preference, shows the home of Search. A text is recorded among the recent searches by the search key or
+ * by opening one of its recipes.
  */
 export const SearchRoute = ({ navigation, route }: SearchRouteProps) => {
   const insets = useSafeAreaInsets()
-  const [query, setQuery] = useState('')
+  const text = useSearchText()
   const [sort, setSort] = useState<SearchSort>('RELEVANCE')
   const { chosen, chosenIds, isChoosing, setChosen, setIsChoosing } = useChoosing(route.params)
   const { hasBatches, items, units } = useStockToCookWith()
-  const filters = useRecipeFilters({ chosenIngredientIds: chosenIds, query })
-  const search = useRecipeSearch(query, sort, { filters: filters.query, ingredientIds: chosenIds, isFiltered: filters.isFiltered })
-  const { addRecentSearch, home } = useSearchHome({ onFilterByDishType: filters.filterByDishType, onQueryChange: setQuery })
+  const filters = useRecipeFilters({ chosenIngredientIds: chosenIds, query: text.searched })
+  const search = useRecipeSearch(text.searched, sort, { filters: filters.query, ingredientIds: chosenIds, isFiltered: filters.isFiltered })
+  const { home, onSearch, recordSearch, suggestions } = useSearchHome({ onFilterByDishType: filters.filterByDishType, onFilterByIngredient: filters.filterByIngredient, text })
   const chips = [
     ...chosen.map(({ ingredientId, name }) => {
       return {
@@ -89,26 +90,21 @@ export const SearchRoute = ({ navigation, route }: SearchRouteProps) => {
             : undefined
         }
         onEndReached={search.loadMore}
-        onQueryChange={setQuery}
+        onQueryChange={text.change}
         onRecipePress={
           (id) => {
-            addRecentSearch(query)
+            recordSearch()
             navigation.navigate('recipeDetail', { recipeId: id })
           }
         }
         onRetry={search.retry}
-        // The search runs as the text is typed: the search button closes the keyboard and records the text.
-        onSearch={
-          (text) => {
-            Keyboard.dismiss()
-            addRecentSearch(text)
-          }
-        }
+        onSearch={onSearch}
         onSortChange={setSort}
-        query={query}
+        query={text.query}
         resultCount={search.total}
         results={search.results}
         sort={sort}
+        suggestions={suggestions}
       />
       <CookWithStockSheet
         bottomInset={insets.bottom}

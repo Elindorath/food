@@ -15,6 +15,7 @@ import { MealPlanModule } from './meal-plan/meal-plan.module.ts'
 import { RecentSearchesModule } from './recent-searches/recent-searches.module.ts'
 import { RecipesModule } from './recipes/recipes.module.ts'
 import { RecipeRatingsModule } from './recipe-ratings/recipe-ratings.module.ts'
+import { SearchSuggestionsModule } from './search-suggestions/search-suggestions.module.ts'
 import { ShoppingListModule } from './shopping-list/shopping-list.module.ts'
 import { StockModule } from './stock/stock.module.ts'
 import { StockConsumptionModule } from './stock-consumption/stock-consumption.module.ts'
@@ -44,6 +45,7 @@ const loggerParameters = getLoggerParameters(getLogConfig())
     RecentSearchesModule,
     RecipeRatingsModule,
     RecipesModule,
+    SearchSuggestionsModule,
     ShoppingListModule,
     StockConsumptionModule,
     StockModule,

@@ -349,7 +349,7 @@ msgstr "Anglais"
 
 #: src/components/ingredient/new-ingredient-sheet.tsx:67
 #: src/components/planning/add-to-planning-sheet.tsx:63
-#: src/components/planning/planning-overlays.tsx:80
+#: src/components/planning/planning-overlays.tsx:79
 #: src/components/recipe/cooking-overlays.tsx:84
 #: src/components/recipe/recipe-actions.tsx:60
 #: src/components/shopping/shopping-item-editor.tsx:62
@@ -446,6 +446,10 @@ msgstr "Bonsoir"
 #: src/components/home/home-greeting.tsx:41
 msgid "Bonsoir {firstName}"
 msgstr "Bonsoir {firstName}"
+
+#: src/components/search/search-suggestions.tsx:85
+msgid "Catégories"
+msgstr "Catégories"
 
 #: src/components/planning/meal-sheet.tsx:95
 #: src/components/planning/meal-sheet.tsx:136
@@ -622,7 +626,7 @@ msgstr "Durée"
 msgid "Durée de l'étape {position}"
 msgstr "Durée de l'étape {position}"
 
-#: src/components/search/suggestion-row.tsx:45
+#: src/components/search/suggestion-row.tsx:66
 msgid "Effacer « {label} »"
 msgstr "Effacer « {label} »"
 
@@ -719,7 +723,7 @@ msgstr "Facultative."
 msgid "Fermer"
 msgstr "Fermer"
 
-#: src/components/planning/planning-overlays.tsx:108
+#: src/components/planning/planning-overlays.tsx:107
 #: src/components/search/filters-sheet.tsx:37
 #: src/design-system-labels-provider.tsx:17
 msgid "Filtres"
@@ -786,7 +790,7 @@ msgstr "Impossible de charger la liste"
 msgid "Impossible de charger la recette"
 msgstr "Impossible de charger la recette"
 
-#: src/screens/planning-screen/planning-screen.tsx:105
+#: src/screens/planning-screen/planning-screen.tsx:104
 msgid "Impossible de charger le planning"
 msgstr "Impossible de charger le planning"
 
@@ -806,7 +810,7 @@ msgstr "Impossible de charger vos recettes"
 msgid "Indiquez le nom de la recette."
 msgstr "Indiquez le nom de la recette."
 
-#: src/components/planning/planning-overlays.tsx:97
+#: src/components/planning/planning-overlays.tsx:96
 #: src/components/stock/inventory-overlays.tsx:132
 msgid "Indisponible hors ligne"
 msgstr "Indisponible hors ligne"
@@ -818,6 +822,7 @@ msgstr "Infos"
 #: src/components/recipe/recipe-ingredient-fields.tsx:66
 #: src/components/recipe/recipe-ingredients-section.tsx:57
 #: src/components/search/filters-panel.tsx:159
+#: src/components/search/search-suggestions.tsx:70
 msgid "Ingrédients"
 msgstr "Ingrédients"
 
@@ -882,8 +887,8 @@ msgstr "La recette n'a pas pu être planifiée. Vérifiez la connexion et réess
 msgid "La recette n'a pas pu être supprimée."
 msgstr "La recette n'a pas pu être supprimée."
 
-#: src/components/search/search-panel.tsx:42
-#: src/screens/search-screen/search-screen.tsx:77
+#: src/components/search/search-panel.tsx:45
+#: src/screens/search-screen/search-screen.tsx:110
 msgid "La recherche demande une connexion. Vérifiez votre réseau, puis réessayez."
 msgstr "La recherche demande une connexion. Vérifiez votre réseau, puis réessayez."
 
@@ -1151,8 +1156,8 @@ msgid "Planifiez vos repas"
 msgstr "Planifiez vos repas"
 
 #: src/navigation/tab-navigator/tab-navigator.tsx:46
-#: src/screens/planning-screen/planning-screen.tsx:100
-#: src/screens/planning-screen/planning-screen.tsx:123
+#: src/screens/planning-screen/planning-screen.tsx:99
+#: src/screens/planning-screen/planning-screen.tsx:122
 msgid "Planning"
 msgstr "Planning"
 
@@ -1298,21 +1303,26 @@ msgstr "Recette supprimée"
 msgid "Recette terminée"
 msgstr "Recette terminée"
 
-#: src/components/search/search-panel.tsx:92
-#: src/screens/search-screen/search-screen.tsx:90
+#: src/components/search/search-panel.tsx:95
+#: src/screens/search-screen/search-screen.tsx:123
 msgid "Recette, ingrédient, catégorie"
 msgstr "Recette, ingrédient, catégorie"
 
+#: src/components/search/search-suggestions.tsx:49
 #: src/navigation/tab-navigator/tab-navigator.tsx:45
 msgid "Recettes"
 msgstr "Recettes"
+
+#: src/components/search/search-suggestions.tsx:55
+msgid "Recettes avec {name}"
+msgstr "Recettes avec {name}"
 
 #: src/components/stock/reminder-prompt.tsx:51
 msgid "Recevoir un rappel ?"
 msgstr "Recevoir un rappel ?"
 
-#: src/components/search/search-panel.tsx:44
-#: src/screens/search-screen/search-screen.tsx:79
+#: src/components/search/search-panel.tsx:47
+#: src/screens/search-screen/search-screen.tsx:112
 msgid "Recherche indisponible"
 msgstr "Recherche indisponible"
 
@@ -1378,7 +1388,7 @@ msgstr "Repas déplacé : {slot}"
 msgid "Repas planifiés jusqu’au"
 msgstr "Repas planifiés jusqu’au"
 
-#: src/components/planning/planning-overlays.tsx:89
+#: src/components/planning/planning-overlays.tsx:88
 msgid "Repas retiré du planning"
 msgstr "Repas retiré du planning"
 
@@ -1682,7 +1692,7 @@ msgstr "Végétarien inclut les recettes végétaliennes, pescétarien les recet
 
 #: src/components/recipe/pending-recipe.tsx:35
 #: src/screens/inventory-screen/inventory-screen.tsx:113
-#: src/screens/planning-screen/planning-screen.tsx:103
+#: src/screens/planning-screen/planning-screen.tsx:102
 #: src/screens/recipe-list-screen/recipe-list-screen.tsx:59
 #: src/screens/shopping-list-screen/shopping-list-screen.tsx:116
 msgid "Vérifiez votre connexion, puis réessayez."

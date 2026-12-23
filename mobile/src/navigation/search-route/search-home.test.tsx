@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { fireEvent, screen, waitFor } from '@/test-utilities'
 
-import { recentSearchesSent, renderSearch, searchesOf, stubApi, type } from './search-stub'
+import { recentSearchesSent, renderSearch, search, searchesOf, stubApi } from './search-stub'
 
 describe('SearchRoute home', () => {
   it('should fill the search with a recent search pressed, and put it first again', async () => {
@@ -56,8 +56,7 @@ describe('SearchRoute home', () => {
     const fetchStub = stubApi()
 
     await renderSearch()
-    await type('carbonara')
-    await fireEvent(screen.getByPlaceholderText('Recette, ingrédient, catégorie'), 'submitEditing')
+    await search('carbonara')
     await fireEvent.press(await screen.findByText('Spaghetti carbonara'))
 
     await waitFor(async () => {

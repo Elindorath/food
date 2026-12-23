@@ -3,7 +3,7 @@ import { useState } from 'react'
 
 import { dietOptions, labelOf, useSettings } from '@/account/settings'
 import { filtersActions } from '@/components/search/filters-panel'
-import { activeFiltersOf, filtersOf, formatMaxMinutes, isSameSearch, QUICK_MINUTES, toFilterQuery } from '@/components/search/recipe-filters'
+import { activeFiltersOf, filtersOf, formatMaxMinutes, isSameSearch, QUICK_MINUTES, toFilterQuery, withoutIngredient } from '@/components/search/recipe-filters'
 import { useDishTypes } from '@/services/api/use-dish-types'
 import { useIngredientOptions } from '@/services/api/use-ingredient-options'
 import { useRecipeCount } from '@/services/api/use-recipe-search'
@@ -11,7 +11,7 @@ import { useRecipeCount } from '@/services/api/use-recipe-search'
 import type { I18n } from '@lingui/core'
 
 import type { FiltersSheetState } from '@/components/search/filters-sheet'
-import type { DishTypeLabel, RecipeFilters } from '@/components/search/recipe-filters'
+import type { DishTypeLabel, FilterIngredient, RecipeFilters } from '@/components/search/recipe-filters'
 import type { SearchFilter, SearchShortcut } from '@/components/search/search-filter-row'
 
 type FiltersSheetOptions = {
@@ -29,7 +29,8 @@ type FiltersSheetOptions = {
 /**
  * The filters of a search, starting from the food preferences: as chips whose « × » removes one, as shortcuts while
  * none is active, as the parameters of the search, and as the Filtres panel once `open`. An ingredient among
- * `chosenIngredientIds` is not avoided. `filterByDishType` keeps one dish type, as a tile of the home of Search does.
+ * `chosenIngredientIds` is not avoided. `filterByDishType` keeps one dish type, as a tile of the home of Search does;
+ * `filterByIngredient` adds an ingredient the recipes must have, no longer avoided.
  * `reset` goes back to the preferences, and to the home of Search.
  */
 export const useRecipeFilters = ({ chosenIngredientIds = [], query = '' }: { chosenIngredientIds?: string[]; query?: string; } = {}) => {
@@ -79,11 +80,23 @@ export const useRecipeFilters = ({ chosenIngredientIds = [], query = '' }: { cho
     filterByDishType: (code: string) => {
       setChanged({ ...filters, dishTypeCodes: [code] })
     },
+    filterByIngredient: (ingredient: FilterIngredient) => {
+      setChanged(requiring(filters, ingredient))
+    },
     reset: () => {
       setChanged(undefined)
       setIsApplied(false)
       sheet.close()
     },
+  }
+}
+
+// `filters` with `ingredient` required and no longer avoided.
+const requiring = (filters: RecipeFilters, ingredient: FilterIngredient): RecipeFilters => {
+  return {
+    ...filters,
+    avoidedIngredients: withoutIngredient(filters.avoidedIngredients, ingredient.id),
+    requiredIngredients: [...withoutIngredient(filters.requiredIngredients, ingredient.id), ingredient],
   }
 }
 
