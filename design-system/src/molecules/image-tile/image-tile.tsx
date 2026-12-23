@@ -3,7 +3,9 @@
  */
 
 import { Image as RNImage, Pressable, View } from 'react-native'
+import { useUnistyles } from 'react-native-unistyles'
 
+import { Icon } from '../../atoms/icon/icon'
 import { OverlayBadge } from '../../atoms/overlay-badge/overlay-badge'
 
 import { styles } from './image-tile.styles'
@@ -16,6 +18,8 @@ export const ImageTile = ({
   onPress,
   source,
 }: ImageTileProps) => {
+  const { theme } = useUnistyles()
+
   return (
     <Pressable
       accessibilityLabel={label}
@@ -32,7 +36,15 @@ export const ImageTile = ({
       }
       testID={testID}
     >
-      <RNImage resizeMode="cover" source={source} style={styles.photo} accessibilityIgnoresInvertColors />
+      {
+        source === undefined
+          ? (
+              <View style={styles.noPhoto}>
+                <Icon color={theme.colors.icon.secondary} name="imageOff" />
+              </View>
+            )
+          : <RNImage resizeMode="cover" source={source} style={styles.photo} accessibilityIgnoresInvertColors />
+      }
       <View style={styles.label}>
         <OverlayBadge>
           {label}

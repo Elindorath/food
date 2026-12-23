@@ -20,6 +20,11 @@ const page = {
   nextCursor: null,
 }
 
+/** A page of recipes, or no recent search for the home of Search. */
+const pageOrRecentSearches = (request: Request) => {
+  return Response.json(request.url.endsWith('/me/recent-searches') ? { queries: [] } : page)
+}
+
 const problemResponse = () => {
   return Response.json({ status: 500, title: 'Internal Server Error', type: 'about:blank' }, {
     headers: { 'Content-Type': 'application/problem+json' },
@@ -32,15 +37,15 @@ const renderRecipeList = async () => {
 }
 
 /** Points the client at `API_URL` and answers each request with the next response, the last one repeated. */
-const stubFetch = (...responses: Array<() => Promise<Response> | Response>) => {
+const stubFetch = (...responses: Array<(request: Request) => Promise<Response> | Response>) => {
   client.setConfig({ baseURL: API_URL })
 
   let callCount = 0
 
-  const fetchStub = vi.fn<(request: Request) => Promise<Response | undefined>>(async () => {
+  const fetchStub = vi.fn<(request: Request) => Promise<Response | undefined>>(async (request) => {
     callCount += 1
 
-    return responses[Math.min(callCount, responses.length) - 1]?.()
+    return responses[Math.min(callCount, responses.length) - 1]?.(request)
   })
 
   vi.stubGlobal('fetch', fetchStub)
@@ -106,9 +111,7 @@ describe('RecipesNavigator', () => {
   it('should open Search from the search bar of Mes recettes', async () => {
     expect.assertions(1)
 
-    stubFetch(() => {
-      return Response.json(page)
-    })
+    stubFetch(pageOrRecentSearches)
 
     await renderRecipeList()
     await fireEvent(screen.getByPlaceholderText('Rechercher une recette'), 'focus')
@@ -151,9 +154,7 @@ describe('RecipesNavigator', () => {
   it('should go back from Search', async () => {
     expect.assertions(1)
 
-    stubFetch(() => {
-      return Response.json(page)
-    })
+    stubFetch(pageOrRecentSearches)
 
     await renderNavigator({ initialState: tabState('recipes', 'recipeList', 'search') })
     await fireEvent.press(screen.getByLabelText('Retour'))

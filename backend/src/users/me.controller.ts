@@ -3,11 +3,9 @@ import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger'
 
 import { currentPrincipal } from '../auth/current-principal.ts'
 import type { SessionPrincipal } from '../auth/sessions.ts'
-import { createProblemSchema } from '../problems/problem.ts'
+import { authenticationProblemSchema } from '../problems/problem.ts'
 
 import { currentUserSchema } from './current-user-schema.ts'
-
-const authenticationProblemSchema = createProblemSchema('AuthenticationProblem', ['authentication-required'])
 
 @Controller('me')
 @ApiTags('users')

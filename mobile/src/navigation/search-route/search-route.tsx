@@ -6,11 +6,12 @@ import { FiltersSheet } from '@/components/search/filters-sheet'
 import { CookWithStockSheet } from '@/components/stock/cook-with-stock-sheet'
 import { SearchScreen } from '@/screens/search-screen/search-screen'
 import { useRecipeSearch } from '@/services/api/use-recipe-search'
-import { useStock } from '@/services/api/use-stock'
-import { useUnits } from '@/services/api/use-units'
 
 import type { RecipesStackParameterList, RootStackParameterList } from '../types'
 import { useRecipeFilters } from '../use-recipe-filters'
+import { useSearchHome } from '../use-search-home'
+
+import { useStockToCookWith } from './use-stock-to-cook-with'
 
 import type { CompositeScreenProps } from '@react-navigation/native'
 import type { NativeStackScreenProps } from '@react-navigation/native-stack'
@@ -28,19 +29,17 @@ type SearchRouteProps = CompositeScreenProps<
 /**
  * Searches as the text is typed, by the ingredients chosen in « Cuisiner avec ce que j'ai » and within the filters,
  * which start from the food preferences; without text, ingredients nor a filter other than a preference, shows the
- * home of Search.
+ * home of Search. A text is recorded among the recent searches by the search key or by opening one of its recipes.
  */
 export const SearchRoute = ({ navigation, route }: SearchRouteProps) => {
   const insets = useSafeAreaInsets()
   const [query, setQuery] = useState('')
   const [sort, setSort] = useState<SearchSort>('RELEVANCE')
-  const { chosen, isChoosing, setChosen, setIsChoosing } = useChoosing(route.params)
+  const { chosen, chosenIds, isChoosing, setChosen, setIsChoosing } = useChoosing(route.params)
   const { hasBatches, items, units } = useStockToCookWith()
-  const chosenIds = chosen.map(({ ingredientId }) => {
-    return ingredientId
-  })
   const filters = useRecipeFilters({ chosenIngredientIds: chosenIds, query })
   const search = useRecipeSearch(query, sort, { filters: filters.query, ingredientIds: chosenIds, isFiltered: filters.isFiltered })
+  const { addRecentSearch, home } = useSearchHome({ onFilterByDishType: filters.filterByDishType, onQueryChange: setQuery })
   const chips = [
     ...chosen.map(({ ingredientId, name }) => {
       return {
@@ -58,6 +57,7 @@ export const SearchRoute = ({ navigation, route }: SearchRouteProps) => {
   return (
     <>
       <SearchScreen
+        {...home}
         autoFocus={route.params?.chooseIngredients !== true && route.params?.ingredients === undefined}
         filters={
           {
@@ -92,17 +92,20 @@ export const SearchRoute = ({ navigation, route }: SearchRouteProps) => {
         onQueryChange={setQuery}
         onRecipePress={
           (id) => {
+            addRecentSearch(query)
             navigation.navigate('recipeDetail', { recipeId: id })
           }
         }
         onRetry={search.retry}
-        // The search runs as the text is typed: the search button only closes the keyboard.
+        // The search runs as the text is typed: the search button closes the keyboard and records the text.
         onSearch={
-          () => {
+          (text) => {
             Keyboard.dismiss()
+            addRecentSearch(text)
           }
         }
         onSortChange={setSort}
+        query={query}
         resultCount={search.total}
         results={search.results}
         sort={sort}
@@ -163,20 +166,13 @@ const useChoosing = (parameters: SearchRouteProps['route']['params']) => {
     }
   }
 
-  return { chosen, isChoosing, setChosen, setIsChoosing }
-}
-
-/** The stock and the units « Cuisiner avec ce que j'ai » lists; it is offered only with a batch in stock. */
-const useStockToCookWith = () => {
-  const stock = useStock()
-  const units = useUnits()
-  const items = stock.data ?? []
-
   return {
-    hasBatches: items.some(({ isBasic }) => {
-      return !isBasic
+    chosen,
+    chosenIds: chosen.map(({ ingredientId }) => {
+      return ingredientId
     }),
-    items,
-    units: units.data ?? [],
+    isChoosing,
+    setChosen,
+    setIsChoosing,
   }
 }

@@ -18,6 +18,11 @@ export const styles = StyleSheet.create((theme) => {
       left: spacing['2'],
       position: 'absolute',
     },
+    noPhoto: {
+      ...StyleSheet.absoluteFillObject,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
     photo: {
       ...StyleSheet.absoluteFillObject,
     },

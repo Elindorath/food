@@ -32,6 +32,7 @@
     "src/navigation/home-route/home-stub.ts",
     "src/navigation/recipe-detail-route/recipe-detail-stub.ts",
     "src/navigation/render-navigator.tsx",
+    "src/navigation/search-route/search-stub.ts",
     "src/test-setup.ts",
     "src/test-utilities.tsx",
     "vitest.config.mts"

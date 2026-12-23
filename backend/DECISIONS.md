@@ -136,6 +136,8 @@ l'être.
 |                     | Recommencer                                | Suppression (section « Mode cuisine »)                |
 | Ingrédient          | Créer                                      | Création avec identifiant client : `POST /ingredients`, ou l'ingrédient du même nom (section « Création d'ingrédient ») |
 | Avis                | Noter, changer, supprimer                  | Affectation : `PUT /me/recipes/{recipeId}/rating`, un `changedAt` pour la note et la remarque (section « Avis ») |
+| Recherche récente   | Ajouter                                    | Mise en tête : `POST /me/recent-searches`, sans `changedAt` (section « Recherches récentes ») |
+|                     | Retirer                                    | Suppression : `DELETE /me/recent-searches/{query}`    |
 | Recette             | Éditer                                     | Document riche                                        |
 | Compte              | Modifier                                   | Document riche                                        |
 
@@ -3527,7 +3529,6 @@ contre « Tarte aux pommes », sous le seuil.
 | Index de la recherche                  | Un catalogue assez grand pour que le parcours se voie : index trigramme sur une fonction `immutable` qui appelle `unaccent`, pour `recipe.title` comme pour `ingredient.name`. La requête garde `<%`, que l'index sert. |
 | Note moyenne indexée                   | Un tri par note lent : colonne de moyenne entretenue par trigger.           |
 | Ingrédients et types de plat dans `q`  | Des recherches qui ne trouvent pas une recette par ce qu'elle contient.     |
-| Recherches récentes                    | L'accueil de Search : la table `user_recent_search` existe côté serveur, FIGMA.md les suppose stockées sur l'appareil. |
 | Suggestions pendant la frappe          | Une route de recherche rapide sur les titres, ingrédients et types de plat. |
 
 ### Alternatives écartées
@@ -3701,7 +3702,7 @@ export const dishTypeTable = pgReferenceTable(
 - API : `GET /dish-types` (section « Référentiels ») ; `dishTypeCode` dans `CreateRecipe`, `RecipePatch` et
   `Recipe` (sections « Création de recette » et « Modification et suppression de recette »).
 - Application : le choix des catégories devient un choix unique parmi les types de plat non retirés ; les
-  tuiles de Search lisent `imageUrl`. La maquette du formulaire (Food — App, `FIGMA.md`) est reprise avant
+  tuiles de Search montrent `imageUrl` quand il existe. La maquette du formulaire (Food — App, `FIGMA.md`) est reprise avant
   le code.
 
 ### Conséquences
@@ -3715,7 +3716,9 @@ export const dishTypeTable = pgReferenceTable(
 - Un type retiré reste sur ses recettes ; le formulaire ne le propose plus.
 - L'Apéritif du seed disparaît.
 - Écrit le 2026-12-21 : référentiel, route, `dishTypeCode` dans l'API et choix unique dans le formulaire ;
-  le détail affiche le type sur la photo, sans le type retiré. Les tuiles de Search ne sont pas branchées.
+  le détail affiche le type sur la photo, sans le type retiré.
+- Écrit le 2026-12-23 : les tuiles de Search lisent les types de plat, sans photo tant que `imageUrl` est vide ;
+  une tuile lance la recherche de son type (section « Recherches récentes », « Côté application »).
 
 ### À différer
 
@@ -3723,7 +3726,7 @@ export const dishTypeTable = pgReferenceTable(
 | --------------------------------------- | --------------------------------------------------------------------------- |
 | Cuisine (française, italienne…)         | Un filtre ou une tuile par cuisine : une valeur par recette, référentiel.   |
 | Étiquettes subjectives (Réconfortant, Économique, De saison) | Un besoin de recherche ; Économique et De saison demandent des prix et une saisonnalité des ingrédients pour être calculés. |
-| Images des types de plat et tuiles de Search | L'accueil de Search branché sur l'API.                         |
+| Images des types de plat                | Un stockage d'images.                                                       |
 | Ordre des types propre à l'utilisateur  | Un utilisateur qui réordonne les types : table par utilisateur en clés fractionnaires (section « Résolution des conflits », « Ordre manuel ») ; `rank` reste l'ordre par défaut. |
 
 ### Alternatives écartées
@@ -4500,3 +4503,75 @@ de chaque recette relus en SQL.
 | Nutrition par portion         | Des quantités converties en grammes pour chaque ligne de recette.        |
 | Élargir le filtre le plus restrictif | La suggestion « Passer à 45 min » de l'état sans résultat.        |
 | Apéritif, Accompagnement, Boisson | Ces types dans le référentiel `dish_type`.                           |
+
+## Recherches récentes
+
+Décidé le 2026-12-23.
+
+### Contexte
+
+L'accueil de Search montre les recherches récentes de l'utilisateur, effaçables une à une. La table
+`user_recent_search` (une liste de 10 textes au plus, la plus récente en tête) existait sans route ; FIGMA.md les
+supposait stockées sur l'appareil.
+
+### Décision
+
+Les recherches récentes sont des données du compte (section « Données du compte ») : elles suivent l'utilisateur
+d'un appareil à l'autre.
+
+| Route                                  | Règle                                                                          |
+| -------------------------------------- | ------------------------------------------------------------------------------ |
+| `GET /me/recent-searches`              | `{ queries }`, la plus récente en tête ; une liste vide tant que l'utilisateur n'a rien cherché. |
+| `POST /me/recent-searches`             | `{ query }`, sans les espaces autour, 1 à 100 caractères comme `q`. Le texte passe en tête, sans son occurrence précédente, et la liste est coupée à 10. Répond la liste telle qu'elle est. |
+| `DELETE /me/recent-searches/{query}`   | Retire le texte, encodé dans le chemin ; un texte absent ne change rien. 204.  |
+
+Les textes sont comparés tels quels : « Curry » et « curry » sont deux recherches.
+
+### Mise en œuvre
+
+- L'ajout est une seule instruction : `insert … on conflict (user_id) do update set queries =
+  (array_prepend($1, array_remove(queries, $1)))[1:10]`. `drizzle-pg-dialect` reçoit `arrayPrepend`, `arrayRemove` et
+  `arraySlice`.
+- Le retrait est un `update … set queries = array_remove(queries, $1)`.
+- `authenticationProblemSchema` passe dans `problems/problem.ts`, partagé par `GET /me` et `GET /me/recent-searches`.
+
+### Côté application
+
+- **Les 3 plus récentes** sur l'accueil de Search et de la feuille « Choix de recette » du Planning
+  (`useRecentSearches`, `useSearchHome`).
+- **Enregistrement** d'un texte non vide par la touche Rechercher du clavier, ou en ouvrant une recette (Search) ou
+  en la choisissant (Planning) depuis ses résultats : taper seul n'enregistre rien, la recherche partant à chaque
+  pause de saisie.
+- **Toucher une recherche récente** remplit la barre, lance la recherche et remet le texte en tête.
+- **« × »** retire le texte de l'affichage tout de suite, et le remet si l'API refuse.
+- **Tuiles « Parcourir par catégorie »** : les types de plat ; une tuile garde ce seul type dans les filtres, ce qui
+  lance la recherche sans texte.
+
+### Comportement vérifié
+
+Appels sur l'application, base de développement ; la table relue en SQL.
+
+| Cas                                         | Résultat                                                     |
+| ------------------------------------------- | ------------------------------------------------------------ |
+| `GET` sans ligne                            | `{ queries: [] }`                                            |
+| Trois textes, puis le premier à nouveau     | Le premier revient en tête, une seule fois                   |
+| Onze textes de plus                         | Les 10 plus récents ; `cardinality` 10                       |
+| `DELETE` d'un texte présent ; absent        | 204 et le texte retiré ; 204 sans changement                 |
+| `DELETE` de « bœuf / 4 », encodé            | 204 et le texte retiré                                       |
+| Texte vide ; 101 caractères                 | 422 sur `/query`                                             |
+
+### Alternatives écartées
+
+- **Stockage sur l'appareil** : simple et disponible hors ligne, mais propre à chaque appareil ; la table et la
+  section « Données du compte » existaient déjà.
+- **Affectation avec `changedAt`** (section « Forme des écritures ») : une date par texte, et des marques de
+  retrait pour qu'un retrait ne soit pas défait par une recherche plus ancienne rejouée. Pour une liste de
+  commodité, l'ordre d'arrivée suffit : un ajout rejoué plus tard remonte seulement son texte en tête.
+- **Dédoublonnage sans la casse** : la liste garderait la graphie de la première recherche ; à revoir si les doublons
+  se voient.
+
+### À différer
+
+| Sujet                         | Déclencheur                                                              |
+| ----------------------------- | ------------------------------------------------------------------------ |
+| Ordre par heure de recherche  | Des recherches faites hors ligne sur deux appareils qui s'affichent dans le mauvais ordre. |

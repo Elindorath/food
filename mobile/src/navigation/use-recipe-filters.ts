@@ -29,7 +29,8 @@ type FiltersSheetOptions = {
 /**
  * The filters of a search, starting from the food preferences: as chips whose « × » removes one, as shortcuts while
  * none is active, as the parameters of the search, and as the Filtres panel once `open`. An ingredient among
- * `chosenIngredientIds` is not avoided. `reset` goes back to the preferences, and to the home of Search.
+ * `chosenIngredientIds` is not avoided. `filterByDishType` keeps one dish type, as a tile of the home of Search does.
+ * `reset` goes back to the preferences, and to the home of Search.
  */
 export const useRecipeFilters = ({ chosenIngredientIds = [], query = '' }: { chosenIngredientIds?: string[]; query?: string; } = {}) => {
   const { i18n } = useLingui()
@@ -75,6 +76,9 @@ export const useRecipeFilters = ({ chosenIngredientIds = [], query = '' }: { cho
     query: toFilterQuery(filters, chosenIngredientIds),
     sheet: sheet.sheet,
     shortcuts: active.length > 0 ? [] : shortcutsOf(i18n, filters, setChanged),
+    filterByDishType: (code: string) => {
+      setChanged({ ...filters, dishTypeCodes: [code] })
+    },
     reset: () => {
       setChanged(undefined)
       setIsApplied(false)

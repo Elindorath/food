@@ -41,6 +41,8 @@ const createProblemSchema = <const Codes extends [ProblemCode, ...ProblemCode[]]
   return z.object({ ...problemMembers, code: z.union([z.enum(codes), z.string()]) }).meta({ id })
 }
 
+const authenticationProblemSchema = createProblemSchema('AuthenticationProblem', ['authentication-required'])
+
 class ProblemException extends HttpException {
 
   public constructor(
@@ -58,5 +60,5 @@ class ProblemException extends HttpException {
 
 }
 
-export { createProblemSchema, MAX_VALIDATION_ERRORS, PROBLEM_MEDIA_TYPE, ProblemException, validationProblemSchema }
+export { authenticationProblemSchema, createProblemSchema, MAX_VALIDATION_ERRORS, PROBLEM_MEDIA_TYPE, ProblemException, validationProblemSchema }
 export type { ProblemCode, ValidationError }
