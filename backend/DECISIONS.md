@@ -4609,6 +4609,21 @@ des ingrédients d'aucune recette compris.
 - Aucun index ne sert l'expression : comme pour la recherche (section « Recherche de recettes », « Index de la
   recherche »), le parcours de table suffit à la taille du catalogue.
 
+### Côté application
+
+- **Saisie et recherche séparées** : la barre garde le texte tapé, la recherche le texte validé, par la touche
+  Rechercher, une recherche récente ou une suggestion. Tant qu'ils diffèrent, les suggestions (`useSearchSuggestions`,
+  250 ms après la dernière frappe) remplacent l'accueil ou les résultats ; `GET /recipes` n'est plus appelée pendant
+  la frappe. Vider la barre revient à l'accueil.
+- **Recette suggérée** : agit comme un résultat, ouverte dans Search, planifiée dans la feuille du Planning, sans
+  enregistrer de recherche récente.
+- **« Recettes avec {ingrédient} »** : ajoute l'ingrédient au filtre « Avec ces ingrédients » (et le retire de ceux à
+  éviter), vide la barre et cherche sans texte.
+- **Catégories** : les types de plat dont un mot commence par le texte, 3 au plus, filtrés dans l'application ; en
+  choisir une garde ce type dans les filtres, comme une tuile de l'accueil.
+- **Partie en gras** : calculée dans l'application avec la même règle que l'API (début de mot, sans casse ni accents,
+  « œ » pour « oe »).
+
 ### Comportement vérifié
 
 Appels sur l'application, base de développement ; résultats comparés au SQL.

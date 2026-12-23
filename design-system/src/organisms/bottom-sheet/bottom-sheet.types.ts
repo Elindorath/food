@@ -31,6 +31,9 @@ type BottomSheetProps = {
   /** The LabelsProvider's by default. */
   closeLabel?: string;
 
+  /** Opens at full height whatever the height of its content, e.g. a search whose results come and go. */
+  fill?: boolean;
+
   /** Shows the back button before the title, for a step inside the sheet. */
   onBack?: () => void;
 

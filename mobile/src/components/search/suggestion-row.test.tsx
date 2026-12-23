@@ -18,4 +18,12 @@ describe(SuggestionRow, () => {
     expect(onPress).toHaveBeenCalledExactlyOnceWith()
     expect(onRemove).toHaveBeenCalledExactlyOnceWith()
   })
+
+  it('should show the highlighted part in bold', async () => {
+    expect.assertions(1)
+
+    await render(<SuggestionRow highlight={{ end: 7, start: 0 }} icon="shoppingBasket" label="Velouté de potimarron" />)
+
+    expect(screen.getByText('Velouté')).toBeOnTheScreen()
+  })
 })

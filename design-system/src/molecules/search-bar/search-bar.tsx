@@ -46,7 +46,12 @@ export const SearchBar = ({
         </TouchableOpacity>
       }
       onChangeText={handleChangeText}
-      onSubmitEditing={handleSearch}
+      // The text of the field itself: keys typed just before may not have reached `value` yet.
+      onSubmitEditing={
+        ({ nativeEvent }) => {
+          onSearch?.(nativeEvent.text)
+        }
+      }
       placeholder={placeholder}
       value={searchValue}
       {...props}

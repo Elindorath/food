@@ -38,9 +38,9 @@ export const PlanningRoute = ({ navigation, route }: PlanningRouteProps) => {
       isLoading={week.isPending}
       meals={week.data}
       onAddMeal={
-        (date, meal, recipe) => {
+        (date, meal, recipeId) => {
           search.recordQuery()
-          changes.plan({ recipeId: recipe.id, date, meal, servings: settings.defaultServings })
+          changes.plan({ recipeId, date, meal, servings: settings.defaultServings })
         }
       }
       onChangeMeal={changes.change}

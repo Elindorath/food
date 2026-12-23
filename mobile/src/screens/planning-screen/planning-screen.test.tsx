@@ -5,7 +5,6 @@ import { fireEvent, instantAt, render, screen, within } from '@/test-utilities'
 import { PlanningScreen } from './planning-screen'
 
 import type { Meal, PlannedMeal, PlannedMealChange } from '@/components/planning/planning'
-import type { RecipeSummary } from '@/components/recipe/recipe'
 
 
 const today = Temporal.PlainDate.from('2026-11-11')
@@ -80,13 +79,13 @@ describe(PlanningScreen, () => {
   it('should plan a recipe found in the search of the slot', async () => {
     expect.assertions(1)
 
-    const onAddMeal = vi.fn<(date: Temporal.PlainDate, meal: Meal, recipe: RecipeSummary) => void>()
+    const onAddMeal = vi.fn<(date: Temporal.PlainDate, meal: Meal, recipeId: string) => void>()
 
     await render(<PlanningScreen onAddMeal={onAddMeal} search={{ results: [{ id: 'r2', title: 'Curry' }] }} today={today} />)
     await fireEvent.press(screen.getAllByLabelText('Ajouter un repas le midi')[0])
     await fireEvent.press(screen.getByText('Curry'))
 
-    expect(onAddMeal).toHaveBeenCalledWith(today, 'lunch', { id: 'r2', title: 'Curry' })
+    expect(onAddMeal).toHaveBeenCalledWith(today, 'lunch', 'r2')
   })
 
   it('should change the servings and the day of a meal', async () => {

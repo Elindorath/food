@@ -6,12 +6,14 @@ import { RecipeRowListSkeleton } from '@/components/recipe/recipe-row-list'
 import { SEARCH_MAX_LENGTH, searchEmptyStateOf, SearchFilterRow } from '@/components/search/search-filter-row'
 import { SearchHome } from '@/components/search/search-home'
 import { SearchResults } from '@/components/search/search-results'
+import { SearchSuggestions } from '@/components/search/search-suggestions'
 import { collectionState } from '@/utils/collection-state'
 
 import type { RecipeSummary } from '@/components/recipe/recipe'
 import type { SearchFilters } from '@/components/search/search-filter-row'
 import type { SearchHomeProps } from '@/components/search/search-home'
 import type { SearchSort } from '@/components/search/search-results'
+import type { SearchSuggestionsProps } from '@/components/search/search-suggestions'
 
 
 export type SearchScreenProps = SearchHomeProps & {
@@ -43,6 +45,9 @@ export type SearchScreenProps = SearchHomeProps & {
   /** Undefined before any search: the screen shows its home. */
   readonly results?: RecipeSummary[];
   readonly sort?: SearchSort;
+
+  /** While typing: shown instead of the home or the results, without the filters; a recipe opens as a result does. */
+  readonly suggestions?: Omit<SearchSuggestionsProps, 'onRecipePress' | 'query'>;
   readonly testID?: string;
 }
 
@@ -65,12 +70,36 @@ export const SearchScreen = ({
   resultCount,
   results,
   sort = 'RELEVANCE',
+  suggestions,
   ...home
 }: SearchScreenProps) => {
   const insets = useSafeAreaInsets()
   const { i18n, t } = useLingui()
 
-  const state = collectionState({ isEmpty: results?.length === 0, isError, isLoading })
+  const renderBody = () => {
+    if (suggestions !== undefined) {
+      return <SearchSuggestions {...suggestions} onRecipePress={onRecipePress} query={query ?? ''} />
+    }
+
+    if (results === undefined) {
+      return <SearchHome {...home} />
+    }
+
+    return (
+      <SearchResults
+        hasPreferences={hasPreferences}
+        isLoadingMore={isLoadingMore}
+        onEndReached={onEndReached}
+        onRecipePress={onRecipePress}
+        onSortChange={onSortChange}
+        results={results}
+        sort={sort}
+        total={resultCount ?? results.length}
+      />
+    )
+  }
+
+  const state = suggestions === undefined ? collectionState({ isEmpty: results?.length === 0, isError, isLoading }) : 'results'
 
   return (
     <CollectionLayout
@@ -83,7 +112,7 @@ export const SearchScreen = ({
           title: t`Recherche indisponible`,
         }
       }
-      filters={(filters === undefined || isError) ? undefined : <SearchFilterRow {...filters} />}
+      filters={(filters === undefined || isError || suggestions !== undefined) ? undefined : <SearchFilterRow {...filters} />}
       onBack={onBack}
       search={
         {
@@ -101,22 +130,7 @@ export const SearchScreen = ({
       testID={testID}
       topInset={insets.top}
     >
-      {
-        results === undefined
-          ? <SearchHome {...home} />
-          : (
-              <SearchResults
-                hasPreferences={hasPreferences}
-                isLoadingMore={isLoadingMore}
-                onEndReached={onEndReached}
-                onRecipePress={onRecipePress}
-                onSortChange={onSortChange}
-                results={results}
-                sort={sort}
-                total={resultCount ?? results.length}
-              />
-            )
-      }
+      {renderBody()}
     </CollectionLayout>
   )
 }

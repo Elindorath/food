@@ -86,6 +86,18 @@ const WithBack: Story = {
   },
 }
 
+const Fill: Story = {
+  args: {
+    children: <Text variant="body">
+      {'Pleine hauteur, quelle que soit la hauteur du contenu.'}
+    </Text>,
+    fill: true,
+    onDismiss: fn<() => void>(),
+    title: 'Jeudi 12 · Soir',
+    visible: true,
+  },
+}
+
 const InteractiveBottomSheet = () => {
   const [visible, setVisible] = useState(false)
 
@@ -124,4 +136,4 @@ const Interactive: Story = {
   },
 }
 
-export { Default, Interactive, WithActions, WithBack }
+export { Default, Fill, Interactive, WithActions, WithBack }

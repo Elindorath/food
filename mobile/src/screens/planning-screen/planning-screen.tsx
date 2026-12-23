@@ -13,7 +13,6 @@ import type { Except } from 'type-fest'
 
 import type { Meal, PlannedMeal, PlannedMealChange, Slot } from '@/components/planning/planning'
 import type { PlanningToast } from '@/components/planning/planning-overlays'
-import type { RecipeSummary } from '@/components/recipe/recipe'
 import type { FiltersSheetState } from '@/components/search/filters-sheet'
 import type { SearchPanelProps } from '@/components/search/search-panel'
 
@@ -35,7 +34,7 @@ export type PlanningScreenProps = {
 
   /** Date of the shown planning while offline: the screen is read-only. */
   readonly offlineSince?: Temporal.Instant;
-  readonly onAddMeal?: (date: Temporal.PlainDate, meal: Meal, recipe: RecipeSummary) => void;
+  readonly onAddMeal?: (date: Temporal.PlainDate, meal: Meal, recipeId: string) => void;
 
   readonly onChangeMeal?: (id: string, change: PlannedMealChange) => void;
 

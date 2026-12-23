@@ -11,7 +11,6 @@ import { formatSlot } from './planning'
 
 import type { Except } from 'type-fest'
 
-import type { RecipeSummary } from '@/components/recipe/recipe'
 import type { FiltersSheetState } from '@/components/search/filters-sheet'
 import type { SearchPanelProps } from '@/components/search/search-panel'
 
@@ -28,7 +27,7 @@ type PlanningOverlaysProps = {
   /** The Filtres panel: while it is open, the sheet that fills a slot shows it, with a back button. */
   readonly filtersSheet?: FiltersSheetState;
   readonly meal?: PlannedMeal;
-  readonly onAddMeal?: (date: Temporal.PlainDate, meal: Meal, recipe: RecipeSummary) => void;
+  readonly onAddMeal?: (date: Temporal.PlainDate, meal: Meal, recipeId: string) => void;
   readonly onChangeMeal?: (id: string, change: PlannedMealChange) => void;
   readonly onOpenRecipe?: (recipeId: string) => void;
   readonly onRemoveMeal?: (meal: PlannedMeal) => void;
@@ -108,6 +107,8 @@ const PlanningOverlays = ({
         title={filtersSheet === undefined ? (slot && formatSlot(i18n, slot.date, slot.meal)) : t`Filtres`}
         topInset={topInset}
         visible={isSlotSheetVisible}
+        // Its search shows the home, suggestions and results in turn: the sheet keeps one height.
+        fill
       >
         {filtersSheet !== undefined && <FiltersPanel {...filtersSheet.panel} />}
         {
@@ -116,16 +117,12 @@ const PlanningOverlays = ({
               {...search}
               onRecipePress={
                 (id) => {
-                  const recipe = search?.results?.find((result) => {
-                    return result.id === id
-                  })
-
-                  if (slot === undefined || recipe === undefined) {
+                  if (slot === undefined) {
                     return
                   }
 
                   onDismissSlotSheet()
-                  onAddMeal?.(slot.date, slot.meal, recipe)
+                  onAddMeal?.(slot.date, slot.meal, id)
                 }
               }
             />

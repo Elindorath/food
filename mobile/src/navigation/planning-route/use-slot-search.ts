@@ -4,21 +4,21 @@ import { Keyboard } from 'react-native'
 import { useRecipeSearch } from '@/services/api/use-recipe-search'
 
 import { useRecipeFilters } from '../use-recipe-filters'
-import { useSearchHome } from '../use-search-home'
+import { useSearchHome, useSearchText } from '../use-search-home'
 
 import type { SearchSort } from '@/components/search/search-results'
 import type { PlanningScreenProps } from '@/screens/planning-screen/planning-screen'
 
 /**
- * The search of the sheet that fills a slot, as the text is typed and within the filters, which start from the food
+ * The search of the sheet that fills a slot, suggestions while typing, within the filters, which start from the food
  * preferences; `reset` empties it and brings back the filters of the preferences.
  */
 export const useSlotSearch = () => {
-  const [query, setQuery] = useState('')
+  const text = useSearchText()
   const [sort, setSort] = useState<SearchSort>('RELEVANCE')
-  const filters = useRecipeFilters({ query })
-  const search = useRecipeSearch(query, sort, { filters: filters.query, isFiltered: filters.isFiltered })
-  const { addRecentSearch, home } = useSearchHome({ onFilterByDishType: filters.filterByDishType, onQueryChange: setQuery })
+  const filters = useRecipeFilters({ query: text.searched })
+  const search = useRecipeSearch(text.searched, sort, { filters: filters.query, isFiltered: filters.isFiltered })
+  const { home, onSearch, recordSearch, suggestions } = useSearchHome({ onFilterByDishType: filters.filterByDishType, onFilterByIngredient: filters.filterByIngredient, text })
   const panel: PlanningScreenProps['search'] = {
     ...home,
     filters: {
@@ -36,17 +36,15 @@ export const useSlotSearch = () => {
     isLoading: search.isLoading,
     isLoadingMore: search.isLoadingMore,
     onEndReached: search.loadMore,
-    onQueryChange: setQuery,
+    onQueryChange: text.change,
     onRetry: search.retry,
+    onSearch,
     onSortChange: setSort,
-    query,
+    query: text.query,
     resultCount: search.total,
     results: search.results,
     sort,
-    onSearch: (text) => {
-      Keyboard.dismiss()
-      addRecentSearch(text)
-    },
+    suggestions,
   }
 
   return {
@@ -54,11 +52,9 @@ export const useSlotSearch = () => {
     panel,
 
     /** Records the text of the search among the recent searches, as a recipe is chosen from it. */
-    recordQuery: () => {
-      addRecentSearch(query)
-    },
+    recordQuery: recordSearch,
     reset: () => {
-      setQuery('')
+      text.submit('')
       filters.reset()
     },
   }

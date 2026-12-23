@@ -23,6 +23,9 @@ import type { BottomSheetBackdropProps } from '@gorhom/bottom-sheet'
 
 import type { BottomSheetProps } from './bottom-sheet.types'
 
+// Up to the top inset.
+const FULL_HEIGHT = ['100%']
+
 // Needs GestureHandlerRootView and BottomSheetModalProvider above it, at the root of the app.
 export const BottomSheet = ({
   testID,
@@ -31,6 +34,7 @@ export const BottomSheet = ({
   bottomInset = 0,
   children,
   closeLabel,
+  fill = false,
   onBack,
   onDismiss,
   showActionsDivider = false,
@@ -113,9 +117,11 @@ export const BottomSheet = ({
     <BottomSheetModal
       backdropComponent={renderBackdrop}
       backgroundStyle={backgroundStyle}
+      enableDynamicSizing={!fill}
       handleComponent={renderHandle}
       onDismiss={handleDismiss}
       ref={modalRef}
+      snapPoints={fill ? FULL_HEIGHT : undefined}
       style={elevation.xl}
       topInset={topInset}
     >

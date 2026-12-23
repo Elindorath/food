@@ -3,8 +3,17 @@ import { useLingui } from '@lingui/react/macro'
 import { Pressable, View } from 'react-native'
 import { StyleSheet, useUnistyles } from 'react-native-unistyles'
 
+import type { IconProps } from '@food/design-system'
+
+import type { TextRange } from './word-start-range'
+
 export type SuggestionRowProps = {
+
   readonly label: string;
+
+  /** The part of the label in bold, e.g. what was typed. */
+  readonly highlight?: TextRange;
+  readonly icon?: IconProps['name'];
   readonly onPress?: () => void;
 
   /** Shows a remove button, e.g. to forget a recent search. */
@@ -12,8 +21,8 @@ export type SuggestionRowProps = {
   readonly testID?: string;
 }
 
-/** Search line: search glyph and label, with an optional remove button. */
-export const SuggestionRow = ({ testID, label, onPress, onRemove }: SuggestionRowProps) => {
+/** Search line: a glyph, search by default, and a label, with an optional remove button. */
+export const SuggestionRow = ({ testID, highlight, icon = 'search', label, onPress, onRemove }: SuggestionRowProps) => {
   const { theme } = useUnistyles()
   const { t } = useLingui()
 
@@ -33,10 +42,22 @@ export const SuggestionRow = ({ testID, label, onPress, onRemove }: SuggestionRo
           }
         }
       >
-        <Icon color={theme.colors.icon.secondary} name="search" size="small" />
+        <Icon color={theme.colors.icon.secondary} name={icon} size="small" />
         <View style={styles.label}>
           <Text numberOfLines={1}>
-            {label}
+            {
+              highlight === undefined
+                ? label
+                : (
+                    <>
+                      {label.slice(0, highlight.start)}
+                      <Text variant="bodyStrong">
+                        {label.slice(highlight.start, highlight.end)}
+                      </Text>
+                      {label.slice(highlight.end)}
+                    </>
+                  )
+            }
           </Text>
         </View>
       </Pressable>
