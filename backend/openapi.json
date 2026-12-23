@@ -836,6 +836,97 @@
         ]
       }
     },
+    "/me/recipe-ideas": {
+      "get": {
+        "operationId": "listRecipeIdeas",
+        "parameters": [
+          {
+            "name": "diet",
+            "required": false,
+            "in": "query",
+            "description": "Keeps the recipes all of whose ingredients suit the diet; an ingredient of unknown diet suits none.",
+            "schema": {
+              "description": "Keeps the recipes all of whose ingredients suit the diet; an ingredient of unknown diet suits none.",
+              "$ref": "#/components/schemas/Diet"
+            }
+          },
+          {
+            "name": "excludedAllergens",
+            "required": false,
+            "in": "query",
+            "description": "Leaves out the recipes with an ingredient known to contain one of the allergens. Repeat the parameter for each code.",
+            "schema": {
+              "description": "Leaves out the recipes with an ingredient known to contain one of the allergens. Repeat the parameter for each code.",
+              "type": "array",
+              "prefixItems": [
+                {
+                  "$ref": "#/components/schemas/AllergenCode"
+                }
+              ],
+              "items": {
+                "$ref": "#/components/schemas/AllergenCode"
+              },
+              "minItems": 1
+            }
+          },
+          {
+            "name": "excludedIngredientIds",
+            "required": false,
+            "in": "query",
+            "description": "Leaves out the recipes with one of the ingredients, 20 at most. Repeat the parameter for each id.",
+            "schema": {
+              "description": "Leaves out the recipes with one of the ingredients, 20 at most. Repeat the parameter for each id.",
+              "minItems": 1,
+              "maxItems": 20,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              }
+            }
+          },
+          {
+            "name": "today",
+            "required": true,
+            "in": "query",
+            "description": "Local date of the caller, which the planned meals and the best-before dates are compared to.",
+            "schema": {
+              "description": "Local date of the caller, which the planned meals and the best-before dates are compared to.",
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecipeIdeas"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Recipes to cook next, from the stock of the caller: those neither cooked nor planned recently, nor planned ahead",
+        "tags": [
+          "recipes"
+        ]
+      }
+    },
     "/me/recipes/{recipeId}/rating": {
       "get": {
         "operationId": "getRecipeRating",
@@ -3112,6 +3203,38 @@
           "code"
         ]
       },
+      "Diet": {
+        "type": "string",
+        "enum": [
+          "VEGAN",
+          "VEGETARIAN",
+          "PESCATARIAN"
+        ],
+        "description": "VEGAN keeps the vegan recipes; VEGETARIAN the vegetarian ones, vegan included; PESCATARIAN the vegetarian ones and those with fish."
+      },
+      "AllergenCode": {
+        "type": "string",
+        "enum": [
+          "GLUTEN",
+          "LACTOSE"
+        ]
+      },
+      "RecipeIdeas": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "maxItems": 10,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecipeSummary"
+            },
+            "description": "Best ideas first, 10 at most."
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
       "RecipeRating": {
         "type": "object",
         "properties": {
@@ -3631,22 +3754,6 @@
           }
         },
         "additionalProperties": false
-      },
-      "Diet": {
-        "type": "string",
-        "enum": [
-          "VEGAN",
-          "VEGETARIAN",
-          "PESCATARIAN"
-        ],
-        "description": "VEGAN keeps the vegan recipes; VEGETARIAN the vegetarian ones, vegan included; PESCATARIAN the vegetarian ones and those with fish."
-      },
-      "AllergenCode": {
-        "type": "string",
-        "enum": [
-          "GLUTEN",
-          "LACTOSE"
-        ]
       },
       "RecipeSort": {
         "default": "RELEVANCE",

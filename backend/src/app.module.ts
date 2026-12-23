@@ -14,6 +14,7 @@ import { getLoggerParameters } from './logger/logger-parameters.ts'
 import { MealPlanModule } from './meal-plan/meal-plan.module.ts'
 import { RecentSearchesModule } from './recent-searches/recent-searches.module.ts'
 import { RecipesModule } from './recipes/recipes.module.ts'
+import { RecipeIdeasModule } from './recipe-ideas/recipe-ideas.module.ts'
 import { RecipeRatingsModule } from './recipe-ratings/recipe-ratings.module.ts'
 import { SearchSuggestionsModule } from './search-suggestions/search-suggestions.module.ts'
 import { ShoppingListModule } from './shopping-list/shopping-list.module.ts'
@@ -43,6 +44,7 @@ const loggerParameters = getLoggerParameters(getLogConfig())
     LoggerModule.forRoot(loggerParameters),
     MealPlanModule,
     RecentSearchesModule,
+    RecipeIdeasModule,
     RecipeRatingsModule,
     RecipesModule,
     SearchSuggestionsModule,

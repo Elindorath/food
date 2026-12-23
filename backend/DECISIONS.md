@@ -4710,3 +4710,63 @@ et Mes recettes en lecture seule, et une liste de courses modifiable.
 | Effacement du cache et de la file à la déconnexion | La connexion ; une session expirée devra garder la file.  |
 | Création d'un ingrédient hors ligne          | Le besoin : l'API peut répondre un ingrédient existant, donc un autre id. |
 | Photos hors ligne                            | Une recette ouverte hors ligne sans sa photo.                   |
+
+## Idées de recettes
+
+Décidé le 2026-12-23.
+
+### Contexte
+
+La maquette de l'Accueil finit par « Idées de recettes », choisies d'après les préférences, le stock et les recettes
+pas cuisinées récemment. `GET /recipes` se limite à 20 ingrédients et ne connaît ni les cuisines passées ni le
+planning.
+
+### Décision
+
+`GET /me/recipe-ideas` répond `RecipeIdeas` : `items`, 10 `RecipeSummary` au plus, sans pagination.
+
+| Sujet             | Règle                                                                                       |
+| ----------------- | ------------------------------------------------------------------------------------------- |
+| `today`           | Obligatoire : la date locale de l'appelant.                                                 |
+| Préférences       | `diet`, `excludedAllergens` et `excludedIngredientIds`, comme dans `GET /recipes`.          |
+| Cuisinée          | Écartée si une session de cuisine a été terminée, ou un retrait du stock fait et non annulé, depuis moins de 14 jours. |
+| Planifiée         | Écartée si un repas de l'appelant l'a prévue depuis moins de 14 jours, aujourd'hui ou plus tard. Un repas passé compte comme cuisiné, même sans « Terminer ». |
+| Ordre             | Nombre d'ingrédients à consommer bientôt, décroissant ; puis manquants, croissant ; puis note moyenne, décroissante, sans note en dernier ; puis `id`. |
+| À consommer bientôt | Un lot en stock dont la date limite est dans 3 jours ou moins, ou passée : la règle de « À consommer bientôt » de l'Accueil. |
+| Manquants         | Ingrédients de la recette ni en stock ni basiques. La quantité en stock n'est pas comparée au besoin. |
+| Aucune idée       | `items` vide : la section de l'Accueil est masquée.                                         |
+
+### Mise en œuvre
+
+- Module `recipe-ideas` : une seule requête, des sous-requêtes corrélées à la recette, hors transaction, comme la
+  recherche.
+- Les conditions sur les ingrédients (`src/recipes/recipe-ingredient-conditions.ts`) et les paramètres des
+  préférences (`src/recipes/food-preference-schema.ts`) sont communs à la recherche ; `withStockLeft` l'est au stock.
+
+### Comportement vérifié
+
+Appels sur l'application, base de développement, `today=2026-12-23` ; le curry de lentilles est planifié ce jour-là.
+
+| Cas                              | Résultat                                                                        |
+| -------------------------------- | ------------------------------------------------------------------------------- |
+| Sans préférences                 | Velouté de potimarron, Tarte aux poireaux, Pain perdu, Bœuf bourguignon         |
+| `diet=VEGETARIAN`                | Les trois premières                                                             |
+| `diet=VEGAN`                     | Aucune : seul le curry convient, et il est planifié                             |
+| `excludedAllergens=GLUTEN` ; beurre exclu | Velouté de potimarron, Bœuf bourguignon                                |
+| `today=2027-01-06`               | Le curry revient, 14 jours après son repas ; la tarte passe devant, les œufs étant périmés |
+| Sans `today` ; `diet=OMNIVORE`   | 422                                                                             |
+
+### Alternatives écartées
+
+- **`GET /recipes` appelée par l'application** avec les ingrédients du stock : au plus 20, et rien pour écarter les
+  recettes cuisinées ou planifiées.
+- **Recettes récentes placées en dernier** : la section répéterait ce qui vient d'être mangé dès que peu de recettes
+  conviennent.
+
+### À différer
+
+| Sujet                       | Déclencheur                                                                  |
+| --------------------------- | ---------------------------------------------------------------------------- |
+| Rotation quotidienne        | Les mêmes idées d'un jour à l'autre quand rien ne change.                    |
+| Quantités en stock          | Le même que pour la recherche par ingrédients.                               |
+| Tri d'un stock vide         | Des recettes courtes toujours devant : sans stock, elles ont le moins de manquants. |
