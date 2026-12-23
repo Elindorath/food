@@ -1,5 +1,6 @@
 import { HomeScreen } from '@/screens/home-screen/home-screen'
 import { usePlanningChanges } from '@/services/api/use-planning-changes'
+import { useRecipeIdeas } from '@/services/api/use-recipe-ideas'
 
 import { usePlanningChangeError } from '../planning-route/use-planning-change-error'
 import type { HomeStackParameterList, RootStackParameterList, TabParameterList } from '../types'
@@ -15,11 +16,12 @@ type HomeRouteProps = CompositeScreenProps<
   CompositeScreenProps<BottomTabScreenProps<TabParameterList>, NativeStackScreenProps<RootStackParameterList>>
 >
 
-/** Today's meals, the batches to use soon and the shopping list; the welcome panels until there is a recipe, a meal or a batch. */
+/** Today's meals, the batches to use soon, the shopping list and the recipe ideas; the welcome panels until there is a recipe, a meal or a batch. */
 export const HomeRoute = ({ navigation }: HomeRouteProps) => {
   const now = Temporal.Now.plainDateTimeISO()
   const today = now.toPlainDate()
   const home = useHome(today)
+  const recipeIdeas = useRecipeIdeas(today)
   const changes = usePlanningChanges()
   const changeError = usePlanningChangeError(changes.error)
 
@@ -83,6 +85,7 @@ export const HomeRoute = ({ navigation }: HomeRouteProps) => {
         }
       }
       onRetry={home.retry}
+      recipeIdeas={recipeIdeas}
       shoppingList={home.shoppingList}
     />
   )

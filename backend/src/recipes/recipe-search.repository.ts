@@ -15,28 +15,24 @@ import { unaccent } from 'drizzle-pg-dialect/unaccent/unaccent'
 import { wordSimilar, wordSimilarity } from 'drizzle-pg-dialect/word-similarity/word-similarity'
 
 import { DrizzleService } from '../database/drizzle.service.ts'
-import { allergenTable } from '../database/schema/allergen-table.ts'
-import { ingredientAllergenTable } from '../database/schema/ingredient-allergen-table.ts'
-import { ingredientTable } from '../database/schema/ingredient-table.ts'
 import { recipeIngredientTable } from '../database/schema/recipe-ingredient-table.ts'
 import { recipeTable } from '../database/schema/recipe-table.ts'
-import { userIngredientPreferenceTable } from '../database/schema/user-ingredient-preference-table.ts'
 
+import { ingredientsOfRecipe, linesWith, stapleOfLine, suitsPreferences } from './recipe-ingredient-conditions.ts'
 import { averageRating, queryBuilder, recipeSummarySelection } from './recipe-summary-selection.ts'
 
 import type BigNumber from 'bignumber.js'
 import type { SQL } from 'drizzle-orm'
 
+import type { FoodPreferenceCriteria } from './recipe-ingredient-conditions.ts'
+
 type Condition = SQL<boolean | null>
 
 // Every criterion is optional; without any, the search reads every live recipe.
-type RecipeSearchCriteria = {
+type RecipeSearchCriteria = FoodPreferenceCriteria & {
   userId: string;
   dishTypeCodes?: string[] | undefined;
-  excludedAllergens?: string[] | undefined;
-  excludedIngredientIds?: string[] | undefined;
   ingredientIds?: string[] | undefined;
-  maxDietRank?: number | undefined;
   maxDifficulty?: number | undefined;
   maxTotalDuration?: Temporal.Duration | undefined;
   minRating?: number | undefined;
@@ -53,8 +49,6 @@ type RecipeSort = RecipeSearchPosition['sort']
 
 const totalDuration = add(recipeTable.prepDuration, recipeTable.cookDuration)
 
-const ingredientsOfRecipe = eq(recipeIngredientTable.recipeId, recipeTable.id)
-
 // Accents are ignored on both sides; no index serves `unaccent(title)`, so the search reads the whole table.
 const textMatchOf = (text: string) => {
   const unaccentedTitle = unaccent(recipeTable.title)
@@ -67,27 +61,6 @@ const textMatchOf = (text: string) => {
   )
 }
 
-// Lines of the recipe whose ingredient has a diet rank above `maxDietRank`, or none.
-const unsuitedLinesOf = (maxDietRank: number) => {
-  return queryBuilder.select({ recipeId: recipeIngredientTable.recipeId }).from(recipeIngredientTable)
-    .innerJoin(ingredientTable, queryCondition(eq(ingredientTable.id, recipeIngredientTable.ingredientId)))
-    .where(queryCondition(and(ingredientsOfRecipe, or(isNull(ingredientTable.dietRank), gt(ingredientTable.dietRank, maxDietRank)))))
-}
-
-// Lines of the recipe whose ingredient is known to contain one of `allergenCodes`.
-const allergenLinesOf = (allergenCodes: string[]) => {
-  return queryBuilder.select({ recipeId: recipeIngredientTable.recipeId }).from(recipeIngredientTable)
-    .innerJoin(ingredientAllergenTable, queryCondition(eq(ingredientAllergenTable.ingredientId, recipeIngredientTable.ingredientId)))
-    .innerJoin(allergenTable, queryCondition(eq(allergenTable.id, ingredientAllergenTable.allergenId)))
-    .where(queryCondition(and(ingredientsOfRecipe, eqAny(allergenTable.code, allergenCodes))))
-}
-
-// Lines of the recipe with one of `ingredientIds`.
-const linesWith = (ingredientIds: string[]) => {
-  return queryBuilder.select({ recipeId: recipeIngredientTable.recipeId }).from(recipeIngredientTable)
-    .where(queryCondition(and(ingredientsOfRecipe, eqAny(recipeIngredientTable.ingredientId, ingredientIds))))
-}
-
 // Ingredients of the recipe among `ingredientIds`.
 const matchedOf = (ingredientIds: string[]) => {
   return aggregateSubquery(
@@ -98,17 +71,9 @@ const matchedOf = (ingredientIds: string[]) => {
 
 // Ingredients of the recipe neither among `ingredientIds` nor staples of the user.
 const missingOf = (ingredientIds: string[], userId: string) => {
-  const staple = queryBuilder.select({ ingredientId: userIngredientPreferenceTable.ingredientId })
-    .from(userIngredientPreferenceTable)
-    .where(queryCondition(and(
-      eq(userIngredientPreferenceTable.userId, userId),
-      eq(userIngredientPreferenceTable.ingredientId, recipeIngredientTable.ingredientId),
-      eq(userIngredientPreferenceTable.isStaple, true),
-    )))
-
   return aggregateSubquery(
     queryBuilder.select({ value: count() }).from(recipeIngredientTable)
-      .where(queryCondition(and(ingredientsOfRecipe, neAll(recipeIngredientTable.ingredientId, ingredientIds), notExists(staple))))
+      .where(queryCondition(and(ingredientsOfRecipe, neAll(recipeIngredientTable.ingredientId, ingredientIds), notExists(stapleOfLine(userId)))))
   )
 }
 
@@ -123,15 +88,13 @@ const recipeConditionOf = ({ dishTypeCodes, maxDifficulty, maxTotalDuration, min
 }
 
 // Conditions on the ingredients of the recipe.
-const ingredientConditionOf = ({ excludedAllergens, excludedIngredientIds, ingredientIds, maxDietRank, requiredIngredientIds = [] }: RecipeSearchCriteria) => {
+const ingredientConditionOf = ({ ingredientIds, requiredIngredientIds = [], ...preferences }: RecipeSearchCriteria) => {
   return and(
     ingredientIds === undefined ? undefined : exists(linesWith(ingredientIds)),
     ...requiredIngredientIds.map((ingredientId) => {
       return exists(linesWith([ingredientId]))
     }),
-    maxDietRank === undefined ? undefined : notExists(unsuitedLinesOf(maxDietRank)),
-    excludedAllergens === undefined ? undefined : notExists(allergenLinesOf(excludedAllergens)),
-    excludedIngredientIds === undefined ? undefined : notExists(linesWith(excludedIngredientIds)),
+    suitsPreferences(preferences),
   )
 }
 

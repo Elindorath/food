@@ -6,20 +6,18 @@ import { PageCursors } from '../common/api/page-cursors.ts'
 import { decimalSchema } from '../common/zod/decimal-schema.ts'
 import { durationSchema } from '../common/zod/duration-schema.ts'
 
+import { maxDietRankOf } from './food-preference-schema.ts'
 import { RecipeSearchRepository } from './recipe-search.repository.ts'
 import { toRecipeSummary } from './recipe-summary-selection.ts'
 
 import type { AsyncReturnType } from 'type-fest'
 
 import type { RecipeSort } from './recipe-search.repository.ts'
-import type { Diet, RecipeSearchPage, RecipeSearchQuery } from './recipe-search-schema.ts'
+import type { RecipeSearchPage, RecipeSearchQuery } from './recipe-search-schema.ts'
 
 type Criteria = Omit<RecipeSearchQuery, 'cursor' | 'limit' | 'sort'>
 
 type RecipeSearchRow = AsyncReturnType<RecipeSearchRepository['search']>[number]
-
-// Highest diet rank of the ingredients each diet accepts: 0 vegan, 1 vegetarian, 2 pescatarian.
-const MAX_DIET_RANK: { [D in Diet]: number } = { PESCATARIAN: 2, VEGAN: 0, VEGETARIAN: 1 }
 
 // The criteria set, keys sorted: the same search gives the same key whatever the order of its parameters.
 const searchKeyOf = (criteria: Criteria) => {
@@ -71,7 +69,7 @@ class RecipeSearchService {
     const searched = {
       ...filters,
       userId: principal.userId,
-      maxDietRank: diet === undefined ? undefined : MAX_DIET_RANK[diet],
+      maxDietRank: maxDietRankOf(diet),
       text: q,
     }
     const [rows, total] = await Promise.all([

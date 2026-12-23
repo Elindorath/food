@@ -17,6 +17,10 @@ const stubEmptyHomeApi = () => {
       return Response.json({ items: [], nextCursor: null })
     }
 
+    if (pathname === '/me/recipe-ideas' && request.method === 'GET') {
+      return Response.json({ items: [] })
+    }
+
     if (pathname === '/me/shopping-list' && request.method === 'GET') {
       return Response.json({ items: [], stocked: [] })
     }

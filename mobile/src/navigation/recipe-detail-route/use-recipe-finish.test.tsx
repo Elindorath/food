@@ -9,19 +9,19 @@ const CONSUMPTION_ID = '019b0f7e-0000-7000-8000-0000000000e1'
 const stockState = { inShoppingList: false, isStaple: false, missing: 0 }
 const UUID_V7 = /^[\da-f]{8}-[\da-f]{4}-7[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/u
 
+/** The body of the first consumption sent. */
+const consumptionBody = async (fetchStub: ReturnType<typeof stubApi>): Promise<unknown> => {
+  const [request] = fetchStub.mock.calls.flatMap(([call]) => {
+    return (call.method === 'POST' && call.url.endsWith('/stock-consumptions')) ? [call] : []
+  })
+
+  return request.clone().json()
+}
+
 /** Cooks the recipe, then presses « Terminer ». */
 const finishCooking = async () => {
   await fireEvent.press(await screen.findByText('Commencer la recette'))
   await fireEvent.press(screen.getByText('Terminer'))
-}
-
-/** The body of the first consumption sent. */
-const postedBody = async (fetchStub: ReturnType<typeof stubApi>): Promise<unknown> => {
-  const [request] = fetchStub.mock.calls.flatMap(([call]) => {
-    return call.method === 'POST' ? [call] : []
-  })
-
-  return request.clone().json()
 }
 
 /** Presses the star of `value` in « Comment c'était ? ». */
@@ -68,7 +68,7 @@ const stubConsumption = () => {
 }
 
 describe(useRecipeFinish, () => {
-  it('should ask for a review even when the stock holds none of the ingredients, and send nothing on « Ignorer »', async () => {
+  it('should ask for a review even when the stock holds none of the ingredients, and send neither review nor consumption on « Ignorer »', async () => {
     expect.assertions(3)
 
     const fetchStub = stubApi()
@@ -82,7 +82,7 @@ describe(useRecipeFinish, () => {
 
     await expect(screen.findByText('Commencer la recette')).resolves.toBeOnTheScreen()
     expect(fetchStub.mock.calls.some(([request]) => {
-      return request.method === 'POST' || (request.method === 'PUT' && request.url.endsWith('/rating'))
+      return request.url.endsWith('/stock-consumptions') || (request.method === 'PUT' && request.url.endsWith('/rating'))
     })).toBe(false)
   })
 
@@ -134,7 +134,7 @@ describe(useRecipeFinish, () => {
 
     await expect(screen.findByText('Stock mis à jour')).resolves.toBeOnTheScreen()
 
-    const body = await postedBody(fetchStub)
+    const body = await consumptionBody(fetchStub)
 
     expect(body).toMatchObject({ recipeId: RECIPE_ID, items: [{ ingredientId: FLOUR_ID, quantity: 250, unitCode: 'g' }] })
     expect(body).toHaveProperty('id', expect.stringMatching(UUID_V7))
@@ -161,7 +161,7 @@ describe(useRecipeFinish, () => {
     })
     const deletionUrl = new URL(deletion?.url ?? '')
 
-    await expect(postedBody(fetchStub)).resolves.toHaveProperty('id', deletionUrl.pathname.replace('/me/stock-consumptions/', ''))
+    await expect(consumptionBody(fetchStub)).resolves.toHaveProperty('id', deletionUrl.pathname.replace('/me/stock-consumptions/', ''))
     expect(screen.queryByText('Stock mis à jour')).not.toBeOnTheScreen()
     expect(screen.getByText('Commencer la recette')).toBeOnTheScreen()
   })

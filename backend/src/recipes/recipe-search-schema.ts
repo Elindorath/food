@@ -3,59 +3,28 @@ import * as z from 'zod'
 import { durationSchema } from '../common/zod/duration-schema.ts'
 import { paginationSchema } from '../common/zod/pagination-schema.ts'
 
+import { asList, foodPreferenceParameters, ingredientIdListSchema, MAX_INGREDIENT_IDS, sortedUnique } from './food-preference-schema.ts'
 import { recipeSummarySchema } from './recipe-summary-schema.ts'
 
 const MAX_SEARCH_LENGTH = 100
-const MAX_INGREDIENT_IDS = 20
 const MAX_DISH_TYPE_CODES = 20
 const MIN_DIFFICULTY = 1
 const MAX_DIFFICULTY = 5
 const MIN_RATING = 1
 const MAX_RATING = 5
 
-// A parameter sent once reaches the schema as a string, repeated as an array.
-const asList = (value: unknown) => {
-  return typeof value === 'string' ? [value] : value
-}
-
-// Sorted and without repeats, so that a cursor matches the same list in any order.
-const sortedUnique = <Value extends string>(values: Value[]) => {
-  return [...new Set(values)].toSorted((left, right) => {
-    return left.localeCompare(right)
-  })
-}
-
-// eslint-disable-next-line zod/prefer-tuple-over-array-length -- A range of lengths, not a fixed one.
-const ingredientIdListSchema = z.array(z.uuid()).min(1)
-  .max(MAX_INGREDIENT_IDS)
-  .transform(sortedUnique)
-
 // eslint-disable-next-line zod/prefer-tuple-over-array-length -- A range of lengths, not a fixed one.
 const dishTypeCodeListSchema = z.array(z.string().min(1)).min(1)
   .max(MAX_DISH_TYPE_CODES)
   .transform(sortedUnique)
 
-const allergenCodeSchema = z.enum(['GLUTEN', 'LACTOSE']).meta({ id: 'AllergenCode' })
-
-const dietSchema = z.enum(['VEGAN', 'VEGETARIAN', 'PESCATARIAN']).meta({
-  id: 'Diet',
-  description: 'VEGAN keeps the vegan recipes; VEGETARIAN the vegetarian ones, vegan included; PESCATARIAN the vegetarian ones and those with fish.',
-})
-
 const recipeSearchQuerySchema = paginationSchema.extend({
-  diet: dietSchema.optional().meta({
-    description: 'Keeps the recipes all of whose ingredients suit the diet; an ingredient of unknown diet suits none.',
-  }),
+  diet: foodPreferenceParameters.diet,
   dishTypeCodes: z.preprocess(asList, dishTypeCodeListSchema)
     .optional()
     .meta({ description: `Keeps the recipes of one of the dish types, ${MAX_DISH_TYPE_CODES} at most. Repeat the parameter for each code; an unknown code is left out.` }),
-  excludedAllergens: z.preprocess(asList, z.tuple([allergenCodeSchema], allergenCodeSchema)
-    .transform(sortedUnique))
-    .optional()
-    .meta({ description: 'Leaves out the recipes with an ingredient known to contain one of the allergens. Repeat the parameter for each code.' }),
-  excludedIngredientIds: z.preprocess(asList, ingredientIdListSchema)
-    .optional()
-    .meta({ description: `Leaves out the recipes with one of the ingredients, ${MAX_INGREDIENT_IDS} at most. Repeat the parameter for each id.` }),
+  excludedAllergens: foodPreferenceParameters.excludedAllergens,
+  excludedIngredientIds: foodPreferenceParameters.excludedIngredientIds,
   ingredientIds: z.preprocess(asList, ingredientIdListSchema)
     .optional()
     .meta({
@@ -102,10 +71,8 @@ const recipeSearchPageSchema = z.object({
   total: z.int().min(0),
 }).meta({ id: 'RecipeSearchPage' })
 
-type AllergenCode = z.output<typeof allergenCodeSchema>
-type Diet = z.output<typeof dietSchema>
 type RecipeSearchPage = z.output<typeof recipeSearchPageSchema>
 type RecipeSearchQuery = z.output<typeof recipeSearchQuerySchema>
 
 export { recipeSearchPageSchema, recipeSearchQuerySchema }
-export type { AllergenCode, Diet, RecipeSearchPage, RecipeSearchQuery }
+export type { RecipeSearchPage, RecipeSearchQuery }
