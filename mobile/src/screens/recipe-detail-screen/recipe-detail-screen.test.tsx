@@ -32,7 +32,8 @@ describe(RecipeDetailScreen, () => {
 
     expect(screen.getByText('32 min')).toBeOnTheScreen()
     expect(screen.getByText('Facile')).toBeOnTheScreen()
-    expect(screen.getByText('12')).toBeOnTheScreen()
+    // The servings, among the figures and in the Stepper of the ingredients.
+    expect(screen.getAllByText('12')).toHaveLength(2)
   })
 
   it('should render the ingredients and steps', async () => {

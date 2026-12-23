@@ -46,7 +46,7 @@ export type RecipeDetailControlsProps = {
   /** Closes « Recette terminée » without finishing. */
   readonly onFinishDismiss?: () => void;
 
-  /** Called once a day, a meal and the servings are chosen. */
+  /** Called once a day, a meal and the servings are chosen, for the planned meal if any. */
   readonly onPlan?: (slot: Slot, servings: number) => void;
 
   /** Unchecks every step, once confirmed. */
@@ -54,6 +54,9 @@ export type RecipeDetailControlsProps = {
 
   /** Starts cooking, or resumes it. */
   readonly onStartCooking?: () => void;
+
+  /** The next meal of the recipe: the footer says when, and « Replanifier » moves it. */
+  readonly plannedMeal?: Slot & { servings: number; };
   readonly servings?: number;
   readonly toast?: ScreenToast;
 
@@ -78,6 +81,7 @@ export const RecipeDetailControls = ({
   onPlan,
   onRestart,
   onStartCooking,
+  plannedMeal,
   servings = DEFAULT_SERVINGS,
   stepCount,
   toast,
@@ -155,6 +159,7 @@ export const RecipeDetailControls = ({
           }
         }
         onStartCooking={onStartCooking}
+        planned={plannedMeal}
         stepCount={stepCount}
       />
       {
@@ -167,7 +172,8 @@ export const RecipeDetailControls = ({
                 setIsPlanningVisible(false)
               }
             }
-            servings={servings}
+            planned={plannedMeal}
+            servings={plannedMeal?.servings ?? servings}
             today={Temporal.Now.plainDateISO()}
             topInset={topInset}
             visible={isPlanningVisible}

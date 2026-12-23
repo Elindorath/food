@@ -3,6 +3,7 @@ import { useState } from 'react'
 
 import { mealLabel } from '@/components/planning/planning'
 import { isRetryable } from '@/services/api/is-retryable'
+import { useNextMeal } from '@/services/api/use-next-meal'
 import { usePlanningChanges } from '@/services/api/use-planning-changes'
 import { formatWeekday } from '@/utils/formatters'
 
@@ -11,11 +12,18 @@ import type { I18n } from '@lingui/core'
 import type { ScreenToast } from '@/components/floating-toast'
 import type { Slot } from '@/components/planning/planning'
 
-/** Plans the recipe, then tells how it went in a Toast whose « Voir » calls onShowWeek with the planned day. */
+/** What the Toast tells once the API took it. */
+type Done = Slot & { isMoved: boolean; }
+
+/**
+ * Plans the recipe or moves its next meal, then tells how it went in a Toast whose « Voir » calls onShowWeek with the
+ * planned day.
+ */
 export const useRecipePlanning = (recipeId: string, onShowWeek: (date: Temporal.PlainDate) => void) => {
   const { i18n, t } = useLingui()
   const planning = usePlanningChanges()
-  const [planned, setPlanned] = useState<Slot>()
+  const nextMeal = useNextMeal(recipeId).data
+  const [planned, setPlanned] = useState<Done>()
 
   const toast = (): ScreenToast | undefined => {
     if (planning.error !== null) {
@@ -32,6 +40,7 @@ export const useRecipePlanning = (recipeId: string, onShowWeek: (date: Temporal.
     }
 
     const slot = formatPlannedSlot(i18n, planned)
+    const message = planned.isMoved ? t`Repas déplacé : ${slot}` : t`Ajoutée au planning : ${slot}`
 
     return {
       action: {
@@ -40,21 +49,31 @@ export const useRecipePlanning = (recipeId: string, onShowWeek: (date: Temporal.
           onShowWeek(planned.date)
         },
       },
-      message: t`Ajoutée au planning : ${slot}`,
+      message,
       variant: 'success',
     }
   }
 
   return {
+    nextMeal,
     toast: toast(),
     dismissToast: () => {
       planning.dismissError()
       setPlanned(undefined)
     },
+
+
+    /** Moves the next meal, or plans a new one without it. */
     plan: (slot: Slot, servings: number) => {
-      planning.plan({ recipeId, ...slot, servings }, () => {
-        setPlanned(slot)
-      })
+      const onDone = () => {
+        setPlanned({ ...slot, isMoved: nextMeal !== undefined })
+      }
+
+      if (nextMeal === undefined) {
+        planning.plan({ recipeId, ...slot, servings }, onDone)
+      } else {
+        planning.change(nextMeal.id, { ...slot, servings }, onDone)
+      }
     },
   }
 }

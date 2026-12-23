@@ -64,10 +64,11 @@ const draftOf = (item: ShoppingItem | undefined, i18n: I18n): Draft => {
   return { quantity: quantity === undefined ? '' : formatQuantity(i18n, quantity), unitCode: item?.added?.unitCode }
 }
 
-/** The quantity of an item added by hand only, the meals an item is for, and its removal. */
+/** The quantity of an item added by hand only, the meals and recipes an item is for, and its removal. */
 const ShoppingItemDetails = ({ draft, item, onChangeDraft, onCommit, onOpenUnits, onRemove, units }: ShoppingItemDetailsProps) => {
   const { i18n, t } = useLingui()
   const usedIn = t`Utilisé dans`
+  const { recipeNeeds = [] } = item
   const unit = units.find(({ code }) => {
     return code === draft.unitCode
   })
@@ -75,7 +76,7 @@ const ShoppingItemDetails = ({ draft, item, onChangeDraft, onCommit, onOpenUnits
   return (
     <View style={styles.item}>
       {
-        item.usages.length === 0 && (
+        item.usages.length === 0 && recipeNeeds.length === 0 && (
           <View style={styles.quantity}>
             <View style={styles.quantityField}>
               <Input
@@ -98,7 +99,7 @@ const ShoppingItemDetails = ({ draft, item, onChangeDraft, onCommit, onOpenUnits
         )
       }
       {
-        item.usages.length > 0 && (
+        (item.usages.length > 0 || recipeNeeds.length > 0) && (
           <View>
             <Text accessibilityLabel={usedIn} accessibilityRole="header" textColor="secondary" variant="captionStrong">
               {usedIn.toLocaleUpperCase(i18n.locale)}
@@ -112,6 +113,19 @@ const ShoppingItemDetails = ({ draft, item, onChangeDraft, onCommit, onOpenUnits
                     showDivider
                   >
                     {formatUsage(i18n, usage)}
+                  </ListItem>
+                )
+              })
+            }
+            {
+              recipeNeeds.map((need) => {
+                return (
+                  <ListItem
+                    key={need.recipeId}
+                    value={formatItemQuantity(i18n, { quantity: need.quantity, unitCode: item.unitCode }, units)}
+                    showDivider
+                  >
+                    {need.recipeTitle}
                   </ListItem>
                 )
               })

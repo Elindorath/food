@@ -113,6 +113,19 @@ describe(ShoppingListScreen, () => {
     expect(screen.queryByLabelText('Quantité')).toBeNull()
   })
 
+  it('should list the recipes an item was added from, with their quantity and no date', async () => {
+    expect.assertions(3)
+
+    const recipeNeeds = [{ recipeId: 'r1', quantity: 2, recipeTitle: 'Ratatouille' }]
+
+    await render(<ShoppingListScreen items={[{ ...tomatoes, recipeNeeds, usages: [] }]} units={units} until={until} />)
+    await fireEvent(screen.getByRole('checkbox', { name: /Tomates/u }), 'longPress')
+
+    expect(screen.getByText('Ratatouille')).toBeOnTheScreen()
+    expect(screen.getByText('2')).toBeOnTheScreen()
+    expect(screen.queryByLabelText('Quantité')).toBeNull()
+  })
+
   it('should write the quantity of an item added by hand once it has a unit', async () => {
     expect.assertions(2)
 

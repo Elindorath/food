@@ -6,6 +6,7 @@ import { listMyRecipesQueryKey } from './gen/hooks/useListMyRecipes'
 import { toRecipePatch } from './to-recipe-patch'
 import { planningWeeksKey } from './use-planning-week'
 import { recipeSearchesKey } from './use-recipe-search'
+import { refreshShoppingLists } from './use-shopping-list'
 import { requireEtag, versionedRecipeQueryOptions } from './versioned-recipe'
 
 import type { RecipeFormData } from '@/components/recipe/recipe-form'
@@ -48,6 +49,7 @@ export const useRecipeUpdate = (recipeId: string, onUpdated: () => void) => {
         queryClient.invalidateQueries({ queryKey: listMyRecipesQueryKey() }),
         queryClient.invalidateQueries({ queryKey: recipeSearchesKey }),
         queryClient.invalidateQueries({ queryKey: planningWeeksKey }),
+        refreshShoppingLists(queryClient),
       ])
       onUpdated()
     },

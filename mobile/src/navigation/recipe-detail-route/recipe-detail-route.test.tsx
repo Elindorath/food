@@ -11,11 +11,21 @@ import { API_URL, AUTHOR_ID, EGG_ID, FLOUR_ID, notFoundResponse, recipe, RECIPE_
 
 const OTHER_USER_ID = '019b0f7e-0000-7000-8000-0000000000a2'
 const MEAL_ID = '019b0f7e-0000-7000-8000-0000000000d1'
+const SESSION_ID = '019b0f7e-0000-7000-8000-0000000000e1'
 
 const deleteRecipe = async () => {
   await fireEvent.press(await screen.findByLabelText('Actions sur la recette'))
   await fireEvent.press(screen.getByText('Supprimer la recette'))
   await fireEvent.press(screen.getByText('Supprimer'))
+}
+
+/** The requests sent with `method` to a path holding `path`. */
+const requestsTo = (fetchStub: ReturnType<typeof stubApi>, method: string, path: string) => {
+  return fetchStub.mock.calls.flatMap(([request]) => {
+    const { pathname } = new URL(request.url)
+
+    return (request.method === method && pathname.includes(path)) ? [request] : []
+  })
 }
 
 describe(RecipeDetailRoute, () => {
@@ -223,5 +233,114 @@ describe(RecipeDetailRoute, () => {
         return url.pathname === '/me/meal-plan-entries' && url.searchParams.get('from') === startOfWeek(today).toString()
       })).toBe(true)
     })
+  })
+
+  it('should scale the quantities to the servings chosen, and read the stock for them', async () => {
+    expect.hasAssertions()
+
+    const fetchStub = stubApi()
+
+    await renderDetail()
+    await screen.findByText('Farine')
+    await fireEvent.press(screen.getByLabelText('Augmenter'))
+    await fireEvent.press(screen.getByLabelText('Augmenter'))
+
+    await expect(screen.findByText('375')).resolves.toBeOnTheScreen()
+    expect(screen.getByText('4 ½')).toBeOnTheScreen()
+
+    await waitFor(() => {
+      expect(requestsTo(fetchStub, 'GET', '/me/recipe-stock/').some((request) => {
+        const { searchParams: searchParameters } = new URL(request.url)
+
+        return searchParameters.get('servings') === '6'
+      })).toBe(true)
+    })
+  })
+
+  it('should show the servings of the cooking session in progress, without changing them', async () => {
+    expect.assertions(2)
+
+    stubApi({
+      [`GET /me/recipes/${RECIPE_ID}/cooking-session`]: () => {
+        return Response.json({
+          id: SESSION_ID,
+          recipeId: RECIPE_ID,
+          abandonedAt: null,
+          checkedIngredientIds: [],
+          checkedStepPositions: [0],
+          finishedAt: null,
+          recipeVersion: 1,
+          servings: 6,
+        })
+      },
+    })
+
+    await renderDetail()
+
+    await expect(screen.findByText('375')).resolves.toBeOnTheScreen()
+    expect(screen.getByLabelText('Augmenter')).toBeDisabled()
+  })
+
+  it('should say what the stock covers of each ingredient, then add what it lacks to the shopping list', async () => {
+    expect.hasAssertions()
+
+    const fetchStub = stubApi({
+      [`GET /me/recipe-stock/${RECIPE_ID}`]: () => {
+        return Response.json({
+          items: [
+            { ingredientId: FLOUR_ID, name: 'Farine', inShoppingList: false, inStock: 175, isStaple: false, missing: 75, needed: 250, take: 175, unitCode: 'g' },
+            { ingredientId: EGG_ID, name: 'Œuf', inShoppingList: false, inStock: 6, isStaple: false, missing: 0, needed: 3, take: 3, unitCode: 'piece' },
+          ],
+        })
+      },
+      'PUT /me/shopping-list/recipe-needs': () => {
+        return new Response(null, { status: 204 })
+      },
+    })
+
+    await renderDetail()
+
+    await expect(screen.findByText('Manque 75 g')).resolves.toBeOnTheScreen()
+    expect(screen.getByText('En stock')).toBeOnTheScreen()
+    expect(screen.getByText('1 manquant sur 2')).toBeOnTheScreen()
+
+    await fireEvent.press(screen.getByText('Ajouter 1 manquant aux courses'))
+
+    await expect(screen.findByText('1 ingrédient ajouté aux courses')).resolves.toBeOnTheScreen()
+
+    const [write] = requestsTo(fetchStub, 'PUT', '/recipe-needs')
+    const body: unknown = await write.json()
+
+    expect(body).toMatchObject({ recipeId: RECIPE_ID, items: [{ ingredientId: FLOUR_ID, quantity: 75, unitCode: 'g' }] })
+  })
+
+  it('should say when the recipe is planned, then move that meal from « Replanifier »', async () => {
+    expect.hasAssertions()
+
+    const date = Temporal.Now.plainDateISO().add({ days: 2 })
+    const entry = { id: MEAL_ID, date: date.toString(), recipe: { ...recipe, ratingAverage: null, ratingCount: 0 }, recipeArchived: false, servings: 2, slot: 'DINNER' }
+    const fetchStub = stubApi({
+      [`PATCH /me/meal-plan-entries/${MEAL_ID}`]: () => {
+        return Response.json({ ...entry, slot: 'LUNCH' })
+      },
+      'GET /me/meal-plan-entries': () => {
+        return Response.json({ items: [entry], nextCursor: null })
+      },
+    })
+
+    await renderDetail()
+
+    await expect(screen.findByText(/^Prévue .+, soir$/u)).resolves.toBeOnTheScreen()
+
+    await fireEvent.press(screen.getByText('Replanifier'))
+    await fireEvent.press(screen.getByRole('tab', { name: 'Midi' }))
+    await fireEvent.press(screen.getByText('Enregistrer'))
+
+    await expect(screen.findByText(/^Repas déplacé : .+, midi$/u)).resolves.toBeOnTheScreen()
+
+    const [move] = requestsTo(fetchStub, 'PATCH', '/me/meal-plan-entries/')
+    const body: unknown = await move.json()
+
+    expect(body).toMatchObject({ date: date.toString(), servings: 2, slot: 'LUNCH' })
   })
 })

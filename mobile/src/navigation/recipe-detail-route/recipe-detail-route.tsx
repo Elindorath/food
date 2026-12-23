@@ -9,13 +9,16 @@ import { useRecipeDetail } from '@/services/api/use-recipe-detail'
 
 import type { RootStackParameterList } from '../types'
 
-import { useCooking } from './use-cooking'
 import { useRecipePlanning } from './use-recipe-planning'
 import { useReviews } from './use-reviews'
+import { useShownRecipe } from './use-shown-recipe'
 
 import type { NativeStackScreenProps } from '@react-navigation/native-stack'
 
-/** The recipe and its reviews, cooked from it, planned from it, and edited or deleted by its author. */
+/**
+ * The recipe for the servings chosen, with what the stock covers of it and its next meal; cooked from it, planned from
+ * it, its missing ingredients added to the shopping list, and edited or deleted by its author.
+ */
 export const RecipeDetailRoute = ({ navigation, route }: NativeStackScreenProps<RootStackParameterList, 'recipeDetail'>) => {
   const { t } = useLingui()
   const { authorId, detail, failedQueries, isNotFound, versioned } = useRecipeDetail(route.params.recipeId)
@@ -27,7 +30,9 @@ export const RecipeDetailRoute = ({ navigation, route }: NativeStackScreenProps<
     navigation.popTo('tabs', { params: { weekOf: date.toString() }, screen: 'planning' })
   })
   const reviews = useReviews(route.params.recipeId)
-  const cooking = useCooking(route.params.recipeId, versioned, reviews)
+  const shown = useShownRecipe(route.params.recipeId, { detail, reviews, versioned }, () => {
+    navigation.popTo('tabs', { screen: 'shoppingList' })
+  })
 
   if (detail === undefined) {
     return (
@@ -42,17 +47,19 @@ export const RecipeDetailRoute = ({ navigation, route }: NativeStackScreenProps<
   return (
     <RecipeDetailScreen
       {...detail}
-      finished={cooking.finishing.finished}
-      isFinishing={cooking.finishing.isReading}
-      mode={cooking.mode}
+      finished={shown.cooking.finishing.finished}
+      ingredients={shown.ingredients}
+      isFinishing={shown.cooking.finishing.isReading}
+      isServingsLocked={shown.isServingsLocked}
+      missingCount={shown.missingCount}
+      mode={shown.cooking.mode}
       onBack={navigation.goBack}
-      onComplete={cooking.finishing.complete}
+      onComplete={shown.cooking.finishing.complete}
       onDelete={isAuthor ? recipeDeletion.delete : undefined}
       onDismissToast={
         () => {
           recipeDeletion.dismissError()
-          cooking.dismissError()
-          cooking.finishing.dismissToast()
+          shown.dismissToast()
           planning.dismissToast()
           reviews.dismissError()
         }
@@ -64,24 +71,28 @@ export const RecipeDetailRoute = ({ navigation, route }: NativeStackScreenProps<
             }
           : undefined
       }
-      onExitCooking={cooking.exit}
+      onExitCooking={shown.cooking.exit}
       onFinish={
         () => {
-          cooking.finishing.finish(detail.servings)
+          shown.cooking.finishing.finish(shown.servings ?? detail.servings)
         }
       }
-      onFinishDismiss={cooking.finishing.dismissSheet}
+      onFinishDismiss={shown.cooking.finishing.dismissSheet}
       onPlan={planning.plan}
-      onProgressChange={cooking.change}
-      onRestart={cooking.restart}
+      onProgressChange={shown.cooking.change}
+      onRestart={shown.cooking.restart}
       onReview={reviews.review}
-      onStartCooking={cooking.start}
-      progress={cooking.progress}
+      onServingsChange={shown.chooseServings}
+      onStartCooking={shown.cooking.start}
+      plannedMeal={planning.nextMeal}
+      progress={shown.cooking.progress}
       rating={reviews.reviews?.average}
       reviews={reviews.reviews}
+      servings={shown.servings}
+      shoppingAction={shown.shoppingAction}
       toast={
         recipeDeletion.error === null
-          ? (reviews.toast ?? cooking.toast ?? planning.toast)
+          ? (reviews.toast ?? shown.toast ?? planning.toast)
           : {
               message: isRetryable(recipeDeletion.error)
                 ? t`Suppression impossible. Vérifiez la connexion et réessayez.`

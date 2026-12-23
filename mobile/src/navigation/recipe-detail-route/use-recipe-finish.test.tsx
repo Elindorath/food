@@ -6,6 +6,7 @@ import { EGG_ID, FLOUR_ID, notFoundResponse, RECIPE_ID, renderDetail, stubApi } 
 import { useRecipeFinish } from './use-recipe-finish'
 
 const CONSUMPTION_ID = '019b0f7e-0000-7000-8000-0000000000e1'
+const stockState = { inShoppingList: false, isStaple: false, missing: 0 }
 const UUID_V7 = /^[\da-f]{8}-[\da-f]{4}-7[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/u
 
 /** Cooks the recipe, then presses « Terminer ». */
@@ -45,14 +46,15 @@ const ratingBody = async (fetchStub: ReturnType<typeof stubApi>): Promise<unknow
   return request.clone().json()
 }
 
-/** Stubs the API with flour and two of the three eggs of the recipe in the stock, and accepts their consumption and its cancellation. */
+/** Stubs the API with flour and two of the three eggs of the recipe in the stock, no sugar, and accepts their consumption and its cancellation. */
 const stubConsumption = () => {
   return stubApi({
     [`GET /me/recipe-stock/${RECIPE_ID}`]: () => {
       return Response.json({
         items: [
-          { ingredientId: FLOUR_ID, name: 'Farine', inStock: 1_000, needed: 250, take: 250, unitCode: 'g' },
-          { ingredientId: EGG_ID, name: 'Œuf', inStock: 2, needed: 3, take: 2, unitCode: 'piece' },
+          { ...stockState, ingredientId: FLOUR_ID, name: 'Farine', inStock: 1_000, needed: 250, take: 250, unitCode: 'g' },
+          { ...stockState, ingredientId: EGG_ID, name: 'Œuf', inStock: 2, missing: 1, needed: 3, take: 2, unitCode: 'piece' },
+          { ...stockState, ingredientId: 'sugar', name: 'Sucre', inStock: 0, missing: 100, needed: 100, take: 0, unitCode: 'g' },
         ],
       })
     },
@@ -185,7 +187,7 @@ describe(useRecipeFinish, () => {
 
     stubApi({
       [`GET /me/recipe-stock/${RECIPE_ID}`]: () => {
-        return Response.json({ items: [{ ingredientId: FLOUR_ID, name: 'Farine', inStock: 1_000, needed: 250, take: 250, unitCode: 'g' }] })
+        return Response.json({ items: [{ ...stockState, ingredientId: FLOUR_ID, name: 'Farine', inStock: 1_000, needed: 250, take: 250, unitCode: 'g' }] })
       },
       'POST /me/stock-consumptions': () => {
         return notFoundResponse()

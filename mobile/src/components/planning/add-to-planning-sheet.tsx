@@ -20,6 +20,9 @@ export type AddToPlanningSheetProps = {
   readonly today: Temporal.PlainDate;
   readonly visible: boolean;
   readonly bottomInset?: number;
+
+  /** A meal already planned: the sheet opens on it to move it, as « Replanifier ». */
+  readonly planned?: Slot;
   readonly topInset?: number;
 }
 
@@ -33,11 +36,11 @@ type Choice = Slot & {
 const MAX_SERVINGS = 100
 const MIN_SERVINGS = 1
 
-/** The day, the meal and the servings of a recipe to plan; each opening starts over on today's dinner. */
-export const AddToPlanningSheet = ({ bottomInset, onAdd, onDismiss, servings, today, topInset, visible }: AddToPlanningSheetProps) => {
+/** The day, the meal and the servings of a recipe to plan; each opening starts over on today's dinner, or on the planned meal. */
+export const AddToPlanningSheet = ({ bottomInset, onAdd, onDismiss, planned, servings, today, topInset, visible }: AddToPlanningSheetProps) => {
   const { i18n, t } = useLingui()
   const [choice, setChoice] = useState(() => {
-    return initialChoice(today, servings)
+    return initialChoice(planned ?? { date: today, meal: 'dinner' }, servings)
   })
   const [wasVisible, setWasVisible] = useState(visible)
 
@@ -45,7 +48,7 @@ export const AddToPlanningSheet = ({ bottomInset, onAdd, onDismiss, servings, to
     setWasVisible(visible)
 
     if (visible) {
-      setChoice(initialChoice(today, servings))
+      setChoice(initialChoice(planned ?? { date: today, meal: 'dinner' }, servings))
     }
   }
 
@@ -59,7 +62,7 @@ export const AddToPlanningSheet = ({ bottomInset, onAdd, onDismiss, servings, to
         [
           { label: t`Annuler`, onPress: onDismiss },
           {
-            label: t`Ajouter`,
+            label: planned === undefined ? t`Ajouter` : t`Enregistrer`,
             onPress: () => {
               onDismiss()
               onAdd({ date: choice.date, meal: choice.meal }, choice.servings)
@@ -69,7 +72,7 @@ export const AddToPlanningSheet = ({ bottomInset, onAdd, onDismiss, servings, to
       }
       bottomInset={bottomInset}
       onDismiss={onDismiss}
-      title={t`Ajouter au planning`}
+      title={planned === undefined ? t`Ajouter au planning` : t`Replanifier`}
       topInset={topInset}
       visible={visible}
     >
@@ -142,8 +145,8 @@ export const AddToPlanningSheet = ({ bottomInset, onAdd, onDismiss, servings, to
   )
 }
 
-const initialChoice = (today: Temporal.PlainDate, servings: number): Choice => {
-  return { date: today, meal: 'dinner', servings, weekStart: startOfWeek(today) }
+const initialChoice = ({ date, meal }: Slot, servings: number): Choice => {
+  return { date, meal, servings, weekStart: startOfWeek(date) }
 }
 
 const styles = StyleSheet.create({
