@@ -19,7 +19,7 @@ class RecipeSearchController {
   }
 
   @Get()
-  @ApiOperation({ operationId: 'searchRecipes', summary: 'Search the recipes whose title resembles a text or whose title or description contains it, and that have one of the given ingredients' })
+  @ApiOperation({ operationId: 'searchRecipes', summary: 'Search the live recipes by text, ingredients and filters' })
   @ApiResponse({ standardSchema: recipeSearchPageSchema, status: HttpStatus.OK })
   @ApiResponse({ standardSchema: validationProblemSchema, status: HttpStatus.UNPROCESSABLE_ENTITY })
   @SerializeOptions({ schema: recipeSearchPageSchema })

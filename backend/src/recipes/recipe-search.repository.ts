@@ -1,7 +1,8 @@
 import { Injectable } from '@nestjs/common'
 import { add } from 'drizzle-pg-dialect/arithmetic/arithmetic'
 import { asc, desc, sortKeys } from 'drizzle-pg-dialect/asc-desc/asc-desc'
-import { eq, gt, lt } from 'drizzle-pg-dialect/comparison/comparison'
+import { Decimal } from 'drizzle-pg-dialect/columns/decimal-columns'
+import { eq, gt, gte, lt, lte } from 'drizzle-pg-dialect/comparison/comparison'
 import { count } from 'drizzle-pg-dialect/count/count'
 import { eqAny, neAll } from 'drizzle-pg-dialect/eq-any/eq-any'
 import { exists, notExists } from 'drizzle-pg-dialect/exists/exists'
@@ -28,17 +29,19 @@ import type { SQL } from 'drizzle-orm'
 
 type Condition = SQL<boolean | null>
 
-/*
- * At least one of `ingredientIds` and `text`. `maxDietRank`, `excludedAllergens` and `excludedIngredientIds` only
- * leave recipes out.
- */
+// Every criterion is optional; without any, the search reads every live recipe.
 type RecipeSearchCriteria = {
-  ingredientIds: string[] | undefined;
-  text: string | undefined;
   userId: string;
+  dishTypeCodes?: string[] | undefined;
   excludedAllergens?: string[] | undefined;
   excludedIngredientIds?: string[] | undefined;
+  ingredientIds?: string[] | undefined;
   maxDietRank?: number | undefined;
+  maxDifficulty?: number | undefined;
+  maxTotalDuration?: Temporal.Duration | undefined;
+  minRating?: number | undefined;
+  requiredIngredientIds?: string[] | undefined;
+  text?: string | undefined;
 }
 
 type RecipeSearchPosition =
@@ -109,19 +112,41 @@ const missingOf = (ingredientIds: string[], userId: string) => {
   )
 }
 
+// Conditions of the recipe itself: dish type, duration, difficulty and rating.
+const recipeConditionOf = ({ dishTypeCodes, maxDifficulty, maxTotalDuration, minRating }: RecipeSearchCriteria) => {
+  return and(
+    dishTypeCodes === undefined ? undefined : eqAny(recipeTable.dishTypeCode, dishTypeCodes),
+    maxTotalDuration === undefined ? undefined : lte(totalDuration, maxTotalDuration),
+    maxDifficulty === undefined ? undefined : lte(recipeTable.difficulty, maxDifficulty),
+    minRating === undefined ? undefined : gte(averageRating, new Decimal(minRating)),
+  )
+}
+
+// Conditions on the ingredients of the recipe.
+const ingredientConditionOf = ({ excludedAllergens, excludedIngredientIds, ingredientIds, maxDietRank, requiredIngredientIds = [] }: RecipeSearchCriteria) => {
+  return and(
+    ingredientIds === undefined ? undefined : exists(linesWith(ingredientIds)),
+    ...requiredIngredientIds.map((ingredientId) => {
+      return exists(linesWith([ingredientId]))
+    }),
+    maxDietRank === undefined ? undefined : notExists(unsuitedLinesOf(maxDietRank)),
+    excludedAllergens === undefined ? undefined : notExists(allergenLinesOf(excludedAllergens)),
+    excludedIngredientIds === undefined ? undefined : notExists(linesWith(excludedIngredientIds)),
+  )
+}
+
 /*
  * Without a text, `score` is that of an empty text, the same for every recipe; without ingredients, `matched` is 0
  * and `missing` counts every ingredient but the staples. Neither then sorts nor filters.
  */
-const searchOf = ({ userId, excludedAllergens, excludedIngredientIds, ingredientIds, maxDietRank, text }: RecipeSearchCriteria) => {
+const searchOf = (criteria: RecipeSearchCriteria) => {
+  const { userId, ingredientIds, text } = criteria
   const chosen = ingredientIds ?? []
   const condition = and(
     isNull(recipeTable.deletedAt),
     text === undefined ? undefined : textMatchOf(text),
-    ingredientIds === undefined ? undefined : exists(linesWith(chosen)),
-    maxDietRank === undefined ? undefined : notExists(unsuitedLinesOf(maxDietRank)),
-    excludedAllergens === undefined ? undefined : notExists(allergenLinesOf(excludedAllergens)),
-    excludedIngredientIds === undefined ? undefined : notExists(linesWith(excludedIngredientIds)),
+    recipeConditionOf(criteria),
+    ingredientConditionOf(criteria),
   )
 
   return {
@@ -155,8 +180,8 @@ class RecipeSearchRepository {
 
   /*
    * Live recipes whose title resembles `text` or whose title or description contains it, case and accents ignored,
-   * that have at least one of `ingredientIds` and that none of the exclusions leaves out, after `after`, which has the
-   * position of a row of the same `sort`:
+   * that have at least one of `ingredientIds` and all of `requiredIngredientIds`, and that no other criterion leaves
+   * out, after `after`, which has the position of a row of the same `sort`:
    * - RELEVANCE: by decreasing number of `ingredientIds` in the recipe, then by increasing number of missing ones,
    *   then by decreasing word similarity of `text` in the title, then by title;
    * - DURATION: by increasing preparation and cooking duration;

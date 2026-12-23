@@ -43,6 +43,8 @@ const EGG_ALLERGEN = 'search-egg'
 
 const EGG_ALLERGEN_ID = '019b0f7e-0000-7000-8000-0000000d0001'
 
+const SEARCH_DESSERT = 'SEARCH_DESSERT'
+
 // Salt is a staple of the user.
 const INGREDIENTS_OF = {
   [BLANQUETTE.id]: [ONION, BACON],
@@ -73,6 +75,7 @@ const idsOf = (rows: Array<{ id: string; }>) => {
 /*
  * Total durations: carbonara 25 min, crème brûlée 60 min, blanquette 150 min, salad 25 min.
  * Average ratings: crème brûlée 5, carbonara 3; the others have none.
+ * Difficulties: crème brûlée 4, blanquette 3, the others 2. The crème brûlée is a dessert, the others pasta.
  */
 const insertRecipes = async (drizzleService: DrizzleService) => {
   const transactions = new Transactions(drizzleService)
@@ -101,11 +104,14 @@ const insertRecipes = async (drizzleService: DrizzleService) => {
 
     await current.insert(userTable).values(insertValues(userTable, [{ id: USER }]))
     // Code and rank differ from those of the other e2e files, whose transactions run at the same time.
-    await current.insert(dishTypeTable).values(insertValues(dishTypeTable, [{ code: 'PASTA', label: 'Pasta', rank: 220 }]))
+    await current.insert(dishTypeTable).values(insertValues(dishTypeTable, [
+      { code: 'PASTA', label: 'Pasta', rank: 220 },
+      { code: SEARCH_DESSERT, label: 'Search dessert', rank: 221 },
+    ]))
     await current.insert(recipeTable).values(insertValues(recipeTable, [
       { ...recipe, ...CARBONARA, cookDuration: minutes(10), prepDuration: minutes(15) },
-      { ...recipe, ...CREME_BRULEE, cookDuration: minutes(40), prepDuration: minutes(20) },
-      { ...recipe, ...BLANQUETTE, cookDuration: minutes(120), description: 'Mijotée à la crème', prepDuration: minutes(30) },
+      { ...recipe, ...CREME_BRULEE, cookDuration: minutes(40), difficulty: 4, dishTypeCode: SEARCH_DESSERT, prepDuration: minutes(20) },
+      { ...recipe, ...BLANQUETTE, cookDuration: minutes(120), description: 'Mijotée à la crème', difficulty: 3, prepDuration: minutes(30) },
       { ...recipe, ...CARBONARA_SALAD, cookDuration: minutes(5), prepDuration: minutes(20) },
       { ...recipe, ...DELETED, deletedAt: Temporal.Instant.from('2026-12-01T00:00:00Z') },
     ]))
@@ -215,6 +221,12 @@ describe(RecipeSearchRepository, () => {
       { name: 'a diet, leaving out the ingredients of unknown diet', criteria: { ...byText('e'), maxDietRank: 3 }, found: [CARBONARA.id, CREME_BRULEE.id, BLANQUETTE.id] },
       { name: 'an allergen', criteria: { ...byText('e'), excludedAllergens: [EGG_ALLERGEN] }, found: [BLANQUETTE.id] },
       { name: 'an ingredient', criteria: { ...byText('e'), excludedIngredientIds: [TOMATO] }, found: [CARBONARA.id, CREME_BRULEE.id, BLANQUETTE.id] },
+      { name: 'nothing, without text nor ingredients', criteria: { userId: USER }, found: [CARBONARA.id, CARBONARA_SALAD.id, CREME_BRULEE.id, BLANQUETTE.id] },
+      { name: 'a dish type', criteria: { userId: USER, dishTypeCodes: [SEARCH_DESSERT] }, found: [CREME_BRULEE.id] },
+      { name: 'a maximal duration, reached included', criteria: { userId: USER, maxTotalDuration: minutes(60) }, found: [CARBONARA.id, CARBONARA_SALAD.id, CREME_BRULEE.id] },
+      { name: 'a maximal difficulty, reached included', criteria: { userId: USER, maxDifficulty: 3 }, found: [CARBONARA.id, CARBONARA_SALAD.id, BLANQUETTE.id] },
+      { name: 'a minimal rating, leaving out the unrated recipes', criteria: { userId: USER, minRating: 3 }, found: [CARBONARA.id, CREME_BRULEE.id] },
+      { name: 'required ingredients, all of them', criteria: { userId: USER, requiredIngredientIds: [EGG, BACON] }, found: [CARBONARA.id, CARBONARA_SALAD.id] },
     ])('should leave out the recipes excluded by $name', async ({ criteria, found }, { drizzleService }) => {
       expect.assertions(1)
 
@@ -230,6 +242,7 @@ describe(RecipeSearchRepository, () => {
       { name: 'ingredients', criteria: byIngredients(EGG, BACON) },
       { name: 'a text and ingredients', criteria: { ...byIngredients(EGG), text: 'e' } },
       { name: 'a text and exclusions', criteria: { ...byText('e'), excludedIngredientIds: [TOMATO], maxDietRank: 3 } },
+      { name: 'filters only', criteria: { userId: USER, maxDifficulty: 4, requiredIngredientIds: [EGG] } },
     ].flatMap((search) => {
       return (['DURATION', 'RATING', 'RELEVANCE'] as const).map((sort) => {
         return { ...search, sort }
@@ -249,6 +262,7 @@ describe(RecipeSearchRepository, () => {
       { name: 'a text', count: 2, criteria: byText('carbonarra') },
       { name: 'ingredients', count: 3, criteria: byIngredients(EGG) },
       { name: 'ingredients and exclusions', count: 1, criteria: { ...byIngredients(BACON), excludedAllergens: [EGG_ALLERGEN] } },
+      { name: 'filters only', count: 3, criteria: { userId: USER, dishTypeCodes: ['PASTA'] } },
     ])('should count the live recipes the search by $name reads', async ({ count, criteria }, { drizzleService }) => {
       expect.assertions(1)
 

@@ -19,10 +19,15 @@ type SearchRecipesOptions = {
   cursor?: string;
   limit?: number;
   diet?: DietKey;
+  dishTypeCodes?: string[];
   excludedAllergens?: [AllergenCodeKey, ...AllergenCodeKey[]];
   excludedIngredientIds?: string[];
   ingredientIds?: string[];
+  maxDifficulty?: number;
+  maxTotalDuration?: string;
+  minRating?: number;
   q?: string;
+  requiredIngredientIds?: string[];
   sort?: RecipeSortKey;
 });
   headers?: never;
