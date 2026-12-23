@@ -73,6 +73,10 @@ msgstr "{days, plural, one {# jour avant la date} other {# jours avant la date}}
 msgid "{days, plural, one {# jour} other {# jours}}"
 msgstr "{days, plural, one {# jour} other {# jours}}"
 
+#: src/components/recipe/photo-source-sheet.tsx:54
+msgid "{device, select, android {Autorisez l’appareil photo pour Food dans les paramètres de l’appareil.} ipad {Autorisez l’appareil photo pour Food dans les réglages de l’iPad.} iphone {Autorisez l’appareil photo pour Food dans les réglages de l’iPhone.} other {Autorisez l’appareil photo pour Food dans les réglages de l’appareil.}}"
+msgstr "{device, select, android {Autorisez l’appareil photo pour Food dans les paramètres de l’appareil.} ipad {Autorisez l’appareil photo pour Food dans les réglages de l’iPad.} iphone {Autorisez l’appareil photo pour Food dans les réglages de l’iPhone.} other {Autorisez l’appareil photo pour Food dans les réglages de l’appareil.}}"
+
 #: src/screens/reminders-screen/reminders-screen.tsx:73
 msgid "{device, select, android {Autorisez les notifications de Food dans les paramètres de l’appareil pour recevoir les rappels.} ipad {Autorisez les notifications de Food dans les réglages de l’iPad pour recevoir les rappels.} iphone {Autorisez les notifications de Food dans les réglages de l’iPhone pour recevoir les rappels.} other {Autorisez les notifications de Food dans les réglages de l’appareil pour recevoir les rappels.}}"
 msgstr "{device, select, android {Autorisez les notifications de Food dans les paramètres de l’appareil pour recevoir les rappels.} ipad {Autorisez les notifications de Food dans les réglages de l’iPad pour recevoir les rappels.} iphone {Autorisez les notifications de Food dans les réglages de l’iPhone pour recevoir les rappels.} other {Autorisez les notifications de Food dans les réglages de l’appareil pour recevoir les rappels.}}"
@@ -80,6 +84,10 @@ msgstr "{device, select, android {Autorisez les notifications de Food dans les p
 #: src/screens/reminders-screen/reminders-screen.tsx:68
 msgid "{device, select, android {Ouvrir les paramètres} other {Ouvrir les réglages}}"
 msgstr "{device, select, android {Ouvrir les paramètres} other {Ouvrir les réglages}}"
+
+#: src/components/recipe/photo-source-sheet.tsx:50
+msgid "{device, select, android {Paramètres} other {Réglages}}"
+msgstr "{device, select, android {Paramètres} other {Réglages}}"
 
 #: src/components/stock/stock-item-details.tsx:41
 msgid "{device, select, android {Rappels désactivés. Activez les notifications dans les paramètres.} other {Rappels désactivés. Activez les notifications dans les réglages.}}"
@@ -356,6 +364,7 @@ msgstr "Anglais"
 #: src/components/planning/add-to-planning-sheet.tsx:63
 #: src/components/planning/planning-overlays.tsx:79
 #: src/components/recipe/cooking-overlays.tsx:84
+#: src/components/recipe/photo-source-sheet.tsx:49
 #: src/components/recipe/recipe-actions.tsx:60
 #: src/components/shopping/shopping-item-editor.tsx:68
 #: src/components/stock/cook-with-stock-sheet.tsx:47
@@ -365,6 +374,10 @@ msgstr "Anglais"
 #: src/screens/account-screen/account-screen.tsx:223
 msgid "Annuler"
 msgstr "Annuler"
+
+#: src/components/recipe/photo-source-sheet.tsx:62
+msgid "Appareil photo désactivé"
+msgstr "Appareil photo désactivé"
 
 #: src/navigation/home-navigator/home-navigator.tsx:122
 msgid "Apparence"
@@ -472,6 +485,10 @@ msgstr "Chargement du planning"
 #: src/components/stock/inventory-skeleton.tsx:17
 msgid "Chargement du stock"
 msgstr "Chargement du stock"
+
+#: src/components/recipe/photo-source-sheet.tsx:43
+msgid "Choisir dans la photothèque"
+msgstr "Choisir dans la photothèque"
 
 #: src/components/stock/stock-item-details.tsx:105
 msgid "Choisir une date"
@@ -588,7 +605,7 @@ msgstr "Désactivé"
 msgid "Descendre"
 msgstr "Descendre"
 
-#: src/components/recipe/recipe-main-fields.tsx:65
+#: src/components/recipe/recipe-main-fields.tsx:63
 msgid "Description"
 msgstr "Description"
 
@@ -656,7 +673,7 @@ msgstr "Emplacement"
 msgid "En stock"
 msgstr "En stock"
 
-#: src/navigation/recipe-form-route/recipe-form.tsx:27
+#: src/navigation/recipe-form-route/recipe-form.tsx:36
 msgid "Enregistrement impossible. Vérifiez la connexion et réessayez."
 msgstr "Enregistrement impossible. Vérifiez la connexion et réessayez."
 
@@ -688,7 +705,7 @@ msgstr "Ex. 20"
 msgid "Ex. 250"
 msgstr "Ex. 250"
 
-#: src/components/recipe/recipe-main-fields.tsx:59
+#: src/components/recipe/recipe-main-fields.tsx:57
 msgid "Ex. Cookies aux pépites de chocolat"
 msgstr "Ex. Cookies aux pépites de chocolat"
 
@@ -722,6 +739,7 @@ msgstr "Facultatif. Rappel {reminderDelay} avant."
 msgid "Facultative."
 msgstr "Facultative."
 
+#: src/components/recipe/photo-source-sheet.tsx:66
 #: src/design-system-labels-provider.tsx:16
 #: src/navigation/recipe-form-route/recipe-edition.tsx:37
 #: src/screens/recipe-form-screen/recipe-form-screen.tsx:76
@@ -819,7 +837,7 @@ msgstr "Impossible de charger les polices"
 msgid "Impossible de charger vos recettes"
 msgstr "Impossible de charger vos recettes"
 
-#: src/components/recipe/recipe-main-fields.tsx:51
+#: src/components/recipe/recipe-main-fields.tsx:49
 msgid "Indiquez le nom de la recette."
 msgstr "Indiquez le nom de la recette."
 
@@ -870,6 +888,10 @@ msgstr "L'avis n'a pas pu être enregistré. Vérifiez la connexion et réessaye
 msgid "L’ingrédient n’a pas pu être créé."
 msgstr "L’ingrédient n’a pas pu être créé."
 
+#: src/navigation/recipe-form-route/recipe-form.tsx:33
+msgid "La photo n’a pas pu être envoyée. Choisissez-en une autre."
+msgstr "La photo n’a pas pu être envoyée. Choisissez-en une autre."
+
 #: src/navigation/recipe-detail-route/use-cooking-progress.ts:23
 msgid "La progression n'a pas pu être enregistrée."
 msgstr "La progression n'a pas pu être enregistrée."
@@ -878,7 +900,7 @@ msgstr "La progression n'a pas pu être enregistrée."
 msgid "La progression n'a pas pu être enregistrée. Vérifiez la connexion."
 msgstr "La progression n'a pas pu être enregistrée. Vérifiez la connexion."
 
-#: src/navigation/recipe-form-route/recipe-form.tsx:28
+#: src/navigation/recipe-form-route/recipe-form.tsx:36
 msgid "La recette n'a pas pu être enregistrée."
 msgstr "La recette n'a pas pu être enregistrée."
 
@@ -1076,7 +1098,7 @@ msgstr "Moyen"
 msgid "Nom"
 msgstr "Nom"
 
-#: src/components/recipe/recipe-main-fields.tsx:52
+#: src/components/recipe/recipe-main-fields.tsx:50
 msgid "Nom de la recette"
 msgstr "Nom de la recette"
 
@@ -1154,9 +1176,13 @@ msgstr "Pertinence"
 msgid "Pescétarien"
 msgstr "Pescétarien"
 
-#: src/components/recipe/photo-picker.tsx:50
+#: src/components/recipe/photo-picker.tsx:60
 msgid "Photo de la recette"
 msgstr "Photo de la recette"
+
+#: src/components/recipe/photo-source-sheet.tsx:69
+msgid "Photo illisible"
+msgstr "Photo illisible"
 
 #: src/components/recipe/recipe-detail-footer.tsx:93
 msgid "Planifier"
@@ -1207,6 +1233,10 @@ msgstr "Pour les repas jusqu’au {day}"
 msgid "Préférences culinaires"
 msgstr "Préférences culinaires"
 
+#: src/components/recipe/photo-source-sheet.tsx:40
+msgid "Prendre une photo"
+msgstr "Prendre une photo"
+
 #: src/components/recipe/recipe-info-fields.tsx:33
 msgid "Préparation"
 msgstr "Préparation"
@@ -1242,7 +1272,7 @@ msgstr "Quantité"
 msgid "Quantité de {name}"
 msgstr "Quantité de {name}"
 
-#: src/components/recipe/recipe-main-fields.tsx:72
+#: src/components/recipe/recipe-main-fields.tsx:70
 msgid "Quelques mots pour donner envie"
 msgstr "Quelques mots pour donner envie"
 
@@ -1358,6 +1388,10 @@ msgstr "Recommencer la recette ?"
 msgid "Réessayer"
 msgstr "Réessayer"
 
+#: src/components/recipe/photo-source-sheet.tsx:67
+msgid "Réessayez ou choisissez une autre photo."
+msgstr "Réessayez ou choisissez une autre photo."
+
 #: src/components/search/filters-panel.tsx:87
 #: src/screens/account-screen/account-screen.tsx:145
 #: src/screens/food-preferences-screen/food-preferences-screen.tsx:60
@@ -1376,6 +1410,10 @@ msgstr "Réinitialiser les filtres"
 #: src/components/recipe/review-sheet.tsx:88
 msgid "Remarque"
 msgstr "Remarque"
+
+#: src/components/recipe/photo-picker.tsx:50
+msgid "Remplacer la photo"
+msgstr "Remplacer la photo"
 
 #: src/components/home/home-welcome.tsx:35
 msgid "Remplissez votre stock"
@@ -1445,7 +1483,7 @@ msgstr "Retirer du planning"
 msgid "Retirer du stock"
 msgstr "Retirer du stock"
 
-#: src/components/recipe/photo-picker.tsx:52
+#: src/components/recipe/photo-picker.tsx:63
 msgid "Retirer la photo"
 msgstr "Retirer la photo"
 

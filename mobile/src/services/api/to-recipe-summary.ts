@@ -1,5 +1,7 @@
 import { isoDurationToMinutes } from '@/utils/durations'
 
+import { toImageUrl } from './to-image-url'
+
 import type { RecipeSummary } from '@/components/recipe/recipe'
 
 import type { RecipeSearchItem } from './gen/types/RecipeSearchItem'
@@ -11,7 +13,7 @@ export function toRecipeSummary(recipe: ApiRecipeSummary & Partial<Pick<RecipeSe
     id: recipe.id,
     cookingTime: isoDurationToMinutes(recipe.cookDuration),
     difficulty: recipe.difficulty,
-    imageUrl: recipe.photoUrl ?? undefined,
+    imageUrl: toImageUrl(recipe.photoUrl),
     preparationTime: isoDurationToMinutes(recipe.prepDuration),
     rating: recipe.ratingAverage ?? undefined,
     title: recipe.title,

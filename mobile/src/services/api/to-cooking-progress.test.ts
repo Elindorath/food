@@ -7,6 +7,7 @@ import type { Recipe } from './gen/types/Recipe'
 const recipe: Recipe = {
   authorId: 'author',
   id: 'crepes',
+  photoId: null,
   cookDuration: 'PT10M',
   description: null,
   difficulty: 1,

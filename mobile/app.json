@@ -18,6 +18,18 @@
       "bundleIdentifier": "com.food.recipes",
       "supportsTablet": true
     },
+    "locales": {
+      "en": {
+        "ios": {
+          "NSCameraUsageDescription": "Food uses the camera to take the photo of a recipe."
+        }
+      },
+      "fr": {
+        "ios": {
+          "NSCameraUsageDescription": "Food utilise l’appareil photo pour prendre la photo d’une recette."
+        }
+      }
+    },
     "name": "Food Recipes",
     "orientation": "portrait",
     "plugins": [
@@ -38,6 +50,14 @@
         "expo-notifications",
         {
           "enableRemoteNotifications": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Food utilise l’appareil photo pour prendre la photo d’une recette.",
+          "microphonePermission": false,
+          "photosPermission": false
         }
       ]
     ],

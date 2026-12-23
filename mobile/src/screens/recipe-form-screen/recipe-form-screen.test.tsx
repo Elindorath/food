@@ -210,8 +210,8 @@ describe(RecipeFormScreen, () => {
     await rerender(
       <RecipeFormScreen
         onPickPhoto={
-          async () => {
-            // Resolves with no photo
+          () => {
+            // No photo is picked
           }
         }
       />

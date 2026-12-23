@@ -23,6 +23,7 @@ import type {
   UnitOption,
 } from './recipe-form'
 import type { RecipeIngredientFieldsProps } from './recipe-ingredient-fields'
+import type { RecipeMainFieldsProps } from './recipe-main-fields'
 
 export type RecipeFormFieldsProps = {
   readonly dishTypes: RecipeFormDishType[];
@@ -42,8 +43,8 @@ export type RecipeFormFieldsProps = {
   readonly onCreateIngredient?: NonNullable<RecipeIngredientFieldsProps['onCreateIngredient']>;
   readonly onIngredientQueryChange?: (query: string) => void;
 
-  /** Resolves with the picked photo, or undefined when cancelled. Without it, the form has no photo. */
-  readonly onPickPhoto?: () => Promise<string | undefined>;
+  /** Asks for a photo to put in the form. Without it, the form has no photo. */
+  readonly onPickPhoto?: NonNullable<RecipeMainFieldsProps['onPickPhoto']>;
   readonly topInset?: number;
 }
 

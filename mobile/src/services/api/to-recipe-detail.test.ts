@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
+import { API_BASE_URL } from '@/utils/constants'
+
 import { toRecipeDetail } from './to-recipe-detail'
 
 import type { Recipe } from './gen/types/Recipe'
@@ -11,6 +13,7 @@ const SALT_ID = '019b0f7e-0000-7000-8000-0000000000c3'
 const recipe: Recipe = {
   authorId: '019b0f7e-0000-7000-8000-0000000000a1',
   id: '019b0f7e-0000-7000-8000-0000000000b1',
+  photoId: '019b0f7e-0000-7000-8000-0000000000d1',
   cookDuration: 'PT0S',
   description: 'Pour 12 crêpes.',
   difficulty: 2,
@@ -20,7 +23,7 @@ const recipe: Recipe = {
     { ingredientId: EGG_ID, quantity: 3, unitCode: 'piece' },
     { ingredientId: SALT_ID, quantity: 1, unitCode: 'pinch' },
   ],
-  photoUrl: 'https://example.com/crepes.jpg',
+  photoUrl: '/photos/p1?size=large',
   prepDuration: 'PT1H15M',
   servings: 4,
   steps: [{ duration: 'PT10M', instruction: 'Mélanger.' }, { duration: null, instruction: 'Cuire.' }],
@@ -40,7 +43,7 @@ describe(toRecipeDetail, () => {
       description: 'Pour 12 crêpes.',
       difficulty: 2,
       dishType: 'Dessert',
-      imageUrl: 'https://example.com/crepes.jpg',
+      imageUrl: `${API_BASE_URL}/photos/p1?size=large`,
       preparationTime: 75,
       servings: 4,
       title: 'Crêpes',

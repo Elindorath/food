@@ -24,7 +24,7 @@ type RecipeFormData = {
   /** In minutes. */
   cookingTime?: number;
   description?: string;
-  photoUrl?: string;
+  photo?: RecipeFormPhoto;
 
   /** In minutes. */
   preparationTime?: number;
@@ -58,6 +58,12 @@ type RecipeFormIngredient = {
   unitCodes?: string[];
 }
 
+/** The photo of the recipe, or one just picked, still on the device. The API knows it by `id`. */
+type RecipeFormPhoto = {
+  id: string;
+  uri: string;
+}
+
 /** The sections that hold a field to check. */
 type RecipeFormSection = 'dishType' | 'infos' | 'ingredients' | 'title'
 
@@ -78,7 +84,7 @@ type RecipeFormValues = {
   servings: number;
   steps: Array<{ duration: string; instruction: string; key: string; }>;
   title: string;
-  photoUrl?: string;
+  photo?: RecipeFormPhoto;
 }
 
 type UnitOption = {
@@ -180,7 +186,7 @@ const toFormData = (values: RecipeFormValues): RecipeFormData => {
     ingredients: values.ingredients.map(({ ingredientId, name, quantity, unitCode }) => {
       return { ingredientId, name, quantity: parseQuantity(quantity) ?? 0, unitCode }
     }),
-    photoUrl: values.photoUrl,
+    photo: values.photo,
     preparationTime: parseMinutes(values.preparationTime),
     servings: values.servings,
     steps: values.steps
@@ -204,7 +210,7 @@ const toFormValues = (formData?: RecipeFormData): RecipeFormValues => {
     ingredients: (formData?.ingredients ?? []).map((ingredient) => {
       return { ...ingredient, key: generateId(), quantity: toText(ingredient.quantity) }
     }),
-    photoUrl: formData?.photoUrl,
+    photo: formData?.photo,
     preparationTime: toText(formData?.preparationTime),
     servings: formData?.servings ?? DEFAULT_SERVINGS,
     steps: formData === undefined
@@ -256,6 +262,7 @@ export type {
   RecipeFormDishType,
   RecipeFormErrors,
   RecipeFormIngredient,
+  RecipeFormPhoto,
   RecipeFormSection,
   RecipeFormUpdate,
   RecipeFormValues,

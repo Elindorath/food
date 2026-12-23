@@ -15,7 +15,7 @@ const formData: RecipeFormData = {
     { ingredientId: 'i1', name: 'Potimarron', quantity: 800, unitCode: 'g' },
     { ingredientId: 'i2', name: 'Crème', quantity: 10.5, unitCode: 'cl' },
   ],
-  photoUrl: 'file:///photo.jpg',
+  photo: { id: '019b0f7e-0000-7000-8000-0000000000d1', uri: 'file:///photo.jpg' },
   preparationTime: 15,
   servings: 4,
   steps: [{ instruction: 'Couper.' }, { duration: 25, instruction: 'Cuire.' }],
@@ -23,9 +23,10 @@ const formData: RecipeFormData = {
 }
 
 describe(toCreateRecipe, () => {
-  it('should write the durations in ISO 8601 and leave the photo and the ingredient names out', () => {
+  it('should write the durations in ISO 8601 and name the photo by its id and leave the ingredient names out', () => {
     expect(toCreateRecipe(formData, ID)).toStrictEqual({
       id: ID,
+      photoId: '019b0f7e-0000-7000-8000-0000000000d1',
       cookDuration: undefined,
       description: 'Doux',
       difficulty: 2,

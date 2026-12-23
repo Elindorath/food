@@ -58,7 +58,7 @@ const RecipeEditionForm = ({ recipeId, ingredientNames, onClose, versioned }: Re
         onClose={onClose}
         onSubmit={
           (formData) => {
-            recipeUpdate.update(formData, opened.etag)
+            recipeUpdate.update(formData, opened)
           }
         }
         submitError={recipeUpdate.error}

@@ -46,8 +46,19 @@ export const PhotoPicker = ({ testID, imageUrl, onPick, onRemove }: PhotoPickerP
 
   return (
     <View style={styles.filled} testID={testID}>
-      {/* eslint-disable-next-line react-native-a11y/has-valid-accessibility-ignores-invert-colors -- `Image` sets it on the image it renders */}
-      <Image accessibilityLabel={t`Photo de la recette`} rounded={false} source={{ uri: imageUrl }} style={styles.image} />
+      <Pressable
+        accessibilityLabel={t`Remplacer la photo`}
+        accessibilityRole="button"
+        onPress={
+          () => {
+            onPick?.()
+          }
+        }
+        style={styles.image}
+      >
+        {/* eslint-disable-next-line react-native-a11y/has-valid-accessibility-ignores-invert-colors -- `Image` sets it on the image it renders */}
+        <Image accessibilityLabel={t`Photo de la recette`} rounded={false} source={{ uri: imageUrl }} style={styles.image} />
+      </Pressable>
       <View style={styles.remove}>
         <IconButton accessibilityLabel={t`Retirer la photo`} icon="trash2" onPress={onRemove} variant="frost" />
       </View>

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Keyboard } from 'react-native'
 
 import { wordStartRange } from '@/components/search/word-start-range'
+import { toImageUrl } from '@/services/api/to-image-url'
 import { useDishTypes } from '@/services/api/use-dish-types'
 import { useRecentSearches } from '@/services/api/use-recent-searches'
 import { useSearchSuggestions } from '@/services/api/use-search-suggestions'
@@ -38,7 +39,7 @@ const useSearchHome = ({ onFilterByDishType, onFilterByIngredient, text }: Searc
   const suggestions = useTypedSuggestions({ dishTypes: dishTypes.data, onFilterByDishType, onFilterByIngredient, text })
   const home: SearchHomeProps = {
     categories: dishTypes.data?.map(({ code, imageUrl, label }) => {
-      return { id: code, imageUrl: imageUrl ?? undefined, label }
+      return { id: code, imageUrl: toImageUrl(imageUrl), label }
     }),
     onRecentSearchRemove: recent.remove,
     recentSearches: recent.queries,

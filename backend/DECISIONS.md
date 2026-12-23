@@ -4851,6 +4851,18 @@ Appels sur l'application, base de développement.
 - Un cache peut garder une photo effacée jusqu'à un an.
 - Une photo envoyée sans que la recette soit enregistrée reste en base, sans recette.
 
+### Application
+
+- La photo choisie est réduite à 1 600 px et enregistrée en JPEG sur l'appareil (`mobile/src/photos/pick-photo.ts`),
+  quel que soit son format d'origine. Seul l'appareil photo demande une autorisation.
+- Son `id` est tiré quand elle est choisie. « Enregistrer » l'envoie, puis envoie la recette ; un nouvel essai renvoie
+  les mêmes identifiants.
+- `PATCH /recipes/{id}` ne porte `photoId` que si la photo a changé depuis l'ouverture du formulaire. Remplacée entre-temps
+  depuis un autre appareil, l'ancienne n'existe plus : la renvoyer ferait refuser « Garder ma version » en 422.
+- `toImageUrl` complète l'adresse relative d'une image avec celle de l'API.
+- Limites : pas de recadrage (iOS n'offre qu'un carré) ; sur Android, une photo prise pendant que le système ferme
+  l'application est perdue.
+
 ### Alternatives écartées
 
 - **Stockage objet (S3, R2)** : un compte, des clés et un service de plus, sans besoin de volume aujourd'hui.

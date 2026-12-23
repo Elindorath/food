@@ -20,6 +20,7 @@ const AUTHOR_ID = '019b0f7e-0000-7000-8000-0000000000a1'
 const recipe = {
   authorId: AUTHOR_ID,
   id: RECIPE_ID,
+  photoId: null,
   cookDuration: 'PT10M',
   description: null,
   difficulty: 2,
