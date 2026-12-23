@@ -20,6 +20,8 @@ COPY --chown=node:node package.json yarn.lock .yarnrc.yml ./
 COPY --chown=node:node backend/package.json backend/
 COPY --chown=node:node drizzle-pg-dialect/package.json drizzle-pg-dialect/
 COPY --chown=node:node drizzle-pg-extended/package.json drizzle-pg-extended/
+COPY --chown=node:node eslint-plugin-drizzle-pg-dialect/package.json eslint-plugin-drizzle-pg-dialect/
+COPY --chown=node:node eslint-plugin-drizzle-pg-extended/package.json eslint-plugin-drizzle-pg-extended/
 COPY --chown=node:node design-system/package.json design-system/
 COPY --chown=node:node mobile/package.json mobile/
 
@@ -49,7 +51,7 @@ RUN yarn workspace @food/backend build
 
 RUN yarn workspaces focus --production @food/backend \
   && yarn cache clean --all \
-  && rm -rf backend/src design-system mobile
+  && rm -rf backend/src design-system eslint-plugin-drizzle-pg-dialect eslint-plugin-drizzle-pg-extended mobile
 
 #
 # 🚀 Production server
