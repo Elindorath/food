@@ -18,6 +18,7 @@ type LoadState = 'error' | 'loaded' | 'loading'
 export const Image = ({
   testID,
   accessibilityLabel,
+  onLoad,
   ratio = '16:9',
   rounded = true,
   source,
@@ -28,6 +29,7 @@ export const Image = ({
 
   const styles = stylesheet.useVariants({ ratio, rounded })
 
+  // `onLoadStart` is left out: React Native calls it after `onLoad` for an image already loaded when the view mounts.
   return (
     <View style={[styles.container, style]} testID={testID}>
       {
@@ -42,11 +44,7 @@ export const Image = ({
             onLoad={
               () => {
                 setLoadState('loaded')
-              }
-            }
-            onLoadStart={
-              () => {
-                setLoadState('loading')
+                onLoad?.()
               }
             }
             resizeMode="cover"

@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useEffect, useEffectEvent, useRef } from 'react'
 
 import { useSheet } from '@/hooks/use-sheet'
 
@@ -6,12 +6,37 @@ import { changeOf } from './stock'
 
 import type { StockItem, StockItemChange } from './stock'
 
+type ItemSheetOptions = RequestedItem & {
+
+  /** Calls `open` when an item may be opened. */
+  readonly guard: (open: () => void) => void;
+  readonly onChangeItem?: (id: string, change: StockItemChange) => void;
+}
+
+type RequestedItem = {
+
+  /** Called once the requested item was handled, whether it is still in the stock or not. */
+  readonly onOpenRequestedItem?: () => void;
+
+  /** Item whose sheet opens at once, as if it was pressed. */
+  readonly requestedItemId?: string;
+}
+
 /** The sheet of a listed item, which keeps its changes until it closes; a batch made a basic leaves the stock at once. */
-export const useItemSheet = (items: StockItem[], onChangeItem?: (id: string, change: StockItemChange) => void) => {
+const useItemSheet = (items: StockItem[], { requestedItemId, guard, onChangeItem, onOpenRequestedItem }: ItemSheetOptions) => {
   const sheet = useSheet<StockItem>()
 
   /** The item left the stock from its sheet: closing it sends nothing. A ref, as the sheet may call back an earlier render. */
   const isDiscardedRef = useRef(false)
+
+  const open = (item: StockItem) => {
+    guard(() => {
+      isDiscardedRef.current = false
+      sheet.open(item)
+    })
+  }
+
+  useRequestedItem(items, { requestedItemId, onOpenRequestedItem }, open)
 
   const discard = () => {
     isDiscardedRef.current = true
@@ -21,6 +46,7 @@ export const useItemSheet = (items: StockItem[], onChangeItem?: (id: string, cha
   return {
     ...sheet,
     discard,
+    open,
     change: (change: StockItemChange) => {
       const edited = sheet.content
 
@@ -59,10 +85,28 @@ export const useItemSheet = (items: StockItem[], onChangeItem?: (id: string, cha
 
       return edited
     },
-
-    open: (item: StockItem) => {
-      isDiscardedRef.current = false
-      sheet.open(item)
-    },
   }
 }
+
+/** Opens the requested item, if any, then calls back. */
+const useRequestedItem = (items: StockItem[], { requestedItemId, onOpenRequestedItem }: RequestedItem, open: (item: StockItem) => void) => {
+  const openRequestedItem = useEffectEvent(() => {
+    const requested = items.find(({ id }) => {
+      return id === requestedItemId
+    })
+
+    if (requested !== undefined) {
+      open(requested)
+    }
+
+    onOpenRequestedItem?.()
+  })
+
+  useEffect(() => {
+    if (requestedItemId !== undefined) {
+      openRequestedItem()
+    }
+  }, [requestedItemId])
+}
+
+export { useItemSheet }

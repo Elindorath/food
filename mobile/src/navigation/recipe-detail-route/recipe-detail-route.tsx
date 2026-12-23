@@ -3,12 +3,12 @@ import { useLingui } from '@lingui/react/macro'
 import { PendingRecipe } from '@/components/recipe/pending-recipe'
 import { RecipeDetailScreen } from '@/screens/recipe-detail-screen/recipe-detail-screen'
 import { isRetryable } from '@/services/api/is-retryable'
-import { useIsAuthor } from '@/services/api/use-is-author'
 import { useRecipeDeletion } from '@/services/api/use-recipe-deletion'
 import { useRecipeDetail } from '@/services/api/use-recipe-detail'
 
 import type { RootStackParameterList } from '../types'
 
+import { usePhotoStatusBar } from './use-photo-status-bar'
 import { useRecipePlanning } from './use-recipe-planning'
 import { useReviews } from './use-reviews'
 import { useShownRecipe } from './use-shown-recipe'
@@ -21,8 +21,8 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack'
  */
 export const RecipeDetailRoute = ({ navigation, route }: NativeStackScreenProps<RootStackParameterList, 'recipeDetail'>) => {
   const { t } = useLingui()
-  const { authorId, detail, failedQueries, isNotFound, versioned } = useRecipeDetail(route.params.recipeId)
-  const isAuthor = useIsAuthor(authorId)
+  const { detail, failedQueries, isAuthor, isNotFound, versioned } = useRecipeDetail(route.params.recipeId)
+  const photoStatusBar = usePhotoStatusBar(navigation)
   const recipeDeletion = useRecipeDeletion(route.params.recipeId, () => {
     navigation.popTo('tabs', { params: { params: { notice: 'recipeDeleted' }, screen: 'recipeList' }, screen: 'recipes' })
   })
@@ -47,6 +47,7 @@ export const RecipeDetailRoute = ({ navigation, route }: NativeStackScreenProps<
   return (
     <RecipeDetailScreen
       {...detail}
+      {...photoStatusBar}
       avoidedIngredients={shown.avoidedIngredients}
       finished={shown.cooking.finishing.finished}
       ingredients={shown.ingredients}

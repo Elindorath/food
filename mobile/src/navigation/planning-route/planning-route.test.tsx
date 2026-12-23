@@ -223,6 +223,9 @@ describe(PlanningRoute, () => {
     expect.hasAssertions()
 
     const fetchStub = stubApi({
+      'GET /me/meal-plan-entries': () => {
+        return Response.json({ items: [], nextCursor: null })
+      },
       'GET /recipes': () => {
         return Response.json({ items: [{ ...recipe, missingIngredientCount: null }], nextCursor: null, total: 1 })
       },

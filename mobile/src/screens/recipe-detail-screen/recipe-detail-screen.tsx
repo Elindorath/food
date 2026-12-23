@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { StyleSheet } from 'react-native-unistyles'
 
 import { RecipeDetailControls } from '@/components/recipe/recipe-detail-controls'
-import { RecipeHero } from '@/components/recipe/recipe-hero'
+import { HERO_HEIGHT, RecipeHero } from '@/components/recipe/recipe-hero'
 import { RecipeIngredientsSection } from '@/components/recipe/recipe-ingredients-section'
 import { RecipeIntro } from '@/components/recipe/recipe-intro'
 import { RecipeReviewsSection } from '@/components/recipe/recipe-reviews-section'
@@ -78,6 +78,12 @@ type RecipeDetailScreenProps = {
   /** Closes « Recette terminée » without finishing. */
   readonly onFinishDismiss?: () => void;
 
+  /** Called once the photo shows. */
+  readonly onPhotoLoad?: () => void;
+
+  /** Called on scroll, with whether the photo is still behind the status bar. */
+  readonly onPhotoScroll?: (isBehindStatusBar: boolean) => void;
+
   /** Called once a day, a meal and the servings are chosen in « Ajouter au planning ». */
   readonly onPlan?: (slot: Slot, servings: number) => void;
 
@@ -140,6 +146,8 @@ const RecipeDetailScreen = ({
   onExitCooking,
   onFinish,
   onFinishDismiss,
+  onPhotoLoad,
+  onPhotoScroll,
   onPlan,
   onProgressChange,
   onRestart,
@@ -162,10 +170,19 @@ const RecipeDetailScreen = ({
 
   return (
     <View style={styles.screen} testID={testID}>
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={styles.content}
+        onScroll={
+          ({ nativeEvent }) => {
+            onPhotoScroll?.(nativeEvent.contentOffset.y < HERO_HEIGHT)
+          }
+        }
+        showsVerticalScrollIndicator={false}
+      >
         <RecipeHero
           dishType={dishType}
           imageUrl={imageUrl}
+          onPhotoLoad={onPhotoLoad}
           rating={rating}
           title={title}
           topInset={insets.top}

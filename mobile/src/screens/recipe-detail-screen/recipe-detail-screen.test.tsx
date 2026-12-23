@@ -46,6 +46,18 @@ describe(RecipeDetailScreen, () => {
     expect(screen.getByText('Préchauffer le four.')).toBeOnTheScreen()
   })
 
+  it('should tell on scroll whether the photo is still behind the status bar', async () => {
+    expect.assertions(1)
+
+    const onPhotoScroll = vi.fn<(isBehindStatusBar: boolean) => void>()
+
+    await render(<RecipeDetailScreen {...recipe} onPhotoScroll={onPhotoScroll} />)
+    await fireEvent.scroll(screen.getByText('Farine'), { nativeEvent: { contentOffset: { x: 0, y: 299 } } })
+    await fireEvent.scroll(screen.getByText('Farine'), { nativeEvent: { contentOffset: { x: 0, y: 300 } } })
+
+    expect(onPhotoScroll.mock.calls).toStrictEqual([[true], [false]])
+  })
+
   it('should start cooking from the footer', async () => {
     expect.assertions(1)
 

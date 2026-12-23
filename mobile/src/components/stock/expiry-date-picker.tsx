@@ -4,7 +4,6 @@ import { useLingui } from '@lingui/react/macro'
 import { View } from 'react-native'
 import { StyleSheet, useUnistyles } from 'react-native-unistyles'
 
-import { regionalLocale } from '@/i18n'
 import { fromSystemDate, toSystemDate } from '@/utils/system-dates'
 
 export type ExpiryDatePickerProps = {
@@ -37,7 +36,8 @@ export const ExpiryDatePicker = ({ onChange, today, value }: ExpiryDatePickerPro
       <DateTimePicker
         accentColor={theme.colors.icon.active}
         display="inline"
-        locale={regionalLocale(i18n.locale)}
+        // Without a region: iOS ignores an identifier it does not list, such as « fr-FR » or « fr_US ».
+        locale={i18n.locale}
         minimumDate={toSystemDate(today)}
         onValueChange={
           (_event, date) => {

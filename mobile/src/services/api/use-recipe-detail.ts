@@ -4,6 +4,7 @@ import { ResponseError } from './gen/.kubb/client'
 import { toRecipeDetail } from './to-recipe-detail'
 import { useDishTypes } from './use-dish-types'
 import { useIngredientNames } from './use-ingredient-names'
+import { useIsAuthor } from './use-is-author'
 import { useUnits } from './use-units'
 import { ingredientIdsOf, versionedRecipeQueryOptions } from './versioned-recipe'
 
@@ -28,16 +29,17 @@ const unavailableAmong = (queries: UseQueryResult[]) => {
   })
 }
 
-/** A recipe with the names of its ingredients, units and dish type, once every one of them is loaded, and the recipe as the API sends it. */
+/** A recipe with the names of its ingredients, units and dish type, once every one of them is loaded, the recipe as the API sends it, and whether the caller wrote it. */
 const useRecipeDetail = (recipeId: string) => {
   const { ingredientNames, isNotFound, queries, versioned } = useVersionedRecipe(recipeId)
   const units = useUnits()
   const dishTypes = useDishTypes()
+  const isAuthor = useIsAuthor(versioned?.recipe.authorId)
 
   return {
-    authorId: versioned?.recipe.authorId,
     detail: detailOf(versioned?.recipe, { dishTypes: dishTypes.data, ingredientNames, units: units.data }),
     failedQueries: unavailableAmong([...queries, units, dishTypes]),
+    isAuthor,
     isNotFound,
     versioned,
   }

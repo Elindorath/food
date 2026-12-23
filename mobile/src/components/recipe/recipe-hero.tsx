@@ -5,12 +5,14 @@ import { StyleSheet, useUnistyles } from 'react-native-unistyles'
 
 import { formatRating } from '@/utils/formatters'
 
+/** Height of the photo below the status bar. */
 const HERO_HEIGHT = 300
 
-export type RecipeHeroProps = {
+type RecipeHeroProps = {
   readonly title: string;
   readonly dishType?: string;
   readonly imageUrl?: string;
+  readonly onPhotoLoad?: () => void;
   readonly rating?: number;
 
   /** The photo extends under the status bar. */
@@ -18,7 +20,7 @@ export type RecipeHeroProps = {
 }
 
 /** Edge-to-edge recipe photo with its dish type and rating, or a placeholder without photo. */
-export const RecipeHero = ({ dishType, imageUrl, rating, title, topInset = 0 }: RecipeHeroProps) => {
+const RecipeHero = ({ dishType, imageUrl, onPhotoLoad, rating, title, topInset = 0 }: RecipeHeroProps) => {
   const { i18n } = useLingui()
 
   const { theme } = useUnistyles()
@@ -29,7 +31,7 @@ export const RecipeHero = ({ dishType, imageUrl, rating, title, topInset = 0 }: 
         imageUrl === undefined
           ? <Icon color={theme.colors.icon.default} name="imageOff" />
           // eslint-disable-next-line react-native-a11y/has-valid-accessibility-ignores-invert-colors -- `Image` sets it on the image it renders
-          : <Image accessibilityLabel={title} rounded={false} source={{ uri: imageUrl }} style={styles.photo} />
+          : <Image accessibilityLabel={title} onLoad={onPhotoLoad} rounded={false} source={{ uri: imageUrl }} style={styles.photo} />
       }
       {
         (dishType !== undefined || rating !== undefined) && (
@@ -87,3 +89,6 @@ const styles = StyleSheet.create((theme) => {
     },
   }
 })
+
+export { HERO_HEIGHT, RecipeHero }
+export type { RecipeHeroProps }
