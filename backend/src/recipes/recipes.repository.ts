@@ -13,6 +13,7 @@ import { DrizzleService } from '../database/drizzle.service.ts'
 import { dishTypeTable } from '../database/schema/dish-type-table.ts'
 import { ingredientTable } from '../database/schema/ingredient-table.ts'
 import { ingredientUnitTable } from '../database/schema/ingredient-unit-table.ts'
+import { photoTable } from '../database/schema/photo-table.ts'
 import { recipeIngredientTable } from '../database/schema/recipe-ingredient-table.ts'
 import { recipeStepTable } from '../database/schema/recipe-step-table.ts'
 import { recipeTable } from '../database/schema/recipe-table.ts'
@@ -22,7 +23,7 @@ import { Transactions } from '../database/transactions.ts'
 
 import { queryBuilder, recipeSummarySelection } from './recipe-summary-selection.ts'
 
-type ChangeableRecipeColumn = 'cookDuration' | 'description' | 'difficulty' | 'dishTypeCode' | 'prepDuration' | 'servings' | 'title'
+type ChangeableRecipeColumn = 'cookDuration' | 'description' | 'difficulty' | 'dishTypeCode' | 'photoId' | 'prepDuration' | 'servings' | 'title'
 
 // Components in their order: positions start at 1.
 type NewComponents = {
@@ -44,6 +45,11 @@ export class RecipesRepository {
 
   public constructor(private readonly drizzleService: DrizzleService, private readonly transactions: Transactions) {
     // Dependencies are parameter properties.
+  }
+
+  // The recipe showing the photo is left without one.
+  public async deletePhoto(id: string) {
+    await this.transactions.current.delete(photoTable).where(queryCondition(eq(photoTable.id, id)))
   }
 
   // The recipe and its components in their order, deleted or not; no recipe, no document.
@@ -159,6 +165,17 @@ export class RecipesRepository {
       .returning({ id: recipeTable.id })
 
     return row?.id
+  }
+
+  // Whether the user sent the photo, and no recipe but `recipeId` shows it.
+  public async isUsablePhoto(photoId: string, { recipeId, userId }: { recipeId: string | undefined; userId: string; }) {
+    const [row] = await this.transactions.current
+      .select({ recipeId: recipeTable.id })
+      .from(photoTable)
+      .leftJoin(recipeTable, queryCondition(eq(recipeTable.photoId, photoTable.id)))
+      .where(queryCondition(and(eq(photoTable.id, photoId), eq(photoTable.createdByUserId, userId))))
+
+    return row !== undefined && (row.recipeId === null || row.recipeId === recipeId)
   }
 
   // Marks the recipe deleted; a deleted recipe keeps the time of its first deletion.

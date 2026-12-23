@@ -8,6 +8,7 @@ import { ingredientAllergenTable } from './schema/ingredient-allergen-table.ts'
 import { ingredientTable } from './schema/ingredient-table.ts'
 import { ingredientUnitTable } from './schema/ingredient-unit-table.ts'
 import { mealPlanEntryTable } from './schema/meal-plan-entry-table.ts'
+import { photoTable } from './schema/photo-table.ts'
 import { recipeCookingMethodTable } from './schema/recipe-cooking-method-table.ts'
 import { recipeIngredientTable } from './schema/recipe-ingredient-table.ts'
 import { recipeRatingTable } from './schema/recipe-rating-table.ts'
@@ -20,6 +21,7 @@ import { ingredientAllergenRelations } from './schema/relations/ingredient-aller
 import { ingredientRelations } from './schema/relations/ingredient-relations.ts'
 import { ingredientUnitRelations } from './schema/relations/ingredient-unit-relations.ts'
 import { mealPlanEntryRelations } from './schema/relations/meal-plan-entry-relations.ts'
+import { photoRelations } from './schema/relations/photo-relations.ts'
 import { recipeCookingMethodRelations } from './schema/relations/recipe-cooking-method-relations.ts'
 import { recipeIngredientRelations } from './schema/relations/recipe-ingredient-relations.ts'
 import { recipeRatingRelations } from './schema/relations/recipe-rating-relations.ts'
@@ -75,6 +77,8 @@ export const schemaTables = {
   ingredientUnitTable,
   mealPlanEntryRelations,
   mealPlanEntryTable,
+  photoRelations,
+  photoTable,
   recipeCookingMethodRelations,
   recipeCookingMethodTable,
   recipeIngredientRelations,

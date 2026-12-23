@@ -65,7 +65,7 @@ CREATE TABLE "dish_type" (
 	"code" text NOT NULL,
 	"label" text NOT NULL,
 	"rank" integer NOT NULL,
-	"image_url" text,
+	"photo_id" uuid,
 	"retired_at" timestamp with time zone,
 	CONSTRAINT "pk_dish_type" PRIMARY KEY("code"),
 	CONSTRAINT "uq_dish_type_rank" UNIQUE("rank")
@@ -120,6 +120,16 @@ CREATE TABLE "meal_plan_entry" (
 	CONSTRAINT "ck_meal_plan_entry_servings" CHECK ("meal_plan_entry"."servings" >= 1)
 );
 --> statement-breakpoint
+CREATE TABLE "photo" (
+	"id" uuid DEFAULT uuidv7() NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"created_by_user_id" uuid,
+	"large" "bytea" NOT NULL,
+	"small" "bytea" NOT NULL,
+	CONSTRAINT "pk_photo" PRIMARY KEY("id")
+);
+--> statement-breakpoint
 CREATE TABLE "recipe_cooking_method" (
 	"recipe_id" uuid NOT NULL,
 	"method_code" text NOT NULL,
@@ -168,7 +178,7 @@ CREATE TABLE "recipe" (
 	"created_by_user_id" uuid NOT NULL,
 	"title" text NOT NULL,
 	"description" text,
-	"photo_url" text,
+	"photo_id" uuid,
 	"servings" integer DEFAULT 1 NOT NULL,
 	"prep_duration" interval DEFAULT interval '0 seconds' NOT NULL,
 	"cook_duration" interval DEFAULT interval '0 seconds' NOT NULL,
@@ -356,6 +366,7 @@ ALTER TABLE "aisle" ADD CONSTRAINT "fk_aisle_default_location_id" FOREIGN KEY ("
 ALTER TABLE "cooking_session" ADD CONSTRAINT "fk_cooking_session_recipe_id" FOREIGN KEY ("recipe_id") REFERENCES "public"."recipe"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "cooking_session" ADD CONSTRAINT "fk_cooking_session_user_id" FOREIGN KEY ("user_id") REFERENCES "public"."user"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "cooking_session" ADD CONSTRAINT "fk_cooking_session_meal_plan_entry_id" FOREIGN KEY ("meal_plan_entry_id") REFERENCES "public"."meal_plan_entry"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "dish_type" ADD CONSTRAINT "fk_dish_type_photo_id" FOREIGN KEY ("photo_id") REFERENCES "public"."photo"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "ingredient_allergen" ADD CONSTRAINT "fk_ingredient_allergen_ingredient_id" FOREIGN KEY ("ingredient_id") REFERENCES "public"."ingredient"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "ingredient_allergen" ADD CONSTRAINT "fk_ingredient_allergen_allergen_id" FOREIGN KEY ("allergen_id") REFERENCES "public"."allergen"("id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "ingredient" ADD CONSTRAINT "fk_ingredient_created_by_user_id" FOREIGN KEY ("created_by_user_id") REFERENCES "public"."user"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
@@ -365,6 +376,7 @@ ALTER TABLE "ingredient_unit" ADD CONSTRAINT "fk_ingredient_unit_ingredient_id" 
 ALTER TABLE "ingredient_unit" ADD CONSTRAINT "fk_ingredient_unit_unit_code" FOREIGN KEY ("unit_code") REFERENCES "public"."unit"("code") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "meal_plan_entry" ADD CONSTRAINT "fk_meal_plan_entry_user_id" FOREIGN KEY ("user_id") REFERENCES "public"."user"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "meal_plan_entry" ADD CONSTRAINT "fk_meal_plan_entry_recipe_id" FOREIGN KEY ("recipe_id") REFERENCES "public"."recipe"("id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "photo" ADD CONSTRAINT "fk_photo_created_by_user_id" FOREIGN KEY ("created_by_user_id") REFERENCES "public"."user"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "recipe_cooking_method" ADD CONSTRAINT "fk_recipe_cooking_method_recipe_id" FOREIGN KEY ("recipe_id") REFERENCES "public"."recipe"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "recipe_cooking_method" ADD CONSTRAINT "fk_recipe_cooking_method_method_code" FOREIGN KEY ("method_code") REFERENCES "public"."cooking_method"("code") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "recipe_ingredient" ADD CONSTRAINT "fk_recipe_ingredient_recipe_id" FOREIGN KEY ("recipe_id") REFERENCES "public"."recipe"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
@@ -375,6 +387,7 @@ ALTER TABLE "recipe_rating" ADD CONSTRAINT "fk_recipe_rating_user_id" FOREIGN KE
 ALTER TABLE "recipe_step" ADD CONSTRAINT "fk_recipe_step_recipe_id" FOREIGN KEY ("recipe_id") REFERENCES "public"."recipe"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "recipe" ADD CONSTRAINT "fk_recipe_created_by_user_id" FOREIGN KEY ("created_by_user_id") REFERENCES "public"."user"("id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "recipe" ADD CONSTRAINT "fk_recipe_dish_type_code" FOREIGN KEY ("dish_type_code") REFERENCES "public"."dish_type"("code") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "recipe" ADD CONSTRAINT "fk_recipe_photo_id" FOREIGN KEY ("photo_id") REFERENCES "public"."photo"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "saved_recipe" ADD CONSTRAINT "fk_saved_recipe_user_id" FOREIGN KEY ("user_id") REFERENCES "public"."user"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "saved_recipe" ADD CONSTRAINT "fk_saved_recipe_recipe_id" FOREIGN KEY ("recipe_id") REFERENCES "public"."recipe"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "shopping_item_source" ADD CONSTRAINT "fk_shopping_item_source_shopping_item_id" FOREIGN KEY ("shopping_item_id") REFERENCES "public"."shopping_item"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
@@ -412,6 +425,7 @@ CREATE INDEX "ix_aisle_default_location_id" ON "aisle" USING btree ("default_loc
 CREATE INDEX "ix_cooking_session_recipe_id" ON "cooking_session" USING btree ("recipe_id");--> statement-breakpoint
 CREATE INDEX "ix_cooking_session_meal_plan_entry_id" ON "cooking_session" USING btree ("meal_plan_entry_id");--> statement-breakpoint
 CREATE INDEX "ix_cooking_session_user_id_recipe_id" ON "cooking_session" USING btree ("user_id","recipe_id");--> statement-breakpoint
+CREATE INDEX "ix_dish_type_photo_id" ON "dish_type" USING btree ("photo_id");--> statement-breakpoint
 CREATE INDEX "ix_ingredient_allergen_allergen_id" ON "ingredient_allergen" USING btree ("allergen_id");--> statement-breakpoint
 CREATE INDEX "ix_ingredient_created_by_user_id" ON "ingredient" USING btree ("created_by_user_id");--> statement-breakpoint
 CREATE INDEX "ix_ingredient_default_aisle_code" ON "ingredient" USING btree ("default_aisle_code");--> statement-breakpoint
@@ -420,12 +434,14 @@ CREATE INDEX "ix_ingredient_name_trgm" ON "ingredient" USING gin ("name" gin_trg
 CREATE INDEX "ix_ingredient_unit_unit_code" ON "ingredient_unit" USING btree ("unit_code");--> statement-breakpoint
 CREATE INDEX "ix_meal_plan_entry_recipe_id" ON "meal_plan_entry" USING btree ("recipe_id");--> statement-breakpoint
 CREATE INDEX "ix_meal_plan_entry_user_id_date" ON "meal_plan_entry" USING btree ("user_id","date");--> statement-breakpoint
+CREATE INDEX "ix_photo_created_by_user_id" ON "photo" USING btree ("created_by_user_id");--> statement-breakpoint
 CREATE INDEX "ix_recipe_cooking_method_method_code" ON "recipe_cooking_method" USING btree ("method_code");--> statement-breakpoint
 CREATE INDEX "ix_recipe_ingredient_ingredient_id" ON "recipe_ingredient" USING btree ("ingredient_id");--> statement-breakpoint
 CREATE INDEX "ix_recipe_ingredient_unit_code" ON "recipe_ingredient" USING btree ("unit_code");--> statement-breakpoint
 CREATE INDEX "ix_recipe_rating_user_id_recipe_id" ON "recipe_rating" USING btree ("user_id","recipe_id");--> statement-breakpoint
 CREATE INDEX "ix_recipe_created_by_user_id" ON "recipe" USING btree ("created_by_user_id");--> statement-breakpoint
 CREATE INDEX "ix_recipe_dish_type_code" ON "recipe" USING btree ("dish_type_code");--> statement-breakpoint
+CREATE INDEX "ix_recipe_photo_id" ON "recipe" USING btree ("photo_id");--> statement-breakpoint
 CREATE INDEX "ix_recipe_title_trgm" ON "recipe" USING gin ("title" gin_trgm_ops);--> statement-breakpoint
 CREATE INDEX "ix_recipe_description_trgm" ON "recipe" USING gin ("description" gin_trgm_ops);--> statement-breakpoint
 CREATE INDEX "ix_recipe_fulltext" ON "recipe" USING gin (to_tsvector('french', (coalesce("title", '') || ' '::text || coalesce("description", ''))));--> statement-breakpoint

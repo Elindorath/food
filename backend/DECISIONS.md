@@ -139,6 +139,7 @@ l'être.
 | Recherche récente   | Ajouter                                    | Mise en tête : `POST /me/recent-searches`, sans `changedAt` (section « Recherches récentes ») |
 |                     | Retirer                                    | Suppression : `DELETE /me/recent-searches/{query}`    |
 | Recette             | Éditer                                     | Document riche                                        |
+| Photo               | Envoyer                                    | Création avec identifiant client : `PUT /me/photos/{id}` (section « Photos ») |
 | Compte              | Modifier                                   | Document riche                                        |
 
 ### Horodatage client
@@ -3263,8 +3264,8 @@ Décidé le 2026-12-11.
 ### Contexte
 
 L'écran de création de recette de l'application est construit, mais aucune route du contrat n'écrit de
-recette. Le formulaire choisit des ingrédients, des unités et un type de plat ; les modes de cuisson et la
-photo existent en base sans figurer dans le formulaire ni dans les maquettes.
+recette. Le formulaire choisit des ingrédients, des unités et un type de plat ; les modes de cuisson
+existent en base sans figurer dans le formulaire ni dans les maquettes.
 
 ### Décision
 
@@ -3273,7 +3274,7 @@ photo existent en base sans figurer dans le formulaire ni dans les maquettes.
 | Route              | `POST /recipes` : la recette appartient au catalogue, où son auteur la modifie. `GET /me/recipes` reste une liste. |
 | Identifiant        | Proposé par le client (section « Identifiants proposés par le client ») : 201, 200 au rejeu, 409 `id-conflict`. |
 | Ingrédients        | Existants, ou créés avant par `POST /ingredients` (section « Création d'ingrédient »). Unité parmi celles de l'ingrédient. |
-| Photo              | Aucune : `photoUrl` reste `null`.                                                                  |
+| Photo              | Envoyée avant la recette, qui la prend par `photoId` (section « Photos »).                         |
 | Modes de cuisson   | Ni lus ni écrits.                                                                                  |
 | Envoi              | Mutation en ligne, sans file hors ligne ; l'identifiant client rend un nouvel essai sans risque.  |
 
@@ -3290,6 +3291,7 @@ Corps `CreateRecipe`, en `z.strictObject` : un champ inconnu, `photoUrl` compris
 | `prepDuration`, `cookDuration` | Facultatives (`durationSchema`) ; absentes, `PT0S`.                                    |
 | `difficulty`                   | Entier de 1 à 5.                                                                       |
 | `dishTypeCode`                 | Obligatoire : code d'un type de plat (section « Classement des recettes »).            |
+| `photoId`                      | Facultatif : une photo envoyée par l'auteur, sur aucune autre recette.                 |
 | `ingredients`                  | `{ ingredientId, quantity, unitCode }`, 100 au plus, un ingrédient une fois. `quantity` est arrondie à deux décimales, puis doit rester positive. |
 | `steps`                        | `{ instruction, duration }`, 100 au plus ; `instruction` de 1 à 2 000 caractères.       |
 
@@ -3300,12 +3302,17 @@ La réponse `Recipe` porte la ligne et ses composantes (`ingredients` et `steps`
 
 Dans une seule transaction (`Transactions.write`) :
 
-1. `insert … on conflict (id) do nothing returning id`. Sans ligne renvoyée, la recette est relue : 200 si
-   elle est de l'appelant, 409 `id-conflict` sinon. Un rejeu ne revérifie pas les références.
-2. Les références sont lues en trois requêtes : ingrédients, unités et types de plat non retirés. Chaque
+1. Si l'`id` est déjà celui d'une recette, elle est rendue : 200 si elle est de l'appelant, 409 `id-conflict`
+   sinon. Un rejeu ne revérifie pas les références.
+2. Les références sont lues : ingrédients, unités et types de plat non retirés, photo. Chaque
    référence absente est une erreur de la 422 `validation-failed`, avec son pointeur
-   (`/ingredients/2/unitCode`, `/dishTypeCode`) ; la transaction est annulée.
-3. Les composantes sont insérées, puis le document est relu pour la réponse.
+   (`/ingredients/2/unitCode`, `/dishTypeCode`, `/photoId`) ; rien n'est inséré.
+3. `insert … on conflict (id) do nothing returning id`. Sans ligne renvoyée, une autre requête a pris l'`id`
+   depuis l'étape 1 : même réponse qu'à l'étape 1.
+4. Les composantes sont insérées, puis le document est relu pour la réponse.
+
+Les références sont vérifiées avant l'insertion : PostgreSQL vérifie une clé étrangère à la fin de l'instruction,
+et un type de plat inconnu ferait échouer l'insertion en 500.
 
 Une clé étrangère ne peut plus échouer après l'étape 2 : les ingrédients ne sont jamais supprimés, les
 unités et types de plat sont retirés, pas supprimés.
@@ -3317,7 +3324,6 @@ Nest envoie le résultat d'un handler avec le statut fixe de la route, même apr
 
 | Sujet                         | Déclencheur                                                                       |
 | ----------------------------- | --------------------------------------------------------------------------------- |
-| Photo                         | L'envoi d'images.                                                                 |
 | Modes de cuisson              | Leur place dans le formulaire et les maquettes.                                   |
 | File hors ligne               | La file de mutations persistée (section « Résolution des conflits »).             |
 
@@ -3387,6 +3393,7 @@ l'application ne savait pas si l'appelant en était l'auteur.
 | `description`                         | `null` ou vide : `null`.                                               |
 | `prepDuration`, `cookDuration`        | `null` : `PT0S`.                                                       |
 | `ingredients`, `steps`                | Remplacent la liste entière ; règles de `CreateRecipe`.                |
+| `photoId`                             | `null` retire la photo ; règle de `CreateRecipe` (section « Photos »). |
 | `id`, `photoUrl`, autre membre        | Refusés en 422.                                                        |
 
 `authorId` est couvert par la version : `created_by_user_id` ne change jamais. Un booléen « l'appelant est
@@ -3402,11 +3409,12 @@ Dans une seule transaction (`Transactions.write`) :
 3. Les membres du patch sont mis sous la forme de `Recipe` : durées et quantités comme
    la base les relit. Si `isAlreadyApplied`, la recette est rendue telle qu'elle est.
 4. Version absente de `If-Match` : 412.
-5. Seules les références du patch, listes et `dishTypeCode`, sont vérifiées (422 avec pointeur) : une liste absente du patch
+5. Seules les références du patch, listes, `dishTypeCode` et `photoId`, sont vérifiées (422 avec pointeur) : une liste absente du patch
    garde ses références, même retirées depuis.
 6. `update recipe set …, version = version + 1 where id = $1 and version = $2 returning version` ; aucune
    ligne : 412.
-7. Les listes du patch sont effacées puis réinsérées ; `recipe_cooking_method` n'est pas touché.
+7. Les listes du patch sont effacées puis réinsérées ; `recipe_cooking_method` n'est pas touché. La photo
+   remplacée ou retirée est effacée.
 8. Le document est relu pour la réponse.
 
 `durationSchema` ramène une durée à la forme que relit une colonne `interval` : semaines en jours, temps
@@ -3415,7 +3423,7 @@ dont les durées sont envoyées en minutes ne serait pas reconnu. Les tests du d
 celle que relit PostgreSQL.
 
 La suppression écrit `deleted_at = now() where id = $1 and deleted_at is null` : une recette déjà supprimée
-garde la date de sa première suppression. La version ne change pas : une recette supprimée n'est plus servie.
+garde la date de sa première suppression. Sa photo est effacée. La version ne change pas : une recette supprimée n'est plus servie.
 
 | Fichier                                   | Rôle                                                                  |
 | ----------------------------------------- | --------------------------------------------------------------------- |
@@ -3689,11 +3697,14 @@ export const dishTypeTable = pgReferenceTable(
     label: text('label').notNull(),
     // Order of meals within a meal plan slot.
     rank: integer('rank').notNull(),
-    imageUrl: text('image_url'),
+    photoId: uuid('photo_id'),
   },
   {
     extraConfig: (table) => {
       return [unique(uniqueName(table.rank)).on(table.rank)]
+    },
+    foreignKeys: (table) => {
+      return [{ columns: [table.photoId], onDelete: 'set null', references: [photoTable.id] }]
     },
     key: (table) => {
       return [table.code]
@@ -3722,7 +3733,7 @@ export const dishTypeTable = pgReferenceTable(
 - L'Apéritif du seed disparaît.
 - Écrit le 2026-12-21 : référentiel, route, `dishTypeCode` dans l'API et choix unique dans le formulaire ;
   le détail affiche le type sur la photo, sans le type retiré.
-- Écrit le 2026-12-23 : les tuiles de Search lisent les types de plat, sans photo tant que `imageUrl` est vide ;
+- Écrit le 2026-12-23 : les tuiles de Search lisent les types de plat, sans photo quand `imageUrl` est `null` ;
   une tuile lance la recherche de son type (section « Recherches récentes », « Côté application »).
 
 ### À différer
@@ -3731,7 +3742,6 @@ export const dishTypeTable = pgReferenceTable(
 | --------------------------------------- | --------------------------------------------------------------------------- |
 | Cuisine (française, italienne…)         | Un filtre ou une tuile par cuisine : une valeur par recette, référentiel.   |
 | Étiquettes subjectives (Réconfortant, Économique, De saison) | Un besoin de recherche ; Économique et De saison demandent des prix et une saisonnalité des ingrédients pour être calculés. |
-| Images des types de plat                | Un stockage d'images.                                                       |
 | Ordre des types propre à l'utilisateur  | Un utilisateur qui réordonne les types : table par utilisateur en clés fractionnaires (section « Résolution des conflits », « Ordre manuel ») ; `rank` reste l'ordre par défaut. |
 
 ### Alternatives écartées
@@ -4783,3 +4793,78 @@ Appels sur l'application, base de développement, `today=2026-12-23` ; le curry 
 | Rotation quotidienne        | Les mêmes idées d'un jour à l'autre quand rien ne change.                    |
 | Quantités en stock          | Le même que pour la recherche par ingrédients.                               |
 | Tri d'un stock vide         | Des recettes courtes toujours devant : sans stock, elles ont le moins de manquants. |
+
+## Photos
+
+Décidé le 2026-12-23.
+
+### Contexte
+
+Le formulaire de recette a une zone de photo, et les cartes, le détail et les tuiles de Search affichent une
+image quand l'API en donne une. Aucune route n'en recevait : `recipe.photo_url` et `dish_type.image_url` ne
+contenaient que des adresses externes, écrites par le seed.
+
+### Décision
+
+| Sujet       | Comportement                                                                                             |
+| ----------- | -------------------------------------------------------------------------------------------------------- |
+| Stockage    | PostgreSQL : une table `photo`, avec la photo en deux tailles (`bytea`). Commune aux recettes et aux types de plat. |
+| Envoi       | `PUT /me/photos/{id}` (`uploadPhoto`), corps `image/jpeg` de 10 Mio au plus, `id` UUIDv7 choisi par le client. 204, au rejeu aussi : la première photo est gardée. |
+| Refus       | `id` pris par un autre : 409 `id-conflict`. Trop grande : 413. Autre type de contenu : 415. JPEG illisible : 422. |
+| Traitement  | Réencodée en JPEG de 1 600 et 600 px au plus dans leur plus grand côté, remise à l'endroit, sans aucune métadonnée, position GPS comprise. L'original n'est pas gardé. |
+| Recette     | `photoId` dans `CreateRecipe`, `RecipePatch` et `Recipe`. La photo est à l'auteur et sur aucune autre recette ; sinon 422 sur `/photoId`. |
+| Lecture     | `GET /photos/{id}?size=large\|small` (`getPhoto`), sans session : une balise d'image n'envoie pas de jeton. |
+| Cache       | `public, max-age=31536000, immutable` : une photo ne change jamais, une autre la remplace sous un autre `id`. Une réponse d'erreur garde `no-store`. |
+| Adresse     | `photoUrl` et `imageUrl` sont relatives à l'API : `/photos/{id}?size=…`, `small` dans les listes et les types de plat, `large` dans `Recipe`. |
+| Suppression | Une photo remplacée, retirée ou dont la recette est supprimée est effacée dans la même transaction.      |
+
+### Mise en œuvre
+
+| Fichier                              | Rôle                                                                                |
+| ------------------------------------ | ----------------------------------------------------------------------------------- |
+| `src/database/schema/photo-table.ts` | `kind:entity` ; `created_by_user_id` est `null` pour une photo du référentiel, et `on delete cascade`. |
+| `src/photos/photo-sizes.ts`          | `sharp` : deux tailles, 50 mégapixels au plus ; tous les décodeurs de libvips sont bloqués, sauf celui du JPEG en mémoire. |
+| `src/photos/photo-url.ts`            | `photoUrlOf` : seul endroit qui compose l'adresse d'une photo.                       |
+| `src/common/http/jpeg-parser.ts`     | Parser `image/jpeg`, avec sa propre limite ; celle des autres corps reste de 1 Mio.  |
+| `src/auth/public-route.ts`           | `@publicRoute()` (section « Authentification »), que lit aussi le guard de développement. |
+| `assets/photos/`                     | Photos CC0 du seed, avec leurs auteurs et leurs sources.                            |
+
+`recipe.photo_id` et `dish_type.photo_id` sont en `on delete set null`. Les listes ne lisent que l'identifiant :
+les octets ne quittent la base que par `GET /photos/{id}`.
+
+### Comportement vérifié
+
+Appels sur l'application, base de développement.
+
+| Cas                                               | Résultat                                             |
+| ------------------------------------------------- | ---------------------------------------------------- |
+| JPEG de 4 000 × 3 000 px, tourné, avec position GPS | 204 ; servi droit en 1 200 × 1 600 et 450 × 600, sans Exif |
+| JPEG de 9,9 Mo ; même `id` une seconde fois        | 204 en 0,2 s ; 204                                   |
+| 10 Mio dépassés ; PNG, JSON ou corps absent ; octets quelconques | 413 ; 415 ; 422                       |
+| Photo d'un autre auteur, ou déjà sur une recette   | 422 sur `/photoId`                                   |
+| Photo remplacée, retirée, recette supprimée        | L'ancienne photo répond 404                          |
+
+### Conséquences
+
+- La base et ses sauvegardes grossissent de quelques centaines de kilooctets par photo (0,2 Mo en moyenne dans le seed).
+- L'adresse d'une photo suffit pour la lire ; son identifiant n'est pas secret, puisque toute session lit les recettes.
+- Un cache peut garder une photo effacée jusqu'à un an.
+- Une photo envoyée sans que la recette soit enregistrée reste en base, sans recette.
+
+### Alternatives écartées
+
+- **Stockage objet (S3, R2)** : un compte, des clés et un service de plus, sans besoin de volume aujourd'hui.
+  `photoUrlOf` pourra rendre des adresses absolues le jour venu.
+- **Fichiers sur le disque de l'API** : perdus au redéploiement d'un conteneur sans volume, et hors des sauvegardes
+  et des transactions de la base.
+- **`multipart/form-data`** : une dépendance et un format de plus pour un seul fichier.
+- **Photo dans le corps de la recette**, en base64 : un tiers plus lourde, et renvoyée à chaque nouvel essai.
+
+### À différer
+
+| Sujet                         | Déclencheur                                                                       |
+| ----------------------------- | --------------------------------------------------------------------------------- |
+| Purge des photos sans recette | Le planificateur des purges (`TODO.md`).                                          |
+| Limite d'envois par utilisateur | La connexion : d'autres utilisateurs que celui de développement.                |
+| Stockage objet, CDN           | Une base trop lourde à sauvegarder, ou des lectures d'images qui chargent l'API.  |
+| Plusieurs photos, photos d'étapes | Leur place dans les maquettes.                                                |

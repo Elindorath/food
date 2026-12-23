@@ -22,11 +22,11 @@ const principal = { sessionId: 'development', userId: '019b0f7e-0000-7000-8000-0
 const createRow = (id: string, overrides: Partial<Row> = {}): Row => {
   return {
     id,
+    photoId: null,
     averageRating: null,
     cookDuration: Temporal.Duration.from({ hours: 1 }),
     difficulty: 2,
     dishTypeCode: 'MAIN',
-    photoUrl: null,
     prepDuration: Temporal.Duration.from({ minutes: 30 }),
     ratingCount: 0,
     title: `Recipe ${id}`,
@@ -55,10 +55,10 @@ describe(MyRecipesService, () => {
     expect(findSummariesOf.mock.calls).toStrictEqual([[principal.userId, { afterId: undefined, limit: 21 }]])
   })
 
-  it('should write durations in ISO 8601 and the average as a number', async () => {
+  it('should write durations in ISO 8601, the average as a number and the address of the small photo', async () => {
     expect.assertions(1)
 
-    const row = createRow('019b0f7e-0000-7000-8000-00000000000a', { averageRating: new Decimal('4.5'), photoUrl: 'https://example.com/a.jpg', ratingCount: 2 })
+    const row = createRow('019b0f7e-0000-7000-8000-00000000000a', { photoId: '019b0f7e-0000-7000-8000-0000000000d1', averageRating: new Decimal('4.5'), ratingCount: 2 })
     const { service } = await createService([row])
 
     await expect(service.list(principal, { limit: 20 })).resolves.toStrictEqual({
@@ -67,7 +67,7 @@ describe(MyRecipesService, () => {
         cookDuration: 'PT1H',
         difficulty: 2,
         dishTypeCode: 'MAIN',
-        photoUrl: 'https://example.com/a.jpg',
+        photoUrl: '/photos/019b0f7e-0000-7000-8000-0000000000d1?size=small',
         prepDuration: 'PT30M',
         ratingAverage: 4.5,
         ratingCount: 2,

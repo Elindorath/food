@@ -7,6 +7,7 @@ import { aggregateSubquery } from 'drizzle-pg-dialect/scalar-subquery/scalar-sub
 
 import { recipeRatingTable } from '../database/schema/recipe-rating-table.ts'
 import { recipeTable } from '../database/schema/recipe-table.ts'
+import { photoUrlOf } from '../photos/photo-url.ts'
 
 import type BigNumber from 'bignumber.js'
 
@@ -32,11 +33,11 @@ const ratingCount = aggregateSubquery(
 // Columns of a `RecipeSummary`, selected from `recipe`.
 const recipeSummarySelection = {
   id: recipeTable.id,
+  photoId: recipeTable.photoId,
   averageRating,
   cookDuration: recipeTable.cookDuration,
   difficulty: recipeTable.difficulty,
   dishTypeCode: recipeTable.dishTypeCode,
-  photoUrl: recipeTable.photoUrl,
   prepDuration: recipeTable.prepDuration,
   ratingCount,
   title: recipeTable.title,
@@ -48,7 +49,7 @@ type RecipeSummaryRow = {
   difficulty: number;
   dishTypeCode: string;
   id: string;
-  photoUrl: string | null;
+  photoId: string | null;
   prepDuration: Temporal.Duration;
   ratingCount: number;
   title: string;
@@ -60,7 +61,7 @@ const toRecipeSummary = (row: RecipeSummaryRow): RecipeSummary => {
     cookDuration: row.cookDuration.toString(),
     difficulty: row.difficulty,
     dishTypeCode: row.dishTypeCode,
-    photoUrl: row.photoUrl,
+    photoUrl: photoUrlOf(row.photoId, 'small'),
     prepDuration: row.prepDuration.toString(),
     ratingAverage: row.averageRating?.toNumber() ?? null,
     ratingCount: row.ratingCount,

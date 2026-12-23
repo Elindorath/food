@@ -1,3 +1,6 @@
+import { readFile } from 'node:fs/promises'
+import { URL } from 'node:url'
+
 import { drizzle } from 'drizzle-orm/node-postgres'
 import { Decimal } from 'drizzle-pg-dialect/columns/decimal-columns'
 import { PostgresClient } from 'drizzle-pg-dialect/postgres-client'
@@ -5,6 +8,7 @@ import { insertValues } from 'drizzle-pg-dialect/row-values/row-values'
 import { Pool } from 'pg'
 
 import { getDatabaseConfig, getMigrationCredentials } from '../config/database-config.ts'
+import { toPhotoSizes } from '../photos/photo-sizes.ts'
 
 import { aisleKindTable } from './schema/aisle-kind-table.ts'
 import { allergenTable } from './schema/allergen-table.ts'
@@ -12,8 +16,10 @@ import { dishTypeTable } from './schema/dish-type-table.ts'
 import { ingredientAllergenTable } from './schema/ingredient-allergen-table.ts'
 import { ingredientTable } from './schema/ingredient-table.ts'
 import { ingredientUnitTable } from './schema/ingredient-unit-table.ts'
+import { photoTable } from './schema/photo-table.ts'
 import { recipeIngredientTable } from './schema/recipe-ingredient-table.ts'
 import { recipeRatingTable } from './schema/recipe-rating-table.ts'
+import { recipeStepTable } from './schema/recipe-step-table.ts'
 import { recipeTable } from './schema/recipe-table.ts'
 import { savedRecipeTable } from './schema/saved-recipe-table.ts'
 import { stockItemTable } from './schema/stock-item-table.ts'
@@ -21,27 +27,15 @@ import { storageLocationKindTable } from './schema/storage-location-kind-table.t
 import { unitTable } from './schema/unit-table.ts'
 import { userIngredientPreferenceTable } from './schema/user-ingredient-preference-table.ts'
 import { userTable } from './schema/user-table.ts'
+import { allergens, ingredients, ingredientsWith, unitsOf } from './seed-ingredients.ts'
+import { PHOTO_IDS, RECIPE_A1, RECIPE_A2, RECIPE_B1, RECIPE_COOKIES, RECIPE_PANCAKES, RECIPE_ROAST_CHICKEN, recipeLines, recipes, recipeSteps, USER_A, USER_B } from './seed-recipes.ts'
 
 /*
  * Development data, idempotent. User A is the one to set in `DEV_SESSION_USER_ID`.
- * `GET /me/recipes`: A sees A1 to A3 and B1 (saved), newest first; B2 (not saved) and A4 (deleted) stay hidden.
+ * The ingredients are in `seed-ingredients.ts`, the recipes and photos in `seed-recipes.ts`.
  * Reference data: the units, aisles, dish types and ingredients of the recipe form, and the storage locations.
  * A's stock holds a batch without quantity and one to use within two days of the first seed.
  */
-const USER_A = '019b0000-0000-7000-8000-00000000000a'
-const USER_B = '019b0000-0000-7000-8000-00000000000b'
-
-const RECIPE_A1 = '019b0000-0001-7000-8000-000000000001'
-const RECIPE_A2 = '019b0000-0002-7000-8000-000000000002'
-const RECIPE_B1 = '019b0000-0003-7000-8000-000000000003'
-const RECIPE_A3 = '019b0000-0004-7000-8000-000000000004'
-const RECIPE_B2 = '019b0000-0005-7000-8000-000000000005'
-const RECIPE_A4 = '019b0000-0006-7000-8000-000000000006'
-
-const minutes = (value: number) => {
-  return Temporal.Duration.from({ minutes: value })
-}
-
 const databaseConfig = getDatabaseConfig()
 const migrationCredentials = getMigrationCredentials()
 
@@ -60,15 +54,6 @@ const database = drizzle(pool, { casing: 'snake_case' })
 
 // cspell:disable -- French sample data.
 /* eslint-disable @typescript-eslint/no-magic-numbers, sonarjs/no-duplicate-string -- Sample data, whose names repeat between ingredients and recipe lines. */
-const recipes = [
-  { createdByUserId: USER_A, id: RECIPE_A1, cookDuration: minutes(40), difficulty: 2, dishTypeCode: 'MAIN', photoUrl: 'https://picsum.photos/seed/tarte-poireaux/600/400', prepDuration: minutes(20), servings: 4, title: 'Tarte aux poireaux' },
-  { createdByUserId: USER_A, id: RECIPE_A2, cookDuration: minutes(30), difficulty: 1, dishTypeCode: 'STARTER', prepDuration: minutes(15), servings: 4, title: 'Velouté de potimarron' },
-  { createdByUserId: USER_B, id: RECIPE_B1, cookDuration: minutes(25), difficulty: 1, dishTypeCode: 'MAIN', photoUrl: 'https://picsum.photos/seed/curry-lentilles/600/400', prepDuration: minutes(10), servings: 4, title: 'Curry de lentilles corail' },
-  { createdByUserId: USER_A, id: RECIPE_A3, cookDuration: minutes(180), difficulty: 3, dishTypeCode: 'MAIN', photoUrl: 'https://picsum.photos/seed/boeuf-bourguignon/600/400', prepDuration: minutes(30), servings: 6, title: 'Bœuf bourguignon' },
-  { createdByUserId: USER_B, id: RECIPE_B2, cookDuration: minutes(10), difficulty: 1, dishTypeCode: 'DESSERT', prepDuration: minutes(10), servings: 2, title: 'Pain perdu' },
-  { createdByUserId: USER_A, id: RECIPE_A4, cookDuration: minutes(45), deletedAt: Temporal.Now.instant(), difficulty: 2, dishTypeCode: 'MAIN', prepDuration: minutes(20), title: 'Gratin supprimé' },
-]
-
 const units = [
   { abbreviation: 'g', code: 'g', dimension: 'MASS' as const, label: 'gramme', system: 'METRIC' as const, toBase: new Decimal('1') },
   { abbreviation: 'kg', code: 'kg', dimension: 'MASS' as const, label: 'kilogramme', system: 'METRIC' as const, toBase: new Decimal('1000') },
@@ -104,99 +89,12 @@ const aisleKinds = [
 ]
 
 const dishTypes = [
-  { code: 'STARTER', label: 'Entrée', rank: 10 },
-  { code: 'MAIN', label: 'Plat', rank: 20 },
-  { code: 'DESSERT', label: 'Dessert', rank: 30 },
-  { code: 'BREAKFAST', label: 'Petit-déjeuner', rank: 40 },
-  { code: 'SNACK', label: 'En-cas', rank: 50 },
+  { photoId: PHOTO_IDS['dish-type-starter'], code: 'STARTER', label: 'Entrée', rank: 10 },
+  { photoId: PHOTO_IDS['dish-type-main'], code: 'MAIN', label: 'Plat', rank: 20 },
+  { photoId: PHOTO_IDS['dish-type-dessert'], code: 'DESSERT', label: 'Dessert', rank: 30 },
+  { photoId: PHOTO_IDS['dish-type-breakfast'], code: 'BREAKFAST', label: 'Petit-déjeuner', rank: 40 },
+  { photoId: PHOTO_IDS['dish-type-snack'], code: 'SNACK', label: 'En-cas', rank: 50 },
 ]
-
-// Indicative values per 100 g, for development only. Diet rank: 0 vegan, 1 vegetarian, 2 pescatarian, 3 omnivore.
-const ingredients = ([
-  ['Sel', 'spices', 'pinch', 0, 0, 0, 0, 0, 0],
-  ['Fleur de sel', 'spices', 'pinch', 0, 0, 0, 0, 0, 0],
-  ['Poivre noir', 'spices', 'pinch', 251, 10.4, 64, 3.3, 25.3, 0],
-  ['Cannelle', 'spices', 'tsp', 247, 4, 81, 1.2, 53, 0],
-  ['Curry en poudre', 'spices', 'tsp', 325, 14, 58, 14, 53, 0],
-  ['Persil', 'produce', 'g', 36, 3, 6.3, 0.8, 3.3, 0],
-  ['Poireau', 'produce', 'piece', 61, 1.5, 14.2, 0.3, 1.8, 0],
-  ['Oignon', 'produce', 'piece', 40, 1.1, 9.3, 0.1, 1.7, 0],
-  ['Ail', 'produce', 'piece', 149, 6.4, 33, 0.5, 2.1, 0],
-  ['Carotte', 'produce', 'g', 41, 0.9, 9.6, 0.2, 2.8, 0],
-  ['Pomme de terre', 'produce', 'g', 77, 2, 17, 0.1, 2.2, 0],
-  ['Tomate', 'produce', 'g', 18, 0.9, 3.9, 0.2, 1.2, 0],
-  ['Potimarron', 'produce', 'g', 40, 1, 8, 0.2, 2.5, 0],
-  ['Citron', 'produce', 'piece', 29, 1.1, 9.3, 0.3, 2.8, 0],
-  ['Céleri', 'produce', 'g', 16, 0.7, 3, 0.2, 1.6, 0],
-  ['Champignon de Paris', 'produce', 'g', 22, 3.1, 3.3, 0.3, 1, 0],
-  ['Beurre', 'dairy', 'g', 717, 0.9, 0.1, 81, 0, 1],
-  ['Lait', 'dairy', 'ml', 64, 3.3, 4.8, 3.6, 0, 1],
-  ['Crème fraîche', 'dairy', 'cl', 292, 2.4, 2.8, 30, 0, 1],
-  ['Œuf', 'dairy', 'piece', 143, 12.6, 0.7, 9.5, 0, 1],
-  ['Gruyère', 'dairy', 'g', 413, 29.8, 0.4, 32.3, 0, 1],
-  ['Farine de blé', 'grocery', 'g', 364, 10.3, 76.3, 1, 2.7, 0],
-  ['Sucre', 'grocery', 'g', 387, 0, 100, 0, 0, 0],
-  ['Huile d’olive', 'grocery', 'tbsp', 884, 0, 0, 100, 0, 0],
-  ['Riz', 'grocery', 'g', 360, 7, 79, 0.6, 1.3, 0],
-  ['Pâtes', 'grocery', 'g', 371, 13, 75, 1.5, 3.2, 0],
-  ['Lentilles corail', 'grocery', 'g', 352, 24, 60, 1.1, 11, 0],
-  ['Lait de coco', 'grocery', 'cl', 230, 2.3, 6, 24, 2.2, 0],
-  ['Vin rouge', 'grocery', 'cl', 85, 0.1, 2.6, 0, 0, 0],
-  ['Pain de mie', 'bakery', 'piece', 265, 9, 49, 3.2, 2.7, 1],
-  ['Bœuf à braiser', 'butcher', 'g', 250, 26, 0, 15, 0, 3],
-  ['Lardons', 'butcher', 'g', 250, 15, 0.5, 21, 0, 3],
-  ['Saumon', 'fishmonger', 'g', 208, 20, 0, 13, 0, 2],
-  ['Petits pois', 'frozen', 'g', 81, 5.4, 14, 0.4, 5.7, 0],
-] as const).map(([name, defaultAisleCode, defaultUnitCode, kcal, protein, carbs, fat, fiber, dietRank]) => {
-  return {
-    name,
-    carbs: new Decimal(String(carbs)),
-    defaultAisleCode,
-    defaultUnitCode,
-    dietRank,
-    fat: new Decimal(String(fat)),
-    fiber: new Decimal(String(fiber)),
-    kcal: new Decimal(String(kcal)),
-    protein: new Decimal(String(protein)),
-  }
-})
-
-const allergens = [
-  { code: 'GLUTEN', label: 'Gluten' },
-  { code: 'LACTOSE', label: 'Lactose' },
-]
-
-// Allergens of the catalogue's ingredients, by allergen code.
-const ingredientsWith = new Map([
-  ['GLUTEN', ['Farine de blé', 'Pâtes', 'Pain de mie']],
-  ['LACTOSE', ['Beurre', 'Lait', 'Crème fraîche', 'Gruyère']],
-])
-
-// Units of the ingredients not measured in every unit of their default unit's dimension.
-const unitsOf = new Map<string, string[]>([
-  ['Ail', ['g', 'oz', 'piece']],
-  ['Beurre', ['g', 'kg', 'oz', 'lb', 'tbsp']],
-  ['Cannelle', ['g', 'oz', 'pinch', 'tbsp', 'tsp']],
-  ['Citron', ['g', 'oz', 'piece']],
-  ['Curry en poudre', ['g', 'oz', 'pinch', 'tbsp', 'tsp']],
-  ['Farine de blé', ['g', 'kg', 'oz', 'lb', 'cup', 'tbsp', 'tsp']],
-  ['Fleur de sel', ['g', 'oz', 'pinch', 'tsp']],
-  ['Oignon', ['g', 'kg', 'oz', 'lb', 'piece']],
-  ['Poireau', ['g', 'kg', 'oz', 'lb', 'piece']],
-  ['Poivre noir', ['g', 'oz', 'pinch', 'tsp']],
-  ['Sel', ['g', 'oz', 'pinch', 'tsp']],
-  ['Sucre', ['g', 'kg', 'oz', 'lb', 'cup', 'tbsp', 'tsp']],
-  ['Tomate', ['g', 'kg', 'oz', 'lb', 'piece']],
-])
-
-// Lines of each recipe as [ingredient name, quantity, unit], in their order.
-const recipeLines = [
-  [RECIPE_A1, [['Poireau', '3', 'piece'], ['Crème fraîche', '20', 'cl'], ['Œuf', '3', 'piece'], ['Gruyère', '100', 'g'], ['Farine de blé', '250', 'g'], ['Beurre', '125', 'g'], ['Sel', '1', 'pinch']]],
-  [RECIPE_A2, [['Potimarron', '1', 'kg'], ['Oignon', '1', 'piece'], ['Crème fraîche', '10', 'cl'], ['Lait', '50', 'cl'], ['Sel', '1', 'pinch']]],
-  [RECIPE_B1, [['Lentilles corail', '250', 'g'], ['Lait de coco', '40', 'cl'], ['Oignon', '1', 'piece'], ['Tomate', '400', 'g'], ['Curry en poudre', '2', 'tsp']]],
-  [RECIPE_A3, [['Bœuf à braiser', '1.5', 'kg'], ['Vin rouge', '75', 'cl'], ['Lardons', '200', 'g'], ['Carotte', '500', 'g'], ['Oignon', '2', 'piece'], ['Champignon de Paris', '250', 'g']]],
-  [RECIPE_B2, [['Pain de mie', '4', 'piece'], ['Œuf', '2', 'piece'], ['Lait', '25', 'cl'], ['Sucre', '30', 'g'], ['Beurre', '20', 'g']]],
-] as const
 
 // Never bought for planned meals by the development user.
 const staples = ['Sel', 'Poivre noir', 'Huile d’olive']
@@ -222,6 +120,9 @@ const ratings = [
   { recipeId: RECIPE_A1, userId: USER_B, changedAt: RATED_AT, remark: null, value: 5 },
   { recipeId: RECIPE_A2, userId: USER_A, changedAt: RATED_AT, remark: 'Un peu moins de sucre la prochaine fois.', value: 3 },
   { recipeId: RECIPE_B1, userId: USER_B, changedAt: RATED_AT, remark: null, value: 4 },
+  { recipeId: RECIPE_PANCAKES, userId: USER_B, changedAt: RATED_AT, remark: null, value: 5 },
+  { recipeId: RECIPE_COOKIES, userId: USER_B, changedAt: RATED_AT, remark: null, value: 4 },
+  { recipeId: RECIPE_ROAST_CHICKEN, userId: USER_A, changedAt: RATED_AT, remark: null, value: 5 },
 ]
 /* eslint-enable @typescript-eslint/no-magic-numbers, sonarjs/no-duplicate-string */
 // cspell:enable
@@ -277,10 +178,35 @@ const toIngredientUnits = (idOf: (name: string) => string) => {
   })
 }
 
+// The photo of a recipe belongs to its author, that of a dish type to nobody.
+const toPhotos = async () => {
+  const authors = new Map(recipes.map(({ createdByUserId, photoId }) => {
+    return [photoId, createdByUserId]
+  }))
+
+  return Promise.all(Object.entries(PHOTO_IDS).map(async ([name, id]) => {
+    const sizes = await toPhotoSizes(await readFile(new URL(`../../assets/photos/${name}.jpg`, import.meta.url)))
+
+    if (sizes === undefined) {
+      throw new Error(`Unreadable seed photo: ${name}`)
+    }
+
+    return { createdByUserId: authors.get(id) ?? null, id, ...sizes }
+  }))
+}
+
 const toRecipeIngredients = (idOf: (name: string) => string) => {
   return recipeLines.flatMap(([recipeId, lines]) => {
     return lines.map(([name, quantity, unitCode], index) => {
       return { ingredientId: idOf(name), recipeId, position: index + 1, quantity: new Decimal(quantity), unitCode }
+    })
+  })
+}
+
+const toRecipeSteps = () => {
+  return recipeSteps.flatMap(([recipeId, steps]) => {
+    return steps.map(([instruction, duration], index) => {
+      return { recipeId, duration: duration === null ? null : Temporal.Duration.from({ minutes: duration }), instruction, position: index + 1 }
     })
   })
 }
@@ -310,7 +236,13 @@ const toStockItems = (idOf: (name: string) => string) => {
   })
 }
 
+const photos = await toPhotos()
+
 await database.transaction(async (transaction) => {
+  await transaction.insert(userTable).values(insertValues(userTable, [{ id: USER_A }, { id: USER_B }]))
+    .onConflictDoNothing()
+  await transaction.insert(photoTable).values(insertValues(photoTable, photos))
+    .onConflictDoNothing()
   await transaction.insert(unitTable).values(insertValues(unitTable, units))
     .onConflictDoNothing()
   await transaction.insert(storageLocationKindTable).values(insertValues(storageLocationKindTable, storageLocationKinds))
@@ -337,8 +269,6 @@ await database.transaction(async (transaction) => {
 })
 
 await database.transaction(async (transaction) => {
-  await transaction.insert(userTable).values(insertValues(userTable, [{ id: USER_A }, { id: USER_B }]))
-    .onConflictDoNothing()
   await transaction.insert(recipeTable).values(insertValues(recipeTable, recipes))
     .onConflictDoNothing()
 
@@ -347,6 +277,8 @@ await database.transaction(async (transaction) => {
   await transaction.insert(ingredientUnitTable).values(insertValues(ingredientUnitTable, toIngredientUnits(idOf)))
     .onConflictDoNothing()
   await transaction.insert(recipeIngredientTable).values(insertValues(recipeIngredientTable, toRecipeIngredients(idOf)))
+    .onConflictDoNothing()
+  await transaction.insert(recipeStepTable).values(insertValues(recipeStepTable, toRecipeSteps()))
     .onConflictDoNothing()
   await transaction.insert(userIngredientPreferenceTable).values(insertValues(userIngredientPreferenceTable, toStaplePreferences(idOf)))
     .onConflictDoNothing()

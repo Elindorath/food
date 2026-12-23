@@ -6,6 +6,7 @@ import { Transactions } from '../database/transactions.ts'
 import { ProblemException } from '../problems/problem.ts'
 import { callsOf } from '../testing/calls-of.ts'
 import { compileService } from '../testing/compile-service.ts'
+import { createImmediateTransactions } from '../testing/immediate-transactions.ts'
 import { rejectionOf } from '../testing/rejection-of.ts'
 
 import { RecipesRepository } from './recipes.repository.ts'
@@ -21,6 +22,7 @@ const AUTHOR = { sessionId: 'session', userId: '019b0f7e-0000-7000-8000-00000000
 const OTHER_USER = { sessionId: 'other', userId: '019b0f7e-0000-7000-8000-000000000002' }
 const RECIPE_ID = '019b0f7e-0000-7000-8000-0000000000b1'
 const INGREDIENT_ID = '019b0f7e-0000-7000-8000-0000000000c1'
+const PHOTO_ID = '019b0f7e-0000-7000-8000-0000000000d1'
 const OTHER_INGREDIENT_ID = '019b0f7e-0000-7000-8000-0000000000c2'
 
 const input: CreateRecipe = {
@@ -38,12 +40,14 @@ const input: CreateRecipe = {
 }
 
 type ServiceOptions = {
+  // No recipe has the id when it is looked up. `taken`: another recipe takes it before the insertion.
+  creation?: 'free' | 'taken';
   // What `findDocument` reads.
   document?: RecipeDocument | undefined;
+  // Whether the author sent the photo for this recipe.
+  isUsablePhoto?: boolean;
   // What `updateRoot` returns: none when another write came first.
   nextVersion?: number | undefined;
-  // The id is already taken.
-  replay?: boolean;
   // `ingredientUnits` as `${ingredientId}:${unitCode}`.
   usable?: { dishTypeCodes: string[]; ingredientIds: string[]; ingredientUnits: string[]; unitCodes: string[]; };
 }
@@ -54,13 +58,13 @@ const createDocument = (createdByUserId: string): RecipeDocument => {
     recipe: {
       createdByUserId,
       id: RECIPE_ID,
+      photoId: null,
       cookDuration: new Temporal.Duration(),
       createdAt: Temporal.Instant.from('2026-12-11T10:00:00Z'),
       deletedAt: null,
       description: null,
       difficulty: 2,
       dishTypeCode: 'MAIN',
-      photoUrl: null,
       prepDuration: Temporal.Duration.from({ minutes: 20 }),
       servings: 4,
       title: 'Tart',
@@ -71,24 +75,13 @@ const createDocument = (createdByUserId: string): RecipeDocument => {
   }
 }
 
-const createReader = async (document: RecipeDocument | undefined) => {
-  const findDocument = vi.fn<RecipesRepository['findDocument']>().mockResolvedValue(document)
-  const transactions = createTransactions()
-
-  const service = await compileService(RecipesService, [
-    { provide: RecipesRepository, useValue: { findDocument } },
-    { provide: Transactions, useValue: transactions },
-  ])
-
-  return { service, transactions }
-}
-
 // An option given as `undefined` stays `undefined`.
 const createService = async (options: ServiceOptions = {}) => {
   const document = 'document' in options ? options.document : createDocument(AUTHOR.userId)
   const nextVersion = 'nextVersion' in options ? options.nextVersion : 4
-  const { replay = false, usable = { dishTypeCodes: ['MAIN'], ingredientIds: [INGREDIENT_ID, OTHER_INGREDIENT_ID], ingredientUnits: [`${INGREDIENT_ID}:g`, `${OTHER_INGREDIENT_ID}:tbsp`], unitCodes: ['g', 'tbsp'] } } = options
+  const { creation, isUsablePhoto = true, usable = { dishTypeCodes: ['MAIN'], ingredientIds: [INGREDIENT_ID, OTHER_INGREDIENT_ID], ingredientUnits: [`${INGREDIENT_ID}:g`, `${OTHER_INGREDIENT_ID}:tbsp`], unitCodes: ['g', 'tbsp'] } } = options
   const repository = {
+    deletePhoto: vi.fn<RecipesRepository['deletePhoto']>().mockResolvedValue(undefined),
     findDocument: vi.fn<RecipesRepository['findDocument']>().mockResolvedValue(document),
     findUsableReferences: vi.fn<RecipesRepository['findUsableReferences']>().mockResolvedValue({
       dishTypeCodes: new Set(usable.dishTypeCodes),
@@ -97,30 +90,24 @@ const createService = async (options: ServiceOptions = {}) => {
       unitCodes: new Set(usable.unitCodes),
     }),
     insertComponents: vi.fn<RecipesRepository['insertComponents']>().mockResolvedValue(undefined),
-    insertIfAbsent: vi.fn<RecipesRepository['insertIfAbsent']>().mockResolvedValue(replay ? undefined : RECIPE_ID),
+    insertIfAbsent: vi.fn<RecipesRepository['insertIfAbsent']>().mockResolvedValue(creation === 'taken' ? undefined : RECIPE_ID),
+    isUsablePhoto: vi.fn<RecipesRepository['isUsablePhoto']>().mockResolvedValue(isUsablePhoto),
     markDeleted: vi.fn<RecipesRepository['markDeleted']>().mockResolvedValue(undefined),
     replaceComponents: vi.fn<RecipesRepository['replaceComponents']>().mockResolvedValue(undefined),
     updateRoot: vi.fn<RecipesRepository['updateRoot']>().mockResolvedValue(nextVersion),
   }
-  const transactions = createTransactions()
+  const transactions = createImmediateTransactions()
+
+  if (creation !== undefined) {
+    repository.findDocument.mockResolvedValueOnce(undefined)
+  }
+
   const service = await compileService(RecipesService, [
     { provide: RecipesRepository, useValue: repository },
     { provide: Transactions, useValue: transactions },
   ])
 
   return { repository, service, transactions }
-}
-
-// Runs the work in no transaction: `Transactions` has its own tests.
-const createTransactions = () => {
-  return {
-    read: vi.fn<Transactions['read']>(async (work) => {
-      return work()
-    }),
-    write: vi.fn<Transactions['write']>(async (_principal, work) => {
-      return work()
-    }),
-  }
 }
 
 const deletedDocument = (): RecipeDocument => {
@@ -134,7 +121,7 @@ describe(RecipesService, () => {
     it('should return the recipe of another author with its version, read from one snapshot', async () => {
       expect.assertions(2)
 
-      const { service, transactions } = await createReader(createDocument(OTHER_USER.userId))
+      const { service, transactions } = await createService({ document: createDocument(OTHER_USER.userId) })
 
       await expect(service.find(RECIPE_ID)).resolves.toMatchObject({ recipe: { id: RECIPE_ID, title: 'Tart' }, version: 3 })
       expect(transactions.read).toHaveBeenCalledExactlyOnceWith(expect.any(Function))
@@ -146,7 +133,7 @@ describe(RecipesService, () => {
     ])('should not find a recipe $case', async ({ document }) => {
       expect.assertions(1)
 
-      const { service } = await createReader(document)
+      const { service } = await createService({ document })
 
       await expect(service.find(RECIPE_ID)).rejects.toBeInstanceOf(NotFoundException)
     })
@@ -156,15 +143,16 @@ describe(RecipesService, () => {
     it('should create the recipe of the principal, then its components, and return it with its version', async () => {
       expect.assertions(4)
 
-      const { repository, service, transactions } = await createService()
+      const { repository, service, transactions } = await createService({ creation: 'free' })
 
       const result = await service.create(AUTHOR, input)
 
       expect(transactions.write).toHaveBeenCalledExactlyOnceWith(AUTHOR, expect.any(Function))
-      expect(callsOf(repository)).toStrictEqual(['insertIfAbsent', 'findUsableReferences', 'insertComponents', 'findDocument'])
+      expect(callsOf(repository)).toStrictEqual(['findDocument', 'findUsableReferences', 'insertIfAbsent', 'insertComponents', 'findDocument'])
       expect(repository.insertIfAbsent.mock.calls).toStrictEqual([[{
         createdByUserId: AUTHOR.userId,
         id: RECIPE_ID,
+        photoId: undefined,
         cookDuration: undefined,
         description: undefined,
         difficulty: 2,
@@ -178,6 +166,7 @@ describe(RecipesService, () => {
         recipe: {
           authorId: AUTHOR.userId,
           id: RECIPE_ID,
+          photoId: null,
           cookDuration: 'PT0S',
           description: null,
           difficulty: 2,
@@ -196,28 +185,40 @@ describe(RecipesService, () => {
     it('should return the recipe as it is now when its author sends the same id again, without checking references', async () => {
       expect.assertions(2)
 
-      const { repository, service } = await createService({ replay: true })
+      const { repository, service } = await createService()
 
       const result = await service.create(AUTHOR, input)
 
-      expect(callsOf(repository)).toStrictEqual(['insertIfAbsent', 'findDocument'])
+      expect(callsOf(repository)).toStrictEqual(['findDocument', 'findDocument'])
       expect(result).toMatchObject({ created: false, version: 3 })
     })
 
-    it('should refuse an id taken by the recipe of another author', async () => {
+    it('should return the recipe created with the same id at the same time', async () => {
+      expect.assertions(2)
+
+      const { repository, service } = await createService({ creation: 'taken' })
+
+      await expect(service.create(AUTHOR, input)).resolves.toMatchObject({ created: false, version: 3 })
+      expect(repository.insertComponents).not.toHaveBeenCalled()
+    })
+
+    it.for([
+      { case: 'already', options: {} },
+      { case: 'at the same time', options: { creation: 'taken' } },
+    ] as const)('should refuse an id taken $case by the recipe of another author', async ({ options }) => {
       expect.assertions(1)
 
-      const { service } = await createService({ replay: true })
+      const { service } = await createService(options)
 
       await expect(service.create(OTHER_USER, input)).rejects.toThrow(new ProblemException('id-conflict'))
     })
 
-    it('should point at every reference that is unknown or retired, and insert no component', async () => {
+    it('should point at every reference that is unknown or retired, and insert nothing', async () => {
       expect.assertions(2)
 
-      const { repository, service } = await createService({ usable: { dishTypeCodes: [], ingredientIds: [INGREDIENT_ID], ingredientUnits: [`${INGREDIENT_ID}:g`], unitCodes: ['g'] } })
+      const { repository, service } = await createService({ creation: 'free', isUsablePhoto: false, usable: { dishTypeCodes: [], ingredientIds: [INGREDIENT_ID], ingredientUnits: [`${INGREDIENT_ID}:g`], unitCodes: ['g'] } })
 
-      const error = await rejectionOf(service.create(AUTHOR, input))
+      const error = await rejectionOf(service.create(AUTHOR, { ...input, photoId: PHOTO_ID }))
 
       assert.instanceOf(error, ProblemException)
 
@@ -227,16 +228,17 @@ describe(RecipesService, () => {
           { detail: 'Unknown ingredient', pointer: '/ingredients/1/ingredientId' },
           { detail: 'Unknown unit', pointer: '/ingredients/1/unitCode' },
           { detail: 'Unknown dish type', pointer: '/dishTypeCode' },
+          { detail: 'Not a photo the author sent for this recipe', pointer: '/photoId' },
         ],
       })
-      expect(repository.insertComponents).not.toHaveBeenCalled()
+      expect(repository.insertIfAbsent).not.toHaveBeenCalled()
     })
 
     it('should point at a unit the ingredient is not measured in', async () => {
       expect.assertions(1)
 
       const usable = { dishTypeCodes: ['MAIN'], ingredientIds: [INGREDIENT_ID, OTHER_INGREDIENT_ID], ingredientUnits: [`${INGREDIENT_ID}:g`], unitCodes: ['g', 'tbsp'] }
-      const { service } = await createService({ usable })
+      const { service } = await createService({ creation: 'free', usable })
 
       await expect(service.create(AUTHOR, input)).rejects.toMatchObject({ members: { errors: [{ detail: 'Not a unit of the ingredient', pointer: '/ingredients/1/unitCode' }] } })
     })
@@ -257,7 +259,7 @@ describe(RecipesService, () => {
       expect(callsOf(repository)).toStrictEqual(['findDocument', 'findUsableReferences', 'updateRoot', 'replaceComponents', 'findDocument'])
       expect({ id, changes: { ...changes, cookDuration: changes?.cookDuration?.toString() }, version }).toStrictEqual({
         id: RECIPE_ID,
-        changes: { cookDuration: 'PT0S', description: undefined, difficulty: undefined, dishTypeCode: undefined, prepDuration: undefined, servings: 6, title: undefined },
+        changes: { photoId: undefined, cookDuration: 'PT0S', description: undefined, difficulty: undefined, dishTypeCode: undefined, prepDuration: undefined, servings: 6, title: undefined },
         version: 3,
       })
       expect({ references: repository.findUsableReferences.mock.calls, replaced: repository.replaceComponents.mock.calls }).toStrictEqual({

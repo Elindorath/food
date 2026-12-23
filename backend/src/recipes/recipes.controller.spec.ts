@@ -14,6 +14,7 @@ const FUTURE_ID = '0b9b0f7e-0000-7000-8000-0000000000b1'
 const recipe = {
   authorId: DEVELOPMENT_USER_ID,
   id: RECIPE_ID,
+  photoId: null,
   cookDuration: 'PT0S',
   description: null,
   difficulty: 2,

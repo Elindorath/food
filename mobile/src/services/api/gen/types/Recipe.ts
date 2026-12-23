@@ -12,6 +12,7 @@ export type Recipe = {
    * Format: `uuid`
    */
   id: string;
+  photoId: string | null;
   /**
    * Format: `duration`
    * @pattern ^P(?:(\d+W)|(?!.*W)(?=\d|T\d)(\d+Y)?(\d+M)?(\d+D)?(T(?=\d)(\d+H)?(\d+M)?(\d+([.,]\d+)?S)?)?)$
