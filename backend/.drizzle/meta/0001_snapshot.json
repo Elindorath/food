@@ -1,6 +1,6 @@
 {
-  "id": "d619f0ee-5a1e-44c2-8e36-9a0f333ca3de",
-  "prevId": "3e139b45-b924-4309-b9a7-fe832c833cb7",
+  "id": "2f3532d5-8752-40d3-89dc-ee43fcf879ff",
+  "prevId": "7096de7f-dcfd-4ba1-a8af-a0d71ad8e04e",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -2223,6 +2223,140 @@
         "ck_shopping_item_added_quantity_added_unit_code": {
           "name": "ck_shopping_item_added_quantity_added_unit_code",
           "value": "((\"shopping_item\".\"added_quantity\" is null and \"shopping_item\".\"added_unit_code\" is null) or (\"shopping_item\".\"added_quantity\" is not null and \"shopping_item\".\"added_unit_code\" is not null))"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.shopping_recipe_need": {
+      "name": "shopping_recipe_need",
+      "schema": "",
+      "columns": {
+        "shopping_item_id": {
+          "name": "shopping_item_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "recipe_id": {
+          "name": "recipe_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "status": {
+          "name": "status",
+          "type": "shopping_status",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "quantity": {
+          "name": "quantity",
+          "type": "numeric(10, 2)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "unit_code": {
+          "name": "unit_code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "changed_at": {
+          "name": "changed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "ix_shopping_recipe_need_recipe_id": {
+          "name": "ix_shopping_recipe_need_recipe_id",
+          "columns": [
+            {
+              "expression": "recipe_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "ix_shopping_recipe_need_unit_code": {
+          "name": "ix_shopping_recipe_need_unit_code",
+          "columns": [
+            {
+              "expression": "unit_code",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "fk_shopping_recipe_need_shopping_item_id": {
+          "name": "fk_shopping_recipe_need_shopping_item_id",
+          "tableFrom": "shopping_recipe_need",
+          "tableTo": "shopping_item",
+          "columnsFrom": [
+            "shopping_item_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "fk_shopping_recipe_need_recipe_id": {
+          "name": "fk_shopping_recipe_need_recipe_id",
+          "tableFrom": "shopping_recipe_need",
+          "tableTo": "recipe",
+          "columnsFrom": [
+            "recipe_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "fk_shopping_recipe_need_unit_code": {
+          "name": "fk_shopping_recipe_need_unit_code",
+          "tableFrom": "shopping_recipe_need",
+          "tableTo": "unit",
+          "columnsFrom": [
+            "unit_code"
+          ],
+          "columnsTo": [
+            "code"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "pk_shopping_recipe_need": {
+          "name": "pk_shopping_recipe_need",
+          "columns": [
+            "shopping_item_id",
+            "recipe_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "ck_shopping_recipe_need_quantity": {
+          "name": "ck_shopping_recipe_need_quantity",
+          "value": "\"shopping_recipe_need\".\"quantity\" > '0'"
         }
       },
       "isRLSEnabled": false

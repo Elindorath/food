@@ -15,7 +15,7 @@ type GetRecipeStockResponses = {
 
 /**
  * `GET /me/recipe-stock/{recipeId}`
- * @summary The ingredients of a recipe the stock of the caller holds, with what cooking it for the servings takes
+ * @summary The ingredients of a recipe for the servings, with what the stock of the caller holds and lacks of each, and what cooking it takes
  */
 export function getRecipeStock<ThrowOnError extends boolean = true>(options: Options<({
   body?: never;

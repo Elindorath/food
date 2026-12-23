@@ -11,13 +11,20 @@ import { ShoppingListRepository } from './shopping-list.repository.ts'
 import { computeShoppingList } from './shopping-list-calculation.ts'
 
 import type { ShoppingStatus } from './shopping-list-calculation.ts'
-import type { ShoppingItemAdded, ShoppingList, ShoppingListQuery, ShoppingPutAway, ShownNeed } from './shopping-list-schema.ts'
+import type { ShoppingItemAdded, ShoppingList, ShoppingListQuery, ShoppingPutAway, ShoppingRecipeNeeds, ShownNeed } from './shopping-list-schema.ts'
 
 // A code sent at `pointer`.
 type Reference = { code: string; pointer: string; }
 
 // Sets the needs to `status`, or back to `PENDING` from `status` when `isSet` is false.
-type StatusWrite = { addedNeed: boolean; changedAt: Temporal.Instant; isSet: boolean; needs: ShownNeed[]; status: ShoppingStatus; }
+type StatusWrite = { addedNeed: boolean; changedAt: Temporal.Instant; isSet: boolean; needs: ShownNeed[]; recipeNeeds: string[]; status: ShoppingStatus; }
+
+// 422 with every refused reference.
+const refuse = (errors: Array<{ detail: string; pointer: string; }>) => {
+  if (errors.length > 0) {
+    throw new ProblemException('validation-failed', { errors })
+  }
+}
 
 const needUnits = (needs: ShownNeed[], index: number) => {
   return needs.map(({ unitCode }, needIndex) => {
@@ -47,6 +54,29 @@ class ShoppingListService {
     // Dependencies are parameter properties.
   }
 
+  // The live recipe and every unknown ingredient and unit, refused together.
+  private async checkRecipeNeedReferences({ recipeId, items }: ShoppingRecipeNeeds) {
+    const [recipe, ingredientIds] = await Promise.all([
+      this.shoppingListRepository.findRecipe(recipeId),
+      this.shoppingListRepository.knownIngredientIds(items.map(({ ingredientId }) => {
+        return ingredientId
+      })),
+    ])
+
+    refuse([
+      ...((recipe?.deletedAt === null) ? [] : [{ detail: 'Unknown recipe', pointer: '/recipeId' }]),
+      ...items.flatMap(({ ingredientId }, index) => {
+        return ingredientIds.has(ingredientId) ? [] : { detail: 'Unknown ingredient', pointer: `/items/${index}/ingredientId` }
+      }),
+    ])
+
+    await this.checkReferences({
+      units: items.map(({ unitCode }, index) => {
+        return { code: unitCode, pointer: `/items/${index}/unitCode` }
+      }),
+    })
+  }
+
   // Every unknown unit and location, refused together.
   private async checkReferences({ locations = [], units }: { units: Reference[]; locations?: Reference[]; }) {
     const codesOf = (references: Reference[]) => {
@@ -59,7 +89,8 @@ class ShoppingListService {
       this.shoppingListRepository.knownUnitCodes(codesOf(units)),
       locations.length === 0 ? new Set<string>() : this.shoppingListRepository.knownLocationCodes(codesOf(locations)),
     ])
-    const errors = [
+
+    refuse([
       ...units.filter(({ code }) => {
         return !knownUnits.has(code)
       }).map(({ pointer }) => {
@@ -70,11 +101,7 @@ class ShoppingListService {
       }).map(({ pointer }) => {
         return { detail: 'Unknown location', pointer }
       }),
-    ]
-
-    if (errors.length > 0) {
-      throw new ProblemException('validation-failed', { errors })
-    }
+    ])
   }
 
   // The item of the user for an ingredient of the catalogue, created on its first write.
@@ -87,7 +114,7 @@ class ShoppingListService {
   }
 
   // Each need is written if more recent than the stored one; needs of meals of other users are left out.
-  private async setNeedStatus(principal: SessionPrincipal, itemId: string, { changedAt, isSet, needs, status }: Omit<StatusWrite, 'addedNeed'>) {
+  private async setNeedStatus(principal: SessionPrincipal, itemId: string, { changedAt, isSet, needs, status }: Omit<StatusWrite, 'addedNeed' | 'recipeNeeds'>) {
     const ownMeals = await this.shoppingListRepository.findOwnMealIds(principal.userId, needs.map(({ mealPlanEntryId }) => {
       return mealPlanEntryId
     }))
@@ -120,7 +147,7 @@ class ShoppingListService {
     }
   }
 
-  private async writeStatus(principal: SessionPrincipal, ingredientId: string, { addedNeed, changedAt, isSet, needs, status }: StatusWrite) {
+  private async writeStatus(principal: SessionPrincipal, ingredientId: string, { addedNeed, changedAt, isSet, needs, recipeNeeds, status }: StatusWrite) {
     await this.transactions.write(principal, async () => {
       await this.checkReferences({
         units: needs.map(({ unitCode }, index) => {
@@ -132,6 +159,12 @@ class ShoppingListService {
       const at = capped(changedAt)
 
       await this.setNeedStatus(principal, itemId, { changedAt: at, isSet, needs, status })
+      await this.shoppingListRepository.setRecipeNeedStatus(itemId, {
+        changedAt: at,
+        recipeIds: recipeNeeds,
+        status: isSet ? status : 'PENDING',
+        undone: isSet ? undefined : status,
+      })
 
       if (addedNeed) {
         await this.shoppingListRepository.setAddedStatus(itemId, { changedAt: at, status: isSet ? status : 'PENDING', undone: isSet ? undefined : status })
@@ -143,12 +176,13 @@ class ShoppingListService {
   public async list(principal: SessionPrincipal, { from, to }: ShoppingListQuery): Promise<ShoppingList> {
     return this.transactions.read(async () => {
       const { userId } = principal
-      const [mealNeeds, added, units] = await Promise.all([
+      const [mealNeeds, added, recipeNeeds, units] = await Promise.all([
         this.shoppingListRepository.findMealNeeds(userId, { from, to }),
         this.shoppingListRepository.findAdded(userId),
+        this.shoppingListRepository.findRecipeNeeds(userId),
         this.shoppingListRepository.findUnits(),
       ])
-      const ingredientIds = [...new Set([...mealNeeds, ...added].map(({ ingredientId }) => {
+      const ingredientIds = [...new Set([...mealNeeds, ...added, ...recipeNeeds].map(({ ingredientId }) => {
         return ingredientId
       }))]
       const [coverages, ingredients, gramsPerUnit, stock] = await Promise.all([
@@ -168,6 +202,7 @@ class ShoppingListService {
           return [id, ingredient]
         })),
         mealNeeds,
+        recipeNeeds,
         stock,
       })
     })
@@ -175,7 +210,7 @@ class ShoppingListService {
 
   /*
    * Stores checked items as new batches of the stock. Their needs checked go back to `PENDING`, which the stock now
-   * covers, and their need added by hand is removed: the purchase is not counted twice.
+   * covers, and their needs added by hand or from recipes are removed: the purchase is not counted twice.
    */
   public async putAway(principal: SessionPrincipal, { changedAt, items }: ShoppingPutAway) {
     await this.transactions.write(principal, async () => {
@@ -188,6 +223,7 @@ class ShoppingListService {
 
         await this.storeBatch(principal, item)
         await this.setNeedStatus(principal, itemId, { changedAt: at, isSet: false, needs: item.needs, status: 'CHECKED' })
+        await this.shoppingListRepository.setRecipeNeedStatus(itemId, { changedAt: at, recipeIds: item.recipeNeeds, status: 'REMOVED', undone: 'CHECKED' })
 
         if (item.addedNeed) {
           await this.shoppingListRepository.setAddedStatus(itemId, { changedAt: at, status: 'REMOVED', undone: 'CHECKED' })
@@ -217,6 +253,21 @@ class ShoppingListService {
 
   public async setChecked(principal: SessionPrincipal, ingredientId: string, write: Omit<StatusWrite, 'status'>) {
     await this.writeStatus(principal, ingredientId, { ...write, status: 'CHECKED' })
+  }
+
+  // Adds to buy what a recipe misses, or its new quantity, for each ingredient whose stored need is older.
+  public async setRecipeNeeds(principal: SessionPrincipal, input: ShoppingRecipeNeeds) {
+    await this.transactions.write(principal, async () => {
+      await this.checkRecipeNeedReferences(input)
+
+      const at = capped(input.changedAt)
+
+      await Promise.all(input.items.map(async ({ ingredientId, quantity, unitCode }) => {
+        const itemId = await this.shoppingListRepository.ensureItem(principal.userId, ingredientId)
+
+        await this.shoppingListRepository.setRecipeNeed(itemId, { recipeId: input.recipeId, changedAt: at, quantity, unitCode })
+      }))
+    })
   }
 
   public async setRemoved(principal: SessionPrincipal, ingredientId: string, write: Omit<StatusWrite, 'status'>) {

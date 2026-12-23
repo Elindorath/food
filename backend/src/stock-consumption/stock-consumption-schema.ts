@@ -10,11 +10,18 @@ const recipeStockParametersSchema = z.object({ recipeId: z.uuid() })
 
 const recipeStockQuerySchema = z.object({ servings: z.coerce.number().int().min(1) })
 
-// A recipe ingredient the stock holds, in the recipe's unit.
+// A recipe ingredient, in the recipe's unit.
 const recipeStockItemSchema = z.object({
   ingredientId: z.uuid(),
   name: z.string(),
+  // On the shopping list by hand or from a recipe, to buy or in the cart.
+  inShoppingList: z.boolean(),
+  // What the batches of known quantity hold.
   inStock: z.number(),
+  // Never bought: it misses nothing.
+  isStaple: z.boolean(),
+  // What the stock lacks for the need, rounded up; nothing when a batch has no quantity.
+  missing: z.number(),
   // For the servings asked.
   needed: z.number(),
   // What finishing the recipe takes: the need, up to the stock.

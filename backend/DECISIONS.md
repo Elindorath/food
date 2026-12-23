@@ -120,7 +120,7 @@ l'être.
 | Article de liste    | Cocher, décocher les besoins affichés      | Affectation : `PUT /me/shopping-items/{ingredientId}/checked`, un `changedAt` par besoin |
 |                     | Retirer, annuler le retrait                | Affectation : `PUT /me/shopping-items/{ingredientId}/removed`, un `changedAt` par besoin |
 |                     | Ajouter à la main, changer sa quantité     | Affectation : `PUT /me/shopping-items/{ingredientId}/added` |
-| Liste de courses    | Ajouter les ingrédients d'une recette      | Commande : le serveur fusionne avec les articles existants |
+| Liste de courses    | Ajouter les manquants d'une recette        | Affectation : `PUT /me/shopping-list/recipe-needs`, un besoin par (ingrédient, recette), un `changedAt` |
 |                     | Ranger les articles cochés                 | Création avec identifiant client et affectation : `POST /me/shopping-list/put-away`, un UUIDv7 par lot, un `changedAt` pour les coches |
 | Lot du stock        | Ajouter                                    | Création avec identifiant client : `POST /me/stock-items` |
 |                     | Compter, déplacer, changer la date         | Affectation : `PATCH` en `application/json`, un `changedAt` pour la quantité et l'unité, un pour l'emplacement, un pour la date |
@@ -3819,7 +3819,6 @@ l'application garde l'ordre de l'API et relit la semaine après chacune. `MealSl
 | ------------------------------ | ------------------------------------------------------------------ |
 | Delta du planning (`sync_version`, `/me/changes`) | La synchronisation par delta (section « Suivi des changements »). |
 | Écritures du planning hors ligne et ordre calculé par l'application (`mealsAt` par rang) | La file d'écritures hors ligne de l'application. |
-| Prochain repas planifié d'une recette (« Prévue {jour}, {repas} », « Replanifier » sur Recipe detail) | Un filtre par recette sur `GET /me/meal-plan-entries`. |
 
 ### Alternatives écartées
 
@@ -3892,7 +3891,6 @@ La liste est calculée à la lecture à partir des repas planifiés ; seul ce qu
 
 | Sujet                          | Déclencheur                                                        |
 | ------------------------------ | ------------------------------------------------------------------ |
-| Ajouter les ingrédients manquants depuis Recipe detail | Le backend du stock. |
 | Rayons propres à l'utilisateur, changement de rayon d'un article | Les rayons de l'utilisateur (`user_aisle`). |
 | Corriger la quantité d'un article calculé | Une règle pour une correction suivie d'un nouveau repas. |
 | Période choisie par l'utilisateur, `user_settings.shopping_horizon` | Un réglage de la période dans l'application. |
@@ -3985,7 +3983,7 @@ défaut, avec le retrait plafonné au stock, puis « Annuler » dans le Toast.
 
 | Sujet         | Comportement                                                                                       |
 | ------------- | -------------------------------------------------------------------------------------------------- |
-| Aperçu        | `GET /me/recipe-stock/{recipeId}?servings=N` : pour chaque ingrédient de la recette que le stock contient, dans l'ordre de la recette, le besoin pour `N` portions, ce que le stock en contient et le retrait (le besoin, plafonné au stock), dans l'unité de la recette, au centième. Recette absente ou supprimée : 404. |
+| Aperçu        | `GET /me/recipe-stock/{recipeId}?servings=N` : pour chaque ingrédient de la recette, dans l'ordre de la recette, le besoin pour `N` portions, ce que le stock en contient et le retrait (le besoin, plafonné au stock), dans l'unité de la recette, au centième. La feuille « Recette terminée » n'en montre que les ingrédients en stock. Recette absente ou supprimée : 404. Le manque et la liste de courses : section « Recipe detail : stock et planning ». |
 | Retrait       | `POST /me/stock-consumptions` : identifiant client, recette, `occurredAt` et, par ingrédient, la quantité et l'unité retirées. Rejeu à 200 sans nouveau retrait, 409 sur un id d'un autre utilisateur, 404 après annulation. |
 | Répartition   | Chaque quantité est prise sur les lots de l'ingrédient par date limite la plus proche (sans date en dernier), puis du plus ancien, chacun jusqu'à ce qu'il en reste ; le surplus est ignoré. Elle est enregistrée dans l'unité de chaque lot, au millième. |
 | Lots comptés  | Lots de quantité connue et dont l'unité se convertit (mêmes règles que la liste de courses). Un lot sans quantité, un basique ou un ingrédient absent du stock ne sont ni proposés ni retirés. |
@@ -4078,7 +4076,6 @@ changement de version.
 | --------------------------------------- | ------------------------------------------------------------------ |
 | Reprise hors ligne                      | Le cache persisté de TanStack Query (section « Données du compte »). |
 | Lien avec le repas planifié (`meal_plan_entry_id`) | L'ouverture du mode cuisine depuis un repas du planning. |
-| Portions de la session                  | Les portions réglables du détail.                                  |
 
 ### Conséquences
 
@@ -4254,3 +4251,55 @@ huile d'olive.
 | --------------------------------------- | ------------------------------------------------------------------ |
 | Quantités en stock                       | Des recettes proposées alors que la quantité ne suffit pas : comparer au stock restant, converti. |
 | Index de `recipe_ingredient.ingredient_id` | Un catalogue assez grand pour que le filtre se voie.              |
+
+## Recipe detail : stock et planning
+
+Décidé le 2026-12-23.
+
+### Contexte
+
+Recipe detail montre ce que le stock couvre de chaque ingrédient, ajoute les manquants aux courses et rappelle le
+prochain repas prévu de la recette. L'aperçu du stock ne renvoyait que les ingrédients en stock, la liste de
+courses ne connaissait que les repas et les ajouts à la main, et le planning ne se filtrait pas par recette.
+
+### Décision
+
+| Sujet              | Règle                                                                                          |
+| ------------------ | ---------------------------------------------------------------------------------------------- |
+| Aperçu du stock    | `GET /me/recipe-stock/{recipeId}?servings=N` renvoie toutes les lignes de la recette, avec `missing`, `isStaple` et `inShoppingList`. |
+| Manque             | Le besoin moins le stock connu, arrondi au centième supérieur. Rien pour un basique, ni pour un ingrédient dont un lot n'a pas de quantité ; un lot qui ne se convertit pas ne couvre rien (règles de la liste de courses). |
+| Dans la liste      | Un ajout à la main ou un besoin de recette, à acheter ou dans le panier. Les besoins des repas n'en font pas partie : ils dépendent de la période que Courses affiche. |
+| Besoin de recette  | `PUT /me/shopping-list/recipe-needs` : recette, `changedAt` et, par ingrédient, la quantité et l'unité. Un besoin par (article, recette) : un envoi plus récent remplace sa quantité et le remet à acheter. Deux recettes s'additionnent. |
+| Dans la liste de courses | Sur la ligne de l'unité de l'ingrédient si la quantité s'y convertit, sinon sur une ligne à part. Jamais déduit du stock : la quantité est déjà ce qui manque. `recipeNeeds` les liste par titre de recette. |
+| Cocher, retirer, ranger | Les corps de `checked`, `removed` et du rangement portent `recipeNeeds`, les recettes des besoins affichés. Ranger retire les besoins de recette rangés, comme l'ajout à la main. |
+| Refus              | Recette inconnue ou supprimée et ingrédient inconnu : 422, ensemble ; puis unité inconnue : 422. Ingrédient en double, quantité non positive : 422. |
+| Planning           | `GET /me/meal-plan-entries` prend `recipeId`, facultatif ; le curseur le porte et refuse une autre recette. |
+
+### Mise en œuvre
+
+- `shopping_recipe_need`, composante de `shopping_item` de clé `(shopping_item_id, recipe_id)` : statut, quantité,
+  unité, `changed_at`. `.drizzle` est régénéré : la base de développement ne contient pas de vraies données.
+- `computeShoppingList` reçoit les besoins de recette ; `toRecipeStock` reçoit les basiques et les ingrédients de
+  la liste.
+
+### Alternatives écartées
+
+- **Ajout à la main** : perd « Pour : {recette} », écrase un ajout déjà là et ne s'additionne pas entre deux
+  recettes.
+- **Besoins des repas dans « Dans la liste »** : la légende changerait avec la période de Courses.
+- **Ressource d'aperçu à part** : lirait une seconde fois les lots et les conversions de la fin de cuisine.
+
+### À différer
+
+| Sujet                                   | Déclencheur                                                        |
+| --------------------------------------- | ------------------------------------------------------------------ |
+| Retirer un besoin de recette depuis Recipe detail | Un geste dessiné ; Courses le retire aujourd'hui.        |
+| Écritures hors ligne des besoins de recette | La file d'écritures hors ligne de l'application.               |
+
+### Conséquences
+
+- API écrite le 2026-12-23 et vérifiée par ses tests e2e ; l'application est branchée le même jour : portions
+  réglables, légendes de stock, « Ajouter N manquants aux courses », « Prévue … » et « Replanifier » sur le prochain
+  repas des 31 jours à venir, besoins de recette dans Courses.
+- Une session de cuisine s'ouvre avec les portions choisies dans le détail et les garde : tant que des étapes sont
+  cochées, le détail les affiche et ne les laisse pas changer.

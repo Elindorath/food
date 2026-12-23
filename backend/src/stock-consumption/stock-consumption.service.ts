@@ -138,7 +138,7 @@ class StockConsumptionService {
     })
   }
 
-  // The ingredients of a recipe the stock holds, for `servings`. A deleted recipe is not found.
+  // Each ingredient of a recipe, for `servings`, with what the stock holds and lacks of it. A deleted recipe is not found.
   public async recipeStock(principal: SessionPrincipal, recipeId: string, servings: number): Promise<RecipeStock> {
     return this.transactions.read(async () => {
       const recipe = await this.stockConsumptionRepository.findRecipe(recipeId)
@@ -147,16 +147,17 @@ class StockConsumptionService {
         throw new NotFoundException()
       }
 
-      const lines = await this.stockConsumptionRepository.findRecipeLines(recipeId)
+      const lines = await this.stockConsumptionRepository.findRecipeLines(principal.userId, recipeId)
       const ingredientIds = lines.map(({ ingredientId }) => {
         return ingredientId
       })
-      const [batches, tables] = await Promise.all([
+      const [batches, tables, listed] = await Promise.all([
         this.stockConsumptionRepository.findBatches(principal.userId, ingredientIds, { lock: false }),
         this.conversionTables(ingredientIds),
+        this.stockConsumptionRepository.findListedIngredientIds(principal.userId, ingredientIds),
       ])
 
-      return { items: toRecipeStock(tables, { batches, lines, recipeServings: recipe.servings, servings }) }
+      return { items: toRecipeStock(tables, { batches, lines, listed, recipeServings: recipe.servings, servings }) }
     })
   }
 

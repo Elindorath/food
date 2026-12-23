@@ -228,6 +228,18 @@
         "added_status_changed_at": null
       }
     },
+    "shopping_recipe_need": {
+      "table": "shopping_recipe_need",
+      "comment": "kind:component",
+      "columns": {
+        "shopping_item_id": null,
+        "recipe_id": null,
+        "status": null,
+        "quantity": null,
+        "unit_code": null,
+        "changed_at": null
+      }
+    },
     "stock_adjustment": {
       "table": "stock_adjustment",
       "comment": "kind:component",

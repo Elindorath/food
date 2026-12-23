@@ -14,9 +14,18 @@ import {
   shoppingListQuerySchema,
   shoppingListSchema,
   shoppingPutAwaySchema,
+  shoppingRecipeNeedsSchema,
 } from './shopping-list-schema.ts'
 
-import type { ShoppingItemAdded, ShoppingItemChecked, ShoppingItemParameters, ShoppingItemRemoved, ShoppingListQuery, ShoppingPutAway } from './shopping-list-schema.ts'
+import type {
+  ShoppingItemAdded,
+  ShoppingItemChecked,
+  ShoppingItemParameters,
+  ShoppingItemRemoved,
+  ShoppingListQuery,
+  ShoppingPutAway,
+  ShoppingRecipeNeeds,
+} from './shopping-list-schema.ts'
 
 const APPLIED_OR_IGNORED = 'Applied, or ignored as older'
 
@@ -83,6 +92,18 @@ class ShoppingListController {
     @Body({ schema: shoppingItemCheckedSchema }) { checked, ...body }: ShoppingItemChecked,
   ) {
     await this.shoppingListService.setChecked(principal, ingredientId, { ...body, isSet: checked })
+  }
+
+  @Put('shopping-list/recipe-needs')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({
+    operationId: 'setShoppingRecipeNeeds',
+    summary: 'Add to buy what a recipe misses, or its new quantity. A change older than the stored one is ignored',
+  })
+  @ApiResponse({ description: APPLIED_OR_IGNORED, status: HttpStatus.NO_CONTENT })
+  @ApiResponse({ standardSchema: validationProblemSchema, status: HttpStatus.UNPROCESSABLE_ENTITY })
+  public async setRecipeNeeds(@currentPrincipal() principal: SessionPrincipal, @Body({ schema: shoppingRecipeNeedsSchema }) body: ShoppingRecipeNeeds) {
+    await this.shoppingListService.setRecipeNeeds(principal, body)
   }
 
   @Put('shopping-items/:ingredientId/removed')

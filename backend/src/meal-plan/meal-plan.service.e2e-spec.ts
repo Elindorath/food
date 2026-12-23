@@ -319,6 +319,17 @@ describe(MealPlanService, () => {
       await expect(listAll(service, 2)).resolves.toStrictEqual([MEAL_5, MEAL_4, MEAL_1, MEAL_2, MEAL_3])
     })
 
+    it('should list only the meals of a recipe when asked, and refuse a cursor of another recipe', async ({ drizzleService }) => {
+      expect.assertions(2)
+
+      const service = await planWeek(drizzleService)
+      const { items } = await service.list(PRINCIPAL_A, { ...WEEK, recipeId: MAIN, limit: 20 })
+      const { nextCursor } = await service.list(PRINCIPAL_A, { ...WEEK, recipeId: MAIN, limit: 1 })
+
+      expect(idsOf(items)).toStrictEqual([MEAL_5, MEAL_1, MEAL_3])
+      await expect(service.list(PRINCIPAL_A, { ...WEEK, recipeId: STARTER, cursor: nextCursor ?? undefined, limit: 1 })).rejects.toBeInstanceOf(ProblemException)
+    })
+
     it('should refuse a cursor of another range', async ({ drizzleService }) => {
       expect.assertions(1)
 

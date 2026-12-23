@@ -49,6 +49,7 @@ export { setRecipeRatingMutationKey, setRecipeRatingMutationOptions } from './us
 export { setShoppingItemAddedMutationKey, setShoppingItemAddedMutationOptions } from './useSetShoppingItemAdded'
 export { setShoppingItemCheckedMutationKey, setShoppingItemCheckedMutationOptions } from './useSetShoppingItemChecked'
 export { setShoppingItemRemovedMutationKey, setShoppingItemRemovedMutationOptions } from './useSetShoppingItemRemoved'
+export { setShoppingRecipeNeedsMutationKey, setShoppingRecipeNeedsMutationOptions } from './useSetShoppingRecipeNeeds'
 export { updateMealPlanEntryMutationKey, updateMealPlanEntryMutationOptions } from './useUpdateMealPlanEntry'
 export { updateRecipeMutationKey, updateRecipeMutationOptions } from './useUpdateRecipe'
 export { updateStockItemMutationKey, updateStockItemMutationOptions } from './useUpdateStockItem'

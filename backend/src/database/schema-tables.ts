@@ -28,6 +28,7 @@ import { recipeStepRelations } from './schema/relations/recipe-step-relations.ts
 import { savedRecipeRelations } from './schema/relations/saved-recipe-relations.ts'
 import { shoppingItemRelations } from './schema/relations/shopping-item-relations.ts'
 import { shoppingItemSourceRelations } from './schema/relations/shopping-item-source-relations.ts'
+import { shoppingRecipeNeedRelations } from './schema/relations/shopping-recipe-need-relations.ts'
 import { stockAdjustmentRelations } from './schema/relations/stock-adjustment-relations.ts'
 import { stockConsumptionRelations } from './schema/relations/stock-consumption-relations.ts'
 import { stockItemRelations } from './schema/relations/stock-item-relations.ts'
@@ -41,6 +42,7 @@ import { userSettingsRelations } from './schema/relations/user-settings-relation
 import { savedRecipeTable } from './schema/saved-recipe-table.ts'
 import { shoppingItemSourceTable } from './schema/shopping-item-source-table.ts'
 import { shoppingItemTable } from './schema/shopping-item-table.ts'
+import { shoppingRecipeNeedTable } from './schema/shopping-recipe-need-table.ts'
 import { stockAdjustmentTable } from './schema/stock-adjustment-table.ts'
 import { stockConsumptionTable } from './schema/stock-consumption-table.ts'
 import { stockItemTable } from './schema/stock-item-table.ts'
@@ -89,6 +91,8 @@ export const schemaTables = {
   shoppingItemSourceRelations,
   shoppingItemSourceTable,
   shoppingItemTable,
+  shoppingRecipeNeedRelations,
+  shoppingRecipeNeedTable,
   stockAdjustmentRelations,
   stockAdjustmentTable,
   stockConsumptionRelations,

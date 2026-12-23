@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 
 import { computeShoppingList } from './shopping-list-calculation.ts'
 
-import type { AddedNeed, Coverage, IngredientInfo, MealNeed, ShoppingInput, StockBatch } from './shopping-list-calculation.ts'
+import type { AddedNeed, Coverage, IngredientInfo, MealNeed, RecipeNeed, ShoppingInput, StockBatch } from './shopping-list-calculation.ts'
 
 const FLOUR = '019b0f7e-0000-7000-8000-0000000f0001'
 const EGG = '019b0f7e-0000-7000-8000-0000000f0002'
@@ -13,6 +13,7 @@ const APPLE = '019b0f7e-0000-7000-8000-0000000f0005'
 
 const PANCAKES = '019b0f7e-0000-7000-8000-0000000a0001'
 const CAKE = '019b0f7e-0000-7000-8000-0000000a0002'
+const COOKIES = '019b0f7e-0000-7000-8000-0000000a0003'
 
 const MEAL_1 = '019b0f7e-0001-7000-8000-0000000e0001'
 const MEAL_2 = '019b0f7e-0002-7000-8000-0000000e0002'
@@ -48,7 +49,7 @@ const compute = (input: Partial<ShoppingInput>) => {
 }
 
 const computeList = (input: Partial<ShoppingInput>) => {
-  return computeShoppingList({ added: [], coverages: [], gramsPerUnit: new Map(), ingredients, mealNeeds: [], stock: [], units, ...input })
+  return computeShoppingList({ added: [], coverages: [], gramsPerUnit: new Map(), ingredients, mealNeeds: [], recipeNeeds: [], stock: [], units, ...input })
 }
 
 // 250 g of flour for MEAL_1, checked unless `overrides` says otherwise.
@@ -78,6 +79,10 @@ const need = ([ingredientId, quantity, unitCode]: [string, string, string], over
     unitCode,
     ...overrides,
   }
+}
+
+const recipeNeed = ([ingredientId, quantity, unitCode]: [string, string, string], overrides: Partial<RecipeNeed> = {}): RecipeNeed => {
+  return { ingredientId, recipeId: COOKIES, quantity: new Decimal(quantity), recipeTitle: 'Cookies', status: 'PENDING', unitCode, ...overrides }
 }
 
 describe(computeShoppingList, () => {
@@ -158,6 +163,7 @@ describe(computeShoppingList, () => {
       aisleCode: 'produce',
       needs: [],
       quantity: null,
+      recipeNeeds: [],
       status: 'TO_BUY',
       unitCode: null,
     }])
@@ -231,5 +237,29 @@ describe(computeShoppingList, () => {
     expect(lineOf(compute({ coverages, mealNeeds, stock: [batch(FLOUR, ['250', 'g'])] }), FLOUR))
       .toStrictEqual([{ quantity: 250, status: 'CHECKED', unitCode: 'g' }])
     expect(lineOf(compute({ coverages, mealNeeds }), FLOUR)).toStrictEqual([{ quantity: 250, status: 'TO_BUY', unitCode: 'g' }])
+  })
+
+  it('should add the needs from recipes to their line, not covered by the stock, and list them by recipe title', () => {
+    expect.assertions(2)
+
+    const items = compute({
+      recipeNeeds: [recipeNeed([FLOUR, '100', 'g']), recipeNeed([FLOUR, '0.2', 'kg'], { recipeId: CAKE, recipeTitle: 'Cake' })],
+      stock: [batch(FLOUR, ['1', 'kg'])],
+    })
+
+    expect(lineOf(items, FLOUR)).toStrictEqual([{ quantity: 300, status: 'TO_BUY', unitCode: 'g' }])
+    expect(items[0]?.recipeNeeds).toStrictEqual([
+      { recipeId: CAKE, quantity: 200, recipeTitle: 'Cake', unitCode: 'g' },
+      { recipeId: COOKIES, quantity: 100, recipeTitle: 'Cookies', unitCode: 'g' },
+    ])
+  })
+
+  it('should put a line of checked needs from recipes in the cart, and leave a removed one out', () => {
+    expect.assertions(2)
+
+    const items = compute({ recipeNeeds: [recipeNeed([EGG, '2', 'piece'], { status: 'CHECKED' }), recipeNeed([APPLE, '3', 'piece'], { status: 'REMOVED' })] })
+
+    expect(lineOf(items, EGG)).toStrictEqual([{ quantity: 2, status: 'CHECKED', unitCode: 'piece' }])
+    expect(lineOf(items, APPLE)).toStrictEqual([])
   })
 })

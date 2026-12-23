@@ -51,8 +51,9 @@ const mealPlanEntrySchema = z.object({
 
 const mealPlanEntryPageSchema = createPageSchema('MealPlanEntryPage', mealPlanEntrySchema)
 
-// Dates from `from` to `to` included.
+// Dates from `from` to `to` included; only the meals of `recipeId` when given.
 const mealPlanQuerySchema = paginationSchema.extend({
+  recipeId: z.uuid().optional(),
   from: plainDateSchema,
   to: plainDateSchema,
 }).superRefine(checkDateRange)

@@ -15,7 +15,7 @@ type ListMealPlanEntriesResponses = {
 
 /**
  * `GET /me/meal-plan-entries`
- * @summary List the planned meals of the caller between two dates, in the order of their days and slots
+ * @summary List the planned meals of the caller between two dates, of one recipe when asked, in the order of their days and slots
  */
 export function listMealPlanEntries<ThrowOnError extends boolean = true>(options: Options<({
   body?: never;
@@ -23,6 +23,7 @@ export function listMealPlanEntries<ThrowOnError extends boolean = true>(options
   query: ({
   cursor?: string;
   limit?: number;
+  recipeId?: string;
   from: string;
   to: string;
 });

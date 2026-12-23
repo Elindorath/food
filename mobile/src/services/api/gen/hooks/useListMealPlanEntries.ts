@@ -15,6 +15,7 @@ type ListMealPlanEntriesOptions = {
   query: ({
   cursor?: string;
   limit?: number;
+  recipeId?: string;
   from: string;
   to: string;
 });

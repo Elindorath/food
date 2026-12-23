@@ -16,12 +16,15 @@ type Consumed = { ingredientId: string; quantity: BigNumber; unitCode: string; }
 // What a batch of known quantity holds in another unit.
 type Holding = { batch: { id: string; quantity: BigNumber; unitCode: string; }; held: BigNumber; }
 
-type RecipeLine = { ingredientId: string; name: string; quantity: BigNumber; unitCode: string; }
+// `isStaple`: never bought.
+type RecipeLine = { ingredientId: string; isStaple: boolean; name: string; quantity: BigNumber; unitCode: string; }
 
 type RecipeStockInput = {
   // In the order they are taken from.
   batches: Batch[];
   lines: RecipeLine[];
+  // Ingredients on the shopping list by hand or from a recipe, to buy or in the cart.
+  listed: Set<string>;
   recipeServings: number;
   servings: number;
 }
@@ -76,23 +79,36 @@ const toAdjustments = (tables: ConversionTables, { batches, consumed }: { batche
   })
 }
 
-// The recipe lines the stock holds, for `servings`, with what finishing the recipe takes of each.
-const toRecipeStock = (tables: ConversionTables, { batches, lines, recipeServings, servings }: RecipeStockInput) => {
+/*
+ * The recipe lines for `servings`, with what the stock holds of each, what finishing the recipe takes, and what it
+ * misses, rounded up. A staple misses nothing, nor an ingredient with a batch without quantity.
+ */
+const toRecipeStock = (tables: ConversionTables, { batches, lines, listed, recipeServings, servings }: RecipeStockInput) => {
   const byIngredient = batchesByIngredient(batches)
 
-  return lines.flatMap(({ ingredientId, name, quantity, unitCode }) => {
-    const held = holdings(converterFor(tables, ingredientId), byIngredient.get(ingredientId) ?? [], unitCode)
-
-    if (held.length === 0) {
-      return []
-    }
-
+  return lines.map(({ ingredientId, name, isStaple, quantity, unitCode }) => {
+    const ingredientBatches = byIngredient.get(ingredientId) ?? []
+    const held = holdings(converterFor(tables, ingredientId), ingredientBatches, unitCode)
     const needed = quantity.times(servings).div(recipeServings)
-    const inStock = Decimal.sum(...held.map((holding) => {
+    const inStock = Decimal.sum(0, ...held.map((holding) => {
       return holding.held
     }))
+    const isCovered = isStaple || ingredientBatches.some((batch) => {
+      return batch.quantity === null
+    })
+    const missing = isCovered ? new Decimal(0) : Decimal.max(needed.minus(inStock), 0)
 
-    return { ingredientId, name, inStock: rounded(inStock), needed: rounded(needed), take: rounded(Decimal.min(needed, inStock)), unitCode }
+    return {
+      ingredientId,
+      name,
+      inShoppingList: listed.has(ingredientId),
+      inStock: rounded(inStock),
+      isStaple,
+      missing: missing.decimalPlaces(SHOWN_DECIMALS, Decimal.ROUND_CEIL).toNumber(),
+      needed: rounded(needed),
+      take: rounded(Decimal.min(needed, inStock)),
+      unitCode,
+    }
   })
 }
 

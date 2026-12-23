@@ -31,9 +31,10 @@ const toMealPlanEntry = (row: MealPlanEntryRow): MealPlanEntry => {
 }
 
 // A cursor written for another range is refused.
-const positionSchemaOf = ({ from, to }: Pick<MealPlanQuery, 'from' | 'to'>) => {
+const positionSchemaOf = ({ recipeId, from, to }: Pick<MealPlanQuery, 'from' | 'recipeId' | 'to'>) => {
   return z.object({
     id: z.uuid(),
+    recipeId: recipeId === undefined ? z.undefined().optional() : z.literal(recipeId),
     date: plainDateSchema,
     from: z.literal(from.toString()),
     rank: z.int(),
@@ -126,13 +127,13 @@ class MealPlanService {
     })
   }
 
-  public async list(principal: SessionPrincipal, { cursor, from, limit, to }: MealPlanQuery): Promise<MealPlanEntryPage> {
-    const position = this.pageCursors.read(cursor, positionSchemaOf({ from, to }))
+  public async list(principal: SessionPrincipal, { recipeId, cursor, from, limit, to }: MealPlanQuery): Promise<MealPlanEntryPage> {
+    const position = this.pageCursors.read(cursor, positionSchemaOf({ recipeId, from, to }))
     const rows = await this.transactions.read(async () => {
-      return this.mealPlanRepository.findPlanned(principal.userId, { from, to }, { after: position, limit: limit + 1 })
+      return this.mealPlanRepository.findPlanned(principal.userId, { recipeId, from, to }, { after: position, limit: limit + 1 })
     })
     const { items, nextCursor } = this.pageCursors.page(rows, limit, (row) => {
-      return { id: row.id, date: row.date.toString(), from: from.toString(), rank: row.rank, retired: row.retired, slot: row.slot, to: to.toString() }
+      return { id: row.id, recipeId, date: row.date.toString(), from: from.toString(), rank: row.rank, retired: row.retired, slot: row.slot, to: to.toString() }
     })
 
     return {
