@@ -1441,6 +1441,51 @@
         ]
       }
     },
+    "/search-suggestions": {
+      "get": {
+        "operationId": "suggestSearches",
+        "parameters": [
+          {
+            "name": "q",
+            "required": true,
+            "in": "query",
+            "description": "Text a word of the title or name starts with, case and accents ignored.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100,
+              "description": "Text a word of the title or name starts with, case and accents ignored."
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchSuggestions"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Recipes and ingredients with a word starting with a text, to suggest while it is typed",
+        "tags": [
+          "recipes"
+        ]
+      }
+    },
     "/me/shopping-list": {
       "get": {
         "operationId": "getShoppingList",
@@ -3707,6 +3752,59 @@
           "ratingCount",
           "title",
           "missingIngredientCount"
+        ]
+      },
+      "SearchSuggestions": {
+        "type": "object",
+        "properties": {
+          "ingredients": {
+            "maxItems": 3,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "name"
+              ]
+            },
+            "description": "Ingredients of at least one live recipe, those whose name starts with the text first, then by name; 3 at most."
+          },
+          "recipes": {
+            "maxItems": 3,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                "title": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "title"
+              ]
+            },
+            "description": "Live recipes, those whose title starts with the text first, then by title; 3 at most."
+          }
+        },
+        "required": [
+          "ingredients",
+          "recipes"
         ]
       },
       "ShoppingList": {
