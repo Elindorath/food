@@ -41,9 +41,9 @@ const stockQueryOptions = queryOptions({
   },
 })
 
-/** The batches by location, then ingredient name, followed by the basics by name. */
-const useStock = () => {
-  return useQuery(stockQueryOptions)
+/** The batches by location, then ingredient name, followed by the basics by name; not read while `enabled` is false. */
+const useStock = ({ enabled = true }: { enabled?: boolean; } = {}) => {
+  return useQuery({ ...stockQueryOptions, enabled })
 }
 
 export { stockKey, useStock }

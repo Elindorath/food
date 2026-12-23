@@ -4289,6 +4289,7 @@ __metadata:
     expo-crypto: "npm:58.0.9"
     expo-keep-awake: "npm:58.0.4"
     expo-localization: "npm:58.0.5"
+    expo-notifications: "npm:58.1.12"
     expo-splash-screen: "npm:58.0.16"
     expo-status-bar: "npm:58.0.6"
     jiti: "npm:2.7.0"
@@ -10046,6 +10047,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"badgin@npm:^1.1.5":
+  version: 1.2.3
+  resolution: "badgin@npm:1.2.3"
+  checksum: 10c0/f8ba1090240a8602a8d174214e3426b1a7ec3ecb820ec7e4561fd6181c07df572f02ad0e7ec9250e19dd9594d05a57719a5717a126d769f91fc0cc5d233119cf
+  languageName: node
+  linkType: hard
+
 "balanced-match@npm:^1.0.0":
   version: 1.0.2
   resolution: "balanced-match@npm:1.0.2"
@@ -13412,6 +13420,15 @@ __metadata:
   languageName: node
   linkType: hard
 
+"expo-application@npm:~58.1.2":
+  version: 58.1.2
+  resolution: "expo-application@npm:58.1.2"
+  peerDependencies:
+    expo: "*"
+  checksum: 10c0/73928e60fea00d0f786154a7204b7c98b410667fd669121d7b0e65da07a44deeefaf76b05910db47b6631807990036cf522b6acdb1781741dfd5d7afbb279063
+  languageName: node
+  linkType: hard
+
 "expo-asset@npm:~58.0.21":
   version: 58.0.21
   resolution: "expo-asset@npm:58.0.21"
@@ -13574,6 +13591,23 @@ __metadata:
     "@expo/modules-macros-win32-x64":
       optional: true
   checksum: 10c0/ce2e262be3769cf8b7a1b80b1e6c955ee6a5c8115f7a8ea69608c8a59f626abd9ec81617437b7ce73c39802bb3c3d8f2a3297db0c2362a1bdcc1b8a79387062e
+  languageName: node
+  linkType: hard
+
+"expo-notifications@npm:58.1.12":
+  version: 58.1.12
+  resolution: "expo-notifications@npm:58.1.12"
+  dependencies:
+    "@expo/image-utils": "npm:^0.12.7"
+    abort-controller: "npm:^3.0.0"
+    badgin: "npm:^1.1.5"
+    expo-application: "npm:~58.1.2"
+    expo-constants: "npm:~58.0.16"
+  peerDependencies:
+    expo: "*"
+    react: "*"
+    react-native: "*"
+  checksum: 10c0/e9032e3c7d3ba42d5a32dd5c0f0dec15f65d303456a02b1d1baefe7f0e9c4ea8ddc4c4c91439fea04b7d9e1175a192376f52eb0d9deab244571b29fbc4f41883
   languageName: node
   linkType: hard
 

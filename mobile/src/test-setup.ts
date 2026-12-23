@@ -1,9 +1,11 @@
 import { i18n } from '@lingui/core'
 import { StyleSheet } from 'react-native-unistyles'
 import { installImplementation } from 'temporal-polyfill/shim'
-import { vi } from 'vitest'
+import { beforeEach, vi } from 'vitest'
 
 import { messages } from './locales/fr/messages.po'
+import { forgetNotificationPermission } from './reminders/notification-permission'
+import { storage } from './utils/storage'
 
 // Tests run on the polyfill, as the app does on Hermes, rather than on Node's own Temporal.
 installImplementation()
@@ -81,4 +83,44 @@ vi.mock(import('expo-crypto'), async () => {
       return randomFillSync(values)
     },
   }
+})
+
+// Native module: the notifications were never asked for, and no notification was touched.
+vi.mock(import('expo-notifications'), async (importOriginal) => {
+  const { PermissionStatus: Status } = await import('expo')
+  const original = await importOriginal()
+
+  return {
+    ...original,
+    cancelAllScheduledNotificationsAsync: vi.fn<typeof original.cancelAllScheduledNotificationsAsync>(async () => {
+      // Nothing is scheduled outside the device.
+    }),
+    clearLastNotificationResponse: vi.fn<typeof original.clearLastNotificationResponse>(),
+    getPermissionsAsync: vi.fn<typeof original.getPermissionsAsync>(async () => {
+      return { canAskAgain: true, expires: 'never', granted: false, status: Status.UNDETERMINED }
+    }),
+    requestPermissionsAsync: vi.fn<typeof original.requestPermissionsAsync>(async () => {
+      return { canAskAgain: false, expires: 'never', granted: true, status: Status.GRANTED }
+    }),
+    scheduleNotificationAsync: vi.fn<typeof original.scheduleNotificationAsync>(async () => {
+      return 'notification'
+    }),
+    setNotificationCategoryAsync: vi.fn<typeof original.setNotificationCategoryAsync>(async (identifier, actions) => {
+      return { identifier, actions, options: {} }
+    }),
+    setNotificationChannelAsync: vi.fn<typeof original.setNotificationChannelAsync>(async () => {
+      return null
+    }),
+    setNotificationHandler: vi.fn<typeof original.setNotificationHandler>(),
+    useLastNotificationResponse: vi.fn<typeof original.useLastNotificationResponse>(() => {
+      return null
+    }),
+  }
+})
+
+// Each test starts on a fresh install: nothing stored on the device, the notification permission not read yet.
+// eslint-disable-next-line vitest/no-hooks, vitest/require-top-level-describe -- A setup file's hook runs before each test of every file
+beforeEach(() => {
+  storage.clearAll()
+  forgetNotificationPermission()
 })

@@ -1,7 +1,10 @@
-import { describe, expect, it, vi } from 'vitest'
+import { clearLastNotificationResponse, requestPermissionsAsync, scheduleNotificationAsync, useLastNotificationResponse } from 'expo-notifications'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
 
+import { notificationResponse } from '@/reminders/notification-response-stub'
 import { client } from '@/services/api/gen/.kubb/client'
 import { fireEvent, screen, waitFor, within } from '@/test-utilities'
+import { toSystemDate } from '@/utils/system-dates'
 
 import { renderNavigator, tabState } from '../render-navigator'
 
@@ -68,6 +71,23 @@ const bodyOf = async (request: Request): Promise<JsonObject> => {
   }
 
   return { ...body }
+}
+
+/** Adds cream to use in two days. */
+const addDatedCream = async () => {
+  await fireEvent.changeText(await screen.findByLabelText('Ajouter au stock'), 'crè')
+  await fireEvent.press(await screen.findByText('Crème fraîche'))
+  await fireEvent.changeText(screen.getByLabelText('Quantité'), '20')
+  await fireEvent.press(screen.getByText('Choisir une date'))
+  await fireEvent(screen.getByTestId('date-picker'), 'valueChange', {}, toSystemDate(Temporal.Now.plainDateISO().add({ days: 2 })))
+  await fireEvent.press(screen.getByText('Ajouter'))
+}
+
+/** The text of each notification scheduled so far. */
+const scheduledBodies = () => {
+  return vi.mocked(scheduleNotificationAsync).mock.calls.map(([{ content }]) => {
+    return content.body
+  })
 }
 
 const renderRoute = async () => {
@@ -315,5 +335,55 @@ describe(InventoryRoute, () => {
 
     await expect(screen.findByText("Le stock n'a pas pu être modifié. Vérifiez la connexion et réessayez.")).resolves.toBeOnTheScreen()
     expect(screen.getByText('Beurre')).toBeOnTheScreen()
+  })
+
+  it('should ask the system for the notifications from « Recevoir un rappel ? », then schedule the reminders of the stock', async () => {
+    expect.hasAssertions()
+
+    stubApi({ items: [] })
+
+    await renderRoute()
+    await addDatedCream()
+    await fireEvent.press(await screen.findByText('Activer les rappels'))
+
+    expect(requestPermissionsAsync).toHaveBeenCalledExactlyOnceWith()
+
+    await waitFor(() => {
+      expect(scheduledBodies()).toContain('Crème fraîche')
+    })
+  })
+
+  it('should say the reminders are off after « Plus tard », and not offer them again', async () => {
+    expect.assertions(3)
+
+    stubApi({ items: [] })
+
+    await renderRoute()
+    await addDatedCream()
+    await fireEvent.press(await screen.findByText('Plus tard'))
+    await fireEvent.press(await screen.findByText('Crème fraîche'))
+
+    // The add sheet stays mounted with its last draft, so the caption shows in both sheets.
+    expect(screen.getAllByText('Rappels désactivés. Activez les notifications dans les réglages.')).not.toHaveLength(0)
+
+    await closeItemSheet()
+
+    expect(screen.queryByText('Recevoir un rappel ?')).toBeNull()
+    expect(requestPermissionsAsync).not.toHaveBeenCalled()
+  })
+
+  it('should open the stock from « Ouvrir le stock » of an expiry reminder', async () => {
+    expect.assertions(2)
+
+    stubApi()
+    vi.mocked(useLastNotificationResponse).mockReturnValue(notificationResponse({ actionIdentifier: 'openStock' }))
+    onTestFinished(() => {
+      vi.mocked(useLastNotificationResponse).mockReturnValue(null)
+    })
+
+    await renderNavigator({ initialState: tabState('planning') })
+
+    await expect(screen.findByLabelText('Ajouter au stock')).resolves.toBeOnTheScreen()
+    expect(clearLastNotificationResponse).toHaveBeenCalledExactlyOnceWith()
   })
 })

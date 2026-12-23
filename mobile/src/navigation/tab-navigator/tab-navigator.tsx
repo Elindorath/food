@@ -2,20 +2,26 @@ import { useLingui } from '@lingui/react/macro'
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs'
 import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area-context'
 
+import { useExpiryReminders } from '@/reminders/use-expiry-reminders'
+
 import { AppTabBar } from '../app-tab-bar/app-tab-bar'
 import { HomeNavigator } from '../home-navigator/home-navigator'
 import { InventoryRoute } from '../inventory-route/inventory-route'
 import { PlanningRoute } from '../planning-route/planning-route'
 import { RecipesNavigator } from '../recipes-navigator/recipes-navigator'
 import { ShoppingListRoute } from '../shopping-list-route/shopping-list-route'
-import type { TabParameterList } from '../types'
+import type { RootStackParameterList, TabParameterList } from '../types'
 
+import type { NativeStackScreenProps } from '@react-navigation/native-stack'
 import type { ReactNode } from 'react'
 
 const Tab = createBottomTabNavigator<TabParameterList>()
 
-export const TabNavigator = () => {
+/** The five tabs; the expiry reminders are scheduled, and open what they point at, while they show. */
+export const TabNavigator = ({ navigation }: NativeStackScreenProps<RootStackParameterList, 'tabs'>) => {
   const { t } = useLingui()
+
+  useExpiryReminders(navigation)
 
   return (
     <Tab.Navigator
