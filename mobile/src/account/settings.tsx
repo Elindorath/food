@@ -1,6 +1,7 @@
 import { msg, select } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 import { createContext, use, useLayoutEffect, useMemo, useState } from 'react'
+import { Appearance } from 'react-native'
 
 import { DEFAULT_SERVINGS } from '@/components/recipe/recipe-form'
 import { deviceLocale, isLocale, measurementSystem } from '@/i18n'
@@ -159,6 +160,16 @@ type SettingsContextValue = {
   updateSettings: (patch: Partial<Settings>) => void;
 }
 
+/** Applies the theme kept on the device, for the screens to never show in another one. */
+const applyStoredTheme = () => {
+  applyTheme(readStoredSettings(DEFAULT_SETTINGS).theme)
+}
+
+/** Sets the color scheme of the app, which the design system, the status bar, the keyboard and the native pickers follow. */
+const applyTheme = (theme: ThemePreference) => {
+  Appearance.setColorScheme(theme === 'system' ? 'auto' : theme)
+}
+
 const labelOf = <Value extends string>(options: Array<Option<Value>>, value: Value) => {
   return options.find((option) => {
     return option.value === value
@@ -169,7 +180,7 @@ const SettingsContext = createContext<SettingsContextValue | undefined>(undefine
 
 SettingsContext.displayName = 'SettingsContext'
 
-/** Keeps the settings on the device; of the display settings, only the language is applied. */
+/** Keeps the settings on the device; of the display settings, applies the language and the theme. */
 const SettingsProvider = ({ children }: { readonly children: ReactNode; }) => {
   const { i18n } = useLingui()
   const [settings, setSettings] = useState(() => {
@@ -184,6 +195,10 @@ const SettingsProvider = ({ children }: { readonly children: ReactNode; }) => {
       i18n.activate(locale)
     }
   }, [i18n, settings.language])
+
+  useLayoutEffect(() => {
+    applyTheme(settings.theme)
+  }, [settings.theme])
 
   const value = useMemo(() => {
     return {
@@ -214,5 +229,18 @@ const useSettings = () => {
   return context
 }
 
-export { DEFAULT_SETTINGS, dietOptions, labelOf, languageOptions, localeOf, restrictionOptions, SettingsProvider, themeOptions, translateOptions, unitSystemOptions, useSettings }
+export {
+  applyStoredTheme,
+  DEFAULT_SETTINGS,
+  dietOptions,
+  labelOf,
+  languageOptions,
+  localeOf,
+  restrictionOptions,
+  SettingsProvider,
+  themeOptions,
+  translateOptions,
+  unitSystemOptions,
+  useSettings,
+}
 export type { AvoidedIngredient, Diet, LanguagePreference, Option, OptionMessages, Reminder, Restriction, Settings, ThemePreference, UnitSystem }

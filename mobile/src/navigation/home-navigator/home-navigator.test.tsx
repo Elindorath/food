@@ -1,5 +1,6 @@
 import { i18n } from '@lingui/core'
-import { describe, expect, it, onTestFinished } from 'vitest'
+import { Appearance } from 'react-native'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
 
 import { fireEvent, screen } from '@/test-utilities'
 
@@ -45,6 +46,24 @@ describe('HomeNavigator', () => {
     await fireEvent.press(screen.getByLabelText('Retour'))
 
     expect(screen.getByText('Sombre')).toBeVisible()
+  })
+
+  it('should apply the chosen theme to the app, and follow the system again', async () => {
+    expect.assertions(3)
+
+    const setColorScheme = vi.spyOn(Appearance, 'setColorScheme')
+
+    await renderNavigator({ initialState: tabState('home', 'homeRoot', 'account', 'theme') })
+
+    expect(setColorScheme).toHaveBeenLastCalledWith('auto')
+
+    await fireEvent.press(screen.getByText('Sombre'))
+
+    expect(setColorScheme).toHaveBeenLastCalledWith('dark')
+
+    await fireEvent.press(screen.getByText('Système'))
+
+    expect(setColorScheme).toHaveBeenLastCalledWith('auto')
   })
 
   it('should switch the app to the chosen language', async () => {

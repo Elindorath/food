@@ -1,4 +1,5 @@
 import { createNativeStackNavigator } from '@react-navigation/native-stack'
+import { useUnistyles } from 'react-native-unistyles'
 
 import { RecipeDetailRoute } from '../recipe-detail-route/recipe-detail-route'
 import { RecipeFormRoute } from '../recipe-form-route/recipe-form-route'
@@ -9,8 +10,11 @@ const Stack = createNativeStackNavigator<RootStackParameterList>()
 
 /** Routes above the tab bar, which need the bottom safe area. */
 const RootNavigator = () => {
+  const { rt } = useUnistyles()
+
   return (
-    <Stack.Navigator screenOptions={{ headerShown: false }}>
+    // The screens decide the style of the status bar on iOS: `StatusBar` has no effect there.
+    <Stack.Navigator screenOptions={{ headerShown: false, statusBarStyle: rt.themeName === 'dark' ? 'light' : 'dark' }}>
       <Stack.Screen component={TabNavigator} name="tabs" />
       <Stack.Screen component={RecipeFormRoute} name="recipeForm" options={{ presentation: 'fullScreenModal' }} />
       <Stack.Screen component={RecipeDetailRoute} name="recipeDetail" />
