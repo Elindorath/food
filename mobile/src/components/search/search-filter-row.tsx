@@ -1,12 +1,15 @@
 import { FilterButton, InputChip, Tag } from '@food/design-system'
 import { msg, plural } from '@lingui/core/macro'
 
-import type { InputChipTone } from '@food/design-system'
+import type { EmptyStateProps, InputChipTone } from '@food/design-system'
 import type { I18n } from '@lingui/core'
 
 type SearchFilter = {
   label: string;
   onRemove: () => void;
+
+  /** Tells apart filters of the same label; the label by default. */
+  key?: string;
   tone?: InputChipTone;
 }
 
@@ -18,6 +21,9 @@ type SearchFilters = {
 
   /** Opens the Filtres panel; « Filtres » is hidden without it. */
   readonly onPress?: () => void;
+
+  /** Brings back the filters of the preferences, from the state without results. */
+  readonly onReset?: () => void;
 
   /** Quick filters, shown while no filter is active. */
   readonly shortcuts?: SearchShortcut[];
@@ -38,16 +44,31 @@ const formatResultCount = (i18n: I18n, count: number, hasPreferences = false) =>
   return hasPreferences ? i18n._(msg`${recipes} · selon vos préférences`) : recipes
 }
 
+/** The state without results: « Aucune recette avec ces N filtres » while filters are active. */
+const searchEmptyStateOf = (i18n: I18n, filters: SearchFilters | undefined): EmptyStateProps => {
+  const count = filters?.count ?? 0
+
+  if (count === 0) {
+    return { message: i18n._(msg`Essayez de modifier vos critères de recherche`), title: i18n._(msg`Aucun résultat`) }
+  }
+
+  return {
+    action: filters?.onReset && { label: i18n._(msg`Réinitialiser les filtres`), onPress: filters.onReset },
+    message: i18n._(msg`Modifiez ou retirez des filtres.`),
+    title: i18n._(msg`${plural(count, { one: 'Aucune recette avec ce filtre', other: 'Aucune recette avec ces # filtres' })}`),
+  }
+}
+
 /** « Filtres » when it opens the panel, then the active filters or, without any, the shortcuts. */
-const SearchFilterRow = ({ active = [], count, onPress, shortcuts = [] }: SearchFilters) => {
+const SearchFilterRow = ({ active = [], count, onPress, shortcuts = [] }: Omit<SearchFilters, 'onReset'>) => {
   return (
     <>
       {onPress !== undefined && <FilterButton count={count} onPress={onPress} />}
       {
         active.length > 0
-          ? active.map(({ label, onRemove, tone }) => {
+          ? active.map(({ key, label, onRemove, tone }) => {
               return (
-                <InputChip key={label} onRemove={onRemove} tone={tone}>
+                <InputChip key={key ?? label} onRemove={onRemove} tone={tone}>
                   {label}
                 </InputChip>
               )
@@ -64,5 +85,5 @@ const SearchFilterRow = ({ active = [], count, onPress, shortcuts = [] }: Search
   )
 }
 
-export { formatResultCount, SEARCH_MAX_LENGTH, SearchFilterRow }
+export { formatResultCount, SEARCH_MAX_LENGTH, searchEmptyStateOf, SearchFilterRow }
 export type { SearchFilter, SearchFilters, SearchShortcut }

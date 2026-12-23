@@ -17,6 +17,13 @@ msgstr "{0, plural, one {# ingrédient ajouté aux courses} other {# ingrédient
 msgid "{0} · {count, plural, one {# note} other {# notes}}"
 msgstr "{0} · {count, plural, one {# note} other {# notes}}"
 
+#. placeholder {0}: TOTAL_MINUTES.max
+#. placeholder {0}: TOTAL_MINUTES.min
+#: src/components/search/filters-panel.tsx:146
+#: src/components/search/filters-panel.tsx:148
+msgid "{0} min"
+msgstr "{0} min"
+
 #: src/components/recipe/cooking-overlays.tsx:106
 msgid "{checked, plural, one {# étape sur {total} est cochée. Elle le restera : vous pourrez reprendre la recette plus tard.} other {# étapes sur {total} sont cochées. Elles le resteront : vous pourrez reprendre la recette plus tard.}}"
 msgstr "{checked, plural, one {# étape sur {total} est cochée. Elle le restera : vous pourrez reprendre la recette plus tard.} other {# étapes sur {total} sont cochées. Elles le resteront : vous pourrez reprendre la recette plus tard.}}"
@@ -41,13 +48,17 @@ msgstr "{count, plural, one {# champ à corriger} other {# champs à corriger}}"
 msgid "{count, plural, one {# membre} other {# membres}}"
 msgstr "{count, plural, one {# membre} other {# membres}}"
 
-#: src/components/search/search-filter-row.tsx:36
+#: src/components/search/search-filter-row.tsx:42
 msgid "{count, plural, one {# recette} other {# recettes}}"
 msgstr "{count, plural, one {# recette} other {# recettes}}"
 
 #: src/components/recipe/recipe-ingredients-section.tsx:106
 msgid "{count, plural, one {Ajouter # manquant aux courses} other {Ajouter # manquants aux courses}}"
 msgstr "{count, plural, one {Ajouter # manquant aux courses} other {Ajouter # manquants aux courses}}"
+
+#: src/components/search/search-filter-row.tsx:58
+msgid "{count, plural, one {Aucune recette avec ce filtre} other {Aucune recette avec ces # filtres}}"
+msgstr "{count, plural, one {Aucune recette avec ce filtre} other {Aucune recette avec ces # filtres}}"
 
 #: src/screens/reminders-screen/reminders-screen.tsx:166
 msgid "{days, plural, one {# jour avant la date} other {# jours avant la date}}"
@@ -118,6 +129,7 @@ msgstr "{length, plural, one {Code à # chiffre} other {Code à # chiffres}}"
 msgid "{list}, {0, plural, one {exclu} other {exclus}} de vos préférences."
 msgstr "{list}, {0, plural, one {exclu} other {exclus}} de vos préférences."
 
+#: src/components/search/ingredient-filter-field.tsx:29
 #: src/screens/food-preferences-screen/food-preferences-screen.tsx:120
 msgid "{MAX_AVOIDED_INGREDIENTS} ingrédients au plus : retirez-en un pour en ajouter un autre."
 msgstr "{MAX_AVOIDED_INGREDIENTS} ingrédients au plus : retirez-en un pour en ajouter un autre."
@@ -133,6 +145,10 @@ msgstr "{mealName} : {title}, {meta}"
 #: src/utils/formatters.ts:51
 msgid "{minutes} min"
 msgstr "{minutes} min"
+
+#: src/components/search/filters-panel.tsx:141
+msgid "{minutes} minutes"
+msgstr "{minutes} minutes"
 
 #: src/components/recipe/recipe-ingredients-section.tsx:113
 msgid "{missing, plural, one {# manquant} other {# manquants}} sur {total}"
@@ -150,11 +166,19 @@ msgstr "{name} retiré du stock"
 msgid "{others, plural, one {# autre} other {# autres}}"
 msgstr "{others, plural, one {# autre} other {# autres}}"
 
+#: src/components/search/recipe-filters.ts:168
+msgid "{rating} ★"
+msgstr "{rating} ★"
+
+#: src/components/search/recipe-filters.ts:168
+msgid "{rating} ★ et +"
+msgstr "{rating} ★ et +"
+
 #: src/components/recipe/recipe-ingredients-section.tsx:54
 msgid "{ready} / {total} prêts"
 msgstr "{ready} / {total} prêts"
 
-#: src/components/search/search-filter-row.tsx:38
+#: src/components/search/search-filter-row.tsx:44
 msgid "{recipes} · selon vos préférences"
 msgstr "{recipes} · selon vos préférences"
 
@@ -185,6 +209,10 @@ msgstr "{value} sur {max}"
 #: src/components/recipe/recipe-step-fields.tsx:74
 msgid "+ Ajouter une étape"
 msgstr "+ Ajouter une étape"
+
+#: src/components/search/recipe-filters.ts:163
+msgid "≤ {minutes} min"
+msgstr "≤ {minutes} min"
 
 #: src/components/stock/stock-item-details.tsx:99
 #: src/components/stock/stock-item-sheet.tsx:89
@@ -240,9 +268,17 @@ msgstr "Actions sur la recette"
 msgid "Activer les rappels"
 msgstr "Activer les rappels"
 
+#: src/components/search/filters-panel.tsx:34
+msgid "Afficher {count, plural, one {# recette} other {# recettes}}"
+msgstr "Afficher {count, plural, one {# recette} other {# recettes}}"
+
 #: src/components/planning/planning-week.tsx:82
 msgid "Afficher {days}"
 msgstr "Afficher {days}"
+
+#: src/components/search/filters-panel.tsx:39
+msgid "Afficher les recettes"
+msgstr "Afficher les recettes"
 
 #: src/screens/account-screen/account-screen.tsx:214
 msgid "Aide et contact"
@@ -276,9 +312,11 @@ msgid "Ajouter un article"
 msgstr "Ajouter un article"
 
 #: src/components/recipe/recipe-ingredient-fields.tsx:131
+#: src/components/search/filters-panel.tsx:176
 msgid "Ajouter un ingrédient"
 msgstr "Ajouter un ingrédient"
 
+#: src/components/search/filters-panel.tsx:196
 #: src/screens/food-preferences-screen/food-preferences-screen.tsx:144
 msgid "Ajouter un ingrédient à éviter"
 msgstr "Ajouter un ingrédient à éviter"
@@ -311,7 +349,7 @@ msgstr "Anglais"
 
 #: src/components/ingredient/new-ingredient-sheet.tsx:67
 #: src/components/planning/add-to-planning-sheet.tsx:63
-#: src/components/planning/planning-overlays.tsx:74
+#: src/components/planning/planning-overlays.tsx:80
 #: src/components/recipe/cooking-overlays.tsx:84
 #: src/components/recipe/recipe-actions.tsx:60
 #: src/components/shopping/shopping-item-editor.tsx:62
@@ -339,11 +377,11 @@ msgstr "Au volume"
 msgid "Aucun"
 msgstr "Aucun"
 
-#: src/components/search/search-panel.tsx:55
-#: src/screens/search-screen/search-screen.tsx:79
+#: src/components/search/search-filter-row.tsx:52
 msgid "Aucun résultat"
 msgstr "Aucun résultat"
 
+#: src/components/search/filters-panel.tsx:34
 #: src/screens/recipe-list-screen/recipe-list-screen.tsx:54
 msgid "Aucune recette"
 msgstr "Aucune recette"
@@ -360,6 +398,14 @@ msgstr "Augmenter {label}"
 #: src/components/planning/planning-week.tsx:120
 msgid "Aujourd’hui"
 msgstr "Aujourd’hui"
+
+#: src/components/search/recipe-filters.ts:175
+msgid "Avec {ingredient}"
+msgstr "Avec {ingredient}"
+
+#: src/components/search/filters-panel.tsx:168
+msgid "Avec ces ingrédients"
+msgstr "Avec ces ingrédients"
 
 #: src/components/recipe/recipe-reviews-section.tsx:34
 msgid "Avis"
@@ -544,8 +590,17 @@ msgstr "Difficile"
 #: src/components/recipe/recipe-info-fields.tsx:71
 #: src/components/recipe/recipe-info-fields.tsx:76
 #: src/components/recipe/recipe-intro.tsx:35
+#: src/components/search/filters-panel.tsx:201
 msgid "Difficulté"
 msgstr "Difficulté"
+
+#: src/components/search/recipe-filters.ts:228
+msgid "Difficulté ≤ {maxDifficulty}"
+msgstr "Difficulté ≤ {maxDifficulty}"
+
+#: src/components/search/filters-panel.tsx:203
+msgid "Difficulté maximale"
+msgstr "Difficulté maximale"
 
 #: src/design-system-labels-provider.tsx:31
 msgid "Diminuer"
@@ -606,8 +661,7 @@ msgstr "Enregistrer"
 msgid "Épuisé (la recette en demande {needed})"
 msgstr "Épuisé (la recette en demande {needed})"
 
-#: src/components/search/search-panel.tsx:55
-#: src/screens/search-screen/search-screen.tsx:78
+#: src/components/search/search-filter-row.tsx:52
 msgid "Essayez de modifier vos critères de recherche"
 msgstr "Essayez de modifier vos critères de recherche"
 
@@ -665,6 +719,8 @@ msgstr "Facultative."
 msgid "Fermer"
 msgstr "Fermer"
 
+#: src/components/planning/planning-overlays.tsx:108
+#: src/components/search/filters-sheet.tsx:37
 #: src/design-system-labels-provider.tsx:17
 msgid "Filtres"
 msgstr "Filtres"
@@ -730,7 +786,7 @@ msgstr "Impossible de charger la liste"
 msgid "Impossible de charger la recette"
 msgstr "Impossible de charger la recette"
 
-#: src/screens/planning-screen/planning-screen.tsx:95
+#: src/screens/planning-screen/planning-screen.tsx:105
 msgid "Impossible de charger le planning"
 msgstr "Impossible de charger le planning"
 
@@ -750,7 +806,7 @@ msgstr "Impossible de charger vos recettes"
 msgid "Indiquez le nom de la recette."
 msgstr "Indiquez le nom de la recette."
 
-#: src/components/planning/planning-overlays.tsx:91
+#: src/components/planning/planning-overlays.tsx:97
 #: src/components/stock/inventory-overlays.tsx:132
 msgid "Indisponible hors ligne"
 msgstr "Indisponible hors ligne"
@@ -761,12 +817,22 @@ msgstr "Infos"
 
 #: src/components/recipe/recipe-ingredient-fields.tsx:66
 #: src/components/recipe/recipe-ingredients-section.tsx:57
+#: src/components/search/filters-panel.tsx:159
 msgid "Ingrédients"
 msgstr "Ingrédients"
 
 #: src/screens/food-preferences-screen/food-preferences-screen.tsx:115
 msgid "Ingrédients à éviter"
 msgstr "Ingrédients à éviter"
+
+#. placeholder {0}: value.maxDifficulty
+#: src/components/search/filters-panel.tsx:220
+msgid "Jusqu'à {0} sur {MAX_DIFFICULTY}."
+msgstr "Jusqu'à {0} sur {MAX_DIFFICULTY}."
+
+#: src/components/search/filters-panel.tsx:219
+msgid "Jusqu'à {MAX_DIFFICULTY} sur {MAX_DIFFICULTY} : toutes les difficultés."
+msgstr "Jusqu'à {MAX_DIFFICULTY} sur {MAX_DIFFICULTY} : toutes les difficultés."
 
 #: src/components/stock/inventory-lists.tsx:147
 msgid "Jusqu’au {date}"
@@ -816,8 +882,8 @@ msgstr "La recette n'a pas pu être planifiée. Vérifiez la connexion et réess
 msgid "La recette n'a pas pu être supprimée."
 msgstr "La recette n'a pas pu être supprimée."
 
-#: src/components/search/search-panel.tsx:43
-#: src/screens/search-screen/search-screen.tsx:84
+#: src/components/search/search-panel.tsx:42
+#: src/screens/search-screen/search-screen.tsx:77
 msgid "La recherche demande une connexion. Vérifiez votre réseau, puis réessayez."
 msgstr "La recherche demande une connexion. Vérifiez votre réseau, puis réessayez."
 
@@ -914,6 +980,14 @@ msgstr "Les ingrédients n'ont pas pu être ajoutés aux courses. Vérifiez la c
 msgid "Les noms d’ingrédients, de catégories, de rayons et d’unités suivent la langue, comme les dates. Vos recettes restent telles que vous les avez écrites."
 msgstr "Les noms d’ingrédients, de catégories, de rayons et d’unités suivent la langue, comme les dates. Vos recettes restent telles que vous les avez écrites."
 
+#: src/components/search/filters-panel.tsx:167
+msgid "Les recettes contiendront tous ces ingrédients."
+msgstr "Les recettes contiendront tous ces ingrédients."
+
+#: src/components/search/filters-panel.tsx:187
+msgid "Les recettes n'en contiendront aucun."
+msgstr "Les recettes n'en contiendront aucun."
+
 #: src/components/recipe/recipe-actions.tsx:69
 msgid "Les repas déjà planifiés la garderont, marquée comme archivée. Cette action est définitive."
 msgstr "Les repas déjà planifiés la garderont, marquée comme archivée. Cette action est définitive."
@@ -970,6 +1044,10 @@ msgstr "Modifier la recette"
 msgid "Modifier mon avis"
 msgstr "Modifier mon avis"
 
+#: src/components/search/search-filter-row.tsx:57
+msgid "Modifiez ou retirez des filtres."
+msgstr "Modifiez ou retirez des filtres."
+
 #: src/components/recipe/step-input-row.tsx:43
 msgid "Monter"
 msgstr "Monter"
@@ -985,6 +1063,10 @@ msgstr "Nom"
 #: src/components/recipe/recipe-main-fields.tsx:52
 msgid "Nom de la recette"
 msgstr "Nom de la recette"
+
+#: src/components/search/filters-panel.tsx:224
+msgid "Note"
+msgstr "Note"
 
 #: src/screens/reminders-screen/reminders-screen.tsx:80
 msgid "Notifications désactivées"
@@ -1069,8 +1151,8 @@ msgid "Planifiez vos repas"
 msgstr "Planifiez vos repas"
 
 #: src/navigation/tab-navigator/tab-navigator.tsx:46
-#: src/screens/planning-screen/planning-screen.tsx:90
-#: src/screens/planning-screen/planning-screen.tsx:113
+#: src/screens/planning-screen/planning-screen.tsx:100
+#: src/screens/planning-screen/planning-screen.tsx:123
 msgid "Planning"
 msgstr "Planning"
 
@@ -1216,8 +1298,8 @@ msgstr "Recette supprimée"
 msgid "Recette terminée"
 msgstr "Recette terminée"
 
-#: src/components/search/search-panel.tsx:93
-#: src/screens/search-screen/search-screen.tsx:97
+#: src/components/search/search-panel.tsx:92
+#: src/screens/search-screen/search-screen.tsx:90
 msgid "Recette, ingrédient, catégorie"
 msgstr "Recette, ingrédient, catégorie"
 
@@ -1229,8 +1311,8 @@ msgstr "Recettes"
 msgid "Recevoir un rappel ?"
 msgstr "Recevoir un rappel ?"
 
-#: src/components/search/search-panel.tsx:45
-#: src/screens/search-screen/search-screen.tsx:86
+#: src/components/search/search-panel.tsx:44
+#: src/screens/search-screen/search-screen.tsx:79
 msgid "Recherche indisponible"
 msgstr "Recherche indisponible"
 
@@ -1255,10 +1337,19 @@ msgstr "Recommencer la recette ?"
 msgid "Réessayer"
 msgstr "Réessayer"
 
+#: src/components/search/filters-panel.tsx:87
 #: src/screens/account-screen/account-screen.tsx:145
 #: src/screens/food-preferences-screen/food-preferences-screen.tsx:60
 msgid "Régime"
 msgstr "Régime"
+
+#: src/components/search/filters-panel.tsx:42
+msgid "Réinitialiser"
+msgstr "Réinitialiser"
+
+#: src/components/search/search-filter-row.tsx:56
+msgid "Réinitialiser les filtres"
+msgstr "Réinitialiser les filtres"
 
 #: src/components/recipe/finished-recipe-sheet.tsx:113
 #: src/components/recipe/review-sheet.tsx:88
@@ -1287,7 +1378,7 @@ msgstr "Repas déplacé : {slot}"
 msgid "Repas planifiés jusqu’au"
 msgstr "Repas planifiés jusqu’au"
 
-#: src/components/planning/planning-overlays.tsx:83
+#: src/components/planning/planning-overlays.tsx:89
 msgid "Repas retiré du planning"
 msgstr "Repas retiré du planning"
 
@@ -1304,6 +1395,7 @@ msgstr "Reprendre · {checkedStepCount} / {stepCount}"
 msgid "Reste {left}"
 msgstr "Reste {left}"
 
+#: src/components/search/filters-panel.tsx:113
 #: src/screens/food-preferences-screen/food-preferences-screen.tsx:86
 msgid "Restrictions"
 msgstr "Restrictions"
@@ -1362,9 +1454,13 @@ msgstr "Rien ne manque"
 msgid "Saisissez-la ou importez-la ; elle sera disponible même sans réseau."
 msgstr "Saisissez-la ou importez-la ; elle sera disponible même sans réseau."
 
-#: src/account/search-preferences.ts:38
+#: src/account/search-preferences.ts:17
 msgid "Sans {ingredient}"
 msgstr "Sans {ingredient}"
+
+#: src/components/search/filters-panel.tsx:188
+msgid "Sans ces ingrédients"
+msgstr "Sans ces ingrédients"
 
 #: src/components/stock/expiry-date-picker.tsx:35
 #: src/components/stock/expiry-date-picker.web.tsx:28
@@ -1463,7 +1559,12 @@ msgstr "Système"
 msgid "Système d’unités"
 msgstr "Système d’unités"
 
+#: src/components/search/filters-panel.tsx:137
+msgid "Temps"
+msgstr "Temps"
+
 #: src/components/recipe/recipe-intro.tsx:34
+#: src/components/search/filters-panel.tsx:144
 msgid "Temps total"
 msgstr "Temps total"
 
@@ -1496,6 +1597,14 @@ msgstr "Toujours considérés comme présents : ils ne vont jamais dans la liste
 msgid "Toujours en stock, sans quantité"
 msgstr "Toujours en stock, sans quantité"
 
+#: src/components/search/filters-panel.tsx:234
+msgid "Toutes"
+msgstr "Toutes"
+
+#: src/components/search/filters-panel.tsx:156
+msgid "Toutes durées"
+msgstr "Toutes durées"
+
 #: src/utils/formatters.ts:8
 msgid "Très facile"
 msgstr "Très facile"
@@ -1513,6 +1622,7 @@ msgid "Trier par {value}"
 msgstr "Trier par {value}"
 
 #: src/components/recipe/recipe-dish-type-picker.tsx:26
+#: src/components/search/filters-panel.tsx:66
 msgid "Type de plat"
 msgstr "Type de plat"
 
@@ -1565,13 +1675,14 @@ msgstr "Végétalien"
 msgid "Végétarien"
 msgstr "Végétarien"
 
+#: src/components/search/filters-panel.tsx:108
 #: src/screens/food-preferences-screen/food-preferences-screen.tsx:81
 msgid "Végétarien inclut les recettes végétaliennes, pescétarien les recettes végétariennes."
 msgstr "Végétarien inclut les recettes végétaliennes, pescétarien les recettes végétariennes."
 
 #: src/components/recipe/pending-recipe.tsx:35
 #: src/screens/inventory-screen/inventory-screen.tsx:113
-#: src/screens/planning-screen/planning-screen.tsx:93
+#: src/screens/planning-screen/planning-screen.tsx:103
 #: src/screens/recipe-list-screen/recipe-list-screen.tsx:59
 #: src/screens/shopping-list-screen/shopping-list-screen.tsx:116
 msgid "Vérifiez votre connexion, puis réessayez."

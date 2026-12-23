@@ -9,7 +9,7 @@ import { usePlanningWeek } from '@/services/api/use-planning-week'
 import { useRecipeSearch } from '@/services/api/use-recipe-search'
 
 import type { RootStackParameterList, TabParameterList } from '../types'
-import { useSearchPreferences } from '../use-search-preferences'
+import { useRecipeFilters } from '../use-recipe-filters'
 
 import { usePlanningChangeError } from './use-planning-change-error'
 
@@ -39,6 +39,7 @@ export const PlanningRoute = ({ navigation, route }: PlanningRouteProps) => {
   return (
     <PlanningScreen
       changeError={changeError}
+      filtersSheet={search.filtersSheet}
       hasError={week.isError}
       isLoading={week.isPending}
       meals={week.data}
@@ -79,17 +80,26 @@ export const PlanningRoute = ({ navigation, route }: PlanningRouteProps) => {
 }
 
 /**
- * The search of the sheet that fills a slot, as the text is typed and within the food preferences; `reset` empties it
- * and applies every preference again.
+ * The search of the sheet that fills a slot, as the text is typed and within the filters, which start from the food
+ * preferences; `reset` empties it and brings back the filters of the preferences.
  */
 const useSlotSearch = () => {
   const [query, setQuery] = useState('')
   const [sort, setSort] = useState<SearchSort>('RELEVANCE')
-  const preferences = useSearchPreferences()
-  const search = useRecipeSearch(query, sort, { preferences: preferences.query })
+  const filters = useRecipeFilters({ query })
+  const search = useRecipeSearch(query, sort, { filters: filters.query, isFiltered: filters.isFiltered })
   const panel: PlanningScreenProps['search'] = {
-    filters: preferences.filters.length === 0 ? undefined : { active: preferences.filters },
-    hasPreferences: preferences.isApplied,
+    filters: {
+      active: filters.chips,
+      count: filters.count,
+      onReset: filters.isInitial ? undefined : filters.reset,
+      shortcuts: filters.shortcuts,
+      onPress: () => {
+        Keyboard.dismiss()
+        filters.open()
+      },
+    },
+    hasPreferences: filters.hasPreferences,
     isError: search.isError,
     isLoading: search.isLoading,
     isLoadingMore: search.isLoadingMore,
@@ -106,10 +116,11 @@ const useSlotSearch = () => {
   }
 
   return {
+    filtersSheet: filters.sheet,
     panel,
     reset: () => {
       setQuery('')
-      preferences.reset()
+      filters.reset()
     },
   }
 }

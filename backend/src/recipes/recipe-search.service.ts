@@ -14,31 +14,27 @@ import type { AsyncReturnType } from 'type-fest'
 import type { RecipeSort } from './recipe-search.repository.ts'
 import type { Diet, RecipeSearchPage, RecipeSearchQuery } from './recipe-search-schema.ts'
 
-type Criteria = Pick<RecipeSearchQuery, 'diet' | 'excludedAllergens' | 'excludedIngredientIds' | 'ingredientIds' | 'q'>
+type Criteria = Omit<RecipeSearchQuery, 'cursor' | 'limit' | 'sort'>
 
 type RecipeSearchRow = AsyncReturnType<RecipeSearchRepository['search']>[number]
 
 // Highest diet rank of the ingredients each diet accepts: 0 vegan, 1 vegetarian, 2 pescatarian.
 const MAX_DIET_RANK: { [D in Diet]: number } = { PESCATARIAN: 2, VEGAN: 0, VEGETARIAN: 1 }
 
-const sameListSchemaOf = (list: string[] | undefined, message: string) => {
-  return list === undefined
-    ? z.undefined().optional()
-    : z.array(z.string()).refine((values) => {
-        return values.join(',') === list.join(',')
-      }, message)
+// The criteria set, keys sorted: the same search gives the same key whatever the order of its parameters.
+const searchKeyOf = (criteria: Criteria) => {
+  const entries = Object.entries(criteria).filter(([, value]) => {
+    return value !== undefined
+  })
+
+  return JSON.stringify(Object.fromEntries(entries.toSorted(([left], [right]) => {
+    return left.localeCompare(right)
+  })))
 }
 
-// A cursor written for another text, other ingredients, other preferences or another sort is refused.
-const positionSchemaOf = ({ diet, excludedAllergens, excludedIngredientIds, ingredientIds, q }: Criteria, sort: RecipeSort) => {
-  const search = {
-    id: z.uuid(),
-    diet: diet === undefined ? z.undefined().optional() : z.literal(diet),
-    excludedAllergens: sameListSchemaOf(excludedAllergens, 'Cursor of other allergens'),
-    excludedIngredientIds: sameListSchemaOf(excludedIngredientIds, 'Cursor of other excluded ingredients'),
-    ingredientIds: sameListSchemaOf(ingredientIds, 'Cursor of other ingredients'),
-    q: q === undefined ? z.undefined().optional() : z.literal(q),
-  }
+// A cursor written for other criteria or another sort is refused.
+const positionSchemaOf = (criteria: Criteria, sort: RecipeSort) => {
+  const search = { id: z.uuid(), search: z.literal(searchKeyOf(criteria), 'Cursor of another search') }
 
   return z.discriminatedUnion('sort', [
     z.object({ ...search, sort: z.literal('DURATION'), totalDuration: durationSchema }),
@@ -49,8 +45,8 @@ const positionSchemaOf = ({ diet, excludedAllergens, excludedIngredientIds, ingr
   }, 'Cursor of another sort')
 }
 
-const positionOf = (row: RecipeSearchRow, { diet, excludedAllergens, excludedIngredientIds, ingredientIds, q }: Criteria, sort: RecipeSort) => {
-  const search = { id: row.id, diet, excludedAllergens, excludedIngredientIds, ingredientIds, q }
+const positionOf = (row: RecipeSearchRow, criteria: Criteria, sort: RecipeSort) => {
+  const search = { id: row.id, search: searchKeyOf(criteria) }
 
   return {
     DURATION: { ...search, sort, totalDuration: row.totalDuration.toString() },
@@ -71,12 +67,10 @@ class RecipeSearchService {
 
   public async search(principal: SessionPrincipal, { cursor, limit, sort, ...criteria }: RecipeSearchQuery): Promise<RecipeSearchPage> {
     const position = this.pageCursors.read(cursor, positionSchemaOf(criteria, sort))
-    const { diet, excludedAllergens, excludedIngredientIds, ingredientIds, q } = criteria
+    const { diet, q, ...filters } = criteria
     const searched = {
+      ...filters,
       userId: principal.userId,
-      excludedAllergens,
-      excludedIngredientIds,
-      ingredientIds,
       maxDietRank: diet === undefined ? undefined : MAX_DIET_RANK[diet],
       text: q,
     }

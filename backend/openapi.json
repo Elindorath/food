@@ -992,6 +992,22 @@
             }
           },
           {
+            "name": "dishTypeCodes",
+            "required": false,
+            "in": "query",
+            "description": "Keeps the recipes of one of the dish types, 20 at most. Repeat the parameter for each code; an unknown code is left out.",
+            "schema": {
+              "description": "Keeps the recipes of one of the dish types, 20 at most. Repeat the parameter for each code; an unknown code is left out.",
+              "minItems": 1,
+              "maxItems": 20,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          },
+          {
             "name": "excludedAllergens",
             "required": false,
             "in": "query",
@@ -1045,6 +1061,40 @@
             }
           },
           {
+            "name": "maxDifficulty",
+            "required": false,
+            "in": "query",
+            "description": "Keeps the recipes of this difficulty or below, from 1 to 5.",
+            "schema": {
+              "description": "Keeps the recipes of this difficulty or below, from 1 to 5.",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 5
+            }
+          },
+          {
+            "name": "maxTotalDuration",
+            "required": false,
+            "in": "query",
+            "description": "Keeps the recipes whose preparation and cooking take this ISO 8601 duration or less, e.g. `PT45M`.",
+            "schema": {
+              "description": "Keeps the recipes whose preparation and cooking take this ISO 8601 duration or less, e.g. `PT45M`.",
+              "type": "string"
+            }
+          },
+          {
+            "name": "minRating",
+            "required": false,
+            "in": "query",
+            "description": "Keeps the recipes whose average rating is this value or more, from 1 to 5; unrated recipes are left out.",
+            "schema": {
+              "description": "Keeps the recipes whose average rating is this value or more, from 1 to 5; unrated recipes are left out.",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 5
+            }
+          },
+          {
             "name": "q",
             "required": false,
             "in": "query",
@@ -1054,6 +1104,23 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 100
+            }
+          },
+          {
+            "name": "requiredIngredientIds",
+            "required": false,
+            "in": "query",
+            "description": "Ingredients the recipe has all of, 20 at most. Repeat the parameter for each id.",
+            "schema": {
+              "description": "Ingredients the recipe has all of, 20 at most. Repeat the parameter for each id.",
+              "minItems": 1,
+              "maxItems": 20,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              }
             }
           },
           {
@@ -1087,7 +1154,7 @@
             }
           }
         },
-        "summary": "Search the recipes whose title resembles a text or whose title or description contains it, and that have one of the given ingredients",
+        "summary": "Search the live recipes by text, ingredients and filters",
         "tags": [
           "recipes"
         ]
@@ -3364,7 +3431,7 @@
       },
       "RecipeSort": {
         "default": "RELEVANCE",
-        "description": "RELEVANCE: most of `ingredientIds` first, then fewest missing ingredients, then titles closest to the text. DURATION: shortest preparation and cooking first. RATING: best average rating first, unrated recipes last.",
+        "description": "RELEVANCE: most of `ingredientIds` first, then fewest missing ingredients, then titles closest to the text, then by title. DURATION: shortest preparation and cooking first. RATING: best average rating first, unrated recipes last.",
         "type": "string",
         "enum": [
           "DURATION",

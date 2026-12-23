@@ -3,7 +3,7 @@ import { useLingui } from '@lingui/react/macro'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { RecipeRowListSkeleton } from '@/components/recipe/recipe-row-list'
-import { SEARCH_MAX_LENGTH, SearchFilterRow } from '@/components/search/search-filter-row'
+import { SEARCH_MAX_LENGTH, searchEmptyStateOf, SearchFilterRow } from '@/components/search/search-filter-row'
 import { SearchHome } from '@/components/search/search-home'
 import { SearchResults } from '@/components/search/search-results'
 import { collectionState } from '@/utils/collection-state'
@@ -64,21 +64,14 @@ export const SearchScreen = ({
   ...home
 }: SearchScreenProps) => {
   const insets = useSafeAreaInsets()
-  const { t } = useLingui()
+  const { i18n, t } = useLingui()
 
   const state = collectionState({ isEmpty: results?.length === 0, isError, isLoading })
-
-  const isSearching = results !== undefined || isLoading
 
   return (
     <CollectionLayout
       bottomInset={insets.bottom}
-      empty={
-        {
-          message: t`Essayez de modifier vos critères de recherche`,
-          title: t`Aucun résultat`,
-        }
-      }
+      empty={searchEmptyStateOf(i18n, filters)}
       error={
         {
           message: t`La recherche demande une connexion. Vérifiez votre réseau, puis réessayez.`,
@@ -86,7 +79,7 @@ export const SearchScreen = ({
           title: t`Recherche indisponible`,
         }
       }
-      filters={(filters === undefined || !isSearching || isError) ? undefined : <SearchFilterRow {...filters} />}
+      filters={(filters === undefined || isError) ? undefined : <SearchFilterRow {...filters} />}
       onBack={onBack}
       search={
         {

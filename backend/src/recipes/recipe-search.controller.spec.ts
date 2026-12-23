@@ -74,6 +74,10 @@ describe('GET /recipes', () => {
     { case: 'a diet', query: 'q=pasta&diet=VEGETARIAN', searched: { diet: 'VEGETARIAN' } },
     { case: 'repeated allergens, sorted and once each', query: 'q=pasta&excludedAllergens=LACTOSE&excludedAllergens=GLUTEN&excludedAllergens=LACTOSE', searched: { excludedAllergens: ['GLUTEN', 'LACTOSE'] } },
     { case: 'one excluded ingredient', query: `q=pasta&excludedIngredientIds=${ONION}`, searched: { excludedIngredientIds: [ONION] } },
+    { case: 'repeated dish types, sorted and once each', query: 'q=pasta&dishTypeCodes=MAIN&dishTypeCodes=DESSERT&dishTypeCodes=MAIN', searched: { dishTypeCodes: ['DESSERT', 'MAIN'] } },
+    { case: 'a maximal difficulty', query: 'q=pasta&maxDifficulty=3', searched: { maxDifficulty: 3 } },
+    { case: 'a minimal rating', query: 'q=pasta&minRating=4', searched: { minRating: 4 } },
+    { case: 'repeated required ingredients, sorted and once each', query: `q=pasta&requiredIngredientIds=${TOMATO}&requiredIngredientIds=${ONION}`, searched: { requiredIngredientIds: [ONION, TOMATO] } },
   ])('should pass $case', async ({ query, searched }, { app }) => {
     expect.assertions(1)
 
@@ -85,8 +89,34 @@ describe('GET /recipes', () => {
   })
 
   it.for([
-    { case: 'neither text nor ingredients', parameter: 'q', query: '' },
-    { case: 'preferences without text nor ingredients', parameter: 'q', query: 'diet=VEGAN' },
+    { case: 'nothing', query: '', searched: {} },
+    { case: 'filters only', query: 'diet=VEGAN&maxDifficulty=2', searched: { diet: 'VEGAN', maxDifficulty: 2 } },
+  ])('should search every recipe that $case leaves', async ({ query, searched }, { app }) => {
+    expect.assertions(2)
+
+    recipeSearchService.search.mockClear()
+
+    const response = await app.inject({ method: 'GET', url: `/recipes?${query}` })
+
+    expect(response.statusCode).toBe(200)
+    expect(recipeSearchService.search.mock.calls).toStrictEqual([[PRINCIPAL, { ...searched, limit: 20, sort: 'RELEVANCE' }]])
+  })
+
+  it('should pass the maximal total duration, balanced as an interval reads it back', async ({ app }) => {
+    expect.assertions(1)
+
+    recipeSearchService.search.mockClear()
+
+    await app.inject({ method: 'GET', url: '/recipes?maxTotalDuration=PT90M' })
+
+    // A Temporal.Duration has no own properties: the call is compared as JSON, where it is its ISO text.
+    // eslint-disable-next-line unicorn/prefer-structured-clone -- A serialization, not a copy: `structuredClone` cannot copy a Temporal.Duration.
+    const calls: unknown = JSON.parse(JSON.stringify(recipeSearchService.search.mock.calls))
+
+    expect(calls).toStrictEqual([[PRINCIPAL, { limit: 20, maxTotalDuration: 'PT1H30M', sort: 'RELEVANCE' }]])
+  })
+
+  it.for([
     { case: 'an unknown diet', parameter: 'diet', query: 'q=pasta&diet=OMNIVORE' },
     { case: 'an unknown allergen', parameter: 'excludedAllergens', query: 'q=pasta&excludedAllergens=PEANUT' },
     { case: 'an excluded ingredient id that is not a uuid', parameter: 'excludedIngredientIds', query: 'q=pasta&excludedIngredientIds=onion' },
@@ -97,6 +127,14 @@ describe('GET /recipes', () => {
     { case: 'a text of spaces', parameter: 'q', query: 'q=%20%20' },
     { case: 'a text of more than 100 characters', parameter: 'q', query: `q=${'a'.repeat(101)}` },
     { case: 'an unknown sort', parameter: 'sort', query: 'q=spaghetti&sort=NEWEST' },
+    { case: 'an empty dish type', parameter: 'dishTypeCodes', query: 'dishTypeCodes=' },
+    { case: 'a difficulty of 0', parameter: 'maxDifficulty', query: 'maxDifficulty=0' },
+    { case: 'a difficulty of 6', parameter: 'maxDifficulty', query: 'maxDifficulty=6' },
+    { case: 'a fractional difficulty', parameter: 'maxDifficulty', query: 'maxDifficulty=2.5' },
+    { case: 'a rating of 6', parameter: 'minRating', query: 'minRating=6' },
+    { case: 'a duration that is not ISO 8601', parameter: 'maxTotalDuration', query: 'maxTotalDuration=45' },
+    { case: 'a duration in months', parameter: 'maxTotalDuration', query: 'maxTotalDuration=P1M' },
+    { case: 'a required ingredient id that is not a uuid', parameter: 'requiredIngredientIds', query: 'requiredIngredientIds=onion' },
   ])('should refuse $case', async ({ parameter, query }, { app }) => {
     expect.assertions(2)
 

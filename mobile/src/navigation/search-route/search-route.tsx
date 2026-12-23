@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Keyboard } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
+import { FiltersSheet } from '@/components/search/filters-sheet'
 import { CookWithStockSheet } from '@/components/stock/cook-with-stock-sheet'
 import { SearchScreen } from '@/screens/search-screen/search-screen'
 import { useRecipeSearch } from '@/services/api/use-recipe-search'
@@ -9,7 +10,7 @@ import { useStock } from '@/services/api/use-stock'
 import { useUnits } from '@/services/api/use-units'
 
 import type { RecipesStackParameterList, RootStackParameterList } from '../types'
-import { useSearchPreferences } from '../use-search-preferences'
+import { useRecipeFilters } from '../use-recipe-filters'
 
 import type { CompositeScreenProps } from '@react-navigation/native'
 import type { NativeStackScreenProps } from '@react-navigation/native-stack'
@@ -25,8 +26,9 @@ type SearchRouteProps = CompositeScreenProps<
 >
 
 /**
- * Searches as the text is typed, and by the ingredients chosen in « Cuisiner avec ce que j'ai », within the food
- * preferences; without text nor ingredients, shows the home of Search.
+ * Searches as the text is typed, by the ingredients chosen in « Cuisiner avec ce que j'ai » and within the filters,
+ * which start from the food preferences; without text, ingredients nor a filter other than a preference, shows the
+ * home of Search.
  */
 export const SearchRoute = ({ navigation, route }: SearchRouteProps) => {
   const insets = useSafeAreaInsets()
@@ -37,9 +39,9 @@ export const SearchRoute = ({ navigation, route }: SearchRouteProps) => {
   const chosenIds = chosen.map(({ ingredientId }) => {
     return ingredientId
   })
-  const preferences = useSearchPreferences(chosenIds)
-  const search = useRecipeSearch(query, sort, { ingredientIds: chosenIds, preferences: preferences.query })
-  const filters = [
+  const filters = useRecipeFilters({ chosenIngredientIds: chosenIds, query })
+  const search = useRecipeSearch(query, sort, { filters: filters.query, ingredientIds: chosenIds, isFiltered: filters.isFiltered })
+  const chips = [
     ...chosen.map(({ ingredientId, name }) => {
       return {
         label: name,
@@ -50,15 +52,26 @@ export const SearchRoute = ({ navigation, route }: SearchRouteProps) => {
         },
       }
     }),
-    ...preferences.filters,
+    ...filters.chips,
   ]
 
   return (
     <>
       <SearchScreen
         autoFocus={route.params?.chooseIngredients !== true && route.params?.ingredients === undefined}
-        filters={filters.length === 0 ? undefined : { active: filters }}
-        hasPreferences={preferences.isApplied}
+        filters={
+          {
+            active: chips,
+            count: filters.count,
+            onReset: filters.isInitial ? undefined : filters.reset,
+            shortcuts: filters.shortcuts,
+            onPress: () => {
+              Keyboard.dismiss()
+              filters.open()
+            },
+          }
+        }
+        hasPreferences={filters.hasPreferences}
         isError={search.isError}
         isLoading={search.isLoading}
         isLoadingMore={search.isLoadingMore}
@@ -113,6 +126,7 @@ export const SearchRoute = ({ navigation, route }: SearchRouteProps) => {
         units={units}
         visible={isChoosing}
       />
+      <FiltersSheet bottomInset={insets.bottom} state={filters.sheet} topInset={insets.top} />
     </>
   )
 }

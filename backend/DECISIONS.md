@@ -3474,9 +3474,9 @@ incomplet et l'absence d'accents.
 
 | Paramètre         | Règle                                                                                          |
 | ----------------- | ---------------------------------------------------------------------------------------------- |
-| `q`               | Sans les espaces autour, 1 à 100 caractères. `%`, `_` et `\` s'y cherchent tels quels. Obligatoire sans `ingredientIds` (section « Recherche par ingrédients »). |
+| `q`               | Sans les espaces autour, 1 à 100 caractères. `%`, `_` et `\` s'y cherchent tels quels. Facultatif (section « Filtres de recherche »). |
 | `sort`            | `RELEVANCE` (par défaut), `DURATION` ou `RATING` (`RecipeSort`).                               |
-| `cursor`, `limit` | Pagination des collections. Le curseur porte `q` et `sort` : présenté avec d'autres valeurs, il est refusé en 422. |
+| `cursor`, `limit` | Pagination des collections. Le curseur porte les critères et `sort` : présenté avec d'autres valeurs, il est refusé en 422. |
 
 | Sujet        | Règle                                                                                          |
 | ------------ | ---------------------------------------------------------------------------------------------- |
@@ -3527,7 +3527,6 @@ contre « Tarte aux pommes », sous le seuil.
 | Index de la recherche                  | Un catalogue assez grand pour que le parcours se voie : index trigramme sur une fonction `immutable` qui appelle `unaccent`, pour `recipe.title` comme pour `ingredient.name`. La requête garde `<%`, que l'index sert. |
 | Note moyenne indexée                   | Un tri par note lent : colonne de moyenne entretenue par trigger.           |
 | Ingrédients et types de plat dans `q`  | Des recherches qui ne trouvent pas une recette par ce qu'elle contient.     |
-| Types de plat, filtres et préférences  | Le panneau Filtres et les tuiles de types de plat de l'accueil de Search. |
 | Recherches récentes                    | L'accueil de Search : la table `user_recent_search` existe côté serveur, FIGMA.md les suppose stockées sur l'appareil. |
 | Suggestions pendant la frappe          | Une route de recherche rapide sur les titres, ingrédients et types de plat. |
 
@@ -3724,7 +3723,6 @@ export const dishTypeTable = pgReferenceTable(
 | --------------------------------------- | --------------------------------------------------------------------------- |
 | Cuisine (française, italienne…)         | Un filtre ou une tuile par cuisine : une valeur par recette, référentiel.   |
 | Étiquettes subjectives (Réconfortant, Économique, De saison) | Un besoin de recherche ; Économique et De saison demandent des prix et une saisonnalité des ingrédients pour être calculés. |
-| Raccourcis calculés de Search (Végétarien, Rapide) | Le panneau Filtres et l'accueil de Search.                       |
 | Images des types de plat et tuiles de Search | L'accueil de Search branché sur l'API.                         |
 | Ordre des types propre à l'utilisateur  | Un utilisateur qui réordonne les types : table par utilisateur en clés fractionnaires (section « Résolution des conflits », « Ordre manuel ») ; `rank` reste l'ordre par défaut. |
 
@@ -4206,7 +4204,7 @@ ingrédients choisis. `GET /recipes` ne cherchait que par texte.
 | -------------- | ----------------------------------------------------------------------------------------------- |
 | `ingredientIds` | 1 à 20 identifiants, le paramètre répété ; triés et dédoublonnés. Un identifiant inconnu ne trouve rien. |
 | Filtre         | La recette contient au moins un des ingrédients. Avec `q`, les deux filtres s'appliquent.       |
-| Requête vide   | Ni `q` ni `ingredientIds` : 422 sur `q`.                                                        |
+| Requête vide   | Ni `q` ni `ingredientIds` : toutes les recettes (section « Filtres de recherche »).             |
 | Manquants      | Ingrédients de la recette hors de la liste et hors des basiques de l'appelant (`user_ingredient_preference.is_staple`). |
 | `RELEVANCE`    | Nombre d'ingrédients choisis présents, décroissant ; puis manquants, croissant ; puis la ressemblance du titre à `q` s'il est donné ; puis `(title, id)`. |
 | `DURATION`, `RATING` | Inchangés : le filtre s'applique, pas le classement par ingrédients.                      |
@@ -4234,7 +4232,7 @@ huile d'olive.
 | `q=tarte` ; `q=tarte` et oignon              | `missingIngredientCount` nul ; aucun résultat                |
 | Page de 1, puis le curseur avec la liste dans l'autre ordre | La page suivante                             |
 | Curseur avec une autre liste                | 422                                                          |
-| Sans paramètre ; `ingredientIds=oignon`     | 422 sur `q` ; 422 sur `ingredientIds`                        |
+| `ingredientIds=oignon`                      | 422 sur `ingredientIds`                                      |
 | Identifiant inconnu                         | `total` 0                                                    |
 
 ### Alternatives écartées
@@ -4362,8 +4360,7 @@ recette » du Planning doivent appliquer. `GET /recipes` ne savait filtrer ni pa
 
 ### Décision
 
-`GET /recipes` prend trois paramètres facultatifs. Ils ne font qu'écarter des recettes : `q` ou `ingredientIds`
-reste obligatoire.
+`GET /recipes` prend trois paramètres facultatifs. Ils ne font qu'écarter des recettes.
 
 | Sujet                   | Règle                                                                                          |
 | ----------------------- | ---------------------------------------------------------------------------------------------- |
@@ -4383,9 +4380,8 @@ aux ingrédients du catalogue qui en contiennent.
 - Trois `not exists` corrélés sur `recipe_ingredient`, joint à `ingredient` pour le régime et à
   `ingredient_allergen` et `allergen` pour les allergènes.
 - Le service traduit `diet` en rang maximal ; le dépôt ne connaît que ce rang.
-- Application : `searchPreferencesOf` tire des réglages une préférence par régime, restriction et ingrédient, sans
-  l'omnivore ni les ingrédients choisis pour « Cuisiner avec ce que j'ai » ; `useSearchPreferences` les montre en puces
-  et garde celles qu'on retire jusqu'à la fermeture de Search ou à la réouverture de la feuille du Planning.
+- Application : les préférences pré-remplissent les filtres de recherche (section « Filtres de recherche »), sans
+  l'omnivore ni les ingrédients choisis pour « Cuisiner avec ce que j'ai ».
 - Recipe detail confronte les ingrédients de la recette aux ingrédients à éviter, sans appel à l'API.
 - L'écran Préférences limite les ingrédients à éviter à 20, la borne de `excludedIngredientIds`.
 
@@ -4402,7 +4398,7 @@ recette recalculés en SQL.
 | `GLUTEN` et `LACTOSE`                       | 2 recettes : le velouté de potimarron s'y ajoute             |
 | Beurre exclu                                | 3 recettes                                                   |
 | Page de 2 avec `diet`, puis le curseur      | La page suivante ; 422 avec un autre régime ou sans régime   |
-| `diet=VEGAN` sans texte ; `diet=OMNIVORE`   | 422 sur `q` ; 422 sur `diet`                                 |
+| `diet=OMNIVORE`                             | 422 sur `diet`                                               |
 
 ### Alternatives écartées
 
@@ -4420,4 +4416,87 @@ recette recalculés en SQL.
 | Régime et allergènes d'un ingrédient créé    | Un formulaire qui les demande, ou une revue du catalogue.    |
 | Préférences partagées entre appareils        | Le compte utilisateur synchronisé.                           |
 | Allergènes signalés sur Recipe detail        | Les allergènes de chaque ingrédient dans `GET /ingredients`. |
-| Préférences dans le panneau Filtres          | Le panneau Filtres de Search.                                |
+
+## Filtres de recherche
+
+Décidé le 2026-12-23.
+
+### Contexte
+
+Le panneau Filtres de Search et de la feuille « Choix de recette » du Planning filtre par type de plat, temps total,
+difficulté, note et ingrédients présents, et Search montre des résultats sans texte. `GET /recipes` exigeait `q` ou
+`ingredientIds` et ne connaissait aucun de ces filtres.
+
+### Décision
+
+`GET /recipes` prend cinq paramètres facultatifs. Aucun critère n'est plus obligatoire : sans aucun, la recherche
+renvoie toutes les recettes non supprimées, triées par titre en `RELEVANCE`.
+
+| Paramètre               | Règle                                                                                  |
+| ----------------------- | -------------------------------------------------------------------------------------- |
+| `dishTypeCodes`         | 1 à 20 codes du référentiel `dish_type`, le paramètre répété ; triés et dédoublonnés. Garde les recettes de l'un d'eux ; un code inconnu ne trouve rien. |
+| `maxTotalDuration`      | Durée ISO 8601 (`PT45M`), sans années ni mois. Garde les recettes dont `prep_duration + cook_duration` est au plus cette durée. |
+| `maxDifficulty`         | Entier de 1 à 5 : garde les recettes de cette difficulté ou moins.                     |
+| `minRating`             | Entier de 1 à 5 : garde les recettes dont la note moyenne est au moins cette valeur ; une recette sans note est écartée. |
+| `requiredIngredientIds` | 1 à 20 identifiants, le paramètre répété ; triés et dédoublonnés. Garde les recettes qui les contiennent tous (« Avec ces ingrédients »), quand `ingredientIds` en demande un seul (« Cuisiner avec ce que j'ai »). |
+| Curseur                 | Porte tous les critères : présenté avec d'autres, il est refusé en 422.                 |
+
+### Mise en œuvre
+
+- Le dépôt ajoute une condition par filtre : `= any` sur `dish_type_code`, des comparaisons sur la durée totale
+  (l'expression indexée `total_duration`), `difficulty` et la note moyenne, et un `exists` sur `recipe_ingredient`
+  par ingrédient requis.
+- Le curseur porte les critères en une seule clé, leur JSON aux clés triées et sans les absents, au lieu d'un champ
+  par critère.
+
+### Côté application
+
+- **Un seul état de filtres** (`useRecipeFilters`) pour Search et la feuille « Choix de recette » du Planning,
+  pré-rempli par les préférences alimentaires. Il vit le temps de Search, ou jusqu'à la réouverture de la feuille.
+- **Puces** : une par filtre actif, retirable ; leur nombre est le compteur de « Filtres ». Les ingrédients de
+  « Cuisiner avec ce que j'ai » ont leurs propres puces, hors du compteur.
+- **Raccourcis** « Végétarien » et « ≤ 30 min », sur l'accueil comme dans les résultats, tant qu'aucun filtre n'est
+  actif.
+- **Recherche sans texte** dès qu'un filtre autre qu'une préférence est actif, ou une fois le panneau appliqué ; les
+  préférences seules laissent l'accueil, et « Réinitialiser les filtres » y ramène.
+- **Brouillon** : le panneau garde ses changements jusqu'à « Afficher N recettes » ; N vient de la même recherche
+  avec `limit=1`, 250 ms après le dernier changement. À 0, le bouton est désactivé (« Aucune recette »).
+- **Sans résultat avec des filtres** : « Aucune recette avec ces N filtres » et, quand ils diffèrent des
+  préférences, « Réinitialiser les filtres ».
+
+### Comportement vérifié
+
+Appels sur l'application, base de développement (5 recettes) ; type, difficulté, durée totale, note et ingrédients
+de chaque recette relus en SQL.
+
+| Cas                                         | Résultat                                                     |
+| ------------------------------------------- | ------------------------------------------------------------ |
+| Sans paramètre                              | Les 5 recettes, par titre                                    |
+| `dishTypeCodes=MAIN` ; avec `DESSERT`       | 3 recettes ; 4 avec « Pain perdu »                           |
+| `maxTotalDuration=PT45M`                    | 3 recettes, dont le velouté à 45 min                         |
+| `maxDifficulty=1`                           | 3 recettes                                                   |
+| `minRating=4` ; `minRating=5`               | « Tarte aux poireaux » (4,5) et le curry (4) ; aucune        |
+| Beurre et œuf requis ; beurre et lait       | « Pain perdu » et « Tarte aux poireaux » ; « Pain perdu »    |
+| `q=e`, `MAIN`, difficulté 2 au plus         | Le curry et la tarte                                         |
+| Page de 2 avec `maxDifficulty=2`, puis le curseur | La page suivante ; 422 avec une autre difficulté ou sans filtre |
+| `dishTypeCodes=UNKNOWN`                     | `total` 0                                                    |
+| `maxDifficulty=6` ; `maxTotalDuration=45`   | 422 sur le paramètre                                         |
+
+### Alternatives écartées
+
+- **`maxTotalDuration` en minutes** : les durées de l'API sont en ISO 8601, comme `prepDuration`.
+- **Recettes sans note gardées par `minRating`** : « 4 ★ et + » ne serait plus une garantie.
+- **Texte toujours obligatoire** : le panneau Filtres seul ne montrerait rien.
+- **Filtres appliqués à chaque changement du panneau** : une recherche par tag touché, et pas de retour en arrière
+  en fermant le panneau.
+- **Seconde feuille pour les filtres du Planning** : deux feuilles empilées, que Figma écarte ; la feuille du créneau
+  devient le panneau, avec un retour.
+
+### À différer
+
+| Sujet                         | Déclencheur                                                              |
+| ----------------------------- | ------------------------------------------------------------------------ |
+| Style de cuisson              | Des données et une saisie pour `recipe_cooking_method`.                  |
+| Nutrition par portion         | Des quantités converties en grammes pour chaque ligne de recette.        |
+| Élargir le filtre le plus restrictif | La suggestion « Passer à 45 min » de l'état sans résultat.        |
+| Apéritif, Accompagnement, Boisson | Ces types dans le référentiel `dish_type`.                           |

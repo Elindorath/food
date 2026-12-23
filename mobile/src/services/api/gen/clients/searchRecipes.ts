@@ -18,7 +18,7 @@ type SearchRecipesResponses = {
 
 /**
  * `GET /recipes`
- * @summary Search the recipes whose title resembles a text or whose title or description contains it, and that have one of the given ingredients
+ * @summary Search the live recipes by text, ingredients and filters
  */
 export function searchRecipes<ThrowOnError extends boolean = true>(options: Options<({
   body?: never;
@@ -27,10 +27,15 @@ export function searchRecipes<ThrowOnError extends boolean = true>(options: Opti
   cursor?: string;
   limit?: number;
   diet?: DietKey;
+  dishTypeCodes?: string[];
   excludedAllergens?: [AllergenCodeKey, ...AllergenCodeKey[]];
   excludedIngredientIds?: string[];
   ingredientIds?: string[];
+  maxDifficulty?: number;
+  maxTotalDuration?: string;
+  minRating?: number;
   q?: string;
+  requiredIngredientIds?: string[];
   sort?: RecipeSortKey;
 });
   headers?: never;

@@ -86,6 +86,9 @@ const stubApi = (handlers: { [route: string]: Handler; } = {}) => {
   client.setConfig({ baseURL: API_URL })
 
   const routes = new Map<string, Handler>(Object.entries({
+    'GET /dish-types': () => {
+      return Response.json({ items: [{ code: 'MAIN', imageUrl: null, label: 'Plat', rank: 20 }, { code: 'DESSERT', imageUrl: null, label: 'Dessert', rank: 30 }], nextCursor: null })
+    },
     'GET /me/recipes': () => {
       return Response.json({ items: [], nextCursor: null })
     },
@@ -316,5 +319,77 @@ describe('SearchRoute', () => {
 
     await expect(screen.findByText('1 recette')).resolves.toBeOnTheScreen()
     expect(searchesOf(fetchStub)).toStrictEqual([{ ingredientIds: BUTTER_ID, sort: 'RELEVANCE' }])
+  })
+
+  it('should search without text from a shortcut of the home, then show the filter it set', async () => {
+    expect.hasAssertions()
+
+    const fetchStub = stubApi()
+
+    await renderSearch()
+    await fireEvent.press(screen.getByText('≤ 30 min'))
+
+    await expect(screen.findByText('Spaghetti carbonara')).resolves.toBeOnTheScreen()
+    expect(searchesOf(fetchStub)).toStrictEqual([{ maxTotalDuration: 'PT30M', sort: 'RELEVANCE' }])
+    expect(screen.getByLabelText('Retirer ≤ 30 min')).toBeOnTheScreen()
+    expect(screen.queryByText('Végétarien')).not.toBeOnTheScreen()
+  })
+
+  it('should count the recipes the panel finds and search with them once applied', async () => {
+    expect.hasAssertions()
+
+    const fetchStub = stubApi()
+
+    await renderSearch()
+    await type('carbonara')
+    await fireEvent.press(await screen.findByRole('button', { name: 'Filtres' }))
+    await fireEvent.press(await screen.findByText('Dessert'))
+
+    await waitFor(() => {
+      expect(searchesOf(fetchStub).at(-1)).toStrictEqual({ dishTypeCodes: 'DESSERT', limit: '1', q: 'carbonara', sort: 'RELEVANCE' })
+    })
+
+    await fireEvent.press(screen.getByText('Afficher 1 recette'))
+
+    await waitFor(() => {
+      expect(searchesOf(fetchStub).at(-1)).toStrictEqual({ dishTypeCodes: 'DESSERT', q: 'carbonara', sort: 'RELEVANCE' })
+    })
+
+    expect(screen.getByLabelText('Retirer Dessert')).toBeOnTheScreen()
+  })
+
+  it('should say how many filters find nothing, and reset them back to the home', async () => {
+    expect.hasAssertions()
+
+    stubApi({
+      'GET /recipes': () => {
+        return Response.json({ items: [], nextCursor: null, total: 0 })
+      },
+    })
+
+    await renderSearch()
+    await fireEvent.press(screen.getByText('Végétarien'))
+
+    await expect(screen.findByText('Aucune recette avec ce filtre')).resolves.toBeOnTheScreen()
+
+    await fireEvent.press(screen.getByText('Réinitialiser les filtres'))
+
+    expect(screen.getByText('≤ 30 min')).toBeOnTheScreen()
+    expect(screen.queryByText('Aucune recette avec ce filtre')).not.toBeOnTheScreen()
+  })
+
+  it('should show the recipes of the preferences once the panel is applied from the home', async () => {
+    expect.hasAssertions()
+
+    storeSettings({ ...DEFAULT_SETTINGS, diet: 'vegetarian' })
+
+    const fetchStub = stubApi()
+
+    await renderSearch()
+    await fireEvent.press(screen.getByRole('button', { name: /^Filtres/u }))
+    await fireEvent.press(await screen.findByText('Afficher 1 recette'))
+
+    await expect(screen.findByText('Spaghetti carbonara')).resolves.toBeOnTheScreen()
+    expect(searchesOf(fetchStub).at(-1)).toStrictEqual({ diet: 'VEGETARIAN', sort: 'RELEVANCE' })
   })
 })

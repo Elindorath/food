@@ -10,9 +10,12 @@ import { createPageCursors } from '../testing/page-cursors.ts'
 import { RecipeSearchRepository } from './recipe-search.repository.ts'
 import { RecipeSearchService } from './recipe-search.service.ts'
 
+import type { RecipeSearchQuery } from './recipe-search-schema.ts'
+
 const ID = '019b0f7e-0000-7000-8000-00000000000a'
 const ONION = '019b0f7e-0000-7000-8000-0000000c0001'
 const PRINCIPAL = { sessionId: 'session', userId: '019b0f7e-0000-7000-8000-0000000a0001' }
+const PASTA = JSON.stringify({ q: 'pasta' })
 const row = {
   id: ID,
   averageRating: new Decimal('4.5'),
@@ -54,7 +57,7 @@ describe(RecipeSearchService, () => {
 
     expect(items).toStrictEqual([{ ...summary, missingIngredientCount: null }])
     expect(total).toBe(7)
-    expect(count.mock.calls).toStrictEqual([[{ userId: PRINCIPAL.userId, excludedAllergens: undefined, excludedIngredientIds: undefined, ingredientIds: undefined, maxDietRank: undefined, text: 'pasta' }]])
+    expect(count.mock.calls).toStrictEqual([[{ userId: PRINCIPAL.userId, maxDietRank: undefined, text: 'pasta' }]])
   })
 
   it('should answer the missing ingredients of each recipe when searching by ingredients', async () => {
@@ -64,13 +67,13 @@ describe(RecipeSearchService, () => {
     const { items } = await service.search(PRINCIPAL, { ingredientIds: [ONION], limit: 1, sort: 'RELEVANCE' })
 
     expect(items).toStrictEqual([{ ...summary, missingIngredientCount: 3 }])
-    expect(search.mock.calls[0]?.[0]).toStrictEqual({ userId: PRINCIPAL.userId, excludedAllergens: undefined, excludedIngredientIds: undefined, ingredientIds: [ONION], maxDietRank: undefined, sort: 'RELEVANCE', text: undefined })
+    expect(search.mock.calls[0]?.[0]).toStrictEqual({ userId: PRINCIPAL.userId, ingredientIds: [ONION], maxDietRank: undefined, sort: 'RELEVANCE', text: undefined })
   })
 
   it.for([
-    { position: { id: ID, matched: 1, missing: 3, q: 'pasta', score: 0.8333333, sort: 'RELEVANCE', title: 'Spaghetti' }, sort: 'RELEVANCE' },
-    { position: { id: ID, q: 'pasta', sort: 'DURATION', totalDuration: 'PT25M' }, sort: 'DURATION' },
-    { position: { id: ID, averageRating: '4.5', q: 'pasta', sort: 'RATING' }, sort: 'RATING' },
+    { position: { id: ID, matched: 1, missing: 3, score: 0.8333333, search: PASTA, sort: 'RELEVANCE', title: 'Spaghetti' }, sort: 'RELEVANCE' },
+    { position: { id: ID, search: PASTA, sort: 'DURATION', totalDuration: 'PT25M' }, sort: 'DURATION' },
+    { position: { id: ID, averageRating: '4.5', search: PASTA, sort: 'RATING' }, sort: 'RATING' },
   ] as const)('should resume after the last recipe sorted by $sort', async ({ position, sort }) => {
     expect.assertions(2)
 
@@ -81,18 +84,18 @@ describe(RecipeSearchService, () => {
 
     await service.search(PRINCIPAL, { cursor: page.nextCursor ?? '', limit: 1, q: 'pasta', sort })
 
-    expect(search.mock.calls[1]?.[0]).toStrictEqual({ userId: PRINCIPAL.userId, excludedAllergens: undefined, excludedIngredientIds: undefined, ingredientIds: undefined, maxDietRank: undefined, sort, text: 'pasta' })
+    expect(search.mock.calls[1]?.[0]).toStrictEqual({ userId: PRINCIPAL.userId, maxDietRank: undefined, sort, text: 'pasta' })
   })
 
   it('should read back the position of the cursor as the repository compares it', async () => {
     expect.assertions(1)
 
     const { keys, search, service } = await createService()
-    const cursor = encodeCursor({ id: ID, averageRating: '4.5', q: 'pasta', sort: 'RATING' }, [keys[0] ?? new Uint8Array()])
+    const cursor = encodeCursor({ id: ID, averageRating: '4.5', search: PASTA, sort: 'RATING' }, [keys[0] ?? new Uint8Array()])
 
     await service.search(PRINCIPAL, { cursor, limit: 1, q: 'pasta', sort: 'RATING' })
 
-    expect(search.mock.calls[0]?.[1]).toStrictEqual({ after: { id: ID, averageRating: new Decimal('4.5'), q: 'pasta', sort: 'RATING' }, limit: 2 })
+    expect(search.mock.calls[0]?.[1]).toStrictEqual({ after: { id: ID, averageRating: new Decimal('4.5'), search: PASTA, sort: 'RATING' }, limit: 2 })
   })
 
   it('should resume the search by ingredients after the last recipe', async () => {
@@ -103,25 +106,41 @@ describe(RecipeSearchService, () => {
 
     await service.search(PRINCIPAL, { cursor: page.nextCursor ?? '', ingredientIds: [ONION], limit: 1, sort: 'RELEVANCE' })
 
-    expect(search.mock.calls[1]?.[1]).toStrictEqual({ after: { id: ID, ingredientIds: [ONION], matched: 1, missing: 3, score: 0.8333333, sort: 'RELEVANCE', title: 'Spaghetti' }, limit: 2 })
+    expect(search.mock.calls[1]?.[1]).toStrictEqual({ after: { id: ID, matched: 1, missing: 3, score: 0.8333333, search: JSON.stringify({ ingredientIds: [ONION] }), sort: 'RELEVANCE', title: 'Spaghetti' }, limit: 2 })
   })
 
-  it.for([
+  it.for<{ case: string; query: Partial<RecipeSearchQuery>; }>([
     { case: 'another text', query: { q: 'pastas' } },
     { case: 'another sort', query: { sort: 'DURATION' } },
     { case: 'other ingredients', query: { ingredientIds: [ONION] } },
     { case: 'another diet', query: { diet: 'VEGAN' } },
     { case: 'other allergens', query: { excludedAllergens: ['GLUTEN', 'LACTOSE'] } },
-    { case: 'other excluded ingredients', query: { excludedIngredientIds: [] } },
-  ] as const)('should refuse the cursor of $case', async ({ query }) => {
+    { case: 'no excluded ingredient', query: { excludedIngredientIds: undefined } },
+    { case: 'a dish type', query: { dishTypeCodes: ['MAIN'] } },
+    { case: 'a maximal duration', query: { maxTotalDuration: Temporal.Duration.from({ minutes: 45 }) } },
+    { case: 'a maximal difficulty', query: { maxDifficulty: 3 } },
+    { case: 'a minimal rating', query: { minRating: 4 } },
+    { case: 'required ingredients', query: { requiredIngredientIds: [ONION] } },
+  ])('should refuse the cursor of $case', async ({ query }) => {
     expect.assertions(1)
 
     const { keys, service } = await createService()
-    const position = { id: ID, diet: 'VEGETARIAN', excludedAllergens: ['GLUTEN'], excludedIngredientIds: [ONION], matched: 0, missing: 0, q: 'pasta', score: 0.5, sort: 'RELEVANCE', title: 'Spaghetti' }
+    const searched = { diet: 'VEGETARIAN', excludedAllergens: ['GLUTEN'], excludedIngredientIds: [ONION], q: 'pasta' } as const
+    const position = { id: ID, matched: 0, missing: 0, score: 0.5, search: JSON.stringify(searched), sort: 'RELEVANCE', title: 'Spaghetti' }
     const cursor = encodeCursor(position, [keys[0] ?? new Uint8Array()])
-    const searched = { diet: 'VEGETARIAN', excludedAllergens: ['GLUTEN'], excludedIngredientIds: [ONION], limit: 1, q: 'pasta', sort: 'RELEVANCE', ...query } as const
 
-    await expect(service.search(PRINCIPAL, { ...searched, cursor, excludedAllergens: [...searched.excludedAllergens], excludedIngredientIds: [...searched.excludedIngredientIds], ingredientIds: 'ingredientIds' in searched ? [...searched.ingredientIds] : undefined })).rejects.toBeInstanceOf(ProblemException)
+    await expect(service.search(PRINCIPAL, { ...searched, cursor, excludedAllergens: ['GLUTEN'], excludedIngredientIds: [ONION], limit: 1, sort: 'RELEVANCE', ...query })).rejects.toBeInstanceOf(ProblemException)
+  })
+
+  it('should pass the filters to the repository, and search without text nor ingredients', async () => {
+    expect.assertions(1)
+
+    const { count, service } = await createService()
+    const maxTotalDuration = Temporal.Duration.from({ minutes: 45 })
+
+    await service.search(PRINCIPAL, { dishTypeCodes: ['MAIN'], limit: 1, maxDifficulty: 3, maxTotalDuration, minRating: 4, requiredIngredientIds: [ONION], sort: 'RELEVANCE' })
+
+    expect(count.mock.calls).toStrictEqual([[{ userId: PRINCIPAL.userId, dishTypeCodes: ['MAIN'], maxDietRank: undefined, maxDifficulty: 3, maxTotalDuration, minRating: 4, requiredIngredientIds: [ONION], text: undefined }]])
   })
 
   it.for([
@@ -135,7 +154,7 @@ describe(RecipeSearchService, () => {
 
     await service.search(PRINCIPAL, { diet, excludedAllergens: ['GLUTEN'], excludedIngredientIds: [ONION], limit: 1, q: 'pasta', sort: 'RELEVANCE' })
 
-    expect(count.mock.calls).toStrictEqual([[{ userId: PRINCIPAL.userId, excludedAllergens: ['GLUTEN'], excludedIngredientIds: [ONION], ingredientIds: undefined, maxDietRank, text: 'pasta' }]])
+    expect(count.mock.calls).toStrictEqual([[{ userId: PRINCIPAL.userId, excludedAllergens: ['GLUTEN'], excludedIngredientIds: [ONION], maxDietRank, text: 'pasta' }]])
   })
 
   it('should resume the search with the same preferences', async () => {
@@ -147,6 +166,8 @@ describe(RecipeSearchService, () => {
 
     await service.search(PRINCIPAL, { ...query, cursor: page.nextCursor ?? '', excludedAllergens: ['GLUTEN'], excludedIngredientIds: [ONION] })
 
-    expect(search.mock.calls[1]?.[1]).toStrictEqual({ after: { id: ID, diet: 'VEGAN', excludedAllergens: ['GLUTEN'], excludedIngredientIds: [ONION], matched: 1, missing: 3, q: 'pasta', score: 0.8333333, sort: 'RELEVANCE', title: 'Spaghetti' }, limit: 2 })
+    const searchKey = JSON.stringify({ diet: 'VEGAN', excludedAllergens: ['GLUTEN'], excludedIngredientIds: [ONION], q: 'pasta' })
+
+    expect(search.mock.calls[1]?.[1]).toStrictEqual({ after: { id: ID, matched: 1, missing: 3, score: 0.8333333, search: searchKey, sort: 'RELEVANCE', title: 'Spaghetti' }, limit: 2 })
   })
 })

@@ -57,6 +57,9 @@ const stubApi = (handlers: { [route: string]: Handler; } = {}) => {
   client.setConfig({ baseURL: API_URL })
 
   const routes = new Map<string, Handler>(Object.entries({
+    'GET /dish-types': () => {
+      return Response.json({ items: [{ code: 'DESSERT', imageUrl: null, label: 'Dessert', rank: 30 }], nextCursor: null })
+    },
     'GET /me/meal-plan-entries': () => {
       return Response.json({ items: [risotto], nextCursor: null })
     },
@@ -207,5 +210,28 @@ describe(PlanningRoute, () => {
     await searchRisotto()
 
     await expect(screen.findByText('1 recette · selon vos préférences')).resolves.toBeOnTheScreen()
+  })
+
+  it('should show the Filtres panel in the sheet of the slot, then its results once applied', async () => {
+    expect.hasAssertions()
+
+    const fetchStub = stubApi({
+      'GET /recipes': () => {
+        return Response.json({ items: [{ ...recipe, missingIngredientCount: null }], nextCursor: null, total: 1 })
+      },
+    })
+
+    await renderPlanning()
+
+    const [slot] = await screen.findAllByLabelText('Ajouter un repas le midi')
+
+    await fireEvent.press(slot)
+    await fireEvent.press(screen.getByRole('button', { name: 'Filtres' }))
+    await fireEvent.press(await screen.findByText('Dessert'))
+    await fireEvent.press(await screen.findByText('Afficher 1 recette'))
+
+    await expect(screen.findByText(recipe.title)).resolves.toBeOnTheScreen()
+    expect(requestsTo(fetchStub, 'GET /recipes').at(-1)?.url).toContain('dishTypeCodes=DESSERT')
+    expect(screen.getByLabelText('Retirer Dessert')).toBeOnTheScreen()
   })
 })

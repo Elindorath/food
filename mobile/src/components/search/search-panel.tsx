@@ -6,7 +6,7 @@ import { StyleSheet } from 'react-native-unistyles'
 import { RecipeRow } from '@/components/recipe/recipe-row'
 import { RecipeRowListSkeleton } from '@/components/recipe/recipe-row-list'
 
-import { formatResultCount, SEARCH_MAX_LENGTH, SearchFilterRow } from './search-filter-row'
+import { formatResultCount, SEARCH_MAX_LENGTH, searchEmptyStateOf, SearchFilterRow } from './search-filter-row'
 import { SearchHome } from './search-home'
 
 import type { Except } from 'type-fest'
@@ -30,7 +30,6 @@ export const SearchPanel = ({
   ...home
 }: SearchPanelProps) => {
   const { i18n, t } = useLingui()
-  const isSearching = results !== undefined || isLoading
 
   const renderBody = () => {
     if (isLoading) {
@@ -52,7 +51,7 @@ export const SearchPanel = ({
     }
 
     if (results.length === 0) {
-      return <EmptyState message={t`Essayez de modifier vos critères de recherche`} title={t`Aucun résultat`} />
+      return <EmptyState {...searchEmptyStateOf(i18n, filters)} />
     }
 
     return (
@@ -94,7 +93,7 @@ export const SearchPanel = ({
           returnKeyType="search"
         />
         {
-          filters !== undefined && !isError && isSearching && (
+          filters !== undefined && !isError && (
             <ScrollView contentContainerStyle={styles.filters} showsHorizontalScrollIndicator={false} horizontal>
               <SearchFilterRow {...filters} />
             </ScrollView>
