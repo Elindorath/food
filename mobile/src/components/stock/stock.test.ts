@@ -43,8 +43,17 @@ describe('stock', () => {
     it('should keep the fields that changed, a cleared one included', () => {
       const original = item({ expiresOn: Temporal.PlainDate.from('2026-11-12'), quantity: '250', unitCode: 'g' })
 
-      expect(changeOf(original, { ...original, expiresOn: Temporal.PlainDate.from('2026-11-12'), quantity: '' })).toStrictEqual({ quantity: '' })
+      expect(changeOf(original, { ...original, expiresOn: Temporal.PlainDate.from('2026-11-12'), quantity: '' })).toStrictEqual({ quantity: '', unitCode: 'g' })
       expect(changeOf(original, { ...original, expiresOn: undefined, location: 'pantry' })).toStrictEqual({ expiresOn: undefined, location: 'pantry' })
+    })
+  })
+
+  describe('a batch counted in another unit', () => {
+    it('should keep the unit with the quantity, whichever changed', () => {
+      const original = item({ quantity: '9', unitCode: 'oz' })
+
+      expect(changeOf(original, { ...original, quantity: '8' })).toStrictEqual({ quantity: '8', unitCode: 'oz' })
+      expect(changeOf(original, { ...original, unitCode: 'lb' })).toStrictEqual({ quantity: '9', unitCode: 'lb' })
     })
   })
 

@@ -1,8 +1,11 @@
 import { queryOptions, useQuery } from '@tanstack/react-query'
 
+import { useSettings } from '@/account/settings'
+
 import { fetchAllPages } from './fetch-all-pages'
 import { listUnits } from './gen/clients/listUnits'
 import { listUnitsQueryKey } from './gen/hooks/useListUnits'
+import { toUnitOption } from './to-unit-option'
 
 import type { MeasuredUnit } from '@/components/ingredient/new-ingredient'
 
@@ -15,28 +18,34 @@ const allUnitsQueryOptions = queryOptions({
       return listUnits({ query: { cursor, limit: PAGE_LIMIT }, signal }).unwrap()
     })
   },
-  select: (units) => {
-    return units.map(({ abbreviation, code, label }) => {
-      return { name: label, abbreviation, code }
-    })
-  },
 })
 
 /** Every unit not retired with its dimension, which the new-ingredient sheet groups them by. */
 const useMeasuredUnits = () => {
+  const { settings } = useSettings()
+
   return useQuery({
     ...allUnitsQueryOptions,
     select: (units): MeasuredUnit[] => {
-      return units.map(({ abbreviation, code, dimension, label }) => {
-        return { name: label, abbreviation, code, dimension }
+      return units.map((unit) => {
+        return { ...toUnitOption(unit, settings.unitSystem), dimension: unit.dimension }
       })
     },
   })
 }
 
-/** Every unit not retired, as the recipe screens name them. */
+/** Every unit not retired, with what shows its quantities in the unit system chosen in the settings. */
 const useUnits = () => {
-  return useQuery(allUnitsQueryOptions)
+  const { settings } = useSettings()
+
+  return useQuery({
+    ...allUnitsQueryOptions,
+    select: (units) => {
+      return units.map((unit) => {
+        return toUnitOption(unit, settings.unitSystem)
+      })
+    },
+  })
 }
 
 export { allUnitsQueryOptions, useMeasuredUnits, useUnits }

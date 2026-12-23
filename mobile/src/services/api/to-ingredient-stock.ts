@@ -1,7 +1,7 @@
 import { msg } from '@lingui/core/macro'
 
-import { formatUnit } from '@/components/recipe/recipe-form'
 import { formatScaledQuantity, roundUpQuantity } from '@/components/recipe/scaled-quantity'
+import { convertCount, unitLabel } from '@/components/recipe/shown-quantity'
 
 import type { ListItemTone } from '@food/design-system'
 import type { I18n } from '@lingui/core'
@@ -13,6 +13,13 @@ import type { RecipeStockItem } from './gen/types/RecipeStockItem'
 type IngredientStock = {
   caption: string;
   tone: ListItemTone;
+}
+
+/** What the stock lacks, in the chosen unit system and rounded up as a cook measures it. */
+const formatMissing = (i18n: I18n, { missing, unitCode }: RecipeStockItem, units: UnitOption[]) => {
+  const shown = convertCount({ quantity: missing, unitCode }, units, 'up') ?? { quantity: roundUpQuantity(missing, unitCode), unitCode }
+
+  return `${formatScaledQuantity(i18n, shown.quantity, shown.unitCode)} ${unitLabel(units, shown.unitCode)}`
 }
 
 /** The ingredients the stock lacks and the shopping list does not hold yet. */
@@ -43,9 +50,7 @@ const toIngredientStock = (i18n: I18n, item: RecipeStockItem, units: UnitOption[
     return { caption: i18n._(msg`Pas en stock`), tone: 'warning' }
   }
 
-  const missing = [formatScaledQuantity(i18n, roundUpQuantity(item.missing, item.unitCode), item.unitCode), formatUnit(units.find(({ code }) => {
-    return code === item.unitCode
-  })) ?? item.unitCode].join(' ')
+  const missing = formatMissing(i18n, item, units)
 
   return { caption: i18n._(msg`Manque ${missing}`), tone: 'warning' }
 }

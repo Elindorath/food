@@ -3,12 +3,29 @@ import { formatQuantity } from '@/utils/formatters'
 import type { I18n } from '@lingui/core'
 
 // Rounding step of a scaled quantity, by unit; other units keep two decimals.
-// eslint-disable-next-line @typescript-eslint/no-magic-numbers -- The steps a cook measures with
-const STEPS = new Map([['g', 5], ['ml', 5], ['piece', 0.5], ['tbsp', 0.25], ['tsp', 0.25]])
+/* eslint-disable @typescript-eslint/no-magic-numbers -- The steps a cook measures with */
+const STEPS = new Map([
+  ['cup', 0.25],
+  ['fl-oz', 0.5],
+  ['g', 5],
+  ['lb', 0.25],
+  ['ml', 5],
+  ['oz', 0.5],
+  ['piece', 0.5],
+  ['tbsp', 0.25],
+  ['tsp', 0.25],
+])
+/* eslint-enable @typescript-eslint/no-magic-numbers */
 
 // Below this, grams and millilitres round to the unit: 5 g of yeast must not become 0 or 10.
 const SMALL_METRIC = 10
 const METRIC = new Set(['g', 'ml'])
+
+// Below this, ounces round to the quarter; below one, weighed ounces keep two decimals, as 5 g of yeast are 0.18 oz.
+const SMALL_OUNCES = 4
+const OUNCES = new Set(['fl-oz', 'oz'])
+const SMALL_OUNCE_STEP = 0.25
+const TINY_OUNCE_STEP = 0.01
 
 // Vague quantities stay as written.
 const UNSCALED = new Set(['pinch'])
@@ -49,7 +66,11 @@ const scaleQuantity = (quantity: number, factor: number, unitCode: string) => {
 
 /** The rounding step of `quantity`, if its unit has one. */
 const stepOf = (quantity: number, unitCode: string) => {
+  if (OUNCES.has(unitCode) && quantity < SMALL_OUNCES) {
+    return (unitCode === 'oz' && quantity < 1) ? TINY_OUNCE_STEP : SMALL_OUNCE_STEP
+  }
+
   return (METRIC.has(unitCode) && quantity < SMALL_METRIC) ? 1 : STEPS.get(unitCode)
 }
 
-export { formatScaledQuantity, roundUpQuantity, scaleQuantity }
+export { formatScaledQuantity, roundUpQuantity, scaleQuantity, stepOf }

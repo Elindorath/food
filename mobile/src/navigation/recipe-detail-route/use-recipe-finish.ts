@@ -4,6 +4,7 @@ import { useState } from 'react'
 
 import { isRetryable } from '@/services/api/is-retryable'
 import { useStockConsumption } from '@/services/api/use-stock-consumption'
+import { useUnits } from '@/services/api/use-units'
 
 import type { I18n } from '@lingui/core'
 
@@ -39,6 +40,7 @@ const UNDO_DURATION = 5_000
  */
 export const useRecipeFinish = (recipeId: string, { onFinished, onReview, review }: Finishing) => {
   const consumption = useStockConsumption(recipeId)
+  const units = useUnits()
   const [finished, setFinished] = useState<FinishedRecipe>()
   const [sent, setSent] = useState<Sent>()
   const toast = useFinishToast(consumption, sent, () => {
@@ -80,7 +82,7 @@ export const useRecipeFinish = (recipeId: string, { onFinished, onReview, review
       consumption.dismissErrors()
       setSent(undefined)
       consumption.read(servings, (ingredients) => {
-        setFinished({ ingredients, review })
+        setFinished({ ingredients, review, units: units.data ?? [] })
       })
     },
   }

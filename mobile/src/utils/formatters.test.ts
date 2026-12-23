@@ -10,6 +10,7 @@ import {
   formatHour,
   formatLongDate,
   formatQuantity,
+  formatQuantityInput,
   formatRating,
   formatShortDate,
   formatShortWeekday,
@@ -48,6 +49,12 @@ describe('formatters', () => {
     it('should keep one decimal with a comma', () => {
       expect(formatRating(i18n, 4.5)).toBe('4,5')
       expect(formatRating(i18n, 5)).toBe('5,0')
+    })
+  })
+
+  describe(formatQuantityInput, () => {
+    it('should not group the thousands, which the field could not read back', () => {
+      expect(formatQuantityInput(i18n, 1_500.5)).toBe('1500,5')
     })
   })
 

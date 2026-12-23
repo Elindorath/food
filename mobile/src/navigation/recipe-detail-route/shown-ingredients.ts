@@ -1,6 +1,7 @@
 import { msg } from '@lingui/core/macro'
 
 import { formatScaledQuantity, scaleQuantity } from '@/components/recipe/scaled-quantity'
+import { convertCount, unitLabel } from '@/components/recipe/shown-quantity'
 import { toIngredientStock } from '@/services/api/to-ingredient-stock'
 
 import type { I18n } from '@lingui/core'
@@ -37,20 +38,23 @@ const avoidedIngredientsOf = (ingredients: DetailIngredient[], avoided: AvoidedI
   })
 }
 
-/** The ingredients for the servings shown, each with what the stock covers of it. */
+/** The ingredients for the servings shown, in the chosen unit system, each with what the stock covers of it. */
 const toShownIngredients = (ingredients: DetailIngredient[], { avoidedIngredientIds = [], factor, i18n, stock, units }: Scaling): Ingredient[] => {
   return ingredients.map(({ ingredientId, name, quantity, unit, unitCode }) => {
     const item = stock?.find((stocked) => {
       return stocked.ingredientId === ingredientId
     })
     const isAvoided = avoidedIngredientIds.includes(ingredientId)
+    const converted = convertCount({ quantity: quantity * factor, unitCode }, units)
 
     return {
       name,
       ...(item && toIngredientStock(i18n, item, units)),
       ...(isAvoided && { caption: i18n._(msg`À éviter`), tone: 'warning' as const }),
-      quantity: formatScaledQuantity(i18n, scaleQuantity(quantity, factor, unitCode), unitCode),
-      unit,
+      quantity: converted === undefined
+        ? formatScaledQuantity(i18n, scaleQuantity(quantity, factor, unitCode), unitCode)
+        : formatScaledQuantity(i18n, converted.quantity, converted.unitCode),
+      unit: converted === undefined ? unit : unitLabel(units, converted.unitCode),
     }
   })
 }

@@ -5,7 +5,8 @@ import { View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
 
 import { parseQuantity } from '@/components/recipe/recipe-form'
-import { formatQuantity, formatShortDate } from '@/utils/formatters'
+import { toShownAmount } from '@/components/recipe/shown-quantity'
+import { formatShortDate } from '@/utils/formatters'
 
 import { CookWithStock } from './cook-with-stock'
 import { groupByLocation, isExpiringSoon } from './stock'
@@ -134,10 +135,8 @@ export const InventoryLists = ({ items, locations, onCookWithStock, onOpenItem, 
 const InventoryItem = ({ isLast, item, onOpen, today, units }: InventoryItemProps) => {
   const { i18n, t } = useLingui()
   const isExpiring = isExpiringSoon(item, today)
-  const unit = units.find(({ code }) => {
-    return code === item.unitCode
-  })
   const quantity = parseQuantity(item.quantity ?? '')
+  const amount = quantity === undefined ? undefined : toShownAmount(i18n, { quantity, unitCode: item.unitCode ?? '' }, { units })
 
   return (
     <ListItem
@@ -153,11 +152,11 @@ const InventoryItem = ({ isLast, item, onOpen, today, units }: InventoryItemProp
       }
       showCaptionIcon={isExpiring}
       showDivider={!isLast}
-      suffix={quantity === undefined ? undefined : unit?.abbreviation}
+      suffix={amount?.unit?.abbreviation}
       testID={`item-${item.id}`}
       tone={isExpiring ? 'warning' : 'neutral'}
       trailingIcon="chevronRight"
-      value={quantity === undefined ? undefined : formatQuantity(i18n, quantity)}
+      value={amount?.quantity}
     >
       {item.name}
     </ListItem>

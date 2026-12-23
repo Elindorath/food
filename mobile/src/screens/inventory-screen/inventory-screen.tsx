@@ -120,7 +120,7 @@ export const InventoryScreen = ({
     }
   }
 
-  const itemSheet = useItemSheet(items, { requestedItemId, guard: unlessOffline, onChangeItem, onOpenRequestedItem })
+  const itemSheet = useItemSheet(items, { requestedItemId, guard: unlessOffline, onChangeItem, onOpenRequestedItem, units })
 
   if (hasError) {
     return (
@@ -138,9 +138,14 @@ export const InventoryScreen = ({
   }
 
   const remove = (item: StockItem) => {
+    // The item as it is in the stock, not as its sheet shows it: « Annuler » puts the exact quantity back.
+    const stocked = items.find(({ id }) => {
+      return id === item.id
+    }) ?? item
+
     itemSheet.discard()
     onRemoveItem?.(item.id)
-    setToast({ item, kind: 'removed' })
+    setToast({ item: stocked, kind: 'removed' })
   }
 
   return (

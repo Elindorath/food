@@ -89,16 +89,31 @@ type UnitOption = {
 
   /** Shown in the list after the abbreviation, e.g. « grammes ». */
   name: string;
+
+  /** For a unit of the system not chosen: the scale its quantities show on. It is offered only where it is already selected. */
+  scale?: UnitScale;
+
+  /** Grams or millilitres in one unit; missing for a count. */
+  toBase?: number;
 }
+
+type UnitScale = 'metricMass' | 'metricVolume' | 'usMass' | 'usVolume'
 
 /** A unit written out (« pièce ») has no abbreviation. */
 const formatUnit = (unit?: UnitOption) => {
   return unit?.abbreviation === '' ? unit.name : unit?.abbreviation
 }
 
-/** The units as options, each labeled as in its field. */
-const unitOptions = (units: UnitOption[]): Array<Option<string>> => {
-  return units.map((unit) => {
+/** The units to choose among: those of the chosen system and of both, and the one selected. */
+const offeredUnits = <Unit extends UnitOption>(units: Unit[], selectedCode?: string) => {
+  return units.filter(({ code, scale }) => {
+    return scale === undefined || code === selectedCode
+  })
+}
+
+/** The units offered as options, each labeled as in its field. */
+const unitOptions = (units: UnitOption[], selectedCode?: string): Array<Option<string>> => {
+  return offeredUnits(units, selectedCode).map((unit) => {
     return { label: formatUnit(unit) ?? '', value: unit.code }
   })
 }
@@ -228,6 +243,7 @@ export {
   MAX_DESCRIPTION_LENGTH,
   MAX_INSTRUCTION_LENGTH,
   MAX_TITLE_LENGTH,
+  offeredUnits,
   parseQuantity,
   toFormData,
   toFormValues,
@@ -244,4 +260,5 @@ export type {
   RecipeFormUpdate,
   RecipeFormValues,
   UnitOption,
+  UnitScale,
 }

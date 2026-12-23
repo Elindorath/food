@@ -65,12 +65,14 @@ type StockIngredient = {
   name: string;
 }
 
-/** The fields of `edited` that differ from `original`. */
+/** The fields of `edited` that differ from `original`; a quantity and its unit go together, as either alone may be read in another unit. */
 const changeOf = (original: StockItemDraft, edited: StockItemDraft): StockItemChange => {
   const keys = ['expiresOn', 'isBasic', 'location', 'quantity', 'unitCode'] as const
 
+  const isCountChanged = original.quantity !== edited.quantity || original.unitCode !== edited.unitCode
+
   return Object.fromEntries(keys.filter((key) => {
-    return !isSameValue(original[key], edited[key])
+    return (key === 'quantity' || key === 'unitCode') ? isCountChanged : !isSameValue(original[key], edited[key])
   }).map((key) => {
     return [key, edited[key]]
   }))

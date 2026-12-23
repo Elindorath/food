@@ -1,4 +1,4 @@
-import { formatUnit } from '@/components/recipe/recipe-form'
+import { formatUnit, offeredUnits } from '@/components/recipe/recipe-form'
 
 import type { UnitOption } from '@/components/recipe/recipe-form'
 
@@ -31,9 +31,9 @@ const isComplete = (values: NewIngredientValues): values is CompleteIngredientVa
   return values.name.trim() !== '' && values.measures.length > 0 && values.unitCode !== undefined
 }
 
-/** @returns e.g. « g, kg » */
+/** @returns the units offered, e.g. « g, kg » */
 const measureCaption = (units: MeasuredUnit[], measure: Measure) => {
-  return unitsOf(units, [measure]).map((unit) => {
+  return offeredUnits(unitsOf(units, [measure])).map((unit) => {
     return formatUnit(unit)
   }).join(', ')
 }

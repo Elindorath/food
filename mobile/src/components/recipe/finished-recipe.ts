@@ -1,3 +1,4 @@
+import type { UnitOption } from './recipe-form'
 import type { ReviewChange } from './reviews'
 
 /** « Valider »: the review once changed, and the ingredients still checked. */
@@ -10,6 +11,7 @@ type FinishChoice = {
 type FinishedRecipe = {
   ingredients: UsedIngredient[];
   review: ReviewChange;
+  units: UnitOption[];
 }
 
 /** An ingredient of the recipe found in the stock: what cooking takes of it and what is left, in the unit of the recipe. */
@@ -23,9 +25,6 @@ type UsedIngredient = {
   /** What the recipe asks for. */
   needed: number;
   taken: number;
-
-  /** Shown after the quantities, e.g. « g »; empty for a unit without abbreviation. */
-  unit: string;
   unitCode: string;
 }
 

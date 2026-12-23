@@ -8,14 +8,12 @@ import { generateId } from './generate-id'
 import { refreshShoppingLists } from './shopping-lists'
 import { toConsumedItems, toUsedIngredient } from './to-used-ingredient'
 import { stockKey } from './use-stock'
-import { useUnits } from './use-units'
 
 import type { UsedIngredient } from '@/components/recipe/finished-recipe'
 
 /** Reads what cooking the recipe takes from the stock, takes it, and gives it back; each write reads the stock and the shopping lists again. */
 export const useStockConsumption = (recipeId: string) => {
   const queryClient = useQueryClient()
-  const units = useUnits()
 
   const refresh = async () => {
     await Promise.all([queryClient.invalidateQueries({ queryKey: stockKey }), refreshShoppingLists(queryClient)])
@@ -28,7 +26,7 @@ export const useStockConsumption = (recipeId: string) => {
       return items.filter(({ inStock }) => {
         return inStock > 0
       }).map((item) => {
-        return toUsedIngredient(item, units.data ?? [])
+        return toUsedIngredient(item)
       })
     },
   })

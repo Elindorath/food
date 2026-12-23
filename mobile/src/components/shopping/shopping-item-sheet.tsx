@@ -5,23 +5,16 @@ import { View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
 
 import { ChoiceList } from '@/components/choice-list'
-import { formatUnit, parseQuantity, unitOptions } from '@/components/recipe/recipe-form'
+import { formatUnit, unitOptions } from '@/components/recipe/recipe-form'
 import { useSteps } from '@/hooks/use-steps'
-import { formatQuantity } from '@/utils/formatters'
 
 import { formatItemQuantity, formatUsage } from './shopping'
-
-import type { I18n } from '@lingui/core'
+import { changeOf, draftOf } from './shopping-item-draft'
 
 import type { UnitOption } from '@/components/recipe/recipe-form'
 
 import type { ShoppingItem } from './shopping'
-
-/** The quantity being typed and its unit. */
-type Draft = { quantity: string; unitCode?: string; }
-
-/** The quantity added by hand, with its unit, or none. */
-type ShoppingItemChange = { quantity: number | null; unitCode: string | null; }
+import type { Draft, ShoppingItemChange } from './shopping-item-draft'
 
 type ShoppingItemDetailsProps = {
   readonly draft: Draft;
@@ -48,21 +41,6 @@ type ShoppingItemSheetProps = {
 }
 
 type Step = 'item' | 'unit'
-
-/** The change to write for an item added by hand only, or undefined when there is none. */
-const changeOf = (item: ShoppingItem, draft: Draft): ShoppingItemChange | undefined => {
-  const change = item.usages.length > 0 ? undefined : typedChange(draft)
-  const isUnchanged = change?.quantity === (item.added?.quantity ?? null) && change.unitCode === (item.added?.unitCode ?? null)
-
-  return isUnchanged ? undefined : change
-}
-
-/** The quantity added by hand to `item`, as its field shows it. */
-const draftOf = (item: ShoppingItem | undefined, i18n: I18n): Draft => {
-  const quantity = item?.added?.quantity
-
-  return { quantity: quantity === undefined ? '' : formatQuantity(i18n, quantity), unitCode: item?.added?.unitCode }
-}
 
 /** The quantity of an item added by hand only, the meals and recipes an item is for, and its removal. */
 const ShoppingItemDetails = ({ draft, item, onChangeDraft, onCommit, onOpenUnits, onRemove, units }: ShoppingItemDetailsProps) => {
@@ -153,10 +131,10 @@ const ShoppingItemSheet = ({
 }: ShoppingItemSheetProps) => {
   const { t } = useLingui()
   const { back, goTo, step } = useSteps<Step>('item')
-  const [draft, setDraft] = useDraft(item)
+  const [draft, setDraft] = useDraft(item, units)
 
   const commit = (next: Draft) => {
-    const change = item === undefined ? undefined : changeOf(item, next)
+    const change = item === undefined ? undefined : changeOf(item, next, units)
 
     if (change !== undefined) {
       onChange(change)
@@ -176,7 +154,7 @@ const ShoppingItemSheet = ({
               commit(next)
             }
           }
-          options={unitOptions(units)}
+          options={unitOptions(units, draft.unitCode)}
           selected={draft.unitCode}
         />
       )
@@ -224,28 +202,17 @@ const ShoppingItemSheet = ({
   )
 }
 
-/** The quantity typed with its unit, none once cleared, or undefined while it lacks its unit or is invalid. */
-const typedChange = ({ quantity, unitCode }: Draft): ShoppingItemChange | undefined => {
-  if (quantity.trim() === '') {
-    return { quantity: null, unitCode: null }
-  }
-
-  const value = parseQuantity(quantity)
-
-  return (value === undefined || unitCode === undefined) ? undefined : { quantity: value, unitCode }
-}
-
 /** The quantity being typed for `item`, reset when another item opens. */
-const useDraft = (item: ShoppingItem | undefined) => {
+const useDraft = (item: ShoppingItem | undefined, units: UnitOption[]) => {
   const { i18n } = useLingui()
   const [draftItemId, setDraftItemId] = useState(item?.id)
   const [draft, setDraft] = useState(() => {
-    return draftOf(item, i18n)
+    return draftOf(item, i18n, units)
   })
 
   if (item?.id !== draftItemId) {
     setDraftItemId(item?.id)
-    setDraft(draftOf(item, i18n))
+    setDraft(draftOf(item, i18n, units))
   }
 
   return [draft, setDraft] as const
@@ -270,4 +237,4 @@ const styles = StyleSheet.create({
 })
 
 export { ShoppingItemSheet }
-export type { ShoppingItemChange, ShoppingItemSheetProps }
+export type { ShoppingItemSheetProps }

@@ -6,7 +6,8 @@ import { View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
 
 import { parseQuantity } from '@/components/recipe/recipe-form'
-import { formatQuantity, formatShortDate } from '@/utils/formatters'
+import { formatAmount } from '@/components/recipe/shown-quantity'
+import { formatShortDate } from '@/utils/formatters'
 
 import { toStockIngredients } from './stock'
 
@@ -116,15 +117,7 @@ const amountOf = (i18n: I18n, { batches }: StockIngredient, units: UnitOption[])
   const [batch] = batches
   const quantity = parseQuantity(batch.quantity ?? '')
 
-  if (quantity === undefined) {
-    return undefined
-  }
-
-  const unit = units.find(({ code }) => {
-    return code === batch.unitCode
-  })
-
-  return [formatQuantity(i18n, quantity), unit?.abbreviation].filter(Boolean).join(' ')
+  return quantity === undefined ? undefined : formatAmount(i18n, { quantity, unitCode: batch.unitCode ?? '' }, { units })
 }
 
 /**
