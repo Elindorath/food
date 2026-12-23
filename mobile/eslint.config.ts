@@ -10,8 +10,9 @@ const OFF = 'off'
 
 const TYPESCRIPT_FILES = ['**/*.ts', '**/*.tsx', '**/*.mts']
 const TEST_FILES = ['**/*.test.ts', '**/*.test.tsx']
+const TEST_SETUP_FILE = 'src/test-setup.ts'
 const TEST_SUPPORT_FILES = [
-  'src/test-setup.ts',
+  TEST_SETUP_FILE,
   'src/test-utilities.tsx',
   'src/navigation/render-navigator.tsx',
   'src/navigation/home-route/home-stub.ts',
@@ -50,6 +51,13 @@ const testConfigs = elindorathPlugin.defineProject({
   overrides: [
     { files: TEST_FILES, fileType: 'test' },
     { files: TEST_SUPPORT_FILES, fileType: 'test-support' },
+    {
+      files: [TEST_SETUP_FILE],
+      rules: {
+        // OFF as each `vi.mock(import(…))` counts as a dependency
+        'import-x/max-dependencies': [OFF],
+      },
+    },
   ],
   project: { root: import.meta.dirname, tsconfig: 'tsconfig.test.json' },
   syntax: ['typescript', 'jsx'],

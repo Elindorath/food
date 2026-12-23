@@ -2499,9 +2499,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@elindorath/eslint-plugin@github:Elindorath/eslint-plugin#d56a1f7db4ce4a94b0d45959f351c4aa328fd385":
+"@elindorath/eslint-plugin@github:Elindorath/eslint-plugin#2ef5381d31027c9e3e90a76586426d7a071d5087":
   version: 1.0.0
-  resolution: "@elindorath/eslint-plugin@https://github.com/Elindorath/eslint-plugin.git#commit=d56a1f7db4ce4a94b0d45959f351c4aa328fd385"
+  resolution: "@elindorath/eslint-plugin@https://github.com/Elindorath/eslint-plugin.git#commit=2ef5381d31027c9e3e90a76586426d7a071d5087"
   dependencies:
     "@cspell/eslint-plugin": "npm:10.7.0"
     "@darraghor/eslint-plugin-nestjs-typed": "npm:7.5.11"
@@ -2510,7 +2510,7 @@ __metadata:
     "@eslint/compat": "npm:2.1.1"
     "@eslint/css": "npm:2.0.1"
     "@eslint/json": "npm:2.1.2"
-    "@eslint/markdown": "npm:9.0.0"
+    "@eslint/markdown": "npm:9.1.0"
     "@stylistic/eslint-plugin": "npm:6.1.0"
     "@tanstack/eslint-plugin-query": "npm:5.108.9"
     "@typescript-eslint/parser": "npm:8.76.0"
@@ -2521,9 +2521,9 @@ __metadata:
     eslint-plugin-es-x: "npm:10.1.0"
     eslint-plugin-eslint-plugin: "npm:7.6.2"
     eslint-plugin-filenames-simple: "npm:0.9.0"
-    eslint-plugin-import-x: "npm:4.20.3"
-    eslint-plugin-jest: "npm:29.18.1"
-    eslint-plugin-jest-dom: "npm:5.12.2"
+    eslint-plugin-import-x: "npm:4.20.4"
+    eslint-plugin-jest: "npm:29.18.2"
+    eslint-plugin-jest-dom: "npm:5.12.4"
     eslint-plugin-jest-extended: "npm:3.0.1"
     eslint-plugin-jsonc: "npm:3.4.2"
     eslint-plugin-jsx-a11y: "npm:6.10.2"
@@ -2546,7 +2546,7 @@ __metadata:
     eslint-plugin-sonarjs: "npm:4.2.3"
     eslint-plugin-storybook: "npm:11.0.7"
     eslint-plugin-unicorn: "npm:81.0.2"
-    eslint-plugin-zod: "npm:5.6.1"
+    eslint-plugin-zod: "npm:5.6.2"
     globals: "npm:17.15.0"
     is-what: "npm:5.5.7"
     read-package-up: "npm:12.0.0"
@@ -2559,7 +2559,7 @@ __metadata:
   peerDependenciesMeta:
     class-validator:
       optional: true
-  checksum: 10c0/124ce8d4e7d0ffc384a7413df5e3834f8e820a26570ce589880b6db4ba0f0ca59abc11034139bb7cd88e4cddf05d6f7cce46fe14bef19702df46514bb53f6113
+  checksum: 10c0/8fac5474a3a9b37bf2fc46a4f659ea1f29754560f4c1a3a887a4d15c440807f6c7b91443e06f2b86e932087eeb2b3985e6fb9235c158901f2b427ef186435882
   languageName: node
   linkType: hard
 
@@ -3334,13 +3334,13 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@eslint-zod/utils@npm:9.0.1":
-  version: 9.0.1
-  resolution: "@eslint-zod/utils@npm:9.0.1"
+"@eslint-zod/utils@npm:9.0.2":
+  version: 9.0.2
+  resolution: "@eslint-zod/utils@npm:9.0.2"
   dependencies:
     "@typescript-eslint/types": "npm:^8.70.0"
     esquery: "npm:^1.6.0"
-  checksum: 10c0/23d351443f6eabdc045a5f9a15bbdaeebe7ca908879b8bc248dea57ba0c7e117b18a9e58ce58cc08d53d01b6fba5a4684f6ad0b68fc222b17352ceb9f0d4c412
+  checksum: 10c0/633cd5bd2e94e9359d4474cc623fc489dc7d509f2331ccce0bc0b728557f896e2691e7b71b2537e7234cbaef8545d26548c05f0cc0cf26863b9819fd175985d2
   languageName: node
   linkType: hard
 
@@ -3420,9 +3420,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@eslint/markdown@npm:9.0.0":
-  version: 9.0.0
-  resolution: "@eslint/markdown@npm:9.0.0"
+"@eslint/markdown@npm:9.1.0":
+  version: 9.1.0
+  resolution: "@eslint/markdown@npm:9.1.0"
   dependencies:
     "@eslint/core": "npm:^1.2.1"
     "@eslint/plugin-kit": "npm:^0.7.3"
@@ -3435,7 +3435,7 @@ __metadata:
     micromark-extension-gfm: "npm:^3.0.0"
     micromark-extension-math: "npm:^3.1.0"
     micromark-util-normalize-identifier: "npm:^2.0.1"
-  checksum: 10c0/69b6d86710d45dbeb6f9ee381cd014487aa10a14b4cec9818da07d07a8bd296fa78bde7e124daee56595ff3f20dd84d1a38c8df4bed429470b014060e3b8c324
+  checksum: 10c0/dc2e0f8124abc7e8e627a44e9b76629f939a570c8bc6c4db7f364c465f2dcd1ad902a7d70f671d419bf1f2fe44b5ed46b95c0b490cce50190e3aa46473fcbeeb
   languageName: node
   linkType: hard
 
@@ -4145,7 +4145,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@food/backend@workspace:backend"
   dependencies:
-    "@elindorath/eslint-plugin": "github:Elindorath/eslint-plugin#d56a1f7db4ce4a94b0d45959f351c4aa328fd385"
+    "@elindorath/eslint-plugin": "github:Elindorath/eslint-plugin#2ef5381d31027c9e3e90a76586426d7a071d5087"
     "@fastify/static": "npm:10.1.12"
     "@nestjs/cli": "npm:12.0.15"
     "@nestjs/common": "npm:12.7.3"
@@ -4213,7 +4213,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@food/design-system@workspace:design-system"
   dependencies:
-    "@elindorath/eslint-plugin": "github:Elindorath/eslint-plugin#d56a1f7db4ce4a94b0d45959f351c4aa328fd385"
+    "@elindorath/eslint-plugin": "github:Elindorath/eslint-plugin#2ef5381d31027c9e3e90a76586426d7a071d5087"
     "@gorhom/bottom-sheet": "npm:5.2.14"
     "@react-native/normalize-colors": "npm:0.88.2"
     "@storybook/addon-a11y": "npm:11.0.7"
@@ -4264,7 +4264,7 @@ __metadata:
   dependencies:
     "@babel/core": "npm:7.29.21"
     "@babel/plugin-transform-flow-strip-types": "npm:7.29.17"
-    "@elindorath/eslint-plugin": "github:Elindorath/eslint-plugin#d56a1f7db4ce4a94b0d45959f351c4aa328fd385"
+    "@elindorath/eslint-plugin": "github:Elindorath/eslint-plugin#2ef5381d31027c9e3e90a76586426d7a071d5087"
     "@expo/ui": "npm:58.2.1"
     "@food/design-system": "workspace:*"
     "@formatjs/intl-getcanonicallocales": "npm:4.0.2"
@@ -12026,7 +12026,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "drizzle-pg-dialect@workspace:drizzle-pg-dialect"
   dependencies:
-    "@elindorath/eslint-plugin": "github:Elindorath/eslint-plugin#d56a1f7db4ce4a94b0d45959f351c4aa328fd385"
+    "@elindorath/eslint-plugin": "github:Elindorath/eslint-plugin#2ef5381d31027c9e3e90a76586426d7a071d5087"
     "@types/node": "npm:26.6.12"
     "@types/pg": "npm:8.23.1"
     "@vitest/eslint-plugin": "npm:1.6.28"
@@ -12050,7 +12050,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "drizzle-pg-extended@workspace:drizzle-pg-extended"
   dependencies:
-    "@elindorath/eslint-plugin": "github:Elindorath/eslint-plugin#d56a1f7db4ce4a94b0d45959f351c4aa328fd385"
+    "@elindorath/eslint-plugin": "github:Elindorath/eslint-plugin#2ef5381d31027c9e3e90a76586426d7a071d5087"
     "@types/node": "npm:26.6.12"
     "@vitest/eslint-plugin": "npm:1.6.28"
     drizzle-kit: "npm:0.31.11"
@@ -12858,7 +12858,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "eslint-plugin-drizzle-pg-dialect@workspace:eslint-plugin-drizzle-pg-dialect"
   dependencies:
-    "@elindorath/eslint-plugin": "github:Elindorath/eslint-plugin#d56a1f7db4ce4a94b0d45959f351c4aa328fd385"
+    "@elindorath/eslint-plugin": "github:Elindorath/eslint-plugin#2ef5381d31027c9e3e90a76586426d7a071d5087"
     "@types/node": "npm:26.6.12"
     "@typescript-eslint/parser": "npm:8.76.0"
     "@typescript-eslint/utils": "npm:8.76.0"
@@ -12883,7 +12883,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "eslint-plugin-drizzle-pg-extended@workspace:eslint-plugin-drizzle-pg-extended"
   dependencies:
-    "@elindorath/eslint-plugin": "github:Elindorath/eslint-plugin#d56a1f7db4ce4a94b0d45959f351c4aa328fd385"
+    "@elindorath/eslint-plugin": "github:Elindorath/eslint-plugin#2ef5381d31027c9e3e90a76586426d7a071d5087"
     "@types/node": "npm:26.6.12"
     "@typescript-eslint/parser": "npm:8.76.0"
     "@typescript-eslint/utils": "npm:8.76.0"
@@ -12952,9 +12952,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"eslint-plugin-import-x@npm:4.20.3":
-  version: 4.20.3
-  resolution: "eslint-plugin-import-x@npm:4.20.3"
+"eslint-plugin-import-x@npm:4.20.4":
+  version: 4.20.4
+  resolution: "eslint-plugin-import-x@npm:4.20.4"
   dependencies:
     cjs-module-lexer: "npm:^2.2.1"
     comment-parser: "npm:^1.4.1"
@@ -12978,13 +12978,13 @@ __metadata:
       optional: true
     eslint-import-resolver-node:
       optional: true
-  checksum: 10c0/14bf69cc1c79512bbe84a9d3d2e02a4c59c561c3559fceb339dfe04f739acbd21314158ca5f612dafc561b19235c32e2d4d4f0db2ca6ea3eee2abc3c4498c550
+  checksum: 10c0/1c2942ee44bf01eb369c93921d9e0dd30503ede3a205499579fd5c74bb6b39466f236a07540f44691049a42a95557104b42dc5bb1a4a6bc4fa550c7e47d6a30c
   languageName: node
   linkType: hard
 
-"eslint-plugin-jest-dom@npm:5.12.2":
-  version: 5.12.2
-  resolution: "eslint-plugin-jest-dom@npm:5.12.2"
+"eslint-plugin-jest-dom@npm:5.12.4":
+  version: 5.12.4
+  resolution: "eslint-plugin-jest-dom@npm:5.12.4"
   dependencies:
     requireindex: "npm:^1.2.0"
   peerDependencies:
@@ -12993,7 +12993,7 @@ __metadata:
   peerDependenciesMeta:
     "@testing-library/dom":
       optional: true
-  checksum: 10c0/43917431e590840c0a9893da40e475bea5b29accdff64796056c9e5a86aaa0dfead4d789987310df5855436636724b0ce0d964e6d267ce672dc35c10ce6aedb1
+  checksum: 10c0/4690db98520dcd20b4f6a92bd975f095068f307bc149b2ee0a18b395f381496236029a3e7526b1ccf73298a591a2bae86e30abfafc560f9cd51f490ac3d8f4b6
   languageName: node
   linkType: hard
 
@@ -13008,9 +13008,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"eslint-plugin-jest@npm:29.18.1":
-  version: 29.18.1
-  resolution: "eslint-plugin-jest@npm:29.18.1"
+"eslint-plugin-jest@npm:29.18.2":
+  version: 29.18.2
+  resolution: "eslint-plugin-jest@npm:29.18.2"
   dependencies:
     "@typescript-eslint/utils": "npm:^8.0.0"
   peerDependencies:
@@ -13025,7 +13025,7 @@ __metadata:
       optional: true
     typescript:
       optional: true
-  checksum: 10c0/f522419d1174ab6d9de98fbceff4b1a7c8218dcffdca39cd1fe296f269831a9f8001b2689ecd212c5cb7ce0cf3b122e3f773b8005a6e3094d4abab9820b06053
+  checksum: 10c0/834c7ff64c6e7bdef8faf42b42ab4ec5266bc3b6ab18844b1718e7366930f8e4ab87a2affbc71fbdb6b6d9a1a813fc4660c30c26427f7a08a99fcac821321b20
   languageName: node
   linkType: hard
 
@@ -13514,11 +13514,11 @@ __metadata:
   languageName: node
   linkType: hard
 
-"eslint-plugin-zod@npm:5.6.1":
-  version: 5.6.1
-  resolution: "eslint-plugin-zod@npm:5.6.1"
+"eslint-plugin-zod@npm:5.6.2":
+  version: 5.6.2
+  resolution: "eslint-plugin-zod@npm:5.6.2"
   dependencies:
-    "@eslint-zod/utils": "npm:9.0.1"
+    "@eslint-zod/utils": "npm:9.0.2"
     "@typescript-eslint/types": "npm:^8.70.0"
   peerDependencies:
     eslint: ^9 || ^10
@@ -13531,7 +13531,7 @@ __metadata:
       optional: true
     zod:
       optional: true
-  checksum: 10c0/dcec44de83fdbf02eff8211ee91312caa64d97fde773f1cf005531ae0ef766b1b97e787e8a6a18b9d4a711c62fdaab92e7bcf9eccddc402e3741352a0319a1fb
+  checksum: 10c0/5b4966dd45323990257cad4aa06b6d77f34d788a7a79cae88fb8f30c29956aa97896df0dc9b8e7954aa7d4b7cc9ecb22bae5e34bee8aa6ad9fc430ba11994c17
   languageName: node
   linkType: hard
 

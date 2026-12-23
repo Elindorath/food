@@ -20,7 +20,14 @@ const projectConfigs = elindorathPlugin.defineProject({
   library: [...LIBRARIES],
   overrides: [
     { environment: ['node'], files: ['*.config.ts', '*.config.mts'], fileType: 'tooling', library: [] },
-    { files: ['src/index.ts'], fileType: 'entrypoint' },
+    {
+      files: ['src/index.ts'],
+      fileType: 'entrypoint',
+      rules: {
+        // OFF as an entry point re-exports every module of its package
+        'import-x/max-dependencies': [OFF],
+      },
+    },
     { files: ['src/**/*.stories.tsx'], fileType: 'story' },
     {
       files: ['src/**/*.styles.ts'],
