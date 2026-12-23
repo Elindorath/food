@@ -4383,6 +4383,11 @@ aux ingrédients du catalogue qui en contiennent.
 - Trois `not exists` corrélés sur `recipe_ingredient`, joint à `ingredient` pour le régime et à
   `ingredient_allergen` et `allergen` pour les allergènes.
 - Le service traduit `diet` en rang maximal ; le dépôt ne connaît que ce rang.
+- Application : `searchPreferencesOf` tire des réglages une préférence par régime, restriction et ingrédient, sans
+  l'omnivore ni les ingrédients choisis pour « Cuisiner avec ce que j'ai » ; `useSearchPreferences` les montre en puces
+  et garde celles qu'on retire jusqu'à la fermeture de Search ou à la réouverture de la feuille du Planning.
+- Recipe detail confronte les ingrédients de la recette aux ingrédients à éviter, sans appel à l'API.
+- L'écran Préférences limite les ingrédients à éviter à 20, la borne de `excludedIngredientIds`.
 
 ### Comportement vérifié
 
@@ -4414,3 +4419,5 @@ recette recalculés en SQL.
 | Autres allergènes (arachide, fruits à coque…) | Une restriction de plus dans le Compte.                      |
 | Régime et allergènes d'un ingrédient créé    | Un formulaire qui les demande, ou une revue du catalogue.    |
 | Préférences partagées entre appareils        | Le compte utilisateur synchronisé.                           |
+| Allergènes signalés sur Recipe detail        | Les allergènes de chaque ingrédient dans `GET /ingredients`. |
+| Préférences dans le panneau Filtres          | Le panneau Filtres de Search.                                |

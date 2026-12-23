@@ -1,6 +1,8 @@
 import { clearLastNotificationResponse, useLastNotificationResponse } from 'expo-notifications'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 
+import { DEFAULT_SETTINGS } from '@/account/settings'
+import { storeSettings } from '@/account/stored-settings'
 import { notificationResponse } from '@/reminders/notification-response-stub'
 import { client } from '@/services/api/gen/.kubb/client'
 import { fireEvent, screen, waitFor } from '@/test-utilities'
@@ -13,6 +15,7 @@ const API_URL = 'https://api.test'
 const RECIPE_ID = '019b0f7e-0000-7000-8000-0000000000b1'
 const CREAM_ID = '019b0f7e-0000-7000-8000-0000000000c1'
 const BUTTER_ID = '019b0f7e-0000-7000-8000-0000000000c2'
+const MILK_ID = '019b0f7e-0000-7000-8000-0000000000c3'
 
 const today = Temporal.Now.plainDateISO()
 
@@ -264,5 +267,54 @@ describe('SearchRoute', () => {
     expect(screen.getByLabelText('Retirer Beurre')).toBeOnTheScreen()
     expect(screen.getByPlaceholderText('Recette, ingrédient, catégorie')).not.toHaveProp('autoFocus', true)
     expect(clearLastNotificationResponse).toHaveBeenCalledExactlyOnceWith()
+  })
+
+  it('should search within the food preferences, shown as filters and in the count', async () => {
+    expect.assertions(4)
+
+    storeSettings({ ...DEFAULT_SETTINGS, avoidedIngredients: [{ id: MILK_ID, name: 'Lait' }], diet: 'vegetarian', restrictions: ['glutenFree'] })
+
+    const fetchStub = stubApi()
+
+    await renderSearch()
+    await type('carbonara')
+
+    await expect(screen.findByText('1 recette · selon vos préférences')).resolves.toBeOnTheScreen()
+    expect(searchesOf(fetchStub)).toStrictEqual([{ diet: 'VEGETARIAN', excludedAllergens: 'GLUTEN', excludedIngredientIds: MILK_ID, q: 'carbonara', sort: 'RELEVANCE' }])
+    expect(screen.getByLabelText('Retirer Végétarien')).toBeOnTheScreen()
+    expect(screen.getByLabelText('Retirer Sans lait')).toBeOnTheScreen()
+  })
+
+  it('should search without a preference once its filter is removed', async () => {
+    expect.hasAssertions()
+
+    storeSettings({ ...DEFAULT_SETTINGS, diet: 'vegan' })
+
+    const fetchStub = stubApi()
+
+    await renderSearch()
+    await type('carbonara')
+    await fireEvent.press(await screen.findByLabelText('Retirer Végétalien'))
+
+    await expect(screen.findByText('1 recette')).resolves.toBeOnTheScreen()
+    expect(searchesOf(fetchStub).at(-1)).toStrictEqual({ q: 'carbonara', sort: 'RELEVANCE' })
+  })
+
+  it('should not avoid an ingredient chosen for the search', async () => {
+    expect.hasAssertions()
+
+    storeSettings({ ...DEFAULT_SETTINGS, avoidedIngredients: [{ id: BUTTER_ID, name: 'Beurre' }] })
+
+    const fetchStub = stubApi()
+
+    vi.mocked(useLastNotificationResponse).mockReturnValue(notificationResponse({ payload: { ingredients: [{ ingredientId: BUTTER_ID, name: 'Beurre' }] } }))
+    onTestFinished(() => {
+      vi.mocked(useLastNotificationResponse).mockReturnValue(null)
+    })
+
+    await renderNavigator({ initialState: tabState('home') })
+
+    await expect(screen.findByText('1 recette')).resolves.toBeOnTheScreen()
+    expect(searchesOf(fetchStub)).toStrictEqual([{ ingredientIds: BUTTER_ID, sort: 'RELEVANCE' }])
   })
 })

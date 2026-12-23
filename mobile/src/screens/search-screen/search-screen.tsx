@@ -3,7 +3,7 @@ import { useLingui } from '@lingui/react/macro'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { RecipeRowListSkeleton } from '@/components/recipe/recipe-row-list'
-import { SearchFilterRow } from '@/components/search/search-filter-row'
+import { SEARCH_MAX_LENGTH, SearchFilterRow } from '@/components/search/search-filter-row'
 import { SearchHome } from '@/components/search/search-home'
 import { SearchResults } from '@/components/search/search-results'
 import { collectionState } from '@/utils/collection-state'
@@ -13,12 +13,14 @@ import type { SearchFilters } from '@/components/search/search-filter-row'
 import type { SearchHomeProps } from '@/components/search/search-home'
 import type { SearchSort } from '@/components/search/search-results'
 
-// The longest text the API accepts.
-const QUERY_MAX_LENGTH = 100
 
 export type SearchScreenProps = SearchHomeProps & {
   readonly autoFocus?: boolean;
+
   readonly filters?: SearchFilters;
+
+  /** The search applies the food preferences: the count says so. */
+  readonly hasPreferences?: boolean;
   readonly isError?: boolean;
   readonly isLoading?: boolean;
 
@@ -45,6 +47,7 @@ export const SearchScreen = ({
   testID,
   autoFocus,
   filters,
+  hasPreferences,
   isError = false,
   isLoading = false,
   isLoadingMore,
@@ -88,7 +91,7 @@ export const SearchScreen = ({
       search={
         {
           autoFocus,
-          maxLength: QUERY_MAX_LENGTH,
+          maxLength: SEARCH_MAX_LENGTH,
           onChangeText: onQueryChange,
           onSearch,
           placeholder: t`Recette, ingrédient, catégorie`,
@@ -105,6 +108,7 @@ export const SearchScreen = ({
           ? <SearchHome {...home} />
           : (
               <SearchResults
+                hasPreferences={hasPreferences}
                 isLoadingMore={isLoadingMore}
                 onEndReached={onEndReached}
                 onRecipePress={onRecipePress}

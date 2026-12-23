@@ -1,11 +1,11 @@
 import { ContentSection, InputChip, ScreenLayout, spacing, Stepper, Tag, Text, TokenField } from '@food/design-system'
-import { ph } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { useState } from 'react'
 import { View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { StyleSheet } from 'react-native-unistyles'
 
+import { formatAvoidedIngredient, MAX_AVOIDED_INGREDIENTS } from '@/account/search-preferences'
 import { dietOptions, restrictionOptions } from '@/account/settings'
 
 import type { AvoidedIngredient, Settings } from '@/account/settings'
@@ -38,6 +38,7 @@ const FoodPreferencesScreen = ({
   const avoidedIds = new Set(value.avoidedIngredients.map(({ id }) => {
     return id
   }))
+  const isAvoidedFull = value.avoidedIngredients.length >= MAX_AVOIDED_INGREDIENTS
 
   return (
     <ScreenLayout
@@ -113,7 +114,12 @@ const FoodPreferencesScreen = ({
       </ContentSection>
       <ContentSection title={t`Ingrédients à éviter`}>
         <TokenField
-          helperText={t`Exclus des recherches, signalés sur les recettes.`}
+          disabled={isAvoidedFull}
+          helperText={
+            isAvoidedFull
+              ? t`${MAX_AVOIDED_INGREDIENTS} ingrédients au plus : retirez-en un pour en ajouter un autre.`
+              : t`Exclus des recherches, signalés sur les recettes.`
+          }
           onChangeText={
             (query) => {
               setIngredientQuery(query)
@@ -150,7 +156,7 @@ const FoodPreferencesScreen = ({
                   }
                   tone="exclude"
                 >
-                  {t`Sans ${ph({ ingredient: lowerFirst(ingredient.name) })}`}
+                  {formatAvoidedIngredient(i18n, ingredient.name)}
                 </InputChip>
               )
             })
@@ -177,10 +183,6 @@ const FoodPreferencesScreen = ({
       </ContentSection>
     </ScreenLayout>
   )
-}
-
-const lowerFirst = (name: string) => {
-  return `${name.charAt(0).toLowerCase()}${name.slice(1)}`
 }
 
 const styles = StyleSheet.create({

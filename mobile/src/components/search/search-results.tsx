@@ -17,6 +17,9 @@ type SearchResultsProps = {
 
   /** Number of matches, results not loaded yet included. */
   readonly total: number;
+
+  /** The search applies the food preferences: the count says so. */
+  readonly hasPreferences?: boolean;
   readonly isLoadingMore?: boolean;
   readonly onEndReached?: () => void;
   readonly onRecipePress?: (id: string) => void;
@@ -28,7 +31,7 @@ type SearchSort = 'DURATION' | 'RATING' | 'RELEVANCE'
 const SORTS = ['RELEVANCE', 'DURATION', 'RATING'] as const
 
 /** The number of matches and the sort order above the rows; the sort options open in a sheet. */
-const SearchResults = ({ isLoadingMore, onEndReached, onRecipePress, onSortChange, results, sort, total }: SearchResultsProps) => {
+const SearchResults = ({ hasPreferences, isLoadingMore, onEndReached, onRecipePress, onSortChange, results, sort, total }: SearchResultsProps) => {
   const insets = useSafeAreaInsets()
   const { i18n, t } = useLingui()
   const [isSortOpen, setIsSortOpen] = useState(false)
@@ -41,7 +44,7 @@ const SearchResults = ({ isLoadingMore, onEndReached, onRecipePress, onSortChang
         header={
           <View style={styles.header}>
             <Text textColor="secondary" variant="caption">
-              {formatResultCount(i18n, total)}
+              {formatResultCount(i18n, total, hasPreferences)}
             </Text>
             <SortButton
               onPress={

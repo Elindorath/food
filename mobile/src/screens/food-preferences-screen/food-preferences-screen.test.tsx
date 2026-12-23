@@ -38,4 +38,17 @@ describe(FoodPreferencesScreen, () => {
       [{ avoidedIngredients: [{ id: 'i1', name: 'Arachide' }, { id: 'i2', name: 'Céleri' }] }],
     ])
   })
+
+  it('should take no more ingredients to avoid once there are 20', async () => {
+    expect.assertions(2)
+
+    const avoidedIngredients = Array.from({ length: 20 }, (_, index) => {
+      return { id: `i${index}`, name: `Ingrédient ${index}` }
+    })
+
+    await render(<FoodPreferencesScreen onChange={vi.fn<(patch: Partial<FoodPreferences>) => void>()} value={{ ...DEFAULT_SETTINGS, avoidedIngredients }} />)
+
+    expect(screen.getByLabelText('Ajouter un ingrédient à éviter')).toHaveProp('editable', false)
+    expect(screen.getByText('20 ingrédients au plus : retirez-en un pour en ajouter un autre.')).toBeOnTheScreen()
+  })
 })

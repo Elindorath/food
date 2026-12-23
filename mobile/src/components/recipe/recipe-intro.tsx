@@ -5,21 +5,28 @@ import { StyleSheet } from 'react-native-unistyles'
 
 import { formatDifficulty, formatTime } from '@/utils/formatters'
 
+import { AvoidedIngredientsBanner } from './avoided-ingredients-banner'
+
 import type { StatProps } from '@food/design-system'
 
 export type RecipeIntroProps = {
   readonly cookingTime: number;
   readonly preparationTime: number;
   readonly title: string;
+
+  /** Names of the ingredients the food preferences avoid, pointed out by a Banner under the description. */
+  readonly avoidedIngredients?: string[];
+
   readonly description?: string;
 
   /** From 1 (très facile) to 5 (expert). */
   readonly difficulty?: number;
+
   readonly servings?: number;
 }
 
 /** The title and description of a recipe, with its total time, difficulty and servings. */
-export const RecipeIntro = ({ cookingTime, description, difficulty, preparationTime, servings, title }: RecipeIntroProps) => {
+export const RecipeIntro = ({ avoidedIngredients = [], cookingTime, description, difficulty, preparationTime, servings, title }: RecipeIntroProps) => {
   const { i18n, t } = useLingui()
   const totalTime = preparationTime + cookingTime
   const difficultyLabel = difficulty === undefined ? undefined : formatDifficulty(i18n, difficulty)
@@ -44,6 +51,7 @@ export const RecipeIntro = ({ cookingTime, description, difficulty, preparationT
           </Text>
         )
       }
+      <AvoidedIngredientsBanner names={avoidedIngredients} />
       {
         shownStats.length > 0 && (
           <View style={styles.stats}>
