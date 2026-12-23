@@ -1,6 +1,6 @@
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client'
 
-import { SettingsProvider } from '@/account/settings'
+import { applyStoredTheme, SettingsProvider } from '@/account/settings'
 import { client } from '@/services/api/gen/.kubb/client'
 import { persistOptions, queryClient } from '@/services/api/query-client'
 import { startShoppingQueue } from '@/services/api/shopping-queue'
@@ -12,6 +12,8 @@ import type { ReactNode } from 'react'
 client.setConfig({ baseURL: API_BASE_URL })
 watchNetwork()
 startShoppingQueue(queryClient)
+// While the splash screen is still up: a change of theme takes a few frames to show.
+applyStoredTheme()
 
 /** The API's data, kept on the device, and the user's settings. */
 const DataProviders = ({ children }: { readonly children: ReactNode; }) => {

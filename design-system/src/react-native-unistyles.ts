@@ -29,17 +29,8 @@ declare module 'react-native-unistyles' {
   /* eslint-enable */
 }
 
-const settings = {
-  initialTheme: 'light',
-
-  /*
-   * TODO: Implement theme switching
-   * initialTheme: () => {
-   *   // get preferred theme from user's preferences/MMKV/SQL/StanJS etc.
-   *   return storage.getString('preferredTheme') ?? 'light'
-   * }
-   */
-} as const
+// The theme follows the color scheme of the app, which is that of the system unless `Appearance.setColorScheme` overrides it.
+const settings = { adaptiveThemes: true } as const
 
 const configureStyles = () => {
   StyleSheet.configure({

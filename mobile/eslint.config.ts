@@ -157,13 +157,7 @@ export default defineConfig(
       'react/forbid-component-props': allowStyleFor([
         'GestureHandlerRootView',
         'KeyboardAwareScrollView',
-        // Its `style` sets the color of the status bar content
-        'StatusBar',
       ]),
-      'react/style-prop-object': elindorathPlugin.utilities.getRuleConfigOverride('react/style-prop-object', projectConfig, {
-        // Its `style` names the color scheme of the status bar content
-        allow: ['StatusBar'],
-      }),
     },
   },
   {

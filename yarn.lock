@@ -4294,7 +4294,6 @@ __metadata:
     expo-network: "npm:58.0.6"
     expo-notifications: "npm:58.1.12"
     expo-splash-screen: "npm:58.0.16"
-    expo-status-bar: "npm:58.0.6"
     jiti: "npm:2.7.0"
     kubb: "npm:5.42.0"
     react: "npm:19.3.0"
@@ -13676,17 +13675,6 @@ __metadata:
   peerDependencies:
     expo: "*"
   checksum: 10c0/02579ab73e88e5ce0c774fae13e31b294cf11b5b83f6e72cdb07ddbc039dbcaf3fb33cf4e1ccc950cd6b01beb6620f115911a6e00d7e0594c42ba97c25503b60
-  languageName: node
-  linkType: hard
-
-"expo-status-bar@npm:58.0.6":
-  version: 58.0.6
-  resolution: "expo-status-bar@npm:58.0.6"
-  peerDependencies:
-    expo: "*"
-    react: "*"
-    react-native: "*"
-  checksum: 10c0/fe01148c99209bf3072a96e0d305f5101f68eea33b4b843dd46249a360a4e0f873c6626955536f6a9c4a1703bed3ad9b3f2854dd323434d81c9b2ef8237f0c71
   languageName: node
   linkType: hard
 

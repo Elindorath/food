@@ -1,6 +1,5 @@
 import { Icon, Image, OverlayBadge, spacing } from '@food/design-system'
 import { useLingui } from '@lingui/react/macro'
-import { StatusBar } from 'expo-status-bar'
 import { View } from 'react-native'
 import { StyleSheet, useUnistyles } from 'react-native-unistyles'
 
@@ -26,8 +25,6 @@ export const RecipeHero = ({ dishType, imageUrl, rating, title, topInset = 0 }: 
 
   return (
     <View style={styles.hero(topInset)}>
-      {/* Light status bar over the photo, dark over the placeholder. */}
-      <StatusBar style={imageUrl === undefined ? 'dark' : 'light'} />
       {
         imageUrl === undefined
           ? <Icon color={theme.colors.icon.default} name="imageOff" />
