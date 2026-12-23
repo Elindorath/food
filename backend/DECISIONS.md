@@ -3848,7 +3848,7 @@ La liste est calculée à la lecture à partir des repas planifiés ; seul ce qu
 | Conversion         | Même dimension par `unit.to_base` ; sinon par les grammes (`ingredient_unit.grams_per_unit`, ou `to_base` d'une masse). Impossible : une ligne par unité. |
 | Basiques           | `is_staple` : jamais acheté pour un repas planifié.                                            |
 | Stock              | Les lots d'un ingrédient, convertis dans l'unité de sa ligne, couvrent les besoins des repas par date puis créneau : chaque besoin est affiché net de stock. Un lot sans quantité couvre tout ; un lot qui ne se convertit pas ne couvre rien. Un ajout à la main n'est jamais déduit. |
-| Déjà en stock      | `stocked` : les ingrédients que les repas de la période demandent sans ligne dans la liste, couverts par le stock ou basiques, par nom. |
+| Déjà en stock      | `stocked` : les ingrédients que les repas de la période demandent sans ligne dans la liste, couverts par le stock ou basiques, par nom, avec leur rayon. |
 | Ranger             | `POST /me/shopping-list/put-away`, en une transaction : chaque article affiché devient un lot (UUIDv7 du client, rejeu sans effet, 409 sur un id d'un autre utilisateur) ; ses besoins cochés reviennent à `PENDING`, que le stock couvre désormais, et son ajout à la main coché est retiré. L'achat n'est pas compté deux fois. Emplacement ou unité inconnus : 422, ensemble. |
 | Arrondi            | Vers le haut : à l'unité pour un dénombrement, au centième sinon.                              |
 | Ordre              | `aisle_kind.rank`, puis nom, puis unité.                                                       |

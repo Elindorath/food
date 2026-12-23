@@ -226,7 +226,7 @@ describe(ShoppingListService, () => {
         return mealPlanEntryId
       }), quantity }
     })).toStrictEqual([{ name: 'Flour', meals: [TUESDAY_MEAL], quantity: 75 }])
-    expect(stocked).toStrictEqual([{ ingredientId: EGG, name: 'Eggs' }])
+    expect(stocked).toStrictEqual([{ ingredientId: EGG, name: 'Eggs', aisleCode: 'shop-dairy' }])
   })
 
   it('should put away a checked item once, without counting it twice when a meal needs more', async ({ drizzleService }) => {

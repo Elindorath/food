@@ -91,7 +91,7 @@ type ShoppingStatus = 'CHECKED' | 'PENDING' | 'REMOVED'
 type StockBatch = { ingredientId: string; quantity: BigNumber | null; unitCode: string | null; }
 
 // An ingredient the planned meals need that is left out of the list: its stock covers them, or it is a staple.
-type StockedIngredient = { ingredientId: string; name: string; }
+type StockedIngredient = { aisleCode: string; ingredientId: string; name: string; }
 
 type StockTaker = (ingredientId: string, quantity: BigNumber, unitCode: string) => BigNumber
 
@@ -363,9 +363,9 @@ const toStocked = (input: ShoppingInput, ingredientIds: Set<string>): StockedIng
   return ingredientIds.values()
     .toArray()
     .flatMap((ingredientId) => {
-      const name = input.ingredients.get(ingredientId)?.name
+      const ingredient = input.ingredients.get(ingredientId)
 
-      return name === undefined ? [] : { ingredientId, name }
+      return ingredient === undefined ? [] : { ingredientId, name: ingredient.name, aisleCode: ingredient.aisleCode }
     })
     .toSorted((first, second) => {
       return collator.compare(first.name, second.name)

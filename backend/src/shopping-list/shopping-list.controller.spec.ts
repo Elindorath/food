@@ -48,7 +48,7 @@ describe(ShoppingListController, () => {
     it('should list the items of the period read from the query, with only the fields of ShoppingListItem', async ({ app }) => {
       expect.assertions(3)
 
-      const stocked = [{ ingredientId: INGREDIENT_ID, name: 'Salt' }]
+      const stocked = [{ ingredientId: INGREDIENT_ID, name: 'Salt', aisleCode: 'spices' }]
 
       shoppingListService.list.mockClear().mockResolvedValueOnce({ items: [{ ...item, aisleRank: 60 }], stocked })
 
