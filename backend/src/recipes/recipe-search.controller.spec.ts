@@ -71,7 +71,25 @@ describe('GET /recipes', () => {
   })
 
   it.for([
+    { case: 'a diet', query: 'q=pasta&diet=VEGETARIAN', searched: { diet: 'VEGETARIAN' } },
+    { case: 'repeated allergens, sorted and once each', query: 'q=pasta&excludedAllergens=LACTOSE&excludedAllergens=GLUTEN&excludedAllergens=LACTOSE', searched: { excludedAllergens: ['GLUTEN', 'LACTOSE'] } },
+    { case: 'one excluded ingredient', query: `q=pasta&excludedIngredientIds=${ONION}`, searched: { excludedIngredientIds: [ONION] } },
+  ])('should pass $case', async ({ query, searched }, { app }) => {
+    expect.assertions(1)
+
+    recipeSearchService.search.mockClear()
+
+    await app.inject({ method: 'GET', url: `/recipes?${query}` })
+
+    expect(recipeSearchService.search.mock.calls).toStrictEqual([[PRINCIPAL, { ...searched, limit: 20, q: 'pasta', sort: 'RELEVANCE' }]])
+  })
+
+  it.for([
     { case: 'neither text nor ingredients', parameter: 'q', query: '' },
+    { case: 'preferences without text nor ingredients', parameter: 'q', query: 'diet=VEGAN' },
+    { case: 'an unknown diet', parameter: 'diet', query: 'q=pasta&diet=OMNIVORE' },
+    { case: 'an unknown allergen', parameter: 'excludedAllergens', query: 'q=pasta&excludedAllergens=PEANUT' },
+    { case: 'an excluded ingredient id that is not a uuid', parameter: 'excludedIngredientIds', query: 'q=pasta&excludedIngredientIds=onion' },
     { case: 'an ingredient id that is not a uuid', parameter: 'ingredientIds', query: 'ingredientIds=onion' },
     { case: 'more than 20 ingredients', parameter: 'ingredientIds', query: Array.from({ length: 21 }, (_, index) => {
       return `ingredientIds=019b0f7e-0000-7000-8000-${String(index).padStart(12, '0')}`

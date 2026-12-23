@@ -982,6 +982,52 @@
             }
           },
           {
+            "name": "diet",
+            "required": false,
+            "in": "query",
+            "description": "Keeps the recipes all of whose ingredients suit the diet; an ingredient of unknown diet suits none.",
+            "schema": {
+              "description": "Keeps the recipes all of whose ingredients suit the diet; an ingredient of unknown diet suits none.",
+              "$ref": "#/components/schemas/Diet"
+            }
+          },
+          {
+            "name": "excludedAllergens",
+            "required": false,
+            "in": "query",
+            "description": "Leaves out the recipes with an ingredient known to contain one of the allergens. Repeat the parameter for each code.",
+            "schema": {
+              "description": "Leaves out the recipes with an ingredient known to contain one of the allergens. Repeat the parameter for each code.",
+              "type": "array",
+              "prefixItems": [
+                {
+                  "$ref": "#/components/schemas/AllergenCode"
+                }
+              ],
+              "items": {
+                "$ref": "#/components/schemas/AllergenCode"
+              },
+              "minItems": 1
+            }
+          },
+          {
+            "name": "excludedIngredientIds",
+            "required": false,
+            "in": "query",
+            "description": "Leaves out the recipes with one of the ingredients, 20 at most. Repeat the parameter for each id.",
+            "schema": {
+              "description": "Leaves out the recipes with one of the ingredients, 20 at most. Repeat the parameter for each id.",
+              "minItems": 1,
+              "maxItems": 20,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              }
+            }
+          },
+          {
             "name": "ingredientIds",
             "required": false,
             "in": "query",
@@ -3299,6 +3345,22 @@
           }
         },
         "additionalProperties": false
+      },
+      "Diet": {
+        "type": "string",
+        "enum": [
+          "VEGAN",
+          "VEGETARIAN",
+          "PESCATARIAN"
+        ],
+        "description": "VEGAN keeps the vegan recipes; VEGETARIAN the vegetarian ones, vegan included; PESCATARIAN the vegetarian ones and those with fish."
+      },
+      "AllergenCode": {
+        "type": "string",
+        "enum": [
+          "GLUTEN",
+          "LACTOSE"
+        ]
       },
       "RecipeSort": {
         "default": "RELEVANCE",

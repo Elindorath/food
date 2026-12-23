@@ -1,6 +1,6 @@
 {
-  "id": "aff6e1f7-3fe8-4cfe-b6ec-ea7b1f481a28",
-  "prevId": "da6e576b-eca1-4e56-b4e9-6dc26f148182",
+  "id": "32b6da3f-e970-40e6-82c4-d9b9e4937ba1",
+  "prevId": "174bd04f-0f46-4dc9-9b88-0317a187fbce",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -260,6 +260,12 @@
           "notNull": true,
           "default": "uuidv7()"
         },
+        "code": {
+          "name": "code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
         "label": {
           "name": "label",
           "type": "text",
@@ -284,6 +290,13 @@
         }
       },
       "uniqueConstraints": {
+        "uq_allergen_code": {
+          "name": "uq_allergen_code",
+          "columns": [
+            "code"
+          ],
+          "nullsNotDistinct": false
+        },
         "uq_allergen_label": {
           "name": "uq_allergen_label",
           "columns": [

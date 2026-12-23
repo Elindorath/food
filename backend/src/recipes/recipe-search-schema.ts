@@ -7,21 +7,42 @@ import { recipeSummarySchema } from './recipe-summary-schema.ts'
 const MAX_SEARCH_LENGTH = 100
 const MAX_INGREDIENT_IDS = 20
 
+// A parameter sent once reaches the schema as a string, repeated as an array.
+const asList = (value: unknown) => {
+  return typeof value === 'string' ? [value] : value
+}
+
+// Sorted and without repeats, so that a cursor matches the same list in any order.
+const sortedUnique = <Value extends string>(values: Value[]) => {
+  return [...new Set(values)].toSorted((left, right) => {
+    return left.localeCompare(right)
+  })
+}
+
 // eslint-disable-next-line zod/prefer-tuple-over-array-length -- A range of lengths, not a fixed one.
 const ingredientIdListSchema = z.array(z.uuid()).min(1)
   .max(MAX_INGREDIENT_IDS)
-  // Sorted and without repeats, so that a cursor matches the same list in any order.
-  .transform((ids) => {
-    return [...new Set(ids)].toSorted((left, right) => {
-      return left.localeCompare(right)
-    })
-  })
+  .transform(sortedUnique)
+
+const allergenCodeSchema = z.enum(['GLUTEN', 'LACTOSE']).meta({ id: 'AllergenCode' })
+
+const dietSchema = z.enum(['VEGAN', 'VEGETARIAN', 'PESCATARIAN']).meta({
+  id: 'Diet',
+  description: 'VEGAN keeps the vegan recipes; VEGETARIAN the vegetarian ones, vegan included; PESCATARIAN the vegetarian ones and those with fish.',
+})
 
 const recipeSearchQuerySchema = paginationSchema.extend({
-  // A parameter sent once reaches the schema as a string, repeated as an array.
-  ingredientIds: z.preprocess((value) => {
-    return typeof value === 'string' ? [value] : value
-  }, ingredientIdListSchema)
+  diet: dietSchema.optional().meta({
+    description: 'Keeps the recipes all of whose ingredients suit the diet; an ingredient of unknown diet suits none.',
+  }),
+  excludedAllergens: z.preprocess(asList, z.tuple([allergenCodeSchema], allergenCodeSchema)
+    .transform(sortedUnique))
+    .optional()
+    .meta({ description: 'Leaves out the recipes with an ingredient known to contain one of the allergens. Repeat the parameter for each code.' }),
+  excludedIngredientIds: z.preprocess(asList, ingredientIdListSchema)
+    .optional()
+    .meta({ description: `Leaves out the recipes with one of the ingredients, ${MAX_INGREDIENT_IDS} at most. Repeat the parameter for each id.` }),
+  ingredientIds: z.preprocess(asList, ingredientIdListSchema)
     .optional()
     .meta({
       description: `Ingredients the recipe has at least one of, ${MAX_INGREDIENT_IDS} at most. Repeat the parameter for each id; an unknown id is left out.`,
@@ -54,8 +75,10 @@ const recipeSearchPageSchema = z.object({
   total: z.int().min(0),
 }).meta({ id: 'RecipeSearchPage' })
 
+type AllergenCode = z.output<typeof allergenCodeSchema>
+type Diet = z.output<typeof dietSchema>
 type RecipeSearchPage = z.output<typeof recipeSearchPageSchema>
 type RecipeSearchQuery = z.output<typeof recipeSearchQuerySchema>
 
 export { recipeSearchPageSchema, recipeSearchQuerySchema }
-export type { RecipeSearchPage, RecipeSearchQuery }
+export type { AllergenCode, Diet, RecipeSearchPage, RecipeSearchQuery }

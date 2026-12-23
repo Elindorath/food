@@ -12,21 +12,31 @@ import { toRecipeSummary } from './recipe-summary-selection.ts'
 import type { AsyncReturnType } from 'type-fest'
 
 import type { RecipeSort } from './recipe-search.repository.ts'
-import type { RecipeSearchPage, RecipeSearchQuery } from './recipe-search-schema.ts'
+import type { Diet, RecipeSearchPage, RecipeSearchQuery } from './recipe-search-schema.ts'
 
-type Criteria = Pick<RecipeSearchQuery, 'ingredientIds' | 'q'>
+type Criteria = Pick<RecipeSearchQuery, 'diet' | 'excludedAllergens' | 'excludedIngredientIds' | 'ingredientIds' | 'q'>
 
 type RecipeSearchRow = AsyncReturnType<RecipeSearchRepository['search']>[number]
 
-// A cursor written for another text, other ingredients or another sort is refused.
-const positionSchemaOf = ({ ingredientIds, q }: Criteria, sort: RecipeSort) => {
+// Highest diet rank of the ingredients each diet accepts: 0 vegan, 1 vegetarian, 2 pescatarian.
+const MAX_DIET_RANK: { [D in Diet]: number } = { PESCATARIAN: 2, VEGAN: 0, VEGETARIAN: 1 }
+
+const sameListSchemaOf = (list: string[] | undefined, message: string) => {
+  return list === undefined
+    ? z.undefined().optional()
+    : z.array(z.string()).refine((values) => {
+        return values.join(',') === list.join(',')
+      }, message)
+}
+
+// A cursor written for another text, other ingredients, other preferences or another sort is refused.
+const positionSchemaOf = ({ diet, excludedAllergens, excludedIngredientIds, ingredientIds, q }: Criteria, sort: RecipeSort) => {
   const search = {
     id: z.uuid(),
-    ingredientIds: ingredientIds === undefined
-      ? z.undefined().optional()
-      : z.array(z.uuid()).refine((ids) => {
-          return ids.join(',') === ingredientIds.join(',')
-        }, 'Cursor of other ingredients'),
+    diet: diet === undefined ? z.undefined().optional() : z.literal(diet),
+    excludedAllergens: sameListSchemaOf(excludedAllergens, 'Cursor of other allergens'),
+    excludedIngredientIds: sameListSchemaOf(excludedIngredientIds, 'Cursor of other excluded ingredients'),
+    ingredientIds: sameListSchemaOf(ingredientIds, 'Cursor of other ingredients'),
     q: q === undefined ? z.undefined().optional() : z.literal(q),
   }
 
@@ -39,8 +49,8 @@ const positionSchemaOf = ({ ingredientIds, q }: Criteria, sort: RecipeSort) => {
   }, 'Cursor of another sort')
 }
 
-const positionOf = (row: RecipeSearchRow, { ingredientIds, q }: Criteria, sort: RecipeSort) => {
-  const search = { id: row.id, ingredientIds, q }
+const positionOf = (row: RecipeSearchRow, { diet, excludedAllergens, excludedIngredientIds, ingredientIds, q }: Criteria, sort: RecipeSort) => {
+  const search = { id: row.id, diet, excludedAllergens, excludedIngredientIds, ingredientIds, q }
 
   return {
     DURATION: { ...search, sort, totalDuration: row.totalDuration.toString() },
@@ -61,7 +71,15 @@ class RecipeSearchService {
 
   public async search(principal: SessionPrincipal, { cursor, limit, sort, ...criteria }: RecipeSearchQuery): Promise<RecipeSearchPage> {
     const position = this.pageCursors.read(cursor, positionSchemaOf(criteria, sort))
-    const searched = { userId: principal.userId, ingredientIds: criteria.ingredientIds, text: criteria.q }
+    const { diet, excludedAllergens, excludedIngredientIds, ingredientIds, q } = criteria
+    const searched = {
+      userId: principal.userId,
+      excludedAllergens,
+      excludedIngredientIds,
+      ingredientIds,
+      maxDietRank: diet === undefined ? undefined : MAX_DIET_RANK[diet],
+      text: q,
+    }
     const [rows, total] = await Promise.all([
       this.recipeSearchRepository.search({ ...searched, sort }, { after: position, limit: limit + 1 }),
       this.recipeSearchRepository.count(searched),

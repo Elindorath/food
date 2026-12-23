@@ -4349,3 +4349,68 @@ mais rien n'était envoyé, et les réglages se perdaient au redémarrage de l'a
 ### Conséquences
 
 - Vérifié dans le simulateur iOS ; Android n'est pas vérifié.
+
+## Préférences alimentaires dans la recherche
+
+Décidé le 2026-12-23.
+
+### Contexte
+
+Le Compte enregistre un régime, des restrictions et des ingrédients à éviter, que Search et la feuille « Choix de
+recette » du Planning doivent appliquer. `GET /recipes` ne savait filtrer ni par régime ni par allergène, et la table
+`allergen` était vide.
+
+### Décision
+
+`GET /recipes` prend trois paramètres facultatifs. Ils ne font qu'écarter des recettes : `q` ou `ingredientIds`
+reste obligatoire.
+
+| Sujet                   | Règle                                                                                          |
+| ----------------------- | ---------------------------------------------------------------------------------------------- |
+| `diet`                  | `VEGAN`, `VEGETARIAN` ou `PESCATARIAN` : garde les recettes dont chaque ingrédient a un `diet_rank` au plus de 0, 1 ou 2. Omnivore : pas de paramètre. |
+| Régime inconnu          | Un ingrédient sans `diet_rank` (un ingrédient créé) ne convient à aucun régime : sa recette est écartée dès qu'un régime est demandé. |
+| `excludedAllergens`     | `GLUTEN`, `LACTOSE`, le paramètre répété ; triés et dédoublonnés. Écarte les recettes dont un ingrédient est lié à l'un d'eux (`ingredient_allergen`). |
+| Allergène inconnu       | Un ingrédient sans lien n'écarte rien : l'absence de lien ne prouve pas l'absence d'allergène. |
+| `excludedIngredientIds` | 1 à 20 identifiants, le paramètre répété ; triés et dédoublonnés. Écarte les recettes qui en contiennent un. |
+| Curseur                 | Porte aussi les trois paramètres : présenté avec d'autres, il est refusé en 422.               |
+| Préférences             | Envoyées par l'application à chaque recherche, depuis les réglages gardés sur l'appareil.       |
+
+`allergen` reçoit une colonne `code`, unique, nom stable dans l'API. Le seed crée `GLUTEN` et `LACTOSE` et les lie
+aux ingrédients du catalogue qui en contiennent.
+
+### Mise en œuvre
+
+- Trois `not exists` corrélés sur `recipe_ingredient`, joint à `ingredient` pour le régime et à
+  `ingredient_allergen` et `allergen` pour les allergènes.
+- Le service traduit `diet` en rang maximal ; le dépôt ne connaît que ce rang.
+
+### Comportement vérifié
+
+Appels sur l'application, base de développement, recherche `q=e` (5 recettes) ; régimes et allergènes de chaque
+recette recalculés en SQL.
+
+| Cas                                         | Résultat                                                     |
+| ------------------------------------------- | ------------------------------------------------------------ |
+| `diet=PESCATARIAN` ; `VEGETARIAN`           | 4 recettes : le bœuf bourguignon est écarté                  |
+| `diet=VEGAN`                                | « Curry de lentilles corail » seul                           |
+| `excludedAllergens=GLUTEN`                  | 3 recettes : « Pain perdu » et « Tarte aux poireaux » écartées |
+| `GLUTEN` et `LACTOSE`                       | 2 recettes : le velouté de potimarron s'y ajoute             |
+| Beurre exclu                                | 3 recettes                                                   |
+| Page de 2 avec `diet`, puis le curseur      | La page suivante ; 422 avec un autre régime ou sans régime   |
+| `diet=VEGAN` sans texte ; `diet=OMNIVORE`   | 422 sur `q` ; 422 sur `diet`                                 |
+
+### Alternatives écartées
+
+- **Préférences lues dans l'API (`user_allergen`, `user_settings`)** : les réglages restent sur l'appareil
+  (« Rappels de péremption »), et une préférence retirée le temps d'une recherche demanderait un paramètre de
+  toute façon.
+- **Régime inconnu accepté** : « Végétarien » ne serait plus une garantie.
+- **Allergènes en texte libre** : un code stable laisse l'application traduire le libellé.
+
+### À différer
+
+| Sujet                                       | Déclencheur                                                  |
+| ------------------------------------------- | ------------------------------------------------------------ |
+| Autres allergènes (arachide, fruits à coque…) | Une restriction de plus dans le Compte.                      |
+| Régime et allergènes d'un ingrédient créé    | Un formulaire qui les demande, ou une revue du catalogue.    |
+| Préférences partagées entre appareils        | Le compte utilisateur synchronisé.                           |

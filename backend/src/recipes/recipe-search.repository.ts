@@ -14,6 +14,9 @@ import { unaccent } from 'drizzle-pg-dialect/unaccent/unaccent'
 import { wordSimilar, wordSimilarity } from 'drizzle-pg-dialect/word-similarity/word-similarity'
 
 import { DrizzleService } from '../database/drizzle.service.ts'
+import { allergenTable } from '../database/schema/allergen-table.ts'
+import { ingredientAllergenTable } from '../database/schema/ingredient-allergen-table.ts'
+import { ingredientTable } from '../database/schema/ingredient-table.ts'
 import { recipeIngredientTable } from '../database/schema/recipe-ingredient-table.ts'
 import { recipeTable } from '../database/schema/recipe-table.ts'
 import { userIngredientPreferenceTable } from '../database/schema/user-ingredient-preference-table.ts'
@@ -25,11 +28,17 @@ import type { SQL } from 'drizzle-orm'
 
 type Condition = SQL<boolean | null>
 
-// At least one of `ingredientIds` and `text`.
+/*
+ * At least one of `ingredientIds` and `text`. `maxDietRank`, `excludedAllergens` and `excludedIngredientIds` only
+ * leave recipes out.
+ */
 type RecipeSearchCriteria = {
   ingredientIds: string[] | undefined;
   text: string | undefined;
   userId: string;
+  excludedAllergens?: string[] | undefined;
+  excludedIngredientIds?: string[] | undefined;
+  maxDietRank?: number | undefined;
 }
 
 type RecipeSearchPosition =
@@ -53,6 +62,27 @@ const textMatchOf = (text: string) => {
     ilike(unaccentedTitle, contained),
     ilike(unaccent(recipeTable.description), contained),
   )
+}
+
+// Lines of the recipe whose ingredient has a diet rank above `maxDietRank`, or none.
+const unsuitedLinesOf = (maxDietRank: number) => {
+  return queryBuilder.select({ recipeId: recipeIngredientTable.recipeId }).from(recipeIngredientTable)
+    .innerJoin(ingredientTable, queryCondition(eq(ingredientTable.id, recipeIngredientTable.ingredientId)))
+    .where(queryCondition(and(ingredientsOfRecipe, or(isNull(ingredientTable.dietRank), gt(ingredientTable.dietRank, maxDietRank)))))
+}
+
+// Lines of the recipe whose ingredient is known to contain one of `allergenCodes`.
+const allergenLinesOf = (allergenCodes: string[]) => {
+  return queryBuilder.select({ recipeId: recipeIngredientTable.recipeId }).from(recipeIngredientTable)
+    .innerJoin(ingredientAllergenTable, queryCondition(eq(ingredientAllergenTable.ingredientId, recipeIngredientTable.ingredientId)))
+    .innerJoin(allergenTable, queryCondition(eq(allergenTable.id, ingredientAllergenTable.allergenId)))
+    .where(queryCondition(and(ingredientsOfRecipe, eqAny(allergenTable.code, allergenCodes))))
+}
+
+// Lines of the recipe with one of `ingredientIds`.
+const linesWith = (ingredientIds: string[]) => {
+  return queryBuilder.select({ recipeId: recipeIngredientTable.recipeId }).from(recipeIngredientTable)
+    .where(queryCondition(and(ingredientsOfRecipe, eqAny(recipeIngredientTable.ingredientId, ingredientIds))))
 }
 
 // Ingredients of the recipe among `ingredientIds`.
@@ -83,14 +113,15 @@ const missingOf = (ingredientIds: string[], userId: string) => {
  * Without a text, `score` is that of an empty text, the same for every recipe; without ingredients, `matched` is 0
  * and `missing` counts every ingredient but the staples. Neither then sorts nor filters.
  */
-const searchOf = ({ userId, ingredientIds, text }: RecipeSearchCriteria) => {
+const searchOf = ({ userId, excludedAllergens, excludedIngredientIds, ingredientIds, maxDietRank, text }: RecipeSearchCriteria) => {
   const chosen = ingredientIds ?? []
-  const withChosen = queryBuilder.select({ recipeId: recipeIngredientTable.recipeId }).from(recipeIngredientTable)
-    .where(queryCondition(and(ingredientsOfRecipe, eqAny(recipeIngredientTable.ingredientId, chosen))))
   const condition = and(
     isNull(recipeTable.deletedAt),
     text === undefined ? undefined : textMatchOf(text),
-    ingredientIds === undefined ? undefined : exists(withChosen),
+    ingredientIds === undefined ? undefined : exists(linesWith(chosen)),
+    maxDietRank === undefined ? undefined : notExists(unsuitedLinesOf(maxDietRank)),
+    excludedAllergens === undefined ? undefined : notExists(allergenLinesOf(excludedAllergens)),
+    excludedIngredientIds === undefined ? undefined : notExists(linesWith(excludedIngredientIds)),
   )
 
   return {
@@ -124,7 +155,8 @@ class RecipeSearchRepository {
 
   /*
    * Live recipes whose title resembles `text` or whose title or description contains it, case and accents ignored,
-   * and that have at least one of `ingredientIds`, after `after`, which has the position of a row of the same `sort`:
+   * that have at least one of `ingredientIds` and that none of the exclusions leaves out, after `after`, which has the
+   * position of a row of the same `sort`:
    * - RELEVANCE: by decreasing number of `ingredientIds` in the recipe, then by increasing number of missing ones,
    *   then by decreasing word similarity of `text` in the title, then by title;
    * - DURATION: by increasing preparation and cooking duration;
