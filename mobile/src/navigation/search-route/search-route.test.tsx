@@ -1,5 +1,7 @@
-import { describe, expect, it, vi } from 'vitest'
+import { clearLastNotificationResponse, useLastNotificationResponse } from 'expo-notifications'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
 
+import { notificationResponse } from '@/reminders/notification-response-stub'
 import { client } from '@/services/api/gen/.kubb/client'
 import { fireEvent, screen, waitFor } from '@/test-utilities'
 
@@ -241,5 +243,26 @@ describe('SearchRoute', () => {
     await waitFor(() => {
       expect(screen.queryByText('Spaghetti carbonara')).toBeNull()
     })
+  })
+
+  it('should search the ingredients of a touched expiry reminder, without the keyboard', async () => {
+    expect.hasAssertions()
+
+    const fetchStub = stubApi()
+
+    vi.mocked(useLastNotificationResponse).mockReturnValue(notificationResponse({
+      payload: { ingredients: [{ ingredientId: CREAM_ID, name: 'Crème fraîche' }, { ingredientId: BUTTER_ID, name: 'Beurre' }] },
+    }))
+    onTestFinished(() => {
+      vi.mocked(useLastNotificationResponse).mockReturnValue(null)
+    })
+
+    await renderNavigator({ initialState: tabState('home') })
+
+    await expect(screen.findByText('Spaghetti carbonara')).resolves.toBeOnTheScreen()
+    expect(searchesOf(fetchStub)).toStrictEqual([{ ingredientIds: [CREAM_ID, BUTTER_ID], sort: 'RELEVANCE' }])
+    expect(screen.getByLabelText('Retirer Beurre')).toBeOnTheScreen()
+    expect(screen.getByPlaceholderText('Recette, ingrédient, catégorie')).not.toHaveProp('autoFocus', true)
+    expect(clearLastNotificationResponse).toHaveBeenCalledExactlyOnceWith()
   })
 })

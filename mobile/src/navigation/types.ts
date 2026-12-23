@@ -14,8 +14,8 @@ type RecipesStackParameterList = {
   // `notice`: a message to show once, about what happened before coming back to the list.
   recipeList: { notice?: 'recipeDeleted'; } | undefined;
 
-  // `chooseIngredients`: opens « Cuisiner avec ce que j'ai » on arrival.
-  search: { chooseIngredients?: boolean; } | undefined;
+  // `chooseIngredients`: opens « Cuisiner avec ce que j'ai » on arrival; `ingredients`: searches with them on arrival.
+  search: { chooseIngredients?: boolean; ingredients?: SearchIngredient[]; } | undefined;
 }
 
 type RootStackParameterList = {
@@ -23,6 +23,11 @@ type RootStackParameterList = {
   // A new recipe without `recipeId`.
   recipeForm: { recipeId: string; } | undefined;
   tabs: NavigatorScreenParams<TabParameterList>;
+}
+
+type SearchIngredient = {
+  ingredientId: string;
+  name: string;
 }
 
 type TabParameterList = {
@@ -35,4 +40,4 @@ type TabParameterList = {
   shoppingList: undefined;
 }
 
-export type { HomeStackParameterList, RecipesStackParameterList, RootStackParameterList, TabParameterList }
+export type { HomeStackParameterList, RecipesStackParameterList, RootStackParameterList, SearchIngredient, TabParameterList }

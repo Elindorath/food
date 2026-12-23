@@ -1,10 +1,12 @@
 import { msg, select } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
-import { createContext, use, useMemo, useState } from 'react'
+import { createContext, use, useLayoutEffect, useMemo, useState } from 'react'
 
 import { DEFAULT_SERVINGS } from '@/components/recipe/recipe-form'
 import { deviceLocale, isLocale, measurementSystem } from '@/i18n'
 import { device } from '@/utils/device'
+
+import { readStoredSettings, storeSettings } from './stored-settings'
 
 import type { I18n, MessageDescriptor } from '@lingui/core'
 import type { ReactNode } from 'react'
@@ -167,24 +169,33 @@ const SettingsContext = createContext<SettingsContextValue | undefined>(undefine
 
 SettingsContext.displayName = 'SettingsContext'
 
-/** Keeps the settings in memory for the session; they are not stored, and only the language is applied. */
+/** Keeps the settings on the device; of the display settings, only the language is applied. */
 const SettingsProvider = ({ children }: { readonly children: ReactNode; }) => {
   const { i18n } = useLingui()
-  const [settings, setSettings] = useState(DEFAULT_SETTINGS)
+  const [settings, setSettings] = useState(() => {
+    return readStoredSettings(DEFAULT_SETTINGS)
+  })
+
+  // Before the first paint, so the screens never show in another language than the chosen one.
+  useLayoutEffect(() => {
+    const locale = localeOf(settings.language)
+
+    if (i18n.locale !== locale) {
+      i18n.activate(locale)
+    }
+  }, [i18n, settings.language])
+
   const value = useMemo(() => {
     return {
       settings,
       updateSettings: (patch: Partial<Settings>) => {
-        if (patch.language !== undefined) {
-          i18n.activate(localeOf(patch.language))
-        }
+        const next = { ...settings, ...patch }
 
-        setSettings((current) => {
-          return { ...current, ...patch }
-        })
+        storeSettings(next)
+        setSettings(next)
       },
     }
-  }, [i18n, settings])
+  }, [settings])
 
   return (
     <SettingsContext value={value}>

@@ -57,6 +57,7 @@ export default {
     'lingui',
     'longpress',
     'MMKV',
+    'Schedulable',
     'sonarjs',
     'unistyles',
     'worklets',

@@ -31,8 +31,7 @@ export const SearchRoute = ({ navigation, route }: SearchRouteProps) => {
   const insets = useSafeAreaInsets()
   const [query, setQuery] = useState('')
   const [sort, setSort] = useState<SearchSort>('RELEVANCE')
-  const [chosen, setChosen] = useState<ChosenIngredient[]>([])
-  const [isChoosing, setIsChoosing] = useChoosing(route.params)
+  const { chosen, isChoosing, setChosen, setIsChoosing } = useChoosing(route.params)
   const { hasBatches, items, units } = useStockToCookWith()
   const search = useRecipeSearch(query, sort, chosen.map(({ ingredientId }) => {
     return ingredientId
@@ -41,7 +40,7 @@ export const SearchRoute = ({ navigation, route }: SearchRouteProps) => {
   return (
     <>
       <SearchScreen
-        autoFocus={route.params?.chooseIngredients !== true}
+        autoFocus={route.params?.chooseIngredients !== true && route.params?.ingredients === undefined}
         filters={
           chosen.length === 0
             ? undefined
@@ -127,9 +126,13 @@ const chosenOf = (items: StockItem[], ingredientIds: string[]): ChosenIngredient
   })
 }
 
-/** Whether « Cuisiner avec ce que j'ai » is open; opened again each time the route asks for it. */
+/**
+ * Whether « Cuisiner avec ce que j'ai » is open, and the ingredients searched with. Each time the route asks, it opens
+ * again, or searches with the ingredients the route brings.
+ */
 const useChoosing = (parameters: SearchRouteProps['route']['params']) => {
   const [isChoosing, setIsChoosing] = useState(parameters?.chooseIngredients === true)
+  const [chosen, setChosen] = useState<ChosenIngredient[]>(parameters?.ingredients ?? [])
   const [seen, setSeen] = useState(parameters)
 
   if (parameters !== seen) {
@@ -138,9 +141,13 @@ const useChoosing = (parameters: SearchRouteProps['route']['params']) => {
     if (parameters?.chooseIngredients === true) {
       setIsChoosing(true)
     }
+
+    if (parameters?.ingredients !== undefined) {
+      setChosen(parameters.ingredients)
+    }
   }
 
-  return [isChoosing, setIsChoosing] as const
+  return { chosen, isChoosing, setChosen, setIsChoosing }
 }
 
 /** The stock and the units « Cuisiner avec ce que j'ai » lists; it is offered only with a batch in stock. */

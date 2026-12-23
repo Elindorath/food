@@ -3956,7 +3956,6 @@ n'utilisait ces tables ; l'application gardait le stock en mémoire.
 | Sujet                          | Déclencheur                                                        |
 | ------------------------------ | ------------------------------------------------------------------ |
 | Emplacements propres à l'utilisateur (`storage_location`, ordre fractionnaire) | Des emplacements personnalisés dessinés. |
-| Rappels de péremption          | Le module de notifications de l'application.                       |
 | Écritures hors ligne du stock  | La file d'écritures hors ligne de l'application.                   |
 
 ### Alternatives écartées
@@ -4303,3 +4302,50 @@ courses ne connaissait que les repas et les ajouts à la main, et le planning ne
   repas des 31 jours à venir, besoins de recette dans Courses.
 - Une session de cuisine s'ouvre avec les portions choisies dans le détail et les garde : tant que des étapes sont
   cochées, le détail les affiche et ne les laisse pas changer.
+
+## Rappels de péremption
+
+Décidé le 2026-12-23.
+
+### Contexte
+
+Le Compte règle un rappel quotidien (heure, délai) et le Stock propose « Recevoir un rappel ? » au premier lot daté,
+mais rien n'était envoyé, et les réglages se perdaient au redémarrage de l'application.
+
+### Décision
+
+| Sujet           | Règle                                                                                          |
+| --------------- | ---------------------------------------------------------------------------------------------- |
+| Envoi           | Notifications locales, programmées par l'application : aucune API, aucun serveur de notifications. |
+| Contenu         | Chaque jour à l'heure réglée, un résumé des lots non basiques dont la date tombe dans le délai, comme « À consommer bientôt » : un lot revient chaque jour jusqu'à sa date. Rien les jours sans lot. |
+| Texte           | Titre « À consommer bientôt » ; jusqu'à trois noms, puis « X, y et N autres ». Les noms sont ceux du catalogue, au singulier. |
+| Horizon         | 30 jours, reprogrammés à chaque changement du stock, des réglages ou de l'autorisation, et au retour au premier plan. |
+| Autorisation    | Demandée par « Activer les rappels » du Stock ou par l'interrupteur du Compte, seulement si iOS ne l'a jamais demandée. Refusée : légende « Rappels désactivés » sous la date, Banner et lien vers les réglages dans le Compte. |
+| Question du Stock | Posée une fois : la réponse, « Activer » ou « Plus tard », est gardée sur l'appareil. |
+| Toucher         | Ouvre Search sur les ingrédients du rappel (20 au plus), sans clavier ; l'action « Ouvrir le stock » ouvre le Stock. Vaut aussi quand le toucher lance l'application. |
+| Réglages        | Tous les réglages du Compte sont gardés sur l'appareil (MMKV) ; un champ absent ou devenu invalide reprend sa valeur par défaut. |
+
+### Mise en œuvre
+
+- `expo-notifications`, sans notifications distantes (`enableRemoteNotifications: false`) ; canal Android
+  « Rappels ».
+- Le calcul (`expiryReminders`) est pur et testé ; la programmation remplace toutes les notifications de
+  l'application et ne repart pas si le plan n'a pas changé.
+
+### Alternatives écartées
+
+- **Notifications envoyées par le serveur** : demanderaient des jetons d'appareil et une tâche planifiée, pour
+  un contenu que l'application connaît déjà.
+- **Un rappel par lot, à sa date moins le délai** : plusieurs notifications le même jour pour un plein de courses.
+- **Réglages dans l'API** : ils ne servent qu'à l'appareil qui programme les rappels.
+
+### À différer
+
+| Sujet                               | Déclencheur                                                        |
+| ----------------------------------- | ------------------------------------------------------------------ |
+| Rappels au-delà de 30 jours sans ouvrir l'application | Une tâche de fond de l'application.                  |
+| Réglages partagés entre appareils   | Le compte utilisateur synchronisé.                                 |
+
+### Conséquences
+
+- Vérifié dans le simulateur iOS ; Android n'est pas vérifié.

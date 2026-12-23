@@ -2,15 +2,17 @@ import { useLingui } from '@lingui/react/macro'
 import { createNativeStackNavigator } from '@react-navigation/native-stack'
 
 import { languageOptions, themeOptions, unitSystemOptions, useSettings } from '@/account/settings'
+import { useReminderSettings } from '@/reminders/use-reminder-settings'
 import { AccountScreen } from '@/screens/account-screen/account-screen'
 import { FoodPreferencesScreen } from '@/screens/food-preferences-screen/food-preferences-screen'
 import { OptionScreen } from '@/screens/option-screen/option-screen'
-import { RemindersScreen } from '@/screens/reminders-screen/reminders-screen'
 
 import appConfig from '../../../app.json'
 
 import { HomeRoute } from '../home-route/home-route'
 import type { HomeStackParameterList } from '../types'
+
+import { RemindersRoute } from './reminders-route'
 
 import type { NativeStackScreenProps } from '@react-navigation/native-stack'
 
@@ -21,6 +23,7 @@ type HomeStackScreenProps<Route extends keyof HomeStackParameterList> = NativeSt
 /** Signed out until sign-in exists. */
 const AccountRoute = ({ navigation }: HomeStackScreenProps<'account'>) => {
   const { settings } = useSettings()
+  const { reminder } = useReminderSettings()
 
   return (
     <AccountScreen
@@ -54,7 +57,7 @@ const AccountRoute = ({ navigation }: HomeStackScreenProps<'account'>) => {
           navigation.navigate('unitSystem')
         }
       }
-      settings={settings}
+      settings={{ ...settings, reminder }}
       version={appConfig.expo.version}
     />
   )
@@ -115,26 +118,6 @@ const LanguageRoute = ({ navigation }: HomeStackScreenProps<'language'>) => {
   )
 }
 
-const RemindersRoute = ({ navigation }: HomeStackScreenProps<'reminders'>) => {
-  const { settings, updateSettings } = useSettings()
-
-  return (
-    <RemindersScreen
-      onBack={
-        () => {
-          navigation.goBack()
-        }
-      }
-      onChange={
-        (reminder) => {
-          updateSettings({ reminder })
-        }
-      }
-      value={settings.reminder}
-    />
-  )
-}
-
 const ThemeRoute = ({ navigation }: HomeStackScreenProps<'theme'>) => {
   const { settings, updateSettings } = useSettings()
   const { i18n, t } = useLingui()
@@ -183,4 +166,4 @@ const UnitSystemRoute = ({ navigation }: HomeStackScreenProps<'unitSystem'>) => 
   )
 }
 
-export { AccountRoute, FoodPreferencesRoute, HomeNavigator, LanguageRoute, RemindersRoute, ThemeRoute, UnitSystemRoute }
+export { AccountRoute, FoodPreferencesRoute, HomeNavigator, LanguageRoute, ThemeRoute, UnitSystemRoute }
