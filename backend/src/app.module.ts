@@ -12,6 +12,7 @@ import { GLOBAL_PROVIDERS } from './global-providers.ts'
 import { IngredientsModule } from './ingredients/ingredients.module.ts'
 import { getLoggerParameters } from './logger/logger-parameters.ts'
 import { MealPlanModule } from './meal-plan/meal-plan.module.ts'
+import { PhotosModule } from './photos/photos.module.ts'
 import { RecentSearchesModule } from './recent-searches/recent-searches.module.ts'
 import { RecipesModule } from './recipes/recipes.module.ts'
 import { RecipeIdeasModule } from './recipe-ideas/recipe-ideas.module.ts'
@@ -43,6 +44,7 @@ const loggerParameters = getLoggerParameters(getLogConfig())
     IngredientsModule,
     LoggerModule.forRoot(loggerParameters),
     MealPlanModule,
+    PhotosModule,
     RecentSearchesModule,
     RecipeIdeasModule,
     RecipeRatingsModule,

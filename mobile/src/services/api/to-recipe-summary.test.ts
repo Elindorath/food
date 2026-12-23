@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
+import { API_BASE_URL } from '@/utils/constants'
+
 import { toRecipeSummary } from './to-recipe-summary'
 
 import type { RecipeSummary } from './gen/types/RecipeSummary'
@@ -9,7 +11,7 @@ const recipe: RecipeSummary = {
   cookDuration: 'PT1H',
   difficulty: 2,
   dishTypeCode: 'MAIN',
-  photoUrl: 'https://example.com/tarte.jpg',
+  photoUrl: '/photos/p1?size=small',
   prepDuration: 'PT20M',
   ratingAverage: 4.5,
   ratingCount: 2,
@@ -22,7 +24,7 @@ describe(toRecipeSummary, () => {
       id: recipe.id,
       cookingTime: 60,
       difficulty: 2,
-      imageUrl: 'https://example.com/tarte.jpg',
+      imageUrl: `${API_BASE_URL}/photos/p1?size=small`,
       preparationTime: 20,
       rating: 4.5,
       title: 'Tarte aux poireaux',

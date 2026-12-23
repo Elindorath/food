@@ -4,6 +4,7 @@ import type { SessionPrincipal } from '../auth/sessions.ts'
 import { isAlreadyApplied } from '../concurrency/merge-patch.ts'
 import type { Json } from '../concurrency/merge-patch.ts'
 import { Transactions } from '../database/transactions.ts'
+import { photoUrlOf } from '../photos/photo-url.ts'
 import { MAX_VALIDATION_ERRORS, ProblemException } from '../problems/problem.ts'
 import type { ValidationError } from '../problems/problem.ts'
 
@@ -16,10 +17,14 @@ import type { CreateRecipe, Recipe, RecipePatch } from './recipe-schema.ts'
 
 type RecipeDocument = NonNullable<AsyncReturnType<RecipesRepository['findDocument']>>
 
+// What a new recipe, or the patch of `recipeId`, refers to.
+type References = Pick<CreateRecipe, 'ingredients' | 'photoId'> & { dishTypeCode: string | undefined; recipeId: string | undefined; }
+
 const toRecipe = ({ ingredients, recipe, steps }: RecipeDocument): Recipe => {
   return {
     authorId: recipe.createdByUserId,
     id: recipe.id,
+    photoId: recipe.photoId,
     cookDuration: recipe.cookDuration.toString(),
     description: recipe.description,
     difficulty: recipe.difficulty,
@@ -27,7 +32,7 @@ const toRecipe = ({ ingredients, recipe, steps }: RecipeDocument): Recipe => {
     ingredients: ingredients.map((line) => {
       return { ingredientId: line.ingredientId, quantity: line.quantity.toNumber(), unitCode: line.unitCode }
     }),
-    photoUrl: recipe.photoUrl,
+    photoUrl: photoUrlOf(recipe.photoId, 'large'),
     prepDuration: recipe.prepDuration.toString(),
     servings: recipe.servings,
     steps: steps.map((step) => {
@@ -45,6 +50,7 @@ const orNoDuration = (duration: Temporal.Duration | null | undefined) => {
 // The members `patch` sets, as `toRecipe` gives them, for `isAlreadyApplied`.
 const toRecipeMembers = (patch: RecipePatch) => {
   const members: { [name: string]: Json | undefined; } = {
+    photoId: patch.photoId,
     cookDuration: orNoDuration(patch.cookDuration)?.toString(),
     description: patch.description,
     difficulty: patch.difficulty,
@@ -95,10 +101,11 @@ class RecipesService {
   }
 
   // Writes `patch` over the recipe read at `version`. A reference the patch leaves out is kept, even retired since.
-  private async applyPatch(id: string, version: number, patch: RecipePatch) {
-    await this.rejectUnusableReferences({ dishTypeCode: patch.dishTypeCode, ingredients: patch.ingredients ?? [] })
+  private async applyPatch(principal: SessionPrincipal, { id, photoId, version }: RecipeDocument['recipe'], patch: RecipePatch) {
+    await this.rejectUnusableReferences(principal, { photoId: patch.photoId, recipeId: id, dishTypeCode: patch.dishTypeCode, ingredients: patch.ingredients ?? [] })
 
     const nextVersion = await this.recipesRepository.updateRoot(id, version, {
+      photoId: patch.photoId,
       cookDuration: orNoDuration(patch.cookDuration),
       description: patch.description,
       difficulty: patch.difficulty,
@@ -114,6 +121,10 @@ class RecipesService {
     }
 
     await this.recipesRepository.replaceComponents(id, patch)
+
+    if (photoId !== null && patch.photoId !== undefined && patch.photoId !== photoId) {
+      await this.recipesRepository.deletePhoto(photoId)
+    }
 
     return { recipe: toRecipe(await this.findLiveDocument(id)), version: nextVersion }
   }
@@ -140,8 +151,8 @@ class RecipesService {
     return { recipe: toRecipe(document), version: document.recipe.version }
   }
 
-  // `dishTypeCode` left out is not checked.
-  private async rejectUnusableReferences({ dishTypeCode, ingredients }: Pick<CreateRecipe, 'ingredients'> & { dishTypeCode: string | undefined; }) {
+  // `dishTypeCode` and `photoId` left out are not checked.
+  private async rejectUnusableReferences(principal: SessionPrincipal, { photoId, recipeId, dishTypeCode, ingredients }: References) {
     const usable = await this.recipesRepository.findUsableReferences({
       dishTypeCodes: dishTypeCode === undefined ? [] : [dishTypeCode],
       ingredientIds: ingredients.map((line) => {
@@ -152,6 +163,7 @@ class RecipesService {
       }),
     })
     const isUnknownDishType = dishTypeCode !== undefined && !usable.dishTypeCodes.has(dishTypeCode)
+    const isUsablePhoto = photoId === undefined || photoId === null || await this.recipesRepository.isUsablePhoto(photoId, { recipeId, userId: principal.userId })
     const errors: ValidationError[] = [
       ...ingredients.flatMap((line, index) => {
         return [
@@ -160,6 +172,7 @@ class RecipesService {
         ]
       }),
       ...(isUnknownDishType ? [{ detail: 'Unknown dish type', pointer: '/dishTypeCode' }] : []),
+      ...(isUsablePhoto ? [] : [{ detail: 'Not a photo the author sent for this recipe', pointer: '/photoId' }]),
     ]
 
     if (errors.length > 0) {
@@ -170,9 +183,16 @@ class RecipesService {
   // Creates the recipe, or returns it as it is now when the same author sends its `id` again.
   public async create(principal: SessionPrincipal, input: CreateRecipe) {
     return this.transactions.write(principal, async () => {
+      if (input.id !== undefined && await this.recipesRepository.findDocument(input.id) !== undefined) {
+        return { created: false, ...(await this.findOwnDocument(principal, input.id)) }
+      }
+
+      await this.rejectUnusableReferences(principal, { ...input, recipeId: input.id })
+
       const insertedId = await this.recipesRepository.insertIfAbsent({
         createdByUserId: principal.userId,
         id: input.id,
+        photoId: input.photoId,
         cookDuration: input.cookDuration ?? undefined,
         description: input.description,
         difficulty: input.difficulty,
@@ -182,18 +202,18 @@ class RecipesService {
         title: input.title,
       })
 
+      // A recipe took the id since it was looked up.
       if (insertedId === undefined) {
         return { created: false, ...(await this.findOwnDocument(principal, input.id)) }
       }
 
-      await this.rejectUnusableReferences(input)
       await this.recipesRepository.insertComponents(insertedId, input)
 
       return { created: true, ...(await this.findOwnDocument(principal, insertedId)) }
     })
   }
 
-  // Only its author deletes a recipe. Deleting it again succeeds.
+  // Only its author deletes a recipe, and its photo with it. Deleting it again succeeds.
   public async delete(principal: SessionPrincipal, id: string) {
     await this.transactions.write(principal, async () => {
       const document = await this.recipesRepository.findDocument(id)
@@ -204,6 +224,10 @@ class RecipesService {
 
       requireAuthor(principal, document.recipe)
       await this.recipesRepository.markDeleted(id)
+
+      if (document.recipe.photoId !== null) {
+        await this.recipesRepository.deletePhoto(document.recipe.photoId)
+      }
     })
   }
 
@@ -237,7 +261,7 @@ class RecipesService {
         throw preconditionFailed()
       }
 
-      return this.applyPatch(id, version, patch)
+      return this.applyPatch(principal, document.recipe, patch)
     })
   }
 

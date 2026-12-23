@@ -4,10 +4,11 @@ import type { RecipeFormData } from '@/components/recipe/recipe-form'
 
 import type { CreateRecipe } from './gen/types/CreateRecipe'
 
-/** The body of `POST /recipes` for the form's formData. The API takes no photo and only existing ingredients. */
+/** The body of `POST /recipes` for the form's formData, whose photo was sent before. The API takes only existing ingredients. */
 export function toCreateRecipe(formData: RecipeFormData, id: string): CreateRecipe {
   return {
     id,
+    photoId: formData.photo?.id,
     cookDuration: minutesToIsoDuration(formData.cookingTime),
     description: formData.description,
     difficulty: formData.difficulty,

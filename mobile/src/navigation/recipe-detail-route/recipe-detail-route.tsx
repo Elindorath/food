@@ -22,7 +22,7 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack'
 export const RecipeDetailRoute = ({ navigation, route }: NativeStackScreenProps<RootStackParameterList, 'recipeDetail'>) => {
   const { t } = useLingui()
   const { detail, failedQueries, isAuthor, isNotFound, versioned } = useRecipeDetail(route.params.recipeId)
-  const photoStatusBar = usePhotoStatusBar(navigation)
+  const photoStatusBar = usePhotoStatusBar(navigation, detail?.imageUrl)
   const recipeDeletion = useRecipeDeletion(route.params.recipeId, () => {
     navigation.popTo('tabs', { params: { params: { notice: 'recipeDeleted' }, screen: 'recipeList' }, screen: 'recipes' })
   })

@@ -4,6 +4,7 @@
 */
 
 export type RecipePatch = {
+  photoId?: string | null;
   cookDuration?: string | null;
   description?: string | null;
   /**

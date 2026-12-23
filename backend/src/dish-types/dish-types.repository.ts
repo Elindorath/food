@@ -22,8 +22,8 @@ class DishTypesRepository {
 
     return this.drizzleService.database
       .select({
+        photoId: dishTypeTable.photoId,
         code: dishTypeTable.code,
-        imageUrl: dishTypeTable.imageUrl,
         label: dishTypeTable.label,
         rank: dishTypeTable.rank,
       })

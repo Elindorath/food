@@ -52,6 +52,7 @@ export default {
     'TSES',
     // Libraries, and their names
     'autodocs',
+    'libvips',
     'gorhom',
     'kubb',
     'lingui',

@@ -1,6 +1,6 @@
 {
-  "id": "c8d1567d-9c95-43b3-9f7b-20c800c1e435",
-  "prevId": "3c7844d1-f351-4b5b-bef9-d5994d64a288",
+  "id": "1895af61-19a4-4b6a-9606-048ef62d8537",
+  "prevId": "86af3cfd-752b-490f-8362-9146ba74df21",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -577,9 +577,9 @@
           "primaryKey": false,
           "notNull": true
         },
-        "image_url": {
-          "name": "image_url",
-          "type": "text",
+        "photo_id": {
+          "name": "photo_id",
+          "type": "uuid",
           "primaryKey": false,
           "notNull": false
         },
@@ -590,8 +590,38 @@
           "notNull": false
         }
       },
-      "indexes": {},
-      "foreignKeys": {},
+      "indexes": {
+        "ix_dish_type_photo_id": {
+          "name": "ix_dish_type_photo_id",
+          "columns": [
+            {
+              "expression": "photo_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "fk_dish_type_photo_id": {
+          "name": "fk_dish_type_photo_id",
+          "tableFrom": "dish_type",
+          "tableTo": "photo",
+          "columnsFrom": [
+            "photo_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
       "compositePrimaryKeys": {
         "pk_dish_type": {
           "name": "pk_dish_type",
@@ -1153,6 +1183,95 @@
       },
       "isRLSEnabled": false
     },
+    "public.photo": {
+      "name": "photo",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "uuidv7()"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "created_by_user_id": {
+          "name": "created_by_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "large": {
+          "name": "large",
+          "type": "bytea",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "small": {
+          "name": "small",
+          "type": "bytea",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "ix_photo_created_by_user_id": {
+          "name": "ix_photo_created_by_user_id",
+          "columns": [
+            {
+              "expression": "created_by_user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "fk_photo_created_by_user_id": {
+          "name": "fk_photo_created_by_user_id",
+          "tableFrom": "photo",
+          "tableTo": "user",
+          "columnsFrom": [
+            "created_by_user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "pk_photo": {
+          "name": "pk_photo",
+          "columns": [
+            "id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.recipe_cooking_method": {
       "name": "recipe_cooking_method",
       "schema": "",
@@ -1606,9 +1725,9 @@
           "primaryKey": false,
           "notNull": false
         },
-        "photo_url": {
-          "name": "photo_url",
-          "type": "text",
+        "photo_id": {
+          "name": "photo_id",
+          "type": "uuid",
           "primaryKey": false,
           "notNull": false
         },
@@ -1673,6 +1792,21 @@
           "columns": [
             {
               "expression": "dish_type_code",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "ix_recipe_photo_id": {
+          "name": "ix_recipe_photo_id",
+          "columns": [
+            {
+              "expression": "photo_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -1816,6 +1950,19 @@
             "code"
           ],
           "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "fk_recipe_photo_id": {
+          "name": "fk_recipe_photo_id",
+          "tableFrom": "recipe",
+          "tableTo": "photo",
+          "columnsFrom": [
+            "photo_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
           "onUpdate": "no action"
         }
       },

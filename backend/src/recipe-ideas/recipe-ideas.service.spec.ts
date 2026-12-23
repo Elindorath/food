@@ -13,11 +13,11 @@ const RECENT_HOURS = 336
 
 const row = {
   id: '019b0f7e-0000-7000-8000-0000000b0101',
+  photoId: null,
   averageRating: new Decimal('4.5'),
   cookDuration: Temporal.Duration.from({ minutes: 10 }),
   difficulty: 2,
   dishTypeCode: 'MAIN',
-  photoUrl: null,
   prepDuration: Temporal.Duration.from({ minutes: 15 }),
   ratingCount: 2,
   title: 'Tomato soup',

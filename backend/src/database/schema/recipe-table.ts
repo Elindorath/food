@@ -11,6 +11,7 @@ import { toTsvector } from 'drizzle-pg-dialect/to-tsvector/to-tsvector'
 import { buildTimestamp } from './column-helpers/build-timestamp.ts'
 import { withDefault } from './column-helpers/with-default.ts'
 import { dishTypeTable } from './dish-type-table.ts'
+import { photoTable } from './photo-table.ts'
 import { checkConstraint } from './table-kinds/check-constraint.ts'
 import { pgEntityTable } from './table-kinds/entity.ts'
 import { indexExpression } from './table-kinds/index-expression.ts'
@@ -35,7 +36,7 @@ const [recipeTable, recipeTriggers] = pgEntityTable(
     createdByUserId: uuid('created_by_user_id').notNull(),
     title: text('title').notNull(),
     description: text('description'),
-    photoUrl: text('photo_url'),
+    photoId: uuid('photo_id'),
     servings: integer('servings').notNull().default(1),
     prepDuration: withDefault(duration('prep_duration').notNull(), intervalLiteral(new Temporal.Duration())),
     cookDuration: withDefault(duration('cook_duration').notNull(), intervalLiteral(new Temporal.Duration())),
@@ -65,6 +66,7 @@ const [recipeTable, recipeTriggers] = pgEntityTable(
       return [
         { columns: [table.createdByUserId], onDelete: 'restrict', references: [userTable.id] },
         { columns: [table.dishTypeCode], onDelete: 'restrict', references: [dishTypeTable.code] },
+        { columns: [table.photoId], onDelete: 'set null', references: [photoTable.id] },
       ]
     },
   },

@@ -40,6 +40,10 @@ COMMENT ON TABLE "ingredient_unit" IS 'kind:component';
 COMMENT ON TABLE "meal_plan_entry" IS 'kind:entity';
 --> statement-breakpoint
 
+-- "photo"
+COMMENT ON TABLE "photo" IS 'kind:entity';
+--> statement-breakpoint
+
 -- "recipe_cooking_method"
 COMMENT ON TABLE "recipe_cooking_method" IS 'kind:component';
 --> statement-breakpoint

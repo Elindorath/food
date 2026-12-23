@@ -32,8 +32,8 @@ type RecipeFormScreenProps = {
   readonly onCreateIngredient?: NonNullable<RecipeFormFieldsProps['onCreateIngredient']>;
   readonly onIngredientQueryChange?: (query: string) => void;
 
-  /** Resolves with the picked photo, or undefined when cancelled. Without it, the form has no photo. */
-  readonly onPickPhoto?: () => Promise<string | undefined>;
+  /** Asks for a photo to put in the form. Without it, the form has no photo. */
+  readonly onPickPhoto?: NonNullable<RecipeFormFieldsProps['onPickPhoto']>;
   readonly onSubmit?: (formData: RecipeFormData) => void;
 
   /** Why the last submit failed, shown until the fields have errors to fix. */

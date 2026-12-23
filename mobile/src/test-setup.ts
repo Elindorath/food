@@ -8,6 +8,10 @@ import { messages } from './locales/fr/messages.po'
 import { forgetNotificationPermission } from './reminders/notification-permission'
 import { storage } from './utils/storage'
 
+import type { File as DeviceFileClass } from 'expo-file-system'
+import type { ImageManipulator, SaveFormat } from 'expo-image-manipulator'
+import type { getCameraPermissionsAsync, launchCameraAsync, launchImageLibraryAsync, requestCameraPermissionsAsync } from 'expo-image-picker'
+
 // Tests run on the polyfill, as the app does on Hermes, rather than on Node's own Temporal.
 installImplementation()
 
@@ -118,6 +122,75 @@ vi.mock(import('expo-notifications'), async (importOriginal) => {
     }),
   }
 })
+
+// Native module: the camera is allowed, and both pickers are cancelled.
+vi.mock(import('expo-image-picker'), async () => {
+  const { PermissionStatus: Status } = await import('expo')
+  const granted = { canAskAgain: true, expires: 'never', granted: true, status: Status.GRANTED } as const
+  const cancelled = { assets: null, canceled: true } as const
+
+  return {
+    getCameraPermissionsAsync: vi.fn<typeof getCameraPermissionsAsync>(async () => {
+      return granted
+    }),
+    launchCameraAsync: vi.fn<typeof launchCameraAsync>(async () => {
+      return cancelled
+    }),
+    launchImageLibraryAsync: vi.fn<typeof launchImageLibraryAsync>(async () => {
+      return cancelled
+    }),
+    requestCameraPermissionsAsync: vi.fn<typeof requestCameraPermissionsAsync>(async () => {
+      return granted
+    }),
+  }
+})
+
+/* eslint-disable @typescript-eslint/naming-convention, @typescript-eslint/no-unsafe-type-assertion -- The modules name these exports; the app only calls these members */
+// Native module: the image saved is named after its source.
+vi.mock(import('expo-image-manipulator'), () => {
+  const manipulate = vi.fn<(uri: string) => unknown>((uri) => {
+    return {
+      renderAsync: async () => {
+        return {
+          saveAsync: async () => {
+            return { uri: `${uri}.jpg` }
+          },
+        }
+      },
+    }
+  })
+
+  return {
+    ImageManipulator: { manipulate } as unknown as typeof ImageManipulator,
+    SaveFormat: { JPEG: 'jpeg' } as unknown as typeof SaveFormat,
+  }
+})
+
+// Native module: a file holds its own address, and one named « missing » cannot be read.
+vi.mock(import('expo-file-system'), () => {
+  class DeviceFile {
+
+    private readonly uri: string
+
+    public constructor(uri: string) {
+      this.uri = uri
+    }
+
+    public async bytes() {
+      if (this.uri.includes('missing')) {
+        throw new Error('No such file')
+      }
+
+      const encoder = new TextEncoder()
+
+      return encoder.encode(this.uri)
+    }
+
+  }
+
+  return { File: DeviceFile as unknown as typeof DeviceFileClass }
+})
+/* eslint-enable @typescript-eslint/naming-convention, @typescript-eslint/no-unsafe-type-assertion */
 
 // Each test starts online on a fresh install: nothing stored on the device, the notification permission not read yet.
 // eslint-disable-next-line vitest/no-hooks, vitest/require-top-level-describe -- A setup file's hook runs before each test of every file

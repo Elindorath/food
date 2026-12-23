@@ -8,6 +8,7 @@ export type CreateRecipe = {
    * Format: `uuid`
    */
   id?: string;
+  photoId?: string | null;
   cookDuration?: string | null;
   description?: string | null;
   /**

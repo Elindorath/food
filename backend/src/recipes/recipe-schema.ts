@@ -69,6 +69,8 @@ const titleSchema = z.string().trim()
 
 const createRecipeSchema = z.strictObject({
   id: clientIdSchema.optional(),
+  // A photo the author sent, on no other recipe.
+  photoId: z.uuid().nullish(),
   cookDuration: durationSchema.nullish(),
   // An empty description is no description.
   description: descriptionSchema.nullish().transform((value) => {
@@ -85,6 +87,8 @@ const createRecipeSchema = z.strictObject({
 
 // JSON Merge Patch of a recipe: a member left out is kept, `null` clears it, a list replaces the whole list.
 const recipePatchSchema = z.strictObject({
+  // `null`: no photo. The photo replaced or removed is deleted.
+  photoId: z.uuid().nullable(),
   // `null`: no duration, `PT0S`.
   cookDuration: durationSchema.nullable(),
   // `null` or empty: no description.
@@ -110,11 +114,13 @@ const recipeSchema = z.object({
   // Only the author changes or deletes the recipe.
   authorId: z.uuid(),
   id: z.uuid(),
+  photoId: z.uuid().nullable(),
   cookDuration: z.iso.duration(),
   description: z.string().nullable(),
   difficulty: difficultySchema,
   dishTypeCode: z.string(),
   ingredients: z.array(recipeIngredientSchema),
+  // Relative to the API, in the large size.
   photoUrl: z.string().nullable(),
   prepDuration: z.iso.duration(),
   servings: z.int().min(1),

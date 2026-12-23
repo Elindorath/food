@@ -1,5 +1,7 @@
 import { isoDurationToMinutes } from '@/utils/durations'
 
+import { toImageUrl } from './to-image-url'
+
 import type { RecipeFormData } from '@/components/recipe/recipe-form'
 
 import type { Recipe } from './gen/types/Recipe'
@@ -14,6 +16,7 @@ export function toRecipeFormData(recipe: Recipe, ingredientNames: ReadonlyMap<st
     ingredients: recipe.ingredients.map(({ ingredientId, quantity, unitCode }) => {
       return { ingredientId, name: ingredientNames.get(ingredientId) ?? '', quantity, unitCode, unitCodes: ingredientUnits?.get(ingredientId) }
     }),
+    photo: toPhoto(recipe),
     preparationTime: minutesOf(recipe.prepDuration),
     servings: recipe.servings,
     steps: recipe.steps.map(({ duration, instruction }) => {
@@ -28,4 +31,10 @@ const minutesOf = (duration: string) => {
   const minutes = isoDurationToMinutes(duration)
 
   return minutes === 0 ? undefined : minutes
+}
+
+const toPhoto = ({ photoId, photoUrl }: Recipe) => {
+  const uri = toImageUrl(photoUrl)
+
+  return (photoId === null || uri === undefined) ? undefined : { id: photoId, uri }
 }

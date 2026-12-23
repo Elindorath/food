@@ -15,7 +15,12 @@ import type { ImageProps } from './image.types'
 
 type LoadState = 'error' | 'loaded' | 'loading'
 
-export const Image = ({
+/** Another source starts over: whether the previous picture showed or failed says nothing of it. */
+export const Image = (props: ImageProps) => {
+  return <SourceImage {...props} key={JSON.stringify(props.source)} />
+}
+
+const SourceImage = ({
   testID,
   accessibilityLabel,
   onLoad,

@@ -6,6 +6,7 @@ import { createApiApp } from '../testing/create-api-app.ts'
 
 import { currentPrincipal } from './current-principal.ts'
 import { DevelopmentSessionGuard } from './development-session.guard.ts'
+import { publicRoute } from './public-route.ts'
 
 import type { SessionPrincipal } from './sessions.ts'
 
@@ -22,6 +23,12 @@ class PrincipalController {
   @Get()
   public read(@currentPrincipal() principal: SessionPrincipal) {
     return { principal }
+  }
+
+  @Get('public')
+  @publicRoute()
+  public readPublic() {
+    return { isPublic: true }
   }
 
 }
@@ -48,6 +55,18 @@ describe(DevelopmentSessionGuard, () => {
     expect(response.headers['www-authenticate']).toBe('Bearer')
     expect(response.headers['content-type']).toBe('application/problem+json; charset=utf-8')
     expect(response.json()).toMatchObject({ code: 'authentication-required', status: 401 })
+
+    await app.close()
+  })
+
+  it('should let a public route through without a session', async () => {
+    expect.assertions(2)
+
+    const app = await createApp(undefined)
+    const response = await app.inject({ method: 'GET', url: '/principal/public' })
+
+    expect(response.statusCode).toBe(200)
+    expect(response.json()).toStrictEqual({ isPublic: true })
 
     await app.close()
   })

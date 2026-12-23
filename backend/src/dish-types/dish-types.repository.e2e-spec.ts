@@ -1,17 +1,22 @@
+import { Buffer } from 'node:buffer'
+
 import { insertValues } from 'drizzle-pg-dialect/row-values/row-values'
 import { describe, expect } from 'vitest'
 
 import type { DrizzleService } from '../database/drizzle.service.ts'
 import { dishTypeTable } from '../database/schema/dish-type-table.ts'
+import { photoTable } from '../database/schema/photo-table.ts'
 import { it } from '../testing/database-test.ts'
 
 import { DishTypesRepository } from './dish-types.repository.ts'
 
-const STARTER = { code: 'STARTER', imageUrl: null, label: 'Starter', rank: 10 } as const
-const MAIN = { code: 'MAIN', imageUrl: 'https://example.com/main.jpg', label: 'Main', rank: 20 } as const
-const SIDE = { code: 'SIDE', imageUrl: null, label: 'Side', rank: 15 } as const
+const PHOTO_ID = '019b0f7e-0000-7000-8000-0000000d0061'
+const STARTER = { photoId: null, code: 'STARTER', label: 'Starter', rank: 10 } as const
+const MAIN = { photoId: PHOTO_ID, code: 'MAIN', label: 'Main', rank: 20 } as const
+const SIDE = { photoId: null, code: 'SIDE', label: 'Side', rank: 15 } as const
 
 const insertDishTypes = async (drizzleService: DrizzleService) => {
+  await drizzleService.database.insert(photoTable).values(insertValues(photoTable, [{ id: PHOTO_ID, large: Buffer.from('large'), small: Buffer.from('small') }]))
   await drizzleService.database.insert(dishTypeTable).values(insertValues(dishTypeTable, [
     MAIN,
     STARTER,

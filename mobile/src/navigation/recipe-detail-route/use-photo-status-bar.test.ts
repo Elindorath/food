@@ -11,7 +11,7 @@ describe(usePhotoStatusBar, () => {
 
     const setOptions = vi.fn<(options: object) => void>()
     const { result } = await renderHook(() => {
-      return usePhotoStatusBar({ setOptions })
+      return usePhotoStatusBar({ setOptions }, 'https://api.test/photos/1')
     })
 
     expect(setOptions).toHaveBeenLastCalledWith({ statusBarStyle: 'dark' })
@@ -33,5 +33,25 @@ describe(usePhotoStatusBar, () => {
     })
 
     expect(setOptions).toHaveBeenLastCalledWith({ statusBarStyle: 'light' })
+  })
+
+  it('should be that of the theme again once the photo is removed', async () => {
+    expect.assertions(2)
+
+    const setOptions = vi.fn<(options: object) => void>()
+    const withPhoto: { photoUrl: string | undefined; } = { photoUrl: 'https://api.test/photos/1' }
+    const { rerender, result } = await renderHook(({ photoUrl }: { photoUrl: string | undefined; }) => {
+      return usePhotoStatusBar({ setOptions }, photoUrl)
+    }, { initialProps: withPhoto })
+
+    await act(() => {
+      result.current.onPhotoLoad()
+    })
+
+    expect(setOptions).toHaveBeenLastCalledWith({ statusBarStyle: 'light' })
+
+    await rerender({ photoUrl: undefined })
+
+    expect(setOptions).toHaveBeenLastCalledWith({ statusBarStyle: 'dark' })
   })
 })

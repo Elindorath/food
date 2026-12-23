@@ -3,6 +3,7 @@ import * as z from 'zod'
 
 import { PageCursors } from '../common/api/page-cursors.ts'
 import type { paginationSchema } from '../common/zod/pagination-schema.ts'
+import { photoUrlOf } from '../photos/photo-url.ts'
 
 import { DishTypesRepository } from './dish-types.repository.ts'
 
@@ -24,9 +25,16 @@ class DishTypesService {
     const position = this.pageCursors.read(cursor, positionSchema)
     const rows = await this.dishTypesRepository.findPage({ afterRank: position?.lastRank, limit: limit + 1 })
 
-    return this.pageCursors.page(rows, limit, (row) => {
+    const { items, nextCursor } = this.pageCursors.page(rows, limit, (row) => {
       return { lastRank: row.rank }
     })
+
+    return {
+      items: items.map(({ photoId, code, label, rank }) => {
+        return { code, imageUrl: photoUrlOf(photoId, 'small'), label, rank }
+      }),
+      nextCursor,
+    }
   }
 
 }

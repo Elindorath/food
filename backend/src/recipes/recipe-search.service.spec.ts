@@ -18,13 +18,13 @@ const PRINCIPAL = { sessionId: 'session', userId: '019b0f7e-0000-7000-8000-00000
 const PASTA = JSON.stringify({ q: 'pasta' })
 const row = {
   id: ID,
+  photoId: null,
   averageRating: new Decimal('4.5'),
   cookDuration: Temporal.Duration.from({ minutes: 10 }),
   difficulty: 2,
   dishTypeCode: 'MAIN',
   matched: 1,
   missing: 3,
-  photoUrl: null,
   prepDuration: Temporal.Duration.from({ minutes: 15 }),
   ratingCount: 2,
   score: 0.8333333,

@@ -20,5 +20,7 @@ drizzle-pg-dialect/src/**/*.spec.ts
 !drizzle-pg-extended/src/**/*.ts
 drizzle-pg-extended/src/**/*.spec.ts
 
+!eslint-plugin-drizzle-pg-dialect/package.json
+!eslint-plugin-drizzle-pg-extended/package.json
 !design-system/package.json
 !mobile/package.json

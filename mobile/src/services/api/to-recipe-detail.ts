@@ -1,6 +1,8 @@
 import { formatUnit } from '@/components/recipe/recipe-form'
 import { isoDurationToMinutes } from '@/utils/durations'
 
+import { toImageUrl } from './to-image-url'
+
 import type { UnitOption } from '@/components/recipe/recipe-form'
 import type { RecipeDetailScreenProps } from '@/screens/recipe-detail-screen/recipe-detail-screen'
 
@@ -41,7 +43,7 @@ export function toRecipeDetail(recipe: Recipe, { dishTypes, ingredientNames, uni
     dishType: dishTypes.find(({ code }) => {
       return code === recipe.dishTypeCode
     })?.label,
-    imageUrl: recipe.photoUrl ?? undefined,
+    imageUrl: toImageUrl(recipe.photoUrl),
     ingredients: recipe.ingredients.map(({ ingredientId, quantity, unitCode }) => {
       return {
         ingredientId,

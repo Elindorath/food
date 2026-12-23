@@ -71,7 +71,7 @@
         "code": null,
         "label": null,
         "rank": null,
-        "image_url": null,
+        "photo_id": null,
         "retired_at": null
       }
     },
@@ -129,6 +129,18 @@
         "deleted_at": null
       }
     },
+    "photo": {
+      "table": "photo",
+      "comment": "kind:entity",
+      "columns": {
+        "id": null,
+        "created_at": null,
+        "updated_at": null,
+        "created_by_user_id": null,
+        "large": null,
+        "small": null
+      }
+    },
     "recipe_cooking_method": {
       "table": "recipe_cooking_method",
       "comment": "kind:component",
@@ -182,7 +194,7 @@
         "created_by_user_id": null,
         "title": null,
         "description": null,
-        "photo_url": null,
+        "photo_id": null,
         "servings": null,
         "prep_duration": null,
         "cook_duration": null,
