@@ -1,6 +1,7 @@
 import { vi } from 'vitest'
 
 import { client } from '@/services/api/gen/.kubb/client'
+import { apiUnits } from '@/services/api/units-stub'
 
 type Handler = (request: Request) => Promise<Response> | Response
 
@@ -60,7 +61,7 @@ const stubApi = (handlers: { [route: string]: Handler; } = {}) => {
       })
     },
     'GET /units': () => {
-      return Response.json({ items: [{ abbreviation: '', code: 'piece', dimension: 'COUNT', label: 'pièce' }], nextCursor: null })
+      return Response.json({ items: apiUnits, nextCursor: null })
     },
     ...handlers,
   }))

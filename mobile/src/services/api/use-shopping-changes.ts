@@ -7,7 +7,7 @@ import { generateId } from './generate-id'
 import { shoppingChangeOptions } from './shopping-queue'
 
 import type { ShoppingItem } from '@/components/shopping/shopping'
-import type { ShoppingItemChange } from '@/components/shopping/shopping-item-sheet'
+import type { ShoppingItemChange } from '@/components/shopping/shopping-item-draft'
 import type { StockLocation } from '@/components/stock/stock'
 
 import type { Ingredient } from './gen/types/Ingredient'

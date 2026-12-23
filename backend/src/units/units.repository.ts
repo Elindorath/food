@@ -26,6 +26,8 @@ class UnitsRepository {
         code: unitTable.code,
         dimension: unitTable.dimension,
         label: unitTable.label,
+        system: unitTable.system,
+        toBase: unitTable.toBase,
       })
       .from(unitTable)
       .where(queryCondition(and(notRetired, afterPosition)))

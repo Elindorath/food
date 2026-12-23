@@ -2,6 +2,7 @@ import { i18n } from '@lingui/core'
 import { describe, expect, it } from 'vitest'
 
 import { missingItems, toIngredientStock } from './to-ingredient-stock'
+import { unitsIn } from './units-stub'
 
 import type { RecipeStockItem } from './gen/types/RecipeStockItem'
 
@@ -30,6 +31,10 @@ describe('to-ingredient-stock', () => {
 
     it('should round the lack up as the quantities are rounded', () => {
       expect(toIngredientStock(i18n, flour({ inStock: 125, missing: 62.5, needed: 187.5 }), units)?.caption).toBe('Manque 65 g')
+    })
+
+    it('should convert the lack to the chosen system, rounded up', () => {
+      expect(toIngredientStock(i18n, flour({ inStock: 150, missing: 100 }), unitsIn('imperial'))?.caption).toBe('Manque 3 ¾ oz')
     })
 
     it('should say what the stock lacks, or that it holds none', () => {

@@ -80,8 +80,8 @@ const RESTRICTIONS: Array<OptionMessages<Restriction>> = [
 ]
 
 const UNIT_SYSTEMS: Array<OptionMessages<UnitSystem>> = [
-  { caption: msg`g, kg, ml, l, °C`, label: msg`Métrique`, value: 'metric' },
-  { caption: msg`oz, lb, cups, °F`, label: msg`Impérial`, value: 'imperial' },
+  { caption: msg`g, kg, ml, l`, label: msg`Métrique`, value: 'metric' },
+  { caption: msg`oz, lb, fl oz, cup`, label: msg`Impérial`, value: 'imperial' },
 ]
 
 const THEMES: Array<OptionMessages<ThemePreference>> = [

@@ -1,6 +1,7 @@
 import { msg, select } from '@lingui/core/macro'
 
-import { formatQuantity, formatShortWeekday } from '@/utils/formatters'
+import { formatAmount } from '@/components/recipe/shown-quantity'
+import { formatShortWeekday } from '@/utils/formatters'
 
 import type { I18n } from '@lingui/core'
 
@@ -61,15 +62,9 @@ type StockedIngredient = {
   name: string;
 }
 
-/** @returns e.g. « 125 g », « 1,5 kg », « 6 » for a unit without abbreviation, empty without quantity */
-const formatItemQuantity = (i18n: I18n, { quantity, unitCode }: { quantity?: number; unitCode?: string; }, units: UnitOption[]) => {
-  if (quantity === undefined) {
-    return ''
-  }
-
-  return [formatQuantity(i18n, quantity), units.find((unit) => {
-    return unit.code === unitCode
-  })?.abbreviation].filter(Boolean).join(' ')
+/** @returns e.g. « 125 g », « 1,5 kg », « 6 » for a unit without abbreviation, empty without quantity; converted, rounded up to buy enough */
+const formatItemQuantity = (i18n: I18n, { quantity, unitCode = '' }: { quantity?: number; unitCode?: string; }, units: UnitOption[]) => {
+  return quantity === undefined ? '' : formatAmount(i18n, { quantity, unitCode }, { rounding: 'up', units })
 }
 
 /** @returns e.g. « Pour : Salade de tomates, Ratatouille », or « Ajouté à la main » */

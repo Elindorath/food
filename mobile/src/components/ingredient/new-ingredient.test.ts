@@ -26,6 +26,12 @@ describe('new ingredient', () => {
     ])('should list the units of $measure', ({ caption, measure }) => {
       expect(measureCaption(units, measure)).toBe(caption)
     })
+
+    it('should leave out the units of the system not chosen', () => {
+      const ounce: MeasuredUnit = { name: 'once', abbreviation: 'oz', code: 'oz', dimension: 'MASS', scale: 'metricMass', toBase: 28.349523125 }
+
+      expect(measureCaption([...units, ounce], 'MASS')).toBe('g, kg')
+    })
   })
 
   describe(unitsOf, () => {

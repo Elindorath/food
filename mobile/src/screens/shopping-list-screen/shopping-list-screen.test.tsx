@@ -1,13 +1,13 @@
 import { describe, expect, it, vi } from 'vitest'
 
+import { unitsIn } from '@/services/api/units-stub'
 import { fireEvent, instantAt, render, screen } from '@/test-utilities'
 
 import { ShoppingListScreen } from './shopping-list-screen'
 
 import type { ShoppingItem } from '@/components/shopping/shopping'
-import type { ShoppingItemChange } from '@/components/shopping/shopping-item-sheet'
+import type { ShoppingItemChange } from '@/components/shopping/shopping-item-draft'
 import type { StockLocation } from '@/components/stock/stock'
-
 
 const until = Temporal.PlainDate.from('2026-11-15')
 const units = [
@@ -139,6 +139,26 @@ describe(ShoppingListScreen, () => {
     await fireEvent.press(screen.getByText('g'))
 
     expect(onChangeItem).toHaveBeenCalledExactlyOnceWith('i3', { quantity: 1.5, unitCode: 'g' })
+  })
+
+  it('should edit a quantity in the chosen unit system, and send nothing until it changes', async () => {
+    expect.assertions(3)
+
+    const onChangeItem = vi.fn<(id: string, change: ShoppingItemChange) => void>()
+
+    await render(<ShoppingListScreen items={[butter]} onChangeItem={onChangeItem} units={unitsIn('imperial')} until={until} />)
+    await fireEvent(screen.getByRole('checkbox', { name: /Beurre/u }), 'longPress')
+
+    expect(screen.getByLabelText('Quantité')).toHaveDisplayValue('4,5')
+
+    await fireEvent(screen.getByLabelText('Quantité'), 'blur')
+
+    expect(onChangeItem).not.toHaveBeenCalled()
+
+    await fireEvent.changeText(screen.getByLabelText('Quantité'), '8')
+    await fireEvent(screen.getByLabelText('Quantité'), 'blur')
+
+    expect(onChangeItem).toHaveBeenCalledExactlyOnceWith('i2', { quantity: 8, unitCode: 'oz' })
   })
 
   it('should clear the quantity of an item added by hand', async () => {

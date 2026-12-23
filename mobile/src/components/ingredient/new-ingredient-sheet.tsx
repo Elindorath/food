@@ -96,7 +96,7 @@ export const NewIngredientSheet = ({ name, aisles, bottomInset, error, isCreatin
                     back()
                   }
                 }
-                options={step === 'aisle' ? aisles : unitOptions(unitsOf(units, values.measures))}
+                options={step === 'aisle' ? aisles : unitOptions(unitsOf(units, values.measures), values.unitCode)}
                 selected={step === 'aisle' ? values.aisleCode : values.unitCode}
               />
             )

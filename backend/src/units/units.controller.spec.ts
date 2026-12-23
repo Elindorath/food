@@ -5,13 +5,13 @@ import { createApiApp } from '../testing/create-api-app.ts'
 import { UnitsController } from './units.controller.ts'
 import { UnitsService } from './units.service.ts'
 
-const unit = { abbreviation: 'g', code: 'g', dimension: 'MASS', label: 'gram' }
+const unit = { abbreviation: 'g', code: 'g', dimension: 'MASS', label: 'gram', system: 'METRIC', toBase: 1 }
 const calls: unknown[][] = []
 const unitsService = {
   list: (...parameters: unknown[]) => {
     calls.push(parameters)
 
-    return { items: [{ ...unit, toBase: 1 }], nextCursor: null }
+    return { items: [{ ...unit, retiredAt: null }], nextCursor: null }
   },
 }
 

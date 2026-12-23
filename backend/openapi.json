@@ -5003,13 +5003,37 @@
           },
           "label": {
             "type": "string"
+          },
+          "system": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "METRIC",
+                  "US"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The system the unit belongs to; null for a unit of both."
+          },
+          "toBase": {
+            "description": "Grams or milliliters in one unit; null for a count unit.",
+            "type": [
+              "number",
+              "null"
+            ]
           }
         },
         "required": [
           "abbreviation",
           "code",
           "dimension",
-          "label"
+          "label",
+          "system",
+          "toBase"
         ]
       },
       "CurrentUser": {

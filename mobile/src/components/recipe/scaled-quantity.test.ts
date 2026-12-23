@@ -21,6 +21,13 @@ describe('scaled-quantity', () => {
       expect(scaleQuantity(1, 1.3, 'tbsp')).toBe(1.25)
     })
 
+    it('should round US units to the quarter or the half, and less than an ounce to the hundredth', () => {
+      expect(scaleQuantity(1, 1.3, 'cup')).toBe(1.25)
+      expect(scaleQuantity(8, 1.3, 'oz')).toBe(10.5)
+      expect(scaleQuantity(2, 1.4, 'fl-oz')).toBe(2.75)
+      expect(scaleQuantity(0.5, 1.5, 'oz')).toBeCloseTo(0.75)
+    })
+
     it('should never round below one step', () => {
       expect(scaleQuantity(1, 0.25, 'piece')).toBe(0.5)
     })

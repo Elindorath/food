@@ -1,8 +1,12 @@
+import { useLingui } from '@lingui/react/macro'
 import { useEffect, useEffectEvent, useRef } from 'react'
 
+import { toShownBatch } from '@/components/recipe/shown-quantity'
 import { useSheet } from '@/hooks/use-sheet'
 
 import { changeOf } from './stock'
+
+import type { UnitOption } from '@/components/recipe/recipe-form'
 
 import type { StockItem, StockItemChange } from './stock'
 
@@ -10,6 +14,7 @@ type ItemSheetOptions = RequestedItem & {
 
   /** Calls `open` when an item may be opened. */
   readonly guard: (open: () => void) => void;
+  readonly units: UnitOption[];
   readonly onChangeItem?: (id: string, change: StockItemChange) => void;
 }
 
@@ -22,8 +27,12 @@ type RequestedItem = {
   readonly requestedItemId?: string;
 }
 
-/** The sheet of a listed item, which keeps its changes until it closes; a batch made a basic leaves the stock at once. */
-const useItemSheet = (items: StockItem[], { requestedItemId, guard, onChangeItem, onOpenRequestedItem }: ItemSheetOptions) => {
+/**
+ * The sheet of a listed item, which shows its quantity in the chosen unit system and keeps its changes until it closes;
+ * a batch made a basic leaves the stock at once.
+ */
+const useItemSheet = (items: StockItem[], { requestedItemId, guard, onChangeItem, onOpenRequestedItem, units }: ItemSheetOptions) => {
+  const { i18n } = useLingui()
   const sheet = useSheet<StockItem>()
 
   /** The item left the stock from its sheet: closing it sends nothing. A ref, as the sheet may call back an earlier render. */
@@ -32,7 +41,7 @@ const useItemSheet = (items: StockItem[], { requestedItemId, guard, onChangeItem
   const open = (item: StockItem) => {
     guard(() => {
       isDiscardedRef.current = false
-      sheet.open(item)
+      sheet.open(toShownBatch(i18n, item, units))
     })
   }
 
@@ -77,7 +86,7 @@ const useItemSheet = (items: StockItem[], { requestedItemId, guard, onChangeItem
         return undefined
       }
 
-      const change = changeOf(original, edited)
+      const change = changeOf(toShownBatch(i18n, original, units), edited)
 
       if (Object.keys(change).length > 0) {
         onChangeItem?.(edited.id, change)

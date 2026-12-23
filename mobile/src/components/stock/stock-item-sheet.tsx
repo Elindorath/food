@@ -172,7 +172,7 @@ const StockItemOptions = ({ item, locations, onChoose, step, today, units }: Sto
               onChoose({ unitCode })
             }
           }
-          options={unitOptions(units)}
+          options={unitOptions(units, item.unitCode)}
           selected={item.unitCode}
         />
       )

@@ -12,7 +12,7 @@ import { ShoppingItemSheet } from './shopping-item-sheet'
 import type { UnitOption } from '@/components/recipe/recipe-form'
 
 import type { ShoppingItem } from './shopping'
-import type { ShoppingItemChange } from './shopping-item-sheet'
+import type { ShoppingItemChange } from './shopping-item-draft'
 
 type ShoppingItemEditorProps = {
   readonly onDismiss: () => void;

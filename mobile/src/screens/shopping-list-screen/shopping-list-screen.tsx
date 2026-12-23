@@ -13,7 +13,7 @@ import { useSheet } from '@/hooks/use-sheet'
 import type { UnitOption } from '@/components/recipe/recipe-form'
 import type { Aisle, AisleOption, ShoppingItem, StockedIngredient } from '@/components/shopping/shopping'
 import type { IngredientSuggestion } from '@/components/shopping/shopping-item-autocomplete'
-import type { ShoppingItemChange } from '@/components/shopping/shopping-item-sheet'
+import type { ShoppingItemChange } from '@/components/shopping/shopping-item-draft'
 import type { LocationOption, StockLocation } from '@/components/stock/stock'
 
 const NO_AISLE_LOCATIONS = new Map<Aisle, StockLocation>()

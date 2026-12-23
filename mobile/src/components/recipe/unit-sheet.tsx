@@ -34,7 +34,7 @@ export const UnitSheet = ({
         onSelect={onSelect}
         options={
           units.map((unit) => {
-            return { label: `${unit.abbreviation} (${unit.name})`, value: unit.code }
+            return { label: unit.abbreviation === '' ? unit.name : `${unit.abbreviation} (${unit.name})`, value: unit.code }
           })
         }
         selected={selectedCode}

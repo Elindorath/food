@@ -89,23 +89,23 @@ msgstr "{device, select, android {Rappels désactivés. Activez les notification
 msgid "{device, select, ipad {Effacer les données de cet iPad} iphone {Effacer les données de cet iPhone} other {Effacer les données de cet appareil}}"
 msgstr "{device, select, ipad {Effacer les données de cet iPad} iphone {Effacer les données de cet iPhone} other {Effacer les données de cet appareil}}"
 
-#: src/account/settings.tsx:117
+#: src/account/settings.tsx:118
 msgid "{device, select, ipad {Langue de l’iPad} iphone {Langue de l’iPhone} other {Langue de l’appareil}}"
 msgstr "{device, select, ipad {Langue de l’iPad} iphone {Langue de l’iPhone} other {Langue de l’appareil}}"
 
-#: src/account/settings.tsx:88
+#: src/account/settings.tsx:89
 msgid "{device, select, ipad {Suit le réglage de l’iPad} iphone {Suit le réglage de l’iPhone} other {Suit le réglage de l’appareil}}"
 msgstr "{device, select, ipad {Suit le réglage de l’iPad} iphone {Suit le réglage de l’iPhone} other {Suit le réglage de l’appareil}}"
 
-#: src/account/settings.tsx:116
+#: src/account/settings.tsx:117
 msgid "{deviceLanguage} en ce moment"
 msgstr "{deviceLanguage} en ce moment"
 
-#: src/utils/formatters.ts:94
+#: src/utils/formatters.ts:104
 msgid "{hours} h"
 msgstr "{hours} h"
 
-#: src/utils/formatters.ts:99
+#: src/utils/formatters.ts:109
 msgid "{hours} h {paddedMinutes}"
 msgstr "{hours} h {paddedMinutes}"
 
@@ -187,7 +187,7 @@ msgstr "{ready} / {total} prêts"
 msgid "{recipes} · selon vos préférences"
 msgstr "{recipes} · selon vos préférences"
 
-#: src/components/shopping/shopping.ts:103
+#: src/components/shopping/shopping.ts:98
 msgid "{recipeTitle} · {day}, {meal, select, dinner {soir} lunch {midi} other {}}"
 msgstr "{recipeTitle} · {day}, {meal, select, dinner {soir} lunch {midi} other {}}"
 
@@ -195,7 +195,7 @@ msgstr "{recipeTitle} · {day}, {meal, select, dinner {soir} lunch {midi} other 
 msgid "{servings, plural, one {# portion} other {# portions}}"
 msgstr "{servings, plural, one {# portion} other {# portions}}"
 
-#: src/components/recipe/finished-recipe-sheet.tsx:173
+#: src/components/recipe/finished-recipe-sheet.tsx:171
 msgid "{servings, plural, one {Ingrédients utilisés pour # portion. Décochez ce que vous n’avez pas pris dans le stock.} other {Ingrédients utilisés pour # portions. Décochez ce que vous n’avez pas pris dans le stock.}}"
 msgstr "{servings, plural, one {Ingrédients utilisés pour # portion. Décochez ce que vous n’avez pas pris dans le stock.} other {Ingrédients utilisés pour # portions. Décochez ce que vous n’avez pas pris dans le stock.}}"
 
@@ -225,18 +225,18 @@ msgid "À consommer avant"
 msgstr "À consommer avant"
 
 #: src/components/home/home-sections.tsx:131
-#: src/components/stock/cook-with-stock-sheet.tsx:81
-#: src/components/stock/inventory-lists.tsx:146
+#: src/components/stock/cook-with-stock-sheet.tsx:82
+#: src/components/stock/inventory-lists.tsx:145
 msgid "À consommer avant le {date}"
 msgstr "À consommer avant le {date}"
 
 #: src/components/home/home-sections.tsx:126
-#: src/components/stock/inventory-lists.tsx:57
+#: src/components/stock/inventory-lists.tsx:58
 #: src/reminders/expiry-notifications.ts:79
 msgid "À consommer bientôt"
 msgstr "À consommer bientôt"
 
-#: src/navigation/recipe-detail-route/shown-ingredients.ts:51
+#: src/navigation/recipe-detail-route/shown-ingredients.ts:53
 #: src/screens/account-screen/account-screen.tsx:148
 msgid "À éviter"
 msgstr "À éviter"
@@ -289,7 +289,7 @@ msgstr "Afficher les recettes"
 msgid "Aide et contact"
 msgstr "Aide et contact"
 
-#: src/components/shopping/shopping.ts:82
+#: src/components/shopping/shopping.ts:77
 msgid "Ajouté à la main"
 msgstr "Ajouté à la main"
 
@@ -316,7 +316,7 @@ msgstr "Ajouter au stock"
 msgid "Ajouter un article"
 msgstr "Ajouter un article"
 
-#: src/components/recipe/recipe-ingredient-fields.tsx:131
+#: src/components/recipe/recipe-ingredient-fields.tsx:132
 #: src/components/search/filters-panel.tsx:176
 msgid "Ajouter un ingrédient"
 msgstr "Ajouter un ingrédient"
@@ -348,7 +348,7 @@ msgstr "Ajoutez votre première recette"
 msgid "Ajoutez votre première recette pour la retrouver ici."
 msgstr "Ajoutez votre première recette pour la retrouver ici."
 
-#: src/account/settings.tsx:102
+#: src/account/settings.tsx:103
 msgid "Anglais"
 msgstr "Anglais"
 
@@ -358,10 +358,10 @@ msgstr "Anglais"
 #: src/components/recipe/cooking-overlays.tsx:84
 #: src/components/recipe/recipe-actions.tsx:60
 #: src/components/shopping/shopping-item-editor.tsx:68
-#: src/components/stock/cook-with-stock-sheet.tsx:46
+#: src/components/stock/cook-with-stock-sheet.tsx:47
 #: src/components/stock/inventory-overlays.tsx:117
 #: src/components/stock/stock-item-sheet.tsx:100
-#: src/navigation/recipe-detail-route/use-recipe-finish.ts:135
+#: src/navigation/recipe-detail-route/use-recipe-finish.ts:137
 #: src/screens/account-screen/account-screen.tsx:223
 msgid "Annuler"
 msgstr "Annuler"
@@ -416,11 +416,11 @@ msgstr "Avec ces ingrédients"
 msgid "Avis"
 msgstr "Avis"
 
-#: src/navigation/recipe-detail-route/use-recipe-finish.ts:130
+#: src/navigation/recipe-detail-route/use-recipe-finish.ts:132
 msgid "Avis enregistré"
 msgstr "Avis enregistré"
 
-#: src/navigation/recipe-detail-route/use-recipe-finish.ts:142
+#: src/navigation/recipe-detail-route/use-recipe-finish.ts:144
 msgid "Avis et stock enregistrés"
 msgstr "Avis et stock enregistrés"
 
@@ -428,7 +428,7 @@ msgstr "Avis et stock enregistrés"
 msgid "Basique"
 msgstr "Basique"
 
-#: src/components/stock/inventory-lists.tsx:100
+#: src/components/stock/inventory-lists.tsx:101
 msgid "Basiques"
 msgstr "Basiques"
 
@@ -477,7 +477,7 @@ msgstr "Chargement du stock"
 msgid "Choisir une date"
 msgstr "Choisir une date"
 
-#: src/components/stock/cook-with-stock-sheet.tsx:72
+#: src/components/stock/cook-with-stock-sheet.tsx:73
 msgid "Choisissez {MAX_INGREDIENTS} ingrédients au plus."
 msgstr "Choisissez {MAX_INGREDIENTS} ingrédients au plus."
 
@@ -493,7 +493,7 @@ msgstr "Choisissez une recette pour un midi ou un soir de la semaine."
 msgid "Choisissez vos ingrédients, on trouve les recettes."
 msgstr "Choisissez vos ingrédients, on trouve les recettes."
 
-#: src/account/settings.tsx:96
+#: src/account/settings.tsx:97
 msgid "Clair"
 msgstr "Clair"
 
@@ -501,7 +501,7 @@ msgstr "Clair"
 msgid "Commencer la recette"
 msgstr "Commencer la recette"
 
-#: src/components/recipe/finished-recipe-sheet.tsx:96
+#: src/components/recipe/finished-recipe-sheet.tsx:98
 msgid "Comment c’était ?"
 msgstr "Comment c’était ?"
 
@@ -550,7 +550,7 @@ msgstr "Créer"
 msgid "Créer « {query} »"
 msgstr "Créer « {query} »"
 
-#: src/components/stock/cook-with-stock-sheet.tsx:62
+#: src/components/stock/cook-with-stock-sheet.tsx:63
 #: src/components/stock/cook-with-stock.tsx:29
 msgid "Cuisiner avec ce que j’ai"
 msgstr "Cuisiner avec ce que j’ai"
@@ -559,7 +559,7 @@ msgstr "Cuisiner avec ce que j’ai"
 msgid "Cuisson"
 msgstr "Cuisson"
 
-#: src/services/api/to-ingredient-stock.ts:39
+#: src/services/api/to-ingredient-stock.ts:46
 msgid "Dans la liste de courses"
 msgstr "Dans la liste de courses"
 
@@ -652,7 +652,7 @@ msgstr "Elles s’appliquent d’office dans la recherche et le planning. Vous p
 msgid "Emplacement"
 msgstr "Emplacement"
 
-#: src/services/api/to-ingredient-stock.ts:35
+#: src/services/api/to-ingredient-stock.ts:42
 msgid "En stock"
 msgstr "En stock"
 
@@ -666,7 +666,7 @@ msgstr "Enregistrement impossible. Vérifiez la connexion et réessayez."
 msgid "Enregistrer"
 msgstr "Enregistrer"
 
-#: src/components/recipe/finished-recipe-sheet.tsx:193
+#: src/components/recipe/finished-recipe-sheet.tsx:192
 msgid "Épuisé (la recette en demande {needed})"
 msgstr "Épuisé (la recette en demande {needed})"
 
@@ -717,7 +717,7 @@ msgstr "Facultatif"
 msgid "Facultatif. Rappel {reminderDelay} avant."
 msgstr "Facultatif. Rappel {reminderDelay} avant."
 
-#: src/components/recipe/finished-recipe-sheet.tsx:112
+#: src/components/recipe/finished-recipe-sheet.tsx:114
 #: src/components/recipe/review-sheet.tsx:87
 msgid "Facultative."
 msgstr "Facultative."
@@ -742,13 +742,13 @@ msgstr "Food peut vous prévenir {reminderDelay} avant qu’un article arrive à
 msgid "Foyer"
 msgstr "Foyer"
 
-#: src/account/settings.tsx:103
+#: src/account/settings.tsx:104
 msgid "Français"
 msgstr "Français"
 
-#: src/account/settings.tsx:82
-msgid "g, kg, ml, l, °C"
-msgstr "g, kg, ml, l, °C"
+#: src/account/settings.tsx:83
+msgid "g, kg, ml, l"
+msgstr "g, kg, ml, l"
 
 #: src/navigation/recipe-form-route/recipe-edition.tsx:77
 msgid "Garder ma version"
@@ -783,11 +783,11 @@ msgstr "Hors ligne · stock du {date}"
 msgid "Idées de recettes"
 msgstr "Idées de recettes"
 
-#: src/components/recipe/finished-recipe-sheet.tsx:62
+#: src/components/recipe/finished-recipe-sheet.tsx:64
 msgid "Ignorer"
 msgstr "Ignorer"
 
-#: src/account/settings.tsx:83
+#: src/account/settings.tsx:84
 msgid "Impérial"
 msgstr "Impérial"
 
@@ -807,7 +807,7 @@ msgstr "Impossible de charger la recette"
 msgid "Impossible de charger le planning"
 msgstr "Impossible de charger le planning"
 
-#: src/screens/inventory-screen/inventory-screen.tsx:115
+#: src/screens/inventory-screen/inventory-screen.tsx:133
 msgid "Impossible de charger le stock"
 msgstr "Impossible de charger le stock"
 
@@ -834,7 +834,7 @@ msgstr "Indisponible hors ligne"
 msgid "Infos"
 msgstr "Infos"
 
-#: src/components/recipe/recipe-ingredient-fields.tsx:66
+#: src/components/recipe/recipe-ingredient-fields.tsx:67
 #: src/components/recipe/recipe-ingredients-section.tsx:57
 #: src/components/search/filters-panel.tsx:159
 #: src/components/search/search-suggestions.tsx:70
@@ -854,7 +854,7 @@ msgstr "Jusqu'à {0} sur {MAX_DIFFICULTY}."
 msgid "Jusqu'à {MAX_DIFFICULTY} sur {MAX_DIFFICULTY} : toutes les difficultés."
 msgstr "Jusqu'à {MAX_DIFFICULTY} sur {MAX_DIFFICULTY} : toutes les difficultés."
 
-#: src/components/stock/inventory-lists.tsx:147
+#: src/components/stock/inventory-lists.tsx:146
 msgid "Jusqu’au {date}"
 msgstr "Jusqu’au {date}"
 
@@ -890,7 +890,7 @@ msgstr "La recette n'a pas pu être planifiée."
 msgid "La recette n'a pas pu être planifiée. Vérifiez la connexion et réessayez."
 msgstr "La recette n'a pas pu être planifiée. Vérifiez la connexion et réessayez."
 
-#: src/navigation/recipe-detail-route/recipe-detail-route.tsx:100
+#: src/navigation/recipe-detail-route/recipe-detail-route.tsx:101
 msgid "La recette n'a pas pu être supprimée."
 msgstr "La recette n'a pas pu être supprimée."
 
@@ -928,35 +928,35 @@ msgstr "Le planning se consulte sans réseau. Les modifications reprendront au r
 msgid "Le planning, le stock et vos recettes restent consultables ; les idées de recettes reviendront avec le réseau."
 msgstr "Le planning, le stock et vos recettes restent consultables ; les idées de recettes reviendront avec le réseau."
 
-#: src/navigation/recipe-detail-route/use-recipe-finish.ts:104
+#: src/navigation/recipe-detail-route/use-recipe-finish.ts:106
 msgid "Le retrait n'a pas pu être annulé."
 msgstr "Le retrait n'a pas pu être annulé."
 
-#: src/navigation/recipe-detail-route/use-recipe-finish.ts:104
+#: src/navigation/recipe-detail-route/use-recipe-finish.ts:106
 msgid "Le retrait n'a pas pu être annulé. Vérifiez la connexion et réessayez."
 msgstr "Le retrait n'a pas pu être annulé. Vérifiez la connexion et réessayez."
 
-#: src/navigation/recipe-detail-route/use-recipe-finish.ts:92
+#: src/navigation/recipe-detail-route/use-recipe-finish.ts:94
 msgid "Le stock n'a pas pu être lu."
 msgstr "Le stock n'a pas pu être lu."
 
-#: src/navigation/recipe-detail-route/use-recipe-finish.ts:92
+#: src/navigation/recipe-detail-route/use-recipe-finish.ts:94
 msgid "Le stock n'a pas pu être lu. Vérifiez la connexion et réessayez."
 msgstr "Le stock n'a pas pu être lu. Vérifiez la connexion et réessayez."
 
-#: src/navigation/recipe-detail-route/use-recipe-finish.ts:98
+#: src/navigation/recipe-detail-route/use-recipe-finish.ts:100
 msgid "Le stock n'a pas pu être mis à jour."
 msgstr "Le stock n'a pas pu être mis à jour."
 
-#: src/navigation/recipe-detail-route/use-recipe-finish.ts:99
+#: src/navigation/recipe-detail-route/use-recipe-finish.ts:101
 msgid "Le stock n'a pas pu être mis à jour. Vérifiez la connexion et réessayez."
 msgstr "Le stock n'a pas pu être mis à jour. Vérifiez la connexion et réessayez."
 
-#: src/navigation/inventory-route/inventory-route.tsx:106
+#: src/navigation/inventory-route/inventory-route.tsx:112
 msgid "Le stock n'a pas pu être modifié."
 msgstr "Le stock n'a pas pu être modifié."
 
-#: src/navigation/inventory-route/inventory-route.tsx:106
+#: src/navigation/inventory-route/inventory-route.tsx:112
 msgid "Le stock n'a pas pu être modifié. Vérifiez la connexion et réessayez."
 msgstr "Le stock n'a pas pu être modifié. Vérifiez la connexion et réessayez."
 
@@ -972,7 +972,7 @@ msgstr "Les articles cochés passent dans le stock. Vérifiez où vous les range
 msgid "Les changements apportés à cette recette ne seront pas enregistrés."
 msgstr "Les changements apportés à cette recette ne seront pas enregistrés."
 
-#: src/components/stock/cook-with-stock-sheet.tsx:73
+#: src/components/stock/cook-with-stock-sheet.tsx:74
 msgid "Les ingrédients à consommer bientôt sont cochés."
 msgstr "Les ingrédients à consommer bientôt sont cochés."
 
@@ -1004,7 +1004,7 @@ msgstr "Les recettes n'en contiendront aucun."
 msgid "Les repas déjà planifiés la garderont, marquée comme archivée. Cette action est définitive."
 msgstr "Les repas déjà planifiés la garderont, marquée comme archivée. Cette action est définitive."
 
-#: src/services/api/to-ingredient-stock.ts:50
+#: src/services/api/to-ingredient-stock.ts:55
 msgid "Manque {missing}"
 msgstr "Manque {missing}"
 
@@ -1016,11 +1016,11 @@ msgstr "Maximum"
 msgid "Mes recettes"
 msgstr "Mes recettes"
 
-#: src/account/settings.tsx:82
+#: src/account/settings.tsx:83
 msgid "Métrique"
 msgstr "Métrique"
 
-#: src/components/recipe/finished-recipe-sheet.tsx:130
+#: src/components/recipe/finished-recipe-sheet.tsx:132
 msgid "Mettre à jour le stock"
 msgstr "Mettre à jour le stock"
 
@@ -1100,7 +1100,7 @@ msgstr "Nouvelle recette"
 msgid "Obligatoire : de 1 (très facile) à 5 (expert)."
 msgstr "Obligatoire : de 1 (très facile) à 5 (expert)."
 
-#: src/account/settings.tsx:70
+#: src/account/settings.tsx:71
 msgid "Omnivore"
 msgstr "Omnivore"
 
@@ -1122,15 +1122,15 @@ msgstr "Ouvrir le stock"
 msgid "Ouvrir les courses"
 msgstr "Ouvrir les courses"
 
-#: src/account/settings.tsx:83
-msgid "oz, lb, cups, °F"
-msgstr "oz, lb, cups, °F"
+#: src/account/settings.tsx:84
+msgid "oz, lb, fl oz, cup"
+msgstr "oz, lb, fl oz, cup"
 
 #: src/components/search/search-home.tsx:76
 msgid "Parcourir par catégorie"
 msgstr "Parcourir par catégorie"
 
-#: src/services/api/to-ingredient-stock.ts:43
+#: src/services/api/to-ingredient-stock.ts:50
 msgid "Pas en stock"
 msgstr "Pas en stock"
 
@@ -1150,7 +1150,7 @@ msgstr "pers."
 msgid "Pertinence"
 msgstr "Pertinence"
 
-#: src/account/settings.tsx:71
+#: src/account/settings.tsx:72
 msgid "Pescétarien"
 msgstr "Pescétarien"
 
@@ -1194,7 +1194,7 @@ msgstr "Portions"
 msgid "Portions par défaut"
 msgstr "Portions par défaut"
 
-#: src/components/shopping/shopping.ts:87
+#: src/components/shopping/shopping.ts:82
 msgid "Pour : {recipes}"
 msgstr "Pour : {recipes}"
 
@@ -1231,8 +1231,8 @@ msgstr "Proposées quand vous planifiez une recette."
 msgid "Qté"
 msgstr "Qté"
 
-#: src/components/shopping/shopping-item-sheet.tsx:83
-#: src/components/shopping/shopping-item-sheet.tsx:85
+#: src/components/shopping/shopping-item-sheet.tsx:61
+#: src/components/shopping/shopping-item-sheet.tsx:63
 #: src/components/stock/stock-item-details.tsx:59
 #: src/components/stock/stock-item-details.tsx:62
 msgid "Quantité"
@@ -1310,7 +1310,7 @@ msgstr "Recette modifiée entre-temps"
 msgid "Recette supprimée"
 msgstr "Recette supprimée"
 
-#: src/components/recipe/finished-recipe-sheet.tsx:87
+#: src/components/recipe/finished-recipe-sheet.tsx:89
 msgid "Recette terminée"
 msgstr "Recette terminée"
 
@@ -1372,7 +1372,7 @@ msgstr "Réinitialiser"
 msgid "Réinitialiser les filtres"
 msgstr "Réinitialiser les filtres"
 
-#: src/components/recipe/finished-recipe-sheet.tsx:113
+#: src/components/recipe/finished-recipe-sheet.tsx:115
 #: src/components/recipe/review-sheet.tsx:88
 msgid "Remarque"
 msgstr "Remarque"
@@ -1412,7 +1412,7 @@ msgstr "Replanifier"
 msgid "Reprendre · {checkedStepCount} / {stepCount}"
 msgstr "Reprendre · {checkedStepCount} / {stepCount}"
 
-#: src/components/recipe/finished-recipe-sheet.tsx:193
+#: src/components/recipe/finished-recipe-sheet.tsx:192
 msgid "Reste {left}"
 msgstr "Reste {left}"
 
@@ -1433,7 +1433,7 @@ msgstr "Retirer {label}"
 msgid "Retirer {name}"
 msgstr "Retirer {name}"
 
-#: src/components/shopping/shopping-item-sheet.tsx:137
+#: src/components/shopping/shopping-item-sheet.tsx:115
 msgid "Retirer de la liste"
 msgstr "Retirer de la liste"
 
@@ -1483,16 +1483,16 @@ msgstr "Sans {ingredient}"
 msgid "Sans ces ingrédients"
 msgstr "Sans ces ingrédients"
 
-#: src/components/stock/expiry-date-picker.tsx:35
+#: src/components/stock/expiry-date-picker.tsx:34
 #: src/components/stock/expiry-date-picker.web.tsx:28
 msgid "Sans date"
 msgstr "Sans date"
 
-#: src/account/settings.tsx:77
+#: src/account/settings.tsx:78
 msgid "Sans gluten"
 msgstr "Sans gluten"
 
-#: src/account/settings.tsx:78
+#: src/account/settings.tsx:79
 msgid "Sans lactose"
 msgstr "Sans lactose"
 
@@ -1520,21 +1520,21 @@ msgstr "Semaine suivante"
 msgid "Soir"
 msgstr "Soir"
 
-#: src/account/settings.tsx:97
+#: src/account/settings.tsx:98
 msgid "Sombre"
 msgstr "Sombre"
 
 #: src/navigation/tab-navigator/tab-navigator.tsx:48
-#: src/screens/inventory-screen/inventory-screen.tsx:110
-#: src/screens/inventory-screen/inventory-screen.tsx:139
+#: src/screens/inventory-screen/inventory-screen.tsx:128
+#: src/screens/inventory-screen/inventory-screen.tsx:153
 msgid "Stock"
 msgstr "Stock"
 
-#: src/navigation/recipe-detail-route/use-recipe-finish.ts:142
+#: src/navigation/recipe-detail-route/use-recipe-finish.ts:144
 msgid "Stock mis à jour"
 msgstr "Stock mis à jour"
 
-#: src/navigation/recipe-detail-route/recipe-detail-route.tsx:99
+#: src/navigation/recipe-detail-route/recipe-detail-route.tsx:100
 msgid "Suppression impossible. Vérifiez la connexion et réessayez."
 msgstr "Suppression impossible. Vérifiez la connexion et réessayez."
 
@@ -1571,7 +1571,7 @@ msgstr "Supprimer votre compte ?"
 msgid "Synchronisez et partagez"
 msgstr "Synchronisez et partagez"
 
-#: src/account/settings.tsx:93
+#: src/account/settings.tsx:94
 msgid "Système"
 msgstr "Système"
 
@@ -1610,7 +1610,7 @@ msgstr "Touchez un créneau pour y ajouter une recette, ou planifiez-la depuis s
 msgid "Touchez une étoile pour noter. Vous pourrez ajouter une remarque."
 msgstr "Touchez une étoile pour noter. Vous pourrez ajouter une remarque."
 
-#: src/components/stock/inventory-lists.tsx:103
+#: src/components/stock/inventory-lists.tsx:104
 msgid "Toujours considérés comme présents : ils ne vont jamais dans la liste de courses."
 msgstr "Toujours considérés comme présents : ils ne vont jamais dans la liste de courses."
 
@@ -1655,13 +1655,13 @@ msgstr "Un résumé par jour des articles qui arrivent à leur date."
 msgid "Un résumé par jour, à {reminderTime}. Vous pourrez le désactiver dans les réglages."
 msgstr "Un résumé par jour, à {reminderTime}. Vous pourrez le désactiver dans les réglages."
 
-#: src/components/recipe/finished-recipe-sheet.tsx:120
+#: src/components/recipe/finished-recipe-sheet.tsx:122
 msgid "Une remarque pour la prochaine fois ?"
 msgstr "Une remarque pour la prochaine fois ?"
 
 #: src/components/recipe/ingredient-input-row.tsx:57
-#: src/components/shopping/shopping-item-sheet.tsx:96
-#: src/components/shopping/shopping-item-sheet.tsx:206
+#: src/components/shopping/shopping-item-sheet.tsx:74
+#: src/components/shopping/shopping-item-sheet.tsx:184
 #: src/components/stock/stock-item-details.tsx:75
 #: src/components/stock/stock-item-sheet.tsx:92
 msgid "Unité"
@@ -1680,19 +1680,19 @@ msgstr "Unité par défaut"
 msgid "Unités"
 msgstr "Unités"
 
-#: src/components/shopping/shopping-item-sheet.tsx:70
+#: src/components/shopping/shopping-item-sheet.tsx:48
 msgid "Utilisé dans"
 msgstr "Utilisé dans"
 
-#: src/components/recipe/finished-recipe-sheet.tsx:68
+#: src/components/recipe/finished-recipe-sheet.tsx:70
 msgid "Valider"
 msgstr "Valider"
 
-#: src/account/settings.tsx:73
+#: src/account/settings.tsx:74
 msgid "Végétalien"
 msgstr "Végétalien"
 
-#: src/account/settings.tsx:72
+#: src/account/settings.tsx:73
 msgid "Végétarien"
 msgstr "Végétarien"
 
@@ -1703,7 +1703,7 @@ msgstr "Végétarien inclut les recettes végétaliennes, pescétarien les recet
 
 #: src/components/home/home-content.tsx:34
 #: src/components/recipe/pending-recipe.tsx:35
-#: src/screens/inventory-screen/inventory-screen.tsx:113
+#: src/screens/inventory-screen/inventory-screen.tsx:131
 #: src/screens/planning-screen/planning-screen.tsx:110
 #: src/screens/recipe-list-screen/recipe-list-screen.tsx:63
 #: src/screens/shopping-list-screen/shopping-list-screen.tsx:117
@@ -1732,7 +1732,7 @@ msgstr "Voir la liste de courses"
 msgid "Voir le planning"
 msgstr "Voir le planning"
 
-#: src/components/stock/cook-with-stock-sheet.tsx:49
+#: src/components/stock/cook-with-stock-sheet.tsx:50
 msgid "Voir les recettes"
 msgstr "Voir les recettes"
 
@@ -1752,7 +1752,7 @@ msgstr "Votre avis"
 msgid "Votre liste est vide"
 msgstr "Votre liste est vide"
 
-#: src/components/recipe/finished-recipe-sheet.tsx:101
+#: src/components/recipe/finished-recipe-sheet.tsx:103
 #: src/components/recipe/recipe-reviews-section.tsx:31
 #: src/components/recipe/review-sheet.tsx:77
 msgid "Votre note"

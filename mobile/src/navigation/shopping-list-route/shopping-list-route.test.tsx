@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
+import { DEFAULT_SETTINGS } from '@/account/settings'
+import { storeSettings } from '@/account/stored-settings'
 import { fireEvent, screen, waitFor, within } from '@/test-utilities'
 
 import { renderNavigator, tabState } from '../render-navigator'
@@ -202,6 +204,35 @@ describe(ShoppingListRoute, () => {
       }],
     }])
     expect(JSON.stringify(bodies)).toMatch(/"stockItemId":"[\da-f]{8}-[\da-f]{4}-7/u)
+  })
+
+  it('should show the quantities in the chosen unit system, and put the exact ones away', async () => {
+    expect.assertions(2)
+
+    storeSettings({ ...DEFAULT_SETTINGS, unitSystem: 'imperial' })
+
+    const [need] = leeks.needs
+    const fetchStub = stubApi({
+      'POST /me/shopping-list/put-away': noContent,
+      'GET /me/shopping-list': () => {
+        return Response.json({ items: [{ ...leeks, needs: [{ ...need, quantity: 500, unitCode: 'g' }], quantity: 500, status: 'CHECKED', unitCode: 'g' }], stocked: [] })
+      },
+    })
+
+    await renderRoute()
+
+    // In the list and in « Ranger les courses ».
+    await expect(screen.findAllByText('18 oz')).resolves.toHaveLength(2)
+
+    await fireEvent.press(screen.getByText('Ranger dans le stock'))
+    await screen.findByText('Frigo')
+    await fireEvent.press(screen.getByText('Ranger (1)'))
+
+    await waitFor(async () => {
+      await expect(bodiesTo(fetchStub, 'POST /me/shopping-list/put-away')).resolves.toMatchObject([
+        { items: [{ needs: [{ quantity: 500, unitCode: 'g' }], quantity: 500, unitCode: 'g' }] },
+      ])
+    })
   })
 
   it('should bring the cart back and say so when putting it away is refused', async () => {

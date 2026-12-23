@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 
+import { unitsIn } from '@/services/api/units-stub'
 import { fireEvent, render, screen } from '@/test-utilities'
 
 import { RecipeFormScreen } from './recipe-form-screen'
@@ -130,6 +131,33 @@ describe(RecipeFormScreen, () => {
     expect(screen.queryByText('kg (kilogramme)')).toBeNull()
   })
 
+  it('should propose the unit of the chosen system, and keep the lines of the recipe as written', async () => {
+    expect.assertions(3)
+
+    await render(
+      <RecipeFormScreen
+        ingredientOptions={[{ id: 'sugar', name: 'Sucre', defaultUnitCode: 'g', unitCodes: ['g', 'kg', 'oz', 'lb'] }]}
+        initialValues={
+          {
+            difficulty: 2,
+            dishTypeCode: 'MAIN',
+            ingredients: [{ ingredientId: 'flour', name: 'Farine', quantity: 250, unitCode: 'g', unitCodes: ['g', 'kg', 'oz', 'lb'] }],
+            servings: 12,
+            steps: [],
+            title: 'Cookies',
+          }
+        }
+        units={unitsIn('imperial')}
+      />,
+    )
+    await fireEvent.changeText(screen.getByPlaceholderText('Ajouter un ingrédient'), 'suc')
+    await fireEvent.press(screen.getByText('Sucre'))
+
+    expect(screen.getByText('g')).toBeOnTheScreen()
+    expect(screen.getByDisplayValue('250')).toBeOnTheScreen()
+    expect(screen.getByText('oz')).toBeOnTheScreen()
+  })
+
   it('should confirm before discarding changes', async () => {
     expect.assertions(2)
 
@@ -192,7 +220,7 @@ describe(RecipeFormScreen, () => {
     expect(screen.getByText('Ajouter une photo')).toBeOnTheScreen()
   })
 
-  it('should show the label of a unit without abbreviation', async () => {
+  it('should show the label alone of a unit without abbreviation, in its field and in the list', async () => {
     expect.assertions(1)
 
     await render(
@@ -211,7 +239,7 @@ describe(RecipeFormScreen, () => {
       />,
     )
 
-    expect(screen.getByText('pièce')).toBeOnTheScreen()
+    expect(screen.getAllByText('pièce')).toHaveLength(2)
   })
 
   it('should show why the last submit failed', async () => {

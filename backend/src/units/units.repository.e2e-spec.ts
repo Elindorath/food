@@ -8,15 +8,17 @@ import { it } from '../testing/database-test.ts'
 
 import { UnitsRepository } from './units.repository.ts'
 
-const GRAM = { abbreviation: 'g', code: 'g', dimension: 'MASS', label: 'gram' } as const
-const KILOGRAM = { abbreviation: 'kg', code: 'kg', dimension: 'MASS', label: 'kilogram' } as const
-const OUNCE = { abbreviation: 'oz', code: 'oz', dimension: 'MASS', label: 'ounce' } as const
+const GRAM = { abbreviation: 'g', code: 'g', dimension: 'MASS', label: 'gram', system: 'METRIC', toBase: new Decimal('1') } as const
+const KILOGRAM = { abbreviation: 'kg', code: 'kg', dimension: 'MASS', label: 'kilogram', system: 'METRIC', toBase: new Decimal('1000') } as const
+const OUNCE = { abbreviation: 'oz', code: 'oz', dimension: 'MASS', label: 'ounce', system: 'US', toBase: new Decimal('28.349523125') } as const
+const PIECE = { abbreviation: '', code: 'piece', dimension: 'COUNT', label: 'piece', system: null, toBase: null } as const
 
 const insertUnits = async (drizzleService: DrizzleService) => {
   await drizzleService.database.insert(unitTable).values(insertValues(unitTable, [
-    { ...KILOGRAM, toBase: new Decimal('1000') },
-    { ...GRAM, toBase: new Decimal('1') },
-    { ...OUNCE, retiredAt: Temporal.Instant.from('2026-12-01T00:00:00Z'), toBase: new Decimal('28.35') },
+    KILOGRAM,
+    GRAM,
+    PIECE,
+    { ...OUNCE, retiredAt: Temporal.Instant.from('2026-12-01T00:00:00Z') },
   ]))
 }
 
@@ -28,7 +30,7 @@ describe('UnitsRepository.findPage', () => {
 
     await insertUnits(drizzleService)
 
-    await expect(repository.findPage({ afterCode: undefined, limit: 21 })).resolves.toStrictEqual([GRAM, KILOGRAM])
+    await expect(repository.findPage({ afterCode: undefined, limit: 21 })).resolves.toStrictEqual([GRAM, KILOGRAM, PIECE])
   })
 
   it('should start after the code of the previous page', async ({ drizzleService }) => {
@@ -38,6 +40,6 @@ describe('UnitsRepository.findPage', () => {
 
     await insertUnits(drizzleService)
 
-    await expect(repository.findPage({ afterCode: 'g', limit: 21 })).resolves.toStrictEqual([KILOGRAM])
+    await expect(repository.findPage({ afterCode: 'g', limit: 21 })).resolves.toStrictEqual([KILOGRAM, PIECE])
   })
 })

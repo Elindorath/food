@@ -1,3 +1,4 @@
+import { i18n } from '@lingui/core'
 import { describe, expect, it } from 'vitest'
 
 import { toExpiringItems } from './home'
@@ -22,7 +23,7 @@ describe(toExpiringItems, () => {
       item({ id: 'basic', expiresOn: Temporal.PlainDate.from('2026-11-10'), isBasic: true }),
     ]
 
-    expect(toExpiringItems(items, units, today).map(({ id }) => {
+    expect(toExpiringItems(items, { i18n, today, units }).map(({ id }) => {
       return id
     })).toStrictEqual(['expired', 'soon'])
   })
@@ -31,7 +32,7 @@ describe(toExpiringItems, () => {
     const expiresOn = Temporal.PlainDate.from('2026-11-10')
     const items = [item({ id: 'z', name: 'Courgettes', expiresOn }), item({ id: 'a', name: 'Beurre', expiresOn })]
 
-    expect(toExpiringItems(items, units, today).map(({ name }) => {
+    expect(toExpiringItems(items, { i18n, today, units }).map(({ name }) => {
       return name
     })).toStrictEqual(['Beurre', 'Courgettes'])
   })
@@ -44,7 +45,7 @@ describe(toExpiringItems, () => {
       item({ id: 'none', expiresOn }),
     ]
 
-    expect(toExpiringItems(items, units, today)).toStrictEqual([
+    expect(toExpiringItems(items, { i18n, today, units })).toStrictEqual([
       { id: 'cl', name: 'Crème fraîche', expiresOn, quantity: '20', unit: 'cl' },
       { id: 'piece', name: 'Crème fraîche', expiresOn, quantity: '2', unit: 'pièce' },
       { id: 'none', name: 'Crème fraîche', expiresOn, quantity: '', unit: undefined },

@@ -5,11 +5,12 @@ import { useState } from 'react'
 import { View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
 
-import { formatQuantity } from '@/utils/formatters'
+import { formatAmount } from './shown-quantity'
 
 import type { I18n } from '@lingui/core'
 
 import type { FinishChoice, FinishedRecipe, UsedIngredient } from './finished-recipe'
+import type { UnitOption } from './recipe-form'
 import type { ReviewChange } from './reviews'
 
 type FinishedRecipeSheetProps = {
@@ -32,6 +33,7 @@ type UsedIngredientRowProps = {
   readonly ingredient: UsedIngredient;
   readonly onChange: (isChecked: boolean) => void;
   readonly showDivider: boolean;
+  readonly units: UnitOption[];
 }
 
 const MAX_REMARK_LENGTH = 1_000
@@ -149,6 +151,7 @@ export const FinishedRecipeSheet = ({ bottomInset, finished, onComplete, onDismi
                               }
                             }
                             showDivider={index < ingredients.length - 1}
+                            units={finished.units}
                           />
                         )
                       })
@@ -164,11 +167,6 @@ export const FinishedRecipeSheet = ({ bottomInset, finished, onComplete, onDismi
   )
 }
 
-/** @returns e.g. « 250 g », « 3 » for a unit without abbreviation */
-const formatAmount = (i18n: I18n, quantity: number, unit: string) => {
-  return [formatQuantity(i18n, quantity), unit].filter(Boolean).join(' ')
-}
-
 const formatHelp = (i18n: I18n, servings: number) => {
   return i18n._(msg`${plural(servings, {
     one: 'Ingrédients utilisés pour # portion. Décochez ce que vous n’avez pas pris dans le stock.',
@@ -182,11 +180,12 @@ const isChanged = (review: ReviewChange, draft: ReviewChange) => {
 }
 
 /** « −250 g » taken, then « Reste 750 g », or « Épuisé (la recette en demande 200 g) » when cooking empties the stock. */
-const UsedIngredientRow = ({ checked, ingredient, onChange, showDivider }: UsedIngredientRowProps) => {
+const UsedIngredientRow = ({ checked, ingredient, onChange, showDivider, units }: UsedIngredientRowProps) => {
   const { i18n, t } = useLingui()
   const isEmptied = ingredient.left === 0
-  const needed = formatAmount(i18n, ingredient.needed, ingredient.unit)
-  const left = formatAmount(i18n, ingredient.left, ingredient.unit)
+  const { unitCode } = ingredient
+  const needed = formatAmount(i18n, { quantity: ingredient.needed, unitCode }, { units })
+  const left = formatAmount(i18n, { quantity: ingredient.left, unitCode }, { units })
 
   return (
     <SelectableItem
@@ -196,7 +195,7 @@ const UsedIngredientRow = ({ checked, ingredient, onChange, showDivider }: UsedI
       showCaptionIcon={isEmptied}
       showDivider={showDivider}
       tone={isEmptied ? 'warning' : 'neutral'}
-      value={`−${formatAmount(i18n, ingredient.taken, ingredient.unit)}`}
+      value={`−${formatAmount(i18n, { quantity: ingredient.taken, unitCode }, { units })}`}
     >
       {ingredient.name}
     </SelectableItem>

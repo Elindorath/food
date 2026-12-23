@@ -3546,7 +3546,7 @@ contre « Tarte aux pommes », sous le seuil.
 
 ## Référentiels
 
-Décidé le 2026-12-11.
+Décidé le 2026-12-11. Révisé le 2026-12-23.
 
 ### Contexte
 
@@ -3559,7 +3559,7 @@ Les tables `unit` et `dish_type` sont des référentiels (`kind:reference`, reti
 
 | Route                                | Élément                                       | Filtre et tri                                         |
 | ------------------------------------ | --------------------------------------------- | ----------------------------------------------------- |
-| `GET /units` (`listUnits`)           | `abbreviation`, `code`, `dimension`, `label`  | Non retirées, par `code`.                             |
+| `GET /units` (`listUnits`)           | `abbreviation`, `code`, `dimension`, `label`, `system`, `toBase` | Non retirées, par `code`.          |
 | `GET /dish-types` (`listDishTypes`)  | `code`, `label`, `rank`, `imageUrl`           | Non retirés, par `rank`.                              |
 | `GET /aisle-kinds` (`listAisleKinds`) | `code`, `label`, `rank`, `defaultStorageLocationCode` | Non retirés, par `rank`.                   |
 | `GET /storage-location-kinds` (`listStorageLocationKinds`) | `code`, `label`, `rank`  | Non retirés, par `rank`.                              |
@@ -3572,6 +3572,8 @@ Les tables `unit` et `dish_type` sont des référentiels (`kind:reference`, reti
 | `q`          | Facultatif, sans les espaces autour, 100 caractères au plus ; absent, tous les ingrédients. `%`, `_` et `\` s'y cherchent tels quels. Le curseur porte `q` : présenté avec un autre `q`, il est refusé en 422. |
 | `ids`        | Facultatif, répété pour chaque identifiant (`?ids=a&ids=b`), 1 à 100 UUID ; un identifiant inconnu est absent de la réponse. Le curseur porte une empreinte SHA-256 des identifiants triés et sans doublon : présenté avec d'autres `ids`, il est refusé en 422. |
 | Abréviation  | Colonne `unit.abbreviation`, écrite après une quantité (« 200 g ») ; vide quand le libellé s'écrit en entier (« 2 pièces »). |
+| Systèmes d'unités | `unit.system` : `METRIC` (g, kg, ml, cl, l), `US` (oz, lb, fl oz, cup), ou nul pour les unités des deux (cuillères, pincée, pièce). Une quantité est stockée dans l'unité où elle a été saisie ; l'application la convertit à l'affichage, par `toBase`, dans le système choisi sur l'appareil. |
+| Facteurs     | `unit.to_base`, en grammes ou millilitres, exact pour les unités américaines (1 lb = 453,59237 g) : arrondi, 16 oz ne vaudraient plus 1 lb. Le `cup` et le `fl oz` sont américains, pas britanniques. |
 | Langue       | Libellés en français.                                                                                  |
 | Données      | Le script de développement (`yarn db:seed`) remplit les unités, rayons, emplacements, types de plat et ingrédients, avec des valeurs nutritionnelles indicatives et leurs unités. |
 
@@ -3621,6 +3623,10 @@ const afterPosition = after === undefined
 
 ### Alternatives écartées
 
+- **Stocker toute quantité en métrique, convertie à la saisie** : « 8 oz » relu et réenregistré dériverait d'un arrondi
+  à l'autre.
+- **Convertir dans l'API selon un paramètre** : l'application affiche aussi ses données hors ligne, et le réglage ne vit
+  que sur l'appareil.
 - **Abréviation déduite du `code`** : fausse pour `piece` et `tbsp`.
 - **Un module commun aux trois ressources** : `ingredient` n'est pas un référentiel, et `catalog` désigne
   déjà `/recipes`.

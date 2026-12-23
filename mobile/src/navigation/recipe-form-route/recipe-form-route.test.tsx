@@ -185,7 +185,8 @@ describe(RecipeFormRoute, () => {
 
     await fireEvent.press(screen.getByText('À la pièce'))
     await fireEvent.press(screen.getByText('Unité par défaut'))
-    await fireEvent.press(screen.getByText('pièce'))
+    // The caption of « À la pièce » comes first, then the unit in the list.
+    await fireEvent.press(screen.getAllByText('pièce')[1])
     await fireEvent.press(screen.getByText('Créer'))
 
     await expect(screen.findByText('Œufs')).resolves.toBeOnTheScreen()

@@ -1,14 +1,14 @@
 import { useQuery } from '@tanstack/react-query'
 
-import { toExpiringItems } from '@/components/home/home'
 import { endOfWeek, startOfWeek } from '@/components/planning/planning'
 import { listMyRecipesQueryOptions } from '@/services/api/gen/hooks/useListMyRecipes'
 import { usePlanningWeek } from '@/services/api/use-planning-week'
 import { readStateOf } from '@/services/api/use-read-state'
 import { useShoppingList } from '@/services/api/use-shopping-list'
 import { useStock } from '@/services/api/use-stock'
-import { useUnits } from '@/services/api/use-units'
 import { useIsOnline } from '@/services/network/use-is-online'
+
+import { useExpiringItems } from './use-expiring-items'
 
 import type { RecipeSummaryPage } from '@/services/api/gen/types/RecipeSummaryPage'
 
@@ -35,7 +35,7 @@ const useHome = (today: Temporal.PlainDate) => {
   const until = endOfWeek(today)
   const week = usePlanningWeek(startOfWeek(today))
   const stock = useStock()
-  const units = useUnits()
+  const expiringItems = useExpiringItems(today)
   const shopping = useShoppingList(today, until)
   const recipes = useQuery({ ...listMyRecipesQueryOptions(), select: hasRecipes })
   const isOnline = useIsOnline()
@@ -45,7 +45,7 @@ const useHome = (today: Temporal.PlainDate) => {
   })
 
   return {
-    expiringItems: stock.data && toExpiringItems(stock.data, units.data ?? [], today),
+    expiringItems,
     hasError: [shopping, stock, week].every((query) => {
       return query.data === undefined && readStateOf(query, isOnline).hasError
     }),

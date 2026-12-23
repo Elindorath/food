@@ -1,6 +1,7 @@
 CREATE TYPE "public"."meal_slot" AS ENUM('LUNCH', 'DINNER');--> statement-breakpoint
 CREATE TYPE "public"."shopping_status" AS ENUM('PENDING', 'CHECKED', 'REMOVED');--> statement-breakpoint
 CREATE TYPE "public"."unit_dimension" AS ENUM('MASS', 'VOLUME', 'COUNT');--> statement-breakpoint
+CREATE TYPE "public"."unit_system" AS ENUM('METRIC', 'US');--> statement-breakpoint
 CREATE TABLE "aisle_kind" (
 	"code" text NOT NULL,
 	"label" text NOT NULL,
@@ -288,7 +289,8 @@ CREATE TABLE "unit" (
 	"code" text NOT NULL,
 	"label" text NOT NULL,
 	"dimension" "unit_dimension" NOT NULL,
-	"to_base" numeric(10, 3),
+	"system" "unit_system",
+	"to_base" numeric(14, 10),
 	"retired_at" timestamp with time zone,
 	CONSTRAINT "pk_unit" PRIMARY KEY("code")
 );

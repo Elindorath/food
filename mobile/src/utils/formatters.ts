@@ -59,6 +59,16 @@ function formatQuantity(i18n: I18n, quantity: number): string {
 }
 
 /**
+ * Format a quantity for the field that edits it, without grouping its thousands
+ * @returns e.g. "1500,5"
+ */
+function formatQuantityInput(i18n: I18n, quantity: number): string {
+  const numberFormat = new Intl.NumberFormat(regionalLocale(i18n.locale), { maximumFractionDigits: 2, useGrouping: false })
+
+  return numberFormat.format(quantity)
+}
+
+/**
  * Format a rating with one decimal
  * @returns e.g. "4,5"
  */
@@ -117,6 +127,7 @@ export {
   formatLongDate,
   formatMinutes,
   formatQuantity,
+  formatQuantityInput,
   formatRating,
   formatShortDate,
   formatShortWeekday,

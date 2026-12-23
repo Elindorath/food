@@ -5,7 +5,8 @@ import { useState } from 'react'
 import { generateId } from '@/services/api/generate-id'
 
 import { IngredientInputRow } from './ingredient-input-row'
-import { formatUnit } from './recipe-form'
+import { formatUnit, offeredUnits } from './recipe-form'
+import { proposedUnitCode } from './shown-quantity'
 import { UnitSheet } from './unit-sheet'
 
 import type { IngredientOption, RecipeFormValues, UnitOption } from './recipe-form'
@@ -58,7 +59,7 @@ export const RecipeIngredientFields = ({
   }
 
   const addIngredient = ({ id, name, defaultUnitCode = '', unitCodes }: IngredientOption) => {
-    onChange([...ingredients, { ingredientId: id, name, key: generateId(), quantity: '', unitCode: defaultUnitCode, unitCodes }])
+    onChange([...ingredients, { ingredientId: id, name, key: generateId(), quantity: '', unitCode: proposedUnitCode(defaultUnitCode, units, unitCodes), unitCodes }])
     setQuery('')
   }
 
@@ -150,7 +151,7 @@ export const RecipeIngredientFields = ({
         }
         selectedCode={unitSheetIngredient?.unitCode}
         topInset={topInset}
-        units={unitsOf(units, unitSheetIngredient?.unitCodes)}
+        units={offeredUnits(unitsOf(units, unitSheetIngredient?.unitCodes), unitSheetIngredient?.unitCode)}
         visible={unitSheetIngredient !== undefined}
       />
     </ContentSection>

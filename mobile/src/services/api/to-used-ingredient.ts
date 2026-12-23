@@ -1,5 +1,4 @@
 import type { UsedIngredient } from '@/components/recipe/finished-recipe'
-import type { UnitOption } from '@/components/recipe/recipe-form'
 
 import type { CreateStockConsumption } from './gen/types/CreateStockConsumption'
 import type { RecipeStockItem } from './gen/types/RecipeStockItem'
@@ -14,16 +13,13 @@ const toConsumedItems = (ingredients: UsedIngredient[]): CreateStockConsumption[
 }
 
 /** An ingredient of `GET /me/recipe-stock/{recipeId}`, as « Recette terminée » shows it. */
-const toUsedIngredient = ({ ingredientId, name, inStock, needed, take, unitCode }: RecipeStockItem, units: UnitOption[]): UsedIngredient => {
+const toUsedIngredient = ({ ingredientId, name, inStock, needed, take, unitCode }: RecipeStockItem): UsedIngredient => {
   return {
     ingredientId,
     name,
     left: Math.max(0, Math.round((inStock - take) * HUNDREDTHS) / HUNDREDTHS),
     needed,
     taken: take,
-    unit: units.find((unit) => {
-      return unit.code === unitCode
-    })?.abbreviation ?? '',
     unitCode,
   }
 }
