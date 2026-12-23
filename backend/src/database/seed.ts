@@ -70,11 +70,15 @@ const recipes = [
 ]
 
 const units = [
-  { abbreviation: 'g', code: 'g', dimension: 'MASS' as const, label: 'gramme', toBase: new Decimal('1') },
-  { abbreviation: 'kg', code: 'kg', dimension: 'MASS' as const, label: 'kilogramme', toBase: new Decimal('1000') },
-  { abbreviation: 'ml', code: 'ml', dimension: 'VOLUME' as const, label: 'millilitre', toBase: new Decimal('1') },
-  { abbreviation: 'cl', code: 'cl', dimension: 'VOLUME' as const, label: 'centilitre', toBase: new Decimal('10') },
-  { abbreviation: 'l', code: 'l', dimension: 'VOLUME' as const, label: 'litre', toBase: new Decimal('1000') },
+  { abbreviation: 'g', code: 'g', dimension: 'MASS' as const, label: 'gramme', system: 'METRIC' as const, toBase: new Decimal('1') },
+  { abbreviation: 'kg', code: 'kg', dimension: 'MASS' as const, label: 'kilogramme', system: 'METRIC' as const, toBase: new Decimal('1000') },
+  { abbreviation: 'ml', code: 'ml', dimension: 'VOLUME' as const, label: 'millilitre', system: 'METRIC' as const, toBase: new Decimal('1') },
+  { abbreviation: 'cl', code: 'cl', dimension: 'VOLUME' as const, label: 'centilitre', system: 'METRIC' as const, toBase: new Decimal('10') },
+  { abbreviation: 'l', code: 'l', dimension: 'VOLUME' as const, label: 'litre', system: 'METRIC' as const, toBase: new Decimal('1000') },
+  { abbreviation: 'oz', code: 'oz', dimension: 'MASS' as const, label: 'once', system: 'US' as const, toBase: new Decimal('28.349523125') },
+  { abbreviation: 'lb', code: 'lb', dimension: 'MASS' as const, label: 'livre', system: 'US' as const, toBase: new Decimal('453.59237') },
+  { abbreviation: 'fl oz', code: 'fl-oz', dimension: 'VOLUME' as const, label: 'once liquide', system: 'US' as const, toBase: new Decimal('29.5735295625') },
+  { abbreviation: 'cup', code: 'cup', dimension: 'VOLUME' as const, label: 'tasse américaine', system: 'US' as const, toBase: new Decimal('236.5882365') },
   { abbreviation: 'c. à s.', code: 'tbsp', dimension: 'VOLUME' as const, label: 'cuillère à soupe', toBase: new Decimal('15') },
   { abbreviation: 'c. à c.', code: 'tsp', dimension: 'VOLUME' as const, label: 'cuillère à café', toBase: new Decimal('5') },
   { abbreviation: '', code: 'pinch', dimension: 'COUNT' as const, label: 'pincée' },
@@ -170,19 +174,19 @@ const ingredientsWith = new Map([
 
 // Units of the ingredients not measured in every unit of their default unit's dimension.
 const unitsOf = new Map<string, string[]>([
-  ['Ail', ['g', 'piece']],
-  ['Beurre', ['g', 'kg', 'tbsp']],
-  ['Cannelle', ['g', 'pinch', 'tbsp', 'tsp']],
-  ['Citron', ['g', 'piece']],
-  ['Curry en poudre', ['g', 'pinch', 'tbsp', 'tsp']],
-  ['Farine de blé', ['g', 'kg', 'tbsp', 'tsp']],
-  ['Fleur de sel', ['g', 'pinch', 'tsp']],
-  ['Oignon', ['g', 'kg', 'piece']],
-  ['Poireau', ['g', 'kg', 'piece']],
-  ['Poivre noir', ['g', 'pinch', 'tsp']],
-  ['Sel', ['g', 'pinch', 'tsp']],
-  ['Sucre', ['g', 'kg', 'tbsp', 'tsp']],
-  ['Tomate', ['g', 'kg', 'piece']],
+  ['Ail', ['g', 'oz', 'piece']],
+  ['Beurre', ['g', 'kg', 'oz', 'lb', 'tbsp']],
+  ['Cannelle', ['g', 'oz', 'pinch', 'tbsp', 'tsp']],
+  ['Citron', ['g', 'oz', 'piece']],
+  ['Curry en poudre', ['g', 'oz', 'pinch', 'tbsp', 'tsp']],
+  ['Farine de blé', ['g', 'kg', 'oz', 'lb', 'cup', 'tbsp', 'tsp']],
+  ['Fleur de sel', ['g', 'oz', 'pinch', 'tsp']],
+  ['Oignon', ['g', 'kg', 'oz', 'lb', 'piece']],
+  ['Poireau', ['g', 'kg', 'oz', 'lb', 'piece']],
+  ['Poivre noir', ['g', 'oz', 'pinch', 'tsp']],
+  ['Sel', ['g', 'oz', 'pinch', 'tsp']],
+  ['Sucre', ['g', 'kg', 'oz', 'lb', 'cup', 'tbsp', 'tsp']],
+  ['Tomate', ['g', 'kg', 'oz', 'lb', 'piece']],
 ])
 
 // Lines of each recipe as [ingredient name, quantity, unit], in their order.

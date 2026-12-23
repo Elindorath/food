@@ -11,9 +11,24 @@ export const unitDimensionEnum = {
 
 export type UnitDimensionEnumKey = (typeof unitDimensionEnum)[keyof typeof unitDimensionEnum]
 
+export const unitSystem = {
+  METRIC: 'METRIC',
+  US: 'US',
+} as const;
+
+export type UnitSystemKey = (typeof unitSystem)[keyof typeof unitSystem]
+
 export type Unit = {
   abbreviation: string;
   code: string;
   dimension: UnitDimensionEnumKey;
   label: string;
+  /**
+   * @description The system the unit belongs to; null for a unit of both.
+   */
+  system: UnitSystemKey | null;
+  /**
+   * @description Grams or milliliters in one unit; null for a count unit.
+   */
+  toBase: number | null;
 }

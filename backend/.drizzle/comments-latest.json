@@ -313,6 +313,7 @@
         "code": null,
         "label": null,
         "dimension": null,
+        "system": null,
         "to_base": null,
         "retired_at": null
       }
@@ -407,6 +408,14 @@
         "MASS",
         "VOLUME",
         "COUNT"
+      ]
+    },
+    "unit_system": {
+      "name": "unit_system",
+      "comment": null,
+      "values": [
+        "METRIC",
+        "US"
       ]
     }
   }

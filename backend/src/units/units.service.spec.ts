@@ -1,3 +1,4 @@
+import { Decimal } from 'drizzle-pg-dialect/columns/decimal-columns'
 import { describe, expect, it, vi } from 'vitest'
 
 import { decodeCursor } from '../common/api/cursor.ts'
@@ -13,7 +14,7 @@ import type { AsyncReturnType } from 'type-fest'
 type Row = AsyncReturnType<UnitsRepository['findPage']>[number]
 
 const createRow = (code: string): Row => {
-  return { abbreviation: code, code, dimension: 'MASS', label: code }
+  return { abbreviation: code, code, dimension: 'MASS', label: code, system: null, toBase: null }
 }
 
 describe(UnitsService, () => {
@@ -36,5 +37,21 @@ describe(UnitsService, () => {
     await service.list({ cursor: page.nextCursor ?? '', limit: 2 })
 
     expect(repository.findPage.mock.calls).toStrictEqual([[{ afterCode: undefined, limit: 3 }], [{ afterCode: 'kg', limit: 3 }]])
+  })
+
+  it('should give the factor of a unit as a number, and none for a count unit', async () => {
+    expect.assertions(1)
+
+    const ounce: Row = { ...createRow('oz'), system: 'US', toBase: new Decimal('28.349523125') }
+    const repository = { findPage: vi.fn<UnitsRepository['findPage']>().mockResolvedValue([ounce, createRow('piece')]) }
+    const service = await compileService(UnitsService, [
+      { provide: UnitsRepository, useValue: repository },
+      { provide: PageCursors, useValue: createPageCursors().pageCursors },
+    ])
+
+    await expect(service.list({ limit: 2 })).resolves.toStrictEqual({
+      items: [{ ...ounce, toBase: 28.349523125 }, createRow('piece')],
+      nextCursor: null,
+    })
   })
 })

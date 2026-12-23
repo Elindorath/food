@@ -1,6 +1,6 @@
 {
-  "id": "6145f5c7-0073-4732-8cf7-179f491ffa74",
-  "prevId": "43207709-3dfa-4666-9ec7-eaa903f0cd8f",
+  "id": "c8d1567d-9c95-43b3-9f7b-20c800c1e435",
+  "prevId": "3c7844d1-f351-4b5b-bef9-d5994d64a288",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -3033,9 +3033,16 @@
           "primaryKey": false,
           "notNull": true
         },
+        "system": {
+          "name": "system",
+          "type": "unit_system",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
         "to_base": {
           "name": "to_base",
-          "type": "numeric(10, 3)",
+          "type": "numeric(14, 10)",
           "primaryKey": false,
           "notNull": false
         },
@@ -3598,6 +3605,14 @@
         "MASS",
         "VOLUME",
         "COUNT"
+      ]
+    },
+    "public.unit_system": {
+      "name": "unit_system",
+      "schema": "public",
+      "values": [
+        "METRIC",
+        "US"
       ]
     }
   },

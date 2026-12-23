@@ -23,9 +23,12 @@ class UnitsService {
   public async list({ cursor, limit }: z.output<typeof paginationSchema>): Promise<UnitPage> {
     const position = this.pageCursors.read(cursor, positionSchema)
     const rows = await this.unitsRepository.findPage({ afterCode: position?.lastCode, limit: limit + 1 })
+    const units = rows.map((row) => {
+      return { ...row, toBase: row.toBase?.toNumber() ?? null }
+    })
 
-    return this.pageCursors.page(rows, limit, (row) => {
-      return { lastCode: row.code }
+    return this.pageCursors.page(units, limit, (unit) => {
+      return { lastCode: unit.code }
     })
   }
 
