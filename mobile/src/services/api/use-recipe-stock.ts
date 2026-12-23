@@ -3,8 +3,8 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { apiNow } from './api-now'
 import { getRecipeStockQueryOptions } from './gen/hooks/useGetRecipeStock'
 import { setShoppingRecipeNeedsMutationOptions } from './gen/hooks/useSetShoppingRecipeNeeds'
+import { refreshShoppingLists } from './shopping-lists'
 import { missingItems } from './to-ingredient-stock'
-import { refreshShoppingLists } from './use-shopping-list'
 
 /**
  * What the stock holds of the recipe's ingredients for `servings`, read while `isShown`, and the writing of what it

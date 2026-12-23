@@ -9,4 +9,5 @@ export type StockedIngredient = {
    */
   ingredientId: string;
   name: string;
+  aisleCode: string;
 }

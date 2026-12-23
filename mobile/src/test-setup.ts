@@ -1,4 +1,5 @@
 import { i18n } from '@lingui/core'
+import { onlineManager } from '@tanstack/react-query'
 import { StyleSheet } from 'react-native-unistyles'
 import { installImplementation } from 'temporal-polyfill/shim'
 import { beforeEach, vi } from 'vitest'
@@ -118,9 +119,10 @@ vi.mock(import('expo-notifications'), async (importOriginal) => {
   }
 })
 
-// Each test starts on a fresh install: nothing stored on the device, the notification permission not read yet.
+// Each test starts online on a fresh install: nothing stored on the device, the notification permission not read yet.
 // eslint-disable-next-line vitest/no-hooks, vitest/require-top-level-describe -- A setup file's hook runs before each test of every file
 beforeEach(() => {
+  onlineManager.setOnline(true)
   storage.clearAll()
   forgetNotificationPermission()
 })

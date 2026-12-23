@@ -11,6 +11,13 @@ type VersionedRecipe = {
   recipe: Recipe;
 }
 
+/** The ids of the ingredients of the recipe, in its order. */
+const ingredientIdsOf = ({ ingredients }: Pick<Recipe, 'ingredients'>) => {
+  return ingredients.map(({ ingredientId }) => {
+    return ingredientId
+  })
+}
+
 const requireEtag = (etag: string | null) => {
   if (etag === null) {
     throw new TypeError('The recipe came without an ETag')
@@ -31,5 +38,5 @@ const versionedRecipeQueryOptions = (id: string) => {
   })
 }
 
-export { requireEtag, versionedRecipeQueryOptions }
+export { ingredientIdsOf, requireEtag, versionedRecipeQueryOptions }
 export type { VersionedRecipe }

@@ -42,4 +42,4 @@ const useIngredientUnits = (ids: string[]) => {
   })
 }
 
-export { useIngredientNames, useIngredientUnits }
+export { ingredientsQueryOptions, useIngredientNames, useIngredientUnits }

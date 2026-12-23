@@ -225,7 +225,10 @@ describe(computeShoppingList, () => {
       stock: [batch(EGG, ['6', 'piece']), batch(FLOUR, ['100', 'g'])],
     })
 
-    expect(stocked).toStrictEqual([{ ingredientId: EGG, name: 'Eggs' }, { ingredientId: SALT, name: 'Salt' }])
+    expect(stocked).toStrictEqual([
+      { ingredientId: EGG, name: 'Eggs', aisleCode: 'dairy' },
+      { ingredientId: SALT, name: 'Salt', aisleCode: 'spices' },
+    ])
   })
 
   it('should check a need net of the stock, and bring it back for the difference when the stock goes down', () => {

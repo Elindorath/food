@@ -3993,11 +3993,15 @@
           },
           "name": {
             "type": "string"
+          },
+          "aisleCode": {
+            "type": "string"
           }
         },
         "required": [
           "ingredientId",
-          "name"
+          "name",
+          "aisleCode"
         ]
       },
       "ShoppingPutAway": {

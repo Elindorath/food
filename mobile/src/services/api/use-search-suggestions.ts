@@ -3,6 +3,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useDebouncedValue } from '@/hooks/use-debounced-value'
 
 import { suggestSearchesQueryOptions } from './gen/hooks/useSuggestSearches'
+import { typedQuery } from './typed-query'
 
 const SUGGESTION_DELAY_MS = 250
 
@@ -12,7 +13,7 @@ const SUGGESTION_DELAY_MS = 250
  */
 export const useSearchSuggestions = (text: string) => {
   const q = useDebouncedValue(text.trim(), SUGGESTION_DELAY_MS)
-  const suggestions = useQuery({ ...suggestSearchesQueryOptions({ query: { q } }), enabled: q !== '', placeholderData: keepPreviousData })
+  const suggestions = useQuery({ ...suggestSearchesQueryOptions({ query: { q } }), ...typedQuery, enabled: q !== '', placeholderData: keepPreviousData })
 
   return text.trim() === '' ? undefined : suggestions.data
 }

@@ -1,14 +1,14 @@
-import { Banner, ErrorState, Header, ScreenLayout } from '@food/design-system'
-import { ph } from '@lingui/core/macro'
+import { ErrorState, Header, ScreenLayout } from '@food/design-system'
 import { useLingui } from '@lingui/react/macro'
+import { useState } from 'react'
 import { View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { StyleSheet } from 'react-native-unistyles'
 
 import { ShoppingItemEditor } from '@/components/shopping/shopping-item-editor'
 import { ShoppingListContent } from '@/components/shopping/shopping-list-content'
+import { ShoppingOfflineBanner } from '@/components/shopping/shopping-offline-banner'
 import { useSheet } from '@/hooks/use-sheet'
-import { formatDateTime } from '@/utils/formatters'
 
 import type { UnitOption } from '@/components/recipe/recipe-form'
 import type { Aisle, AisleOption, ShoppingItem, StockedIngredient } from '@/components/shopping/shopping'
@@ -29,7 +29,7 @@ type ShoppingListScreenProps = {
   /** Labels of the aisles, by code. */
   readonly aisles?: AisleOption[];
 
-  /** A change could not be saved; shown in a Toast until onDismissError. */
+  /** Changes were refused; shown in a Toast until onDismissError. */
   readonly changeError?: string;
 
   /** The list could not be loaded. */
@@ -40,7 +40,7 @@ type ShoppingListScreenProps = {
   /** Where checked items can be put away. */
   readonly locations?: LocationOption[];
 
-  /** Date of the shown list while offline. */
+  /** Date of the shown list while offline: nothing can be put away, nor any ingredient created. */
   readonly offlineSince?: Temporal.Instant;
   readonly onAddIngredient?: (id: string) => void;
   readonly onChangeItem?: (id: string, change: ShoppingItemChange) => void;
@@ -49,8 +49,8 @@ type ShoppingListScreenProps = {
   readonly onChangePeriod?: () => void;
   readonly onCheckItem?: (id: string, isChecked: boolean) => void;
 
-  /** Offers « Créer « … » » for the typed text; `add` puts the ingredient created in the list. */
-  readonly onCreateIngredient?: (name: string, add: (ingredientId: string) => void) => void;
+  /** Offers « Créer « … » » for the typed text. */
+  readonly onCreateIngredient?: (name: string) => void;
   readonly onDismissError?: () => void;
   readonly onOpenPlanning?: () => void;
 
@@ -104,8 +104,9 @@ const ShoppingListScreen = ({
   until,
 }: ShoppingListScreenProps) => {
   const insets = useSafeAreaInsets()
-  const { i18n, t } = useLingui()
+  const { t } = useLingui()
   const itemSheet = useSheet<ShoppingItem>()
+  const [isOfflineToastVisible, setIsOfflineToastVisible] = useState(false)
 
   if (hasError) {
     return (
@@ -129,15 +130,7 @@ const ShoppingListScreen = ({
   return (
     <View style={styles.screen} testID={testID}>
       <ScreenLayout bottomInset={insets.bottom} header={{ title: t`Courses` }} topInset={insets.top}>
-        {
-          offlineSince !== undefined && (
-            <Banner
-              message={t`Vous pouvez cocher et ajouter des articles : vos changements seront enregistrés au retour du réseau.`}
-              title={t`Hors ligne · liste du ${ph({ date: formatDateTime(i18n, offlineSince) })}`}
-              variant="warning"
-            />
-          )
-        }
+        {offlineSince !== undefined && <ShoppingOfflineBanner since={offlineSince} />}
         <ShoppingListContent
           aisleLocations={aisleLocations}
           aisles={aisles}
@@ -149,6 +142,13 @@ const ShoppingListScreen = ({
           onChangePeriod={onChangePeriod}
           onCheckItem={onCheckItem}
           onCreateIngredient={onCreateIngredient}
+          onOfflinePress={
+            offlineSince === undefined
+              ? undefined
+              : () => {
+                  setIsOfflineToastVisible(true)
+                }
+          }
           onOpenItem={itemSheet.open}
           onOpenPlanning={onOpenPlanning}
           onPutAway={onPutAway}
@@ -164,10 +164,16 @@ const ShoppingListScreen = ({
       <ShoppingItemEditor
         bottomInset={insets.bottom}
         changeError={changeError}
+        isOfflineToastVisible={isOfflineToastVisible}
         item={shownItem}
         onChangeItem={onChangeItem}
         onDismiss={itemSheet.close}
         onDismissError={onDismissError}
+        onDismissOfflineToast={
+          () => {
+            setIsOfflineToastVisible(false)
+          }
+        }
         onRemoveItem={onRemoveItem}
         onRestoreItem={onRestoreItem}
         topInset={insets.top}

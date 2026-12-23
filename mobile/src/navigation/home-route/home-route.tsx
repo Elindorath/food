@@ -31,10 +31,12 @@ export const HomeRoute = ({ navigation }: HomeRouteProps) => {
     <HomeScreen
       changeError={changeError}
       expiringItems={home.expiringItems}
+      hasError={home.hasError}
       isFirstLaunch={home.isFirstLaunch}
       isLoading={home.isLoading}
       meals={home.meals}
       now={now}
+      offlineSince={home.offlineSince}
       onAddMeal={openPlanning}
       onAddRecipe={
         () => {
@@ -80,6 +82,7 @@ export const HomeRoute = ({ navigation }: HomeRouteProps) => {
           changes.plan({ recipeId: recipe.id, date, meal, servings })
         }
       }
+      onRetry={home.retry}
       shoppingList={home.shoppingList}
     />
   )

@@ -1,8 +1,8 @@
 import { useLingui } from '@lingui/react/macro'
-import { useState } from 'react'
 
 import { InventoryScreen } from '@/screens/inventory-screen/inventory-screen'
 import { isRetryable } from '@/services/api/is-retryable'
+import { useReadState } from '@/services/api/use-read-state'
 import { useStock } from '@/services/api/use-stock'
 import { useStockChanges } from '@/services/api/use-stock-changes'
 import { useStorageLocationKinds } from '@/services/api/use-storage-location-kinds'
@@ -20,12 +20,12 @@ import type { StockItem } from '@/components/stock/stock'
 /** The batches and the basics of the stock. */
 export const InventoryRoute = ({ navigation }: BottomTabScreenProps<TabParameterList, 'inventory'>) => {
   const stock = useStock()
+  const { hasError, isLoading, offlineSince } = useReadState(stock)
   const locations = useStorageLocationKinds()
   const units = useUnits()
   const changes = useStockChanges()
   const changeError = useChangeError(changes.error)
-  const [query, setQuery] = useState('')
-  const ingredients = useStockIngredients(query)
+  const ingredients = useStockIngredients()
   const reminders = useReminders()
   const items = stock.data ?? []
 
@@ -34,10 +34,11 @@ export const InventoryRoute = ({ navigation }: BottomTabScreenProps<TabParameter
       <InventoryScreen
         askReminders={reminders.isUnasked}
         changeError={changeError}
-        hasError={stock.isError}
-        isLoading={stock.isPending}
+        hasError={hasError}
+        isLoading={isLoading}
         items={items}
         locations={locations.data}
+        offlineSince={offlineSince}
         onAddItem={changes.add}
         onChangeItem={
           (id, change) => {
@@ -62,7 +63,7 @@ export const InventoryRoute = ({ navigation }: BottomTabScreenProps<TabParameter
           }
         }
         onPostponeReminders={reminders.postpone}
-        onQueryChange={setQuery}
+        onQueryChange={ingredients.onQueryChange}
         onRemoveItem={
           (id) => {
             const item = findItem(items, id)

@@ -3,6 +3,7 @@ import { startOfWeek } from '@/components/planning/planning'
 import { PlanningScreen } from '@/screens/planning-screen/planning-screen'
 import { usePlanningChanges } from '@/services/api/use-planning-changes'
 import { usePlanningWeek } from '@/services/api/use-planning-week'
+import { useReadState } from '@/services/api/use-read-state'
 
 import type { RootStackParameterList, TabParameterList } from '../types'
 
@@ -26,6 +27,7 @@ export const PlanningRoute = ({ navigation, route }: PlanningRouteProps) => {
   const weekOf = route.params?.weekOf
   const weekStart = startOfWeek(weekOf === undefined ? today : Temporal.PlainDate.from(weekOf))
   const week = usePlanningWeek(weekStart)
+  const { hasError, isLoading, offlineSince } = useReadState(week)
   const changes = usePlanningChanges()
   const changeError = usePlanningChangeError(changes.error)
   const search = useSlotSearch()
@@ -34,9 +36,10 @@ export const PlanningRoute = ({ navigation, route }: PlanningRouteProps) => {
     <PlanningScreen
       changeError={changeError}
       filtersSheet={search.filtersSheet}
-      hasError={week.isError}
-      isLoading={week.isPending}
+      hasError={hasError}
+      isLoading={isLoading}
       meals={week.data}
+      offlineSince={offlineSince}
       onAddMeal={
         (date, meal, recipeId) => {
           search.recordQuery()

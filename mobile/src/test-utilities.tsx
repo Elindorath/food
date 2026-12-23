@@ -1,6 +1,7 @@
 import { i18n } from '@lingui/core'
 import { I18nProvider } from '@lingui/react'
-import { render as baseRender, renderHook as baseRenderHook } from '@testing-library/react-native'
+import { onlineManager } from '@tanstack/react-query'
+import { act, render as baseRender, renderHook as baseRenderHook } from '@testing-library/react-native'
 
 import { DesignSystemLabelsProvider } from './design-system-labels-provider'
 
@@ -23,6 +24,13 @@ const render = async (element: ReactElement, options: RenderOptions = {}) => {
 
 const renderHook = async <Result, Props>(hook: (props: Props) => Result, options: RenderHookOptions<Props> = {}) => {
   return baseRenderHook(hook, { ...options, wrapper: withProviders(options.wrapper) })
+}
+
+/** Cuts the network, or brings it back. */
+const setOnline = async (isOnline: boolean) => {
+  await act(() => {
+    onlineManager.setOnline(isOnline)
+  })
 }
 
 /** The app-wide providers, around the test's own `wrapper` if it has one. */
@@ -48,4 +56,4 @@ const withProviders = (Inner?: Wrapper): Wrapper => {
   return Providers
 }
 
-export { instantAt, render, renderHook }
+export { instantAt, render, renderHook, setOnline }

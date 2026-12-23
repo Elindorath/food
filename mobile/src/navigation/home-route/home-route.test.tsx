@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { startOfWeek } from '@/components/planning/planning'
 import { client } from '@/services/api/gen/.kubb/client'
-import { fireEvent, screen, waitFor } from '@/test-utilities'
+import { fireEvent, screen, setOnline, waitFor } from '@/test-utilities'
 
 import { renderNavigator } from '../render-navigator'
 
@@ -185,5 +185,33 @@ describe(HomeRoute, () => {
     await waitFor(() => {
       expect(requestsTo(fetchStub, `DELETE /me/meal-plan-entries/${MEAL_ID}`)).toHaveLength(1)
     })
+  })
+
+  it('should keep showing what it read once offline, with the meals read-only', async () => {
+    expect.assertions(3)
+
+    stubApi()
+
+    await renderNavigator()
+    await screen.findByText('Risotto')
+    await setOnline(false)
+
+    expect(screen.getByText(/^Hors ligne · données du/u)).toBeOnTheScreen()
+
+    await fireEvent.press(screen.getByLabelText('Actions sur Risotto'))
+
+    expect(screen.getByText('Indisponible hors ligne')).toBeOnTheScreen()
+    expect(screen.queryByText('Retirer du planning')).toBeNull()
+  })
+
+  it('should show an error offline when it never read anything', async () => {
+    expect.assertions(1)
+
+    stubApi()
+
+    await setOnline(false)
+    await renderNavigator()
+
+    expect(screen.getByText('Impossible de charger l’accueil')).toBeOnTheScreen()
   })
 })

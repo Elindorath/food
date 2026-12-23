@@ -55,6 +55,8 @@ const shoppingListItemSchema = z.object({
 const stockedIngredientSchema = z.object({
   ingredientId: z.uuid(),
   name: z.string(),
+  // Where the ingredient goes once added by hand.
+  aisleCode: z.string(),
 }).meta({ id: 'StockedIngredient' })
 
 const shoppingListSchema = z.object({

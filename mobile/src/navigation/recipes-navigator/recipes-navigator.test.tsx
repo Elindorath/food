@@ -1,8 +1,9 @@
 import { describe, expect, it, vi } from 'vitest'
 
 import { client } from '@/services/api/gen/.kubb/client'
-import { fireEvent, screen } from '@/test-utilities'
+import { fireEvent, screen, setOnline, waitFor } from '@/test-utilities'
 
+import { RECIPE_ID, stubApi } from '../recipe-detail-route/recipe-detail-stub'
 import { renderNavigator, tabState } from '../render-navigator'
 
 const API_URL = 'https://api.test'
@@ -51,6 +52,15 @@ const stubFetch = (...responses: Array<(request: Request) => Promise<Response> |
   vi.stubGlobal('fetch', fetchStub)
 
   return fetchStub
+}
+
+/** Lists the crêpes of the detail tests, and answers what their detail reads. */
+const stubRecipeApi = () => {
+  return stubApi({
+    'GET /me/recipes': () => {
+      return Response.json({ items: [{ ...page.items[0], id: RECIPE_ID, title: 'Crêpes' }], nextCursor: null })
+    },
+  })
 }
 
 describe('RecipesNavigator', () => {
@@ -160,5 +170,41 @@ describe('RecipesNavigator', () => {
     await fireEvent.press(screen.getByLabelText('Retour'))
 
     expect(screen.getByPlaceholderText('Rechercher une recette')).toBeVisible()
+  })
+
+  it('should open offline a recipe never opened before, and not add one', async () => {
+    expect.hasAssertions()
+
+    const fetchStub = stubRecipeApi()
+
+    await renderRecipeList()
+    await screen.findByText('Crêpes')
+    await waitFor(() => {
+      expect(fetchStub.mock.calls.some(([request]) => {
+        return request.url.startsWith(`${API_URL}/ingredients?`)
+      })).toBe(true)
+    })
+    await setOnline(false)
+
+    expect(screen.getByText('Hors ligne')).toBeOnTheScreen()
+
+    await fireEvent.press(screen.getByLabelText('Ajouter une recette'))
+
+    expect(screen.getByText('Indisponible hors ligne')).toBeOnTheScreen()
+
+    await fireEvent.press(screen.getByText('Crêpes'))
+
+    await expect(screen.findByText('Farine')).resolves.toBeOnTheScreen()
+  })
+
+  it('should show an error offline when it never read the recipes', async () => {
+    expect.assertions(1)
+
+    stubRecipeApi()
+
+    await setOnline(false)
+    await renderRecipeList()
+
+    expect(screen.getByText('Impossible de charger vos recettes')).toBeOnTheScreen()
   })
 })

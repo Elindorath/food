@@ -80,15 +80,12 @@ describe(ShoppingListScreen, () => {
     expect.assertions(2)
 
     const onAddIngredient = vi.fn<(id: string) => void>()
+    const onCreateIngredient = vi.fn<(name: string) => void>()
 
     await render(
       <ShoppingListScreen
         onAddIngredient={onAddIngredient}
-        onCreateIngredient={
-          (name, add) => {
-            add(`created-${name}`)
-          }
-        }
+        onCreateIngredient={onCreateIngredient}
         suggestions={[{ id: 'c1', name: 'Citron' }]}
         until={until}
       />,
@@ -98,8 +95,8 @@ describe(ShoppingListScreen, () => {
     await fireEvent.changeText(screen.getByLabelText('Ajouter un article'), 'cit')
     await fireEvent.press(screen.getByText('Créer « cit »'))
 
-    expect(onAddIngredient).toHaveBeenNthCalledWith(1, 'c1')
-    expect(onAddIngredient).toHaveBeenNthCalledWith(2, 'created-cit')
+    expect(onAddIngredient).toHaveBeenCalledExactlyOnceWith('c1')
+    expect(onCreateIngredient).toHaveBeenCalledExactlyOnceWith('cit')
   })
 
   it('should list the meals of an item from its sheet, without a quantity to edit', async () => {
@@ -219,7 +216,12 @@ describe(ShoppingListScreen, () => {
     const onUnstock = vi.fn<(id: string) => void>()
 
     await render(
-      <ShoppingListScreen items={[tomatoes]} onUnstock={onUnstock} stocked={[{ id: 's1', name: 'Huile d’olive' }, { id: 's2', name: 'Sel' }]} until={until} />,
+      <ShoppingListScreen
+        items={[tomatoes]}
+        onUnstock={onUnstock}
+        stocked={[{ id: 's1', name: 'Huile d’olive', aisle: 'grocery' }, { id: 's2', name: 'Sel', aisle: 'spices' }]}
+        until={until}
+      />,
     )
     await fireEvent.press(screen.getByText('Déjà en stock'))
     await fireEvent.press(screen.getByText('Sel'))

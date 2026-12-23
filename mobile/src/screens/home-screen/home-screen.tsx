@@ -23,6 +23,9 @@ type HomeScreenProps = {
 
   /** Signed in only. */
   readonly firstName?: string;
+
+  /** No section could be loaded. */
+  readonly hasError?: boolean;
   readonly initials?: string;
 
   /** Welcome panels instead of the sections. */
@@ -35,7 +38,7 @@ type HomeScreenProps = {
   /** Date and time the greeting, the date and the meals follow. */
   readonly now?: Temporal.PlainDateTime;
 
-  /** Date of the shown data while offline. */
+  /** Date of the shown data while offline: the meals are read-only. */
   readonly offlineSince?: Temporal.Instant;
   readonly onAddMeal?: (meal: Meal) => void;
   readonly onAddRecipe?: () => void;
@@ -56,6 +59,7 @@ type HomeScreenProps = {
   /** Called at once; the Toast then offers onRestoreMeal for a few seconds. */
   readonly onRemoveMeal?: (id: string) => void;
   readonly onRestoreMeal?: (meal: PlannedMeal) => void;
+  readonly onRetry?: () => void;
   readonly recipeIdeas?: RecipeSummary[];
   readonly shoppingList?: { itemCount: number; until: Temporal.PlainDate; };
   readonly testID?: string;
@@ -66,6 +70,7 @@ const HomeScreen = ({
   testID,
   changeError,
   expiringItems,
+  hasError,
   initials,
   isFirstLaunch = false,
   isLoading = false,
@@ -85,11 +90,21 @@ const HomeScreen = ({
   onOpenShoppingList,
   onRemoveMeal,
   onRestoreMeal,
+  onRetry,
   recipeIdeas,
   shoppingList,
 }: HomeScreenProps) => {
   const insets = useSafeAreaInsets()
   const mealSheet = useMealSheet()
+
+  /** Read-only offline: the control stays visible and explains why it does nothing. */
+  const openMealSheet = (planned: PlannedMeal) => {
+    if (offlineSince === undefined) {
+      mealSheet.open(planned)
+    } else {
+      mealSheet.setToast({ kind: 'offline' })
+    }
+  }
 
   return (
     <View style={styles.screen} testID={testID}>
@@ -104,6 +119,7 @@ const HomeScreen = ({
         {offlineSince !== undefined && <HomeOfflineBanner since={offlineSince} />}
         <HomeContent
           expiringItems={expiringItems}
+          hasError={hasError}
           isFirstLaunch={isFirstLaunch}
           isLoading={isLoading}
           isOffline={offlineSince !== undefined}
@@ -111,13 +127,13 @@ const HomeScreen = ({
           onAddMeal={onAddMeal}
           onAddRecipe={onAddRecipe}
           onCookWithStock={onCookWithStock}
-          onMealActions={mealSheet.open}
+          onMealActions={openMealSheet}
           onOpenInventory={onOpenInventory}
           onOpenItem={onOpenItem}
           onOpenMeal={
             (planned) => {
               if (onOpenRecipe === undefined || planned.archived === true) {
-                mealSheet.open(planned)
+                openMealSheet(planned)
               } else {
                 onOpenRecipe(planned.recipe.id)
               }
@@ -126,6 +142,7 @@ const HomeScreen = ({
           onOpenPlanning={onOpenPlanning}
           onOpenRecipe={onOpenRecipe}
           onOpenShoppingList={onOpenShoppingList}
+          onRetry={onRetry}
           recipeIdeas={recipeIdeas}
           shoppingList={shoppingList}
           today={now.toPlainDate()}

@@ -5,8 +5,8 @@ import { cancelStockConsumptionMutationOptions } from './gen/hooks/useCancelStoc
 import { createStockConsumptionMutationOptions } from './gen/hooks/useCreateStockConsumption'
 import { getRecipeStockQueryOptions } from './gen/hooks/useGetRecipeStock'
 import { generateId } from './generate-id'
+import { refreshShoppingLists } from './shopping-lists'
 import { toConsumedItems, toUsedIngredient } from './to-used-ingredient'
-import { refreshShoppingLists } from './use-shopping-list'
 import { stockKey } from './use-stock'
 import { useUnits } from './use-units'
 
@@ -23,7 +23,7 @@ export const useStockConsumption = (recipeId: string) => {
 
   const reading = useMutation({
     mutationFn: async (servings: number) => {
-      const { items } = await queryClient.query({ ...getRecipeStockQueryOptions({ path: { recipeId }, query: { servings } }), staleTime: 0 })
+      const { items } = await queryClient.query({ ...getRecipeStockQueryOptions({ path: { recipeId }, query: { servings } }), networkMode: 'always', staleTime: 0 })
 
       return items.filter(({ inStock }) => {
         return inStock > 0

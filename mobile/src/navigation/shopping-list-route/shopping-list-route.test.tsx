@@ -1,92 +1,14 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
-import { client } from '@/services/api/gen/.kubb/client'
 import { fireEvent, screen, waitFor, within } from '@/test-utilities'
 
 import { renderNavigator, tabState } from '../render-navigator'
 
 import { ShoppingListRoute } from './shopping-list-route'
-
-type Handler = (request: Request) => Promise<Response> | Response
-
-const API_URL = 'https://api.test'
-const MEAL_ID = '019b0f7e-0000-7000-8000-0000000000d1'
-const LEEK_ID = '019b0f7e-0000-7000-8000-0000000000f1'
-const LEMON_ID = '019b0f7e-0000-7000-8000-0000000000f2'
-const SALT_ID = '019b0f7e-0000-7000-8000-0000000000f3'
-
-const leeks = {
-  ingredientId: LEEK_ID,
-  name: 'Poireau',
-  added: null,
-  aisleCode: 'produce',
-  needs: [{ mealPlanEntryId: MEAL_ID, recipeId: 'r1', date: '2099-01-08', quantity: 3, recipeTitle: 'Tarte aux poireaux', slot: 'DINNER', unitCode: 'piece' }],
-  quantity: 3,
-  recipeNeeds: [],
-  status: 'TO_BUY',
-  unitCode: 'piece',
-}
-
-/** The bodies of the requests sent so far to `METHOD /path`. */
-const bodiesTo = async (fetchStub: ReturnType<typeof stubApi>, route: string): Promise<unknown[]> => {
-  return Promise.all(fetchStub.mock.calls.flatMap(([request]) => {
-    const { pathname } = new URL(request.url)
-
-    return `${request.method} ${pathname}` === route ? [request.clone().json() as Promise<unknown>] : []
-  }))
-}
-
-const noContent = () => {
-  return new Response(null, { status: 204 })
-}
-
-const problemResponse = () => {
-  return Response.json({ status: 500, title: 'Internal Server Error', type: 'about:blank' }, {
-    headers: { 'Content-Type': 'application/problem+json' },
-    status: 500,
-  })
-}
+import { bodiesTo, LEEK_ID, leeks, LEMON_ID, MEAL_ID, noContent, refusal, SALT_ID, stubApi } from './shopping-list-stub'
 
 const renderRoute = async () => {
   await renderNavigator({ initialState: tabState('shoppingList') })
-}
-
-/** Points the client at `API_URL` and answers each request by `METHOD /path`; by default, leeks for a dinner. */
-const stubApi = (handlers: { [route: string]: Handler; } = {}) => {
-  client.setConfig({ baseURL: API_URL })
-
-  const routes = new Map<string, Handler>(Object.entries({
-    'GET /aisle-kinds': () => {
-      return Response.json({ items: [{ code: 'produce', defaultStorageLocationCode: 'fridge', label: 'Fruits et légumes', rank: 10 }], nextCursor: null })
-    },
-    'GET /me/shopping-list': () => {
-      return Response.json({ items: [leeks], stocked: [] })
-    },
-    'GET /storage-location-kinds': () => {
-      return Response.json({
-        items: [{ code: 'fridge', label: 'Frigo', rank: 10 }, { code: 'pantry', label: 'Placard', rank: 30 }],
-        nextCursor: null,
-      })
-    },
-    'GET /units': () => {
-      return Response.json({ items: [{ abbreviation: '', code: 'piece', dimension: 'COUNT', label: 'pièce' }], nextCursor: null })
-    },
-    ...handlers,
-  }))
-  const fetchStub = vi.fn<(request: Request) => Promise<Response>>(async (request) => {
-    const { pathname } = new URL(request.url)
-    const handler = routes.get(`${request.method} ${pathname}`)
-
-    if (handler === undefined) {
-      throw new Error(`Unexpected ${request.method} ${request.url}`)
-    }
-
-    return handler(request)
-  })
-
-  vi.stubGlobal('fetch', fetchStub)
-
-  return fetchStub
 }
 
 describe(ShoppingListRoute, () => {
@@ -143,15 +65,15 @@ describe(ShoppingListRoute, () => {
     })
   })
 
-  it('should put an item back and say so when its check fails', async () => {
+  it('should put an item back and say so when its check is refused', async () => {
     expect.assertions(2)
 
-    stubApi({ [`PUT /me/shopping-items/${LEEK_ID}/checked`]: problemResponse })
+    stubApi({ [`PUT /me/shopping-items/${LEEK_ID}/checked`]: refusal })
 
     await renderRoute()
     await fireEvent.press(await screen.findByRole('checkbox', { name: /Poireau/u }))
 
-    await expect(screen.findByText("La liste n'a pas pu être modifiée. Vérifiez la connexion et réessayez.")).resolves.toBeOnTheScreen()
+    await expect(screen.findByText('Modification refusée : Poireau')).resolves.toBeOnTheScreen()
     expect(screen.queryByText('Dans le panier')).toBeNull()
   })
 
@@ -181,7 +103,7 @@ describe(ShoppingListRoute, () => {
     const fetchStub = stubApi({
       [`PUT /me/shopping-items/${LEMON_ID}/added`]: noContent,
       'GET /ingredients': () => {
-        return Response.json({ items: [{ id: LEMON_ID, name: 'Citron', defaultUnitCode: 'piece' }], nextCursor: null })
+        return Response.json({ items: [{ id: LEMON_ID, name: 'Citron', defaultAisleCode: 'produce', defaultUnitCode: 'piece' }], nextCursor: null })
       },
     })
 
@@ -226,7 +148,10 @@ describe(ShoppingListRoute, () => {
     const fetchStub = stubApi({
       [`PUT /me/shopping-items/${SALT_ID}/added`]: noContent,
       'GET /me/shopping-list': () => {
-        return Response.json({ items: [leeks], stocked: [{ ingredientId: LEMON_ID, name: 'Citron' }, { ingredientId: SALT_ID, name: 'Sel' }] })
+        return Response.json({ items: [leeks], stocked: [
+          { ingredientId: LEMON_ID, name: 'Citron', aisleCode: 'produce' },
+          { ingredientId: SALT_ID, name: 'Sel', aisleCode: 'spices' },
+        ] })
       },
     })
 
@@ -245,7 +170,7 @@ describe(ShoppingListRoute, () => {
     let isPutAway = false
     const fetchStub = stubApi({
       'GET /me/shopping-list': () => {
-        return Response.json(isPutAway ? { items: [], stocked: [{ ingredientId: LEEK_ID, name: 'Poireau' }] } : { items: [{ ...leeks, status: 'CHECKED' }], stocked: [] })
+        return Response.json(isPutAway ? { items: [], stocked: [{ ingredientId: LEEK_ID, name: 'Poireau', aisleCode: 'produce' }] } : { items: [{ ...leeks, status: 'CHECKED' }], stocked: [] })
       },
       'POST /me/shopping-list/put-away': () => {
         isPutAway = true
@@ -279,11 +204,11 @@ describe(ShoppingListRoute, () => {
     expect(JSON.stringify(bodies)).toMatch(/"stockItemId":"[\da-f]{8}-[\da-f]{4}-7/u)
   })
 
-  it('should bring the cart back and say so when putting it away fails', async () => {
+  it('should bring the cart back and say so when putting it away is refused', async () => {
     expect.assertions(2)
 
     stubApi({
-      'POST /me/shopping-list/put-away': problemResponse,
+      'POST /me/shopping-list/put-away': refusal,
       'GET /me/shopping-list': () => {
         return Response.json({ items: [{ ...leeks, status: 'CHECKED' }], stocked: [] })
       },
@@ -293,7 +218,7 @@ describe(ShoppingListRoute, () => {
     await fireEvent.press(await screen.findByText('Ranger dans le stock'))
     await fireEvent.press(screen.getByText('Ranger (1)'))
 
-    await expect(screen.findByText("La liste n'a pas pu être modifiée. Vérifiez la connexion et réessayez.")).resolves.toBeOnTheScreen()
+    await expect(screen.findByText('Modification refusée : Poireau')).resolves.toBeOnTheScreen()
     expect(screen.getByText('Dans le panier')).toBeOnTheScreen()
   })
 })

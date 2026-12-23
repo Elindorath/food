@@ -1,4 +1,4 @@
-import { ErrorState, Header, ScreenLayout } from '@food/design-system'
+import { ErrorState, Header, ScreenLayout, spacing } from '@food/design-system'
 import { useLingui } from '@lingui/react/macro'
 import { useState } from 'react'
 import { View } from 'react-native'
@@ -7,6 +7,7 @@ import { StyleSheet } from 'react-native-unistyles'
 
 import { PlanningContent } from '@/components/planning/planning-content'
 import { PlanningOverlays } from '@/components/planning/planning-overlays'
+import { WeekNavigator } from '@/components/planning/week-navigator'
 import { useSheet } from '@/hooks/use-sheet'
 
 import type { Except } from 'type-fest'
@@ -24,7 +25,7 @@ export type PlanningScreenProps = {
   /** The Filtres panel, shown in the sheet that fills a slot while it is open. */
   readonly filtersSheet?: FiltersSheetState;
 
-  /** The planning could not be loaded. */
+  /** The shown week could not be loaded; the others stay reachable. */
   readonly hasError?: boolean;
 
   readonly isLoading?: boolean;
@@ -97,6 +98,13 @@ export const PlanningScreen = ({
     return (
       <View style={styles.errorScreen(insets.top)} testID={testID}>
         <Header title={t`Planning`} />
+        {
+          onChangeWeek !== undefined && weekStart !== undefined && (
+            <View style={styles.week}>
+              <WeekNavigator onChange={onChangeWeek} weekStart={weekStart} />
+            </View>
+          )
+        }
         <View style={styles.error}>
           <ErrorState
             message={t`Vérifiez votre connexion, puis réessayez.`}
@@ -193,6 +201,9 @@ const styles = StyleSheet.create((theme) => {
     },
     screen: {
       flex: 1,
+    },
+    week: {
+      padding: spacing['4'],
     },
     errorScreen: (topInset: number) => {
       return {

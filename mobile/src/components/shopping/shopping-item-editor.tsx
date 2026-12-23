@@ -20,11 +20,15 @@ type ShoppingItemEditorProps = {
   readonly visible: boolean;
   readonly bottomInset?: number;
 
-  /** A change could not be saved; shown in a Toast until onDismissError. */
+  /** Changes were refused; shown in a Toast until onDismissError. */
   readonly changeError?: string;
+
+  /** An action that needs the network was pressed offline. */
+  readonly isOfflineToastVisible?: boolean;
   readonly item?: ShoppingItem;
   readonly onChangeItem?: (id: string, change: ShoppingItemChange) => void;
   readonly onDismissError?: () => void;
+  readonly onDismissOfflineToast?: () => void;
 
   /** Called at once; the Toast then offers onRestoreItem for a few seconds. */
   readonly onRemoveItem?: (id: string) => void;
@@ -34,14 +38,16 @@ type ShoppingItemEditorProps = {
 
 const UNDO_DURATION = 5_000
 
-/** The sheet of an item, the Toast that undoes its removal, and the Toast of a change that could not be saved. */
+/** The sheet of an item, and the Toasts of the list: the undo of a removal, the changes refused, an action unavailable offline. */
 const ShoppingItemEditor = ({
   bottomInset,
   changeError,
+  isOfflineToastVisible = false,
   item,
   onChangeItem,
   onDismiss,
   onDismissError,
+  onDismissOfflineToast,
   onRemoveItem,
   onRestoreItem,
   topInset,
@@ -81,6 +87,7 @@ const ShoppingItemEditor = ({
         )
       }
       {changeError !== undefined && <FloatingToast onDismiss={onDismissError} toast={{ message: changeError, variant: 'error' }} />}
+      {isOfflineToastVisible && <FloatingToast onDismiss={onDismissOfflineToast} toast={{ message: t`Indisponible hors ligne`, variant: 'warning' }} />}
       <ShoppingItemSheet
         bottomInset={bottomInset}
         item={item}

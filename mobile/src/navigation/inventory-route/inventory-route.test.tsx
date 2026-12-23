@@ -3,7 +3,7 @@ import { describe, expect, it, onTestFinished, vi } from 'vitest'
 
 import { notificationResponse } from '@/reminders/notification-response-stub'
 import { client } from '@/services/api/gen/.kubb/client'
-import { fireEvent, screen, waitFor, within } from '@/test-utilities'
+import { fireEvent, screen, setOnline, waitFor, within } from '@/test-utilities'
 import { toSystemDate } from '@/utils/system-dates'
 
 import { renderNavigator, tabState } from '../render-navigator'
@@ -385,5 +385,32 @@ describe(InventoryRoute, () => {
 
     await expect(screen.findByLabelText('Ajouter au stock')).resolves.toBeOnTheScreen()
     expect(clearLastNotificationResponse).toHaveBeenCalledExactlyOnceWith()
+  })
+
+  it('should keep showing the stock it read once offline, read-only', async () => {
+    expect.assertions(2)
+
+    stubApi()
+
+    await renderRoute()
+    await screen.findByText('Beurre')
+    await setOnline(false)
+
+    expect(screen.getByText(/^Hors ligne · stock du/u)).toBeOnTheScreen()
+
+    await fireEvent.press(screen.getByLabelText('Retirer Sel'))
+
+    expect(screen.getByText('Indisponible hors ligne')).toBeOnTheScreen()
+  })
+
+  it('should show an error offline when it never read the stock', async () => {
+    expect.assertions(1)
+
+    stubApi()
+
+    await setOnline(false)
+    await renderRoute()
+
+    expect(screen.getByText('Impossible de charger le stock')).toBeOnTheScreen()
   })
 })
