@@ -25,6 +25,7 @@ export const SearchPanel = ({
   onRecipePress,
   onRetry,
   onSearch,
+  query,
   resultCount,
   results,
   ...home
@@ -91,6 +92,7 @@ export const SearchPanel = ({
           onSearch={onSearch}
           placeholder={t`Recette, ingrédient, catégorie`}
           returnKeyType="search"
+          value={query}
         />
         {
           filters !== undefined && !isError && (

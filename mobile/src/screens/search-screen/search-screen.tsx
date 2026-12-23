@@ -34,6 +34,9 @@ export type SearchScreenProps = SearchHomeProps & {
   readonly onSearch?: (query: string) => void;
   readonly onSortChange?: (sort: SearchSort) => void;
 
+  /** The text of the search bar, which then shows it; without it, the bar keeps what is typed. */
+  readonly query?: string;
+
   /** Total number of matches when the results are paginated; the number of results by default. */
   readonly resultCount?: number;
 
@@ -58,6 +61,7 @@ export const SearchScreen = ({
   onRetry,
   onSearch,
   onSortChange,
+  query,
   resultCount,
   results,
   sort = 'RELEVANCE',
@@ -89,6 +93,7 @@ export const SearchScreen = ({
           onSearch,
           placeholder: t`Recette, ingrédient, catégorie`,
           returnKeyType: 'search',
+          value: query,
         }
       }
       skeleton={<RecipeRowListSkeleton />}

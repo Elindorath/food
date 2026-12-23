@@ -47,6 +47,13 @@ const Default: Story = {
   ],
 }
 
+const NoPhoto: Story = {
+  args: {
+    label: 'Dessert',
+  },
+  decorators: Default.decorators,
+}
+
 const Grid: Story = {
   render: () => {
     return (
@@ -62,4 +69,4 @@ const Grid: Story = {
   },
 }
 
-export { Default, Grid }
+export { Default, Grid, NoPhoto }

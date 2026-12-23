@@ -8,7 +8,10 @@ export type ImageTileProps = {
 
   /** Shown on the photo and read by screen readers. */
   label: string;
-  source: ImageSourcePropType;
+
   onPress?: () => void;
+
+  /** Without it, the tile shows the imageOff glyph, as a recipe without photo. */
+  source?: ImageSourcePropType;
   testID?: string;
 }

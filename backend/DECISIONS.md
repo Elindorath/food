@@ -3702,7 +3702,7 @@ export const dishTypeTable = pgReferenceTable(
 - API : `GET /dish-types` (section « Référentiels ») ; `dishTypeCode` dans `CreateRecipe`, `RecipePatch` et
   `Recipe` (sections « Création de recette » et « Modification et suppression de recette »).
 - Application : le choix des catégories devient un choix unique parmi les types de plat non retirés ; les
-  tuiles de Search lisent `imageUrl`. La maquette du formulaire (Food — App, `FIGMA.md`) est reprise avant
+  tuiles de Search montrent `imageUrl` quand il existe. La maquette du formulaire (Food — App, `FIGMA.md`) est reprise avant
   le code.
 
 ### Conséquences
@@ -3716,7 +3716,9 @@ export const dishTypeTable = pgReferenceTable(
 - Un type retiré reste sur ses recettes ; le formulaire ne le propose plus.
 - L'Apéritif du seed disparaît.
 - Écrit le 2026-12-21 : référentiel, route, `dishTypeCode` dans l'API et choix unique dans le formulaire ;
-  le détail affiche le type sur la photo, sans le type retiré. Les tuiles de Search ne sont pas branchées.
+  le détail affiche le type sur la photo, sans le type retiré.
+- Écrit le 2026-12-23 : les tuiles de Search lisent les types de plat, sans photo tant que `imageUrl` est vide ;
+  une tuile lance la recherche de son type (section « Recherches récentes », « Côté application »).
 
 ### À différer
 
@@ -3724,7 +3726,7 @@ export const dishTypeTable = pgReferenceTable(
 | --------------------------------------- | --------------------------------------------------------------------------- |
 | Cuisine (française, italienne…)         | Un filtre ou une tuile par cuisine : une valeur par recette, référentiel.   |
 | Étiquettes subjectives (Réconfortant, Économique, De saison) | Un besoin de recherche ; Économique et De saison demandent des prix et une saisonnalité des ingrédients pour être calculés. |
-| Images des types de plat et tuiles de Search | L'accueil de Search branché sur l'API.                         |
+| Images des types de plat                | Un stockage d'images.                                                       |
 | Ordre des types propre à l'utilisateur  | Un utilisateur qui réordonne les types : table par utilisateur en clés fractionnaires (section « Résolution des conflits », « Ordre manuel ») ; `rank` reste l'ordre par défaut. |
 
 ### Alternatives écartées
@@ -4532,6 +4534,18 @@ Les textes sont comparés tels quels : « Curry » et « curry » sont deux rech
   `arraySlice`.
 - Le retrait est un `update … set queries = array_remove(queries, $1)`.
 - `authenticationProblemSchema` passe dans `problems/problem.ts`, partagé par `GET /me` et `GET /me/recent-searches`.
+
+### Côté application
+
+- **Les 3 plus récentes** sur l'accueil de Search et de la feuille « Choix de recette » du Planning
+  (`useRecentSearches`, `useSearchHome`).
+- **Enregistrement** d'un texte non vide par la touche Rechercher du clavier, ou en ouvrant une recette (Search) ou
+  en la choisissant (Planning) depuis ses résultats : taper seul n'enregistre rien, la recherche partant à chaque
+  pause de saisie.
+- **Toucher une recherche récente** remplit la barre, lance la recherche et remet le texte en tête.
+- **« × »** retire le texte de l'affichage tout de suite, et le remet si l'API refuse.
+- **Tuiles « Parcourir par catégorie »** : les types de plat ; une tuile garde ce seul type dans les filtres, ce qui
+  lance la recherche sans texte.
 
 ### Comportement vérifié
 

@@ -16,6 +16,7 @@ const TEST_SUPPORT_FILES = [
   'src/navigation/render-navigator.tsx',
   'src/navigation/home-route/home-stub.ts',
   'src/navigation/recipe-detail-route/recipe-detail-stub.ts',
+  'src/navigation/search-route/search-stub.ts',
 ]
 const TOOLING_FILES = ['*.config.ts', '*.config.mts']
 const COMMONJS_CONFIG_FILE_GLOB = '*.config.js'

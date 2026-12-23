@@ -63,6 +63,9 @@ const stubApi = (handlers: { [route: string]: Handler; } = {}) => {
     'GET /me/meal-plan-entries': () => {
       return Response.json({ items: [risotto], nextCursor: null })
     },
+    'GET /me/recent-searches': () => {
+      return Response.json({ queries: [] })
+    },
     ...handlers,
   }))
   const fetchStub = vi.fn<(request: Request) => Promise<Response>>(async (request) => {
@@ -231,6 +234,62 @@ describe(PlanningRoute, () => {
     await fireEvent.press(await screen.findByText('Afficher 1 recette'))
 
     await expect(screen.findByText(recipe.title)).resolves.toBeOnTheScreen()
+    expect(requestsTo(fetchStub, 'GET /recipes').at(-1)?.url).toContain('dishTypeCodes=DESSERT')
+    expect(screen.getByLabelText('Retirer Dessert')).toBeOnTheScreen()
+  })
+
+  it('should record the text of the search a recipe is planned from', async () => {
+    expect.hasAssertions()
+
+    const fetchStub = stubApi({
+      'GET /recipes': () => {
+        return Response.json({ items: [{ ...recipe, missingIngredientCount: null }], nextCursor: null, total: 1 })
+      },
+      'POST /me/meal-plan-entries': () => {
+        return Response.json(risotto, { status: 201 })
+      },
+      'POST /me/recent-searches': () => {
+        return Response.json({ queries: ['risotto'] })
+      },
+    })
+
+    await renderPlanning()
+
+    const [slot] = await screen.findAllByLabelText('Ajouter un repas le midi')
+
+    await fireEvent.press(slot)
+    await fireEvent.changeText(screen.getByPlaceholderText('Recette, ingrédient, catégorie'), 'risotto')
+    await screen.findByText('1 recette')
+
+    // The week shows the risotto planned on Thursday too, before the result.
+    const [, result] = screen.getAllByText(recipe.title)
+
+    await fireEvent.press(result)
+
+    await waitFor(() => {
+      expect(requestsTo(fetchStub, 'POST /me/recent-searches')).toHaveLength(1)
+    })
+
+    await expect(requestsTo(fetchStub, 'POST /me/recent-searches')[0]?.json()).resolves.toStrictEqual({ query: 'risotto' })
+  })
+
+  it('should search the dish type of a tile pressed in the sheet of the slot', async () => {
+    expect.hasAssertions()
+
+    const fetchStub = stubApi({
+      'GET /recipes': () => {
+        return Response.json({ items: [{ ...recipe, missingIngredientCount: null }], nextCursor: null, total: 1 })
+      },
+    })
+
+    await renderPlanning()
+
+    const [slot] = await screen.findAllByLabelText('Ajouter un repas le midi')
+
+    await fireEvent.press(slot)
+    await fireEvent.press(await screen.findByRole('button', { name: 'Dessert' }))
+
+    await expect(screen.findByText('1 recette')).resolves.toBeOnTheScreen()
     expect(requestsTo(fetchStub, 'GET /recipes').at(-1)?.url).toContain('dishTypeCodes=DESSERT')
     expect(screen.getByLabelText('Retirer Dessert')).toBeOnTheScreen()
   })

@@ -17,14 +17,15 @@ export const SearchBar = ({
   onChangeText,
   onSearch,
   placeholder,
-  value = '',
+  value,
   ...props
 }: SearchBarProps) => {
   const { theme } = useUnistyles()
-  const [searchValue, setSearchValue] = useState(value)
+  const [typed, setTyped] = useState('')
+  const searchValue = value ?? typed
 
   const handleChangeText = (text: string) => {
-    setSearchValue(text)
+    setTyped(text)
     onChangeText?.(text)
   }
 
@@ -45,6 +46,7 @@ export const SearchBar = ({
         </TouchableOpacity>
       }
       onChangeText={handleChangeText}
+      onSubmitEditing={handleSearch}
       placeholder={placeholder}
       value={searchValue}
       {...props}

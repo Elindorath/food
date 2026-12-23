@@ -10,8 +10,8 @@ import { SuggestionRow } from './suggestion-row'
 
 type SearchCategory = {
   id: string;
-  imageUrl: string;
   label: string;
+  imageUrl?: string;
 }
 
 type SearchHomeProps = {
@@ -88,7 +88,7 @@ const SearchHome = ({
                                 onCategoryPress(id)
                               }
                         }
-                        source={{ uri: imageUrl }}
+                        source={imageUrl === undefined ? undefined : { uri: imageUrl }}
                       />
                     </View>
                   )
