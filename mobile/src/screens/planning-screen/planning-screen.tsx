@@ -14,6 +14,7 @@ import type { Except } from 'type-fest'
 import type { Meal, PlannedMeal, PlannedMealChange, Slot } from '@/components/planning/planning'
 import type { PlanningToast } from '@/components/planning/planning-overlays'
 import type { RecipeSummary } from '@/components/recipe/recipe'
+import type { FiltersSheetState } from '@/components/search/filters-sheet'
 import type { SearchPanelProps } from '@/components/search/search-panel'
 
 export type PlanningScreenProps = {
@@ -21,8 +22,12 @@ export type PlanningScreenProps = {
   /** A change could not be saved; shown in a Toast until onDismissError. */
   readonly changeError?: string;
 
+  /** The Filtres panel, shown in the sheet that fills a slot while it is open. */
+  readonly filtersSheet?: FiltersSheetState;
+
   /** The planning could not be loaded. */
   readonly hasError?: boolean;
+
   readonly isLoading?: boolean;
 
   /** Planned meals of any week: the screen shows those of the shown week. */
@@ -31,11 +36,13 @@ export type PlanningScreenProps = {
   /** Date of the shown planning while offline: the screen is read-only. */
   readonly offlineSince?: Temporal.Instant;
   readonly onAddMeal?: (date: Temporal.PlainDate, meal: Meal, recipe: RecipeSummary) => void;
+
   readonly onChangeMeal?: (id: string, change: PlannedMealChange) => void;
 
   /** Called with the first day of the shown week, to load it. */
   readonly onChangeWeek?: (weekStart: Temporal.PlainDate) => void;
   readonly onDismissError?: () => void;
+
   readonly onOpenRecipe?: (recipeId: string) => void;
 
   /** The sheet that fills an empty slot opens: its search starts afresh. */
@@ -43,12 +50,14 @@ export type PlanningScreenProps = {
 
   /** Called at once; the Toast then offers onRestoreMeal for a few seconds. */
   readonly onRemoveMeal?: (id: string) => void;
+
   readonly onRestoreMeal?: (meal: PlannedMeal) => void;
 
   readonly onRetry?: () => void;
 
   /** Search of the sheet that fills an empty slot. */
   readonly search?: Except<SearchPanelProps, 'onRecipePress'>;
+
   readonly testID?: string;
 
   /** Day the week opens on; earlier days of this week start hidden. */
@@ -61,6 +70,7 @@ export type PlanningScreenProps = {
 export const PlanningScreen = ({
   testID,
   changeError,
+  filtersSheet,
   hasError = false,
   isLoading = false,
   meals = [],
@@ -137,6 +147,7 @@ export const PlanningScreen = ({
       </ScreenLayout>
       <PlanningOverlays
         bottomInset={insets.bottom}
+        filtersSheet={filtersSheet}
         isMealSheetVisible={mealSheet.visible}
         isSlotSheetVisible={slotSheet.visible}
         meal={

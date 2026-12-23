@@ -3,6 +3,7 @@ import { useLingui } from '@lingui/react/macro'
 import { View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
 
+import { FiltersPanel } from '@/components/search/filters-panel'
 import { SearchPanel } from '@/components/search/search-panel'
 
 import { MealSheet } from './meal-sheet'
@@ -11,6 +12,7 @@ import { formatSlot } from './planning'
 import type { Except } from 'type-fest'
 
 import type { RecipeSummary } from '@/components/recipe/recipe'
+import type { FiltersSheetState } from '@/components/search/filters-sheet'
 import type { SearchPanelProps } from '@/components/search/search-panel'
 
 import type { Meal, PlannedMeal, PlannedMealChange, Slot } from './planning'
@@ -22,6 +24,9 @@ type PlanningOverlaysProps = {
   readonly onDismissSlotSheet: () => void;
   readonly onDismissToast: () => void;
   readonly bottomInset?: number;
+
+  /** The Filtres panel: while it is open, the sheet that fills a slot shows it, with a back button. */
+  readonly filtersSheet?: FiltersSheetState;
   readonly meal?: PlannedMeal;
   readonly onAddMeal?: (date: Temporal.PlainDate, meal: Meal, recipe: RecipeSummary) => void;
   readonly onChangeMeal?: (id: string, change: PlannedMealChange) => void;
@@ -43,6 +48,7 @@ const UNDO_DURATION = 5_000
 /** The sheet that fills a slot, the sheet of a planned meal, and the Toast over the planning. */
 const PlanningOverlays = ({
   bottomInset,
+  filtersSheet,
   isMealSheetVisible,
   isSlotSheetVisible,
   meal,
@@ -93,29 +99,38 @@ const PlanningOverlays = ({
         )
       }
       <BottomSheet
+        actions={filtersSheet?.actions}
         bottomInset={bottomInset}
+        onBack={filtersSheet?.onDismiss}
         onDismiss={onDismissSlotSheet}
-        title={slot && formatSlot(i18n, slot.date, slot.meal)}
+        showActionsDivider={filtersSheet !== undefined}
+        showClose={filtersSheet === undefined}
+        title={filtersSheet === undefined ? (slot && formatSlot(i18n, slot.date, slot.meal)) : t`Filtres`}
         topInset={topInset}
         visible={isSlotSheetVisible}
       >
-        <SearchPanel
-          {...search}
-          onRecipePress={
-            (id) => {
-              const recipe = search?.results?.find((result) => {
-                return result.id === id
-              })
+        {filtersSheet !== undefined && <FiltersPanel {...filtersSheet.panel} />}
+        {
+          filtersSheet === undefined && (
+            <SearchPanel
+              {...search}
+              onRecipePress={
+                (id) => {
+                  const recipe = search?.results?.find((result) => {
+                    return result.id === id
+                  })
 
-              if (slot === undefined || recipe === undefined) {
-                return
+                  if (slot === undefined || recipe === undefined) {
+                    return
+                  }
+
+                  onDismissSlotSheet()
+                  onAddMeal?.(slot.date, slot.meal, recipe)
+                }
               }
-
-              onDismissSlotSheet()
-              onAddMeal?.(slot.date, slot.meal, recipe)
-            }
-          }
-        />
+            />
+          )
+        }
       </BottomSheet>
       <MealSheet
         bottomInset={bottomInset}

@@ -3527,7 +3527,6 @@ contre « Tarte aux pommes », sous le seuil.
 | Index de la recherche                  | Un catalogue assez grand pour que le parcours se voie : index trigramme sur une fonction `immutable` qui appelle `unaccent`, pour `recipe.title` comme pour `ingredient.name`. La requête garde `<%`, que l'index sert. |
 | Note moyenne indexée                   | Un tri par note lent : colonne de moyenne entretenue par trigger.           |
 | Ingrédients et types de plat dans `q`  | Des recherches qui ne trouvent pas une recette par ce qu'elle contient.     |
-| Types de plat, filtres et préférences  | Le panneau Filtres et les tuiles de types de plat de l'accueil de Search. |
 | Recherches récentes                    | L'accueil de Search : la table `user_recent_search` existe côté serveur, FIGMA.md les suppose stockées sur l'appareil. |
 | Suggestions pendant la frappe          | Une route de recherche rapide sur les titres, ingrédients et types de plat. |
 
@@ -3724,7 +3723,6 @@ export const dishTypeTable = pgReferenceTable(
 | --------------------------------------- | --------------------------------------------------------------------------- |
 | Cuisine (française, italienne…)         | Un filtre ou une tuile par cuisine : une valeur par recette, référentiel.   |
 | Étiquettes subjectives (Réconfortant, Économique, De saison) | Un besoin de recherche ; Économique et De saison demandent des prix et une saisonnalité des ingrédients pour être calculés. |
-| Raccourcis calculés de Search (Végétarien, Rapide) | Le panneau Filtres et l'accueil de Search.                       |
 | Images des types de plat et tuiles de Search | L'accueil de Search branché sur l'API.                         |
 | Ordre des types propre à l'utilisateur  | Un utilisateur qui réordonne les types : table par utilisateur en clés fractionnaires (section « Résolution des conflits », « Ordre manuel ») ; `rank` reste l'ordre par défaut. |
 
@@ -4382,9 +4380,8 @@ aux ingrédients du catalogue qui en contiennent.
 - Trois `not exists` corrélés sur `recipe_ingredient`, joint à `ingredient` pour le régime et à
   `ingredient_allergen` et `allergen` pour les allergènes.
 - Le service traduit `diet` en rang maximal ; le dépôt ne connaît que ce rang.
-- Application : `searchPreferencesOf` tire des réglages une préférence par régime, restriction et ingrédient, sans
-  l'omnivore ni les ingrédients choisis pour « Cuisiner avec ce que j'ai » ; `useSearchPreferences` les montre en puces
-  et garde celles qu'on retire jusqu'à la fermeture de Search ou à la réouverture de la feuille du Planning.
+- Application : les préférences pré-remplissent les filtres de recherche (section « Filtres de recherche »), sans
+  l'omnivore ni les ingrédients choisis pour « Cuisiner avec ce que j'ai ».
 - Recipe detail confronte les ingrédients de la recette aux ingrédients à éviter, sans appel à l'API.
 - L'écran Préférences limite les ingrédients à éviter à 20, la borne de `excludedIngredientIds`.
 
@@ -4419,7 +4416,6 @@ recette recalculés en SQL.
 | Régime et allergènes d'un ingrédient créé    | Un formulaire qui les demande, ou une revue du catalogue.    |
 | Préférences partagées entre appareils        | Le compte utilisateur synchronisé.                           |
 | Allergènes signalés sur Recipe detail        | Les allergènes de chaque ingrédient dans `GET /ingredients`. |
-| Préférences dans le panneau Filtres          | Le panneau Filtres de Search.                                |
 
 ## Filtres de recherche
 
@@ -4453,6 +4449,21 @@ renvoie toutes les recettes non supprimées, triées par titre en `RELEVANCE`.
 - Le curseur porte les critères en une seule clé, leur JSON aux clés triées et sans les absents, au lieu d'un champ
   par critère.
 
+### Côté application
+
+- **Un seul état de filtres** (`useRecipeFilters`) pour Search et la feuille « Choix de recette » du Planning,
+  pré-rempli par les préférences alimentaires. Il vit le temps de Search, ou jusqu'à la réouverture de la feuille.
+- **Puces** : une par filtre actif, retirable ; leur nombre est le compteur de « Filtres ». Les ingrédients de
+  « Cuisiner avec ce que j'ai » ont leurs propres puces, hors du compteur.
+- **Raccourcis** « Végétarien » et « ≤ 30 min », sur l'accueil comme dans les résultats, tant qu'aucun filtre n'est
+  actif.
+- **Recherche sans texte** dès qu'un filtre autre qu'une préférence est actif, ou une fois le panneau appliqué ; les
+  préférences seules laissent l'accueil, et « Réinitialiser les filtres » y ramène.
+- **Brouillon** : le panneau garde ses changements jusqu'à « Afficher N recettes » ; N vient de la même recherche
+  avec `limit=1`, 250 ms après le dernier changement. À 0, le bouton est désactivé (« Aucune recette »).
+- **Sans résultat avec des filtres** : « Aucune recette avec ces N filtres » et, quand ils diffèrent des
+  préférences, « Réinitialiser les filtres ».
+
 ### Comportement vérifié
 
 Appels sur l'application, base de développement (5 recettes) ; type, difficulté, durée totale, note et ingrédients
@@ -4476,6 +4487,10 @@ de chaque recette relus en SQL.
 - **`maxTotalDuration` en minutes** : les durées de l'API sont en ISO 8601, comme `prepDuration`.
 - **Recettes sans note gardées par `minRating`** : « 4 ★ et + » ne serait plus une garantie.
 - **Texte toujours obligatoire** : le panneau Filtres seul ne montrerait rien.
+- **Filtres appliqués à chaque changement du panneau** : une recherche par tag touché, et pas de retour en arrière
+  en fermant le panneau.
+- **Seconde feuille pour les filtres du Planning** : deux feuilles empilées, que Figma écarte ; la feuille du créneau
+  devient le panneau, avec un retour.
 
 ### À différer
 
