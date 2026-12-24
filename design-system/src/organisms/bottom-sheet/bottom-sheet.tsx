@@ -122,7 +122,8 @@ export const BottomSheet = ({
       onDismiss={handleDismiss}
       ref={modalRef}
       snapPoints={fill ? FULL_HEIGHT : undefined}
-      style={elevation.xl}
+      // iOS only draws the shadow efficiently on a view with an opaque background.
+      style={[elevation.xl, backgroundStyle]}
       topInset={topInset}
     >
       <BottomSheetScrollView testID={testID}>
