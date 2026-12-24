@@ -6,6 +6,7 @@ export const labels: DesignSystemLabels = {
   close: 'Fermer',
   filters: 'Filtres',
   retry: 'Réessayer',
+  search: 'Rechercher',
   showMessage: 'Voir',
   sortPrefix: 'Trier :',
   activeFilters: (label, count) => {

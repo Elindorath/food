@@ -42,6 +42,9 @@ type DesignSystemLabels = {
   /** Retry button of ErrorState. */
   retry: string;
 
+  /** Accessibility label of the search button of SearchBar. */
+  search: string;
+
   /** Message action of ActionBar, e.g. « Voir ». */
   showMessage: string;
 

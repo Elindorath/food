@@ -117,23 +117,23 @@ msgstr "{hours} h"
 msgid "{hours} h {paddedMinutes}"
 msgstr "{hours} h {paddedMinutes}"
 
-#: src/design-system-labels-provider.tsx:52
+#: src/design-system-labels-provider.tsx:53
 msgid "{label} : {value}"
 msgstr "{label} : {value}"
 
-#: src/design-system-labels-provider.tsx:22
+#: src/design-system-labels-provider.tsx:23
 msgid "{label}, {count, plural, one {# actif} other {# actifs}}"
 msgstr "{label}, {count, plural, one {# actif} other {# actifs}}"
 
-#: src/design-system-labels-provider.tsx:37
+#: src/design-system-labels-provider.tsx:38
 msgid "{label}, maximum"
 msgstr "{label}, maximum"
 
-#: src/design-system-labels-provider.tsx:40
+#: src/design-system-labels-provider.tsx:41
 msgid "{label}, minimum"
 msgstr "{label}, minimum"
 
-#: src/design-system-labels-provider.tsx:25
+#: src/design-system-labels-provider.tsx:26
 msgid "{length, plural, one {Code à # chiffre} other {Code à # chiffres}}"
 msgstr "{length, plural, one {Code à # chiffre} other {Code à # chiffres}}"
 
@@ -215,7 +215,7 @@ msgstr "{time} · {days}"
 msgid "{total, plural, one {# ingrédient} other {# ingrédients}}"
 msgstr "{total, plural, one {# ingrédient} other {# ingrédients}}"
 
-#: src/design-system-labels-provider.tsx:43
+#: src/design-system-labels-provider.tsx:44
 msgid "{value} sur {max}"
 msgstr "{value} sur {max}"
 
@@ -404,11 +404,11 @@ msgstr "Aucun résultat"
 msgid "Aucune recette"
 msgstr "Aucune recette"
 
-#: src/design-system-labels-provider.tsx:34
+#: src/design-system-labels-provider.tsx:35
 msgid "Augmenter"
 msgstr "Augmenter"
 
-#: src/design-system-labels-provider.tsx:34
+#: src/design-system-labels-provider.tsx:35
 msgid "Augmenter {label}"
 msgstr "Augmenter {label}"
 
@@ -563,7 +563,7 @@ msgstr "Création impossible. Vérifiez la connexion et réessayez."
 msgid "Créer"
 msgstr "Créer"
 
-#: src/design-system-labels-provider.tsx:28
+#: src/design-system-labels-provider.tsx:29
 msgid "Créer « {query} »"
 msgstr "Créer « {query} »"
 
@@ -628,11 +628,11 @@ msgstr "Difficulté ≤ {maxDifficulty}"
 msgid "Difficulté maximale"
 msgstr "Difficulté maximale"
 
-#: src/design-system-labels-provider.tsx:31
+#: src/design-system-labels-provider.tsx:32
 msgid "Diminuer"
 msgstr "Diminuer"
 
-#: src/design-system-labels-provider.tsx:31
+#: src/design-system-labels-provider.tsx:32
 msgid "Diminuer {label}"
 msgstr "Diminuer {label}"
 
@@ -777,7 +777,7 @@ msgstr "Garder ma version"
 msgid "Heure"
 msgstr "Heure"
 
-#: src/screens/recipe-list-screen/recipe-list-screen.tsx:95
+#: src/screens/recipe-list-screen/recipe-list-screen.tsx:98
 msgid "Hors ligne"
 msgstr "Hors ligne"
 
@@ -1030,7 +1030,7 @@ msgstr "Les repas déjà planifiés la garderont, marquée comme archivée. Cett
 msgid "Manque {missing}"
 msgstr "Manque {missing}"
 
-#: src/design-system-labels-provider.tsx:37
+#: src/design-system-labels-provider.tsx:38
 msgid "Maximum"
 msgstr "Maximum"
 
@@ -1060,7 +1060,7 @@ msgstr "Mieux notées"
 msgid "min"
 msgstr "min"
 
-#: src/design-system-labels-provider.tsx:40
+#: src/design-system-labels-provider.tsx:41
 msgid "Minimum"
 msgstr "Minimum"
 
@@ -1367,6 +1367,10 @@ msgstr "Recevoir un rappel ?"
 msgid "Recherche indisponible"
 msgstr "Recherche indisponible"
 
+#: src/design-system-labels-provider.tsx:19
+msgid "Rechercher"
+msgstr "Rechercher"
+
 #: src/screens/recipe-list-screen/recipe-list-screen.tsx:80
 msgid "Rechercher une recette"
 msgstr "Rechercher une recette"
@@ -1463,7 +1467,7 @@ msgstr "Restrictions"
 msgid "Retiré de la liste : {name}"
 msgstr "Retiré de la liste : {name}"
 
-#: src/design-system-labels-provider.tsx:46
+#: src/design-system-labels-provider.tsx:47
 msgid "Retirer {label}"
 msgstr "Retirer {label}"
 
@@ -1668,7 +1672,7 @@ msgstr "Toutes durées"
 msgid "Très facile"
 msgstr "Très facile"
 
-#: src/design-system-labels-provider.tsx:20
+#: src/design-system-labels-provider.tsx:21
 msgid "Trier :"
 msgstr "Trier :"
 
@@ -1676,7 +1680,7 @@ msgstr "Trier :"
 msgid "Trier par"
 msgstr "Trier par"
 
-#: src/design-system-labels-provider.tsx:49
+#: src/design-system-labels-provider.tsx:50
 msgid "Trier par {value}"
 msgstr "Trier par {value}"
 
@@ -1752,7 +1756,7 @@ msgstr "Vérifiez votre connexion, puis réessayez."
 msgid "Version"
 msgstr "Version"
 
-#: src/design-system-labels-provider.tsx:19
+#: src/design-system-labels-provider.tsx:20
 #: src/navigation/recipe-detail-route/use-recipe-planning.ts:47
 #: src/navigation/recipe-detail-route/use-recipe-shopping.ts:52
 msgid "Voir"
@@ -1774,7 +1778,7 @@ msgstr "Voir le planning"
 msgid "Voir les recettes"
 msgstr "Voir les recettes"
 
-#: src/screens/recipe-list-screen/recipe-list-screen.tsx:94
+#: src/screens/recipe-list-screen/recipe-list-screen.tsx:97
 msgid "Vos recettes s’ouvrent sans réseau. Les modifications et la recherche reprendront au retour du réseau."
 msgstr "Vos recettes s’ouvrent sans réseau. Les modifications et la recherche reprendront au retour du réseau."
 

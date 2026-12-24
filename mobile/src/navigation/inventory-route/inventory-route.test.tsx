@@ -42,6 +42,18 @@ describe(InventoryRoute, () => {
     await expect(screen.findByText('Retirer du stock')).resolves.toBeOnTheScreen()
   })
 
+  it('should come back to « Mes recettes » from the search it opens', async () => {
+    expect.assertions(1)
+
+    stubApi({ items: [{ ...butter, bestBefore: Temporal.Now.plainDateISO().add({ days: 1 }).toString() }] })
+
+    await renderNavigator({ initialState: tabState('inventory') })
+    await fireEvent.press(await screen.findByText('Cuisiner avec ce que j’ai'))
+    await fireEvent.press(await screen.findByLabelText('Retour'))
+
+    await expect(screen.findByText('Mes recettes')).resolves.toBeOnTheScreen()
+  })
+
   it('should list the batches by location and the basics as chips', async () => {
     expect.assertions(3)
 

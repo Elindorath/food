@@ -81,6 +81,9 @@ export const RecipeListScreen = ({
                 onFocus: () => {
                   onOpenSearch()
                 },
+                onSearch: () => {
+                  onOpenSearch()
+                },
               }
         }
         skeleton={<RecipeTileGridSkeleton />}

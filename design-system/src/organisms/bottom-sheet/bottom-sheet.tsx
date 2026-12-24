@@ -2,22 +2,17 @@
  * BottomSheet component - Sheet anchored to the bottom, over a scrim
  */
 
-import {
-  BottomSheetBackdrop,
-  BottomSheetModal,
-  BottomSheetScrollView,
-} from '@gorhom/bottom-sheet'
+import { BottomSheetModal, BottomSheetScrollView } from '@gorhom/bottom-sheet'
 import { useEffect, useRef } from 'react'
-import { View } from 'react-native'
 import { useUnistyles } from 'react-native-unistyles'
 
-import { Divider } from '../../atoms/divider/divider'
-import { ButtonGroup } from '../../molecules/button-group/button-group'
 import { elevation } from '../../tokens/elevation/elevation'
 import { radius } from '../../tokens/radius/radius'
 
-import { styles } from './bottom-sheet.styles'
+import { BottomSheetBody } from './bottom-sheet-body'
 import { BottomSheetHeader } from './bottom-sheet-header'
+import { BottomSheetLayer } from './bottom-sheet-layer'
+import { BottomSheetScrim } from './bottom-sheet-scrim'
 
 import type { BottomSheetBackdropProps } from '@gorhom/bottom-sheet'
 
@@ -68,7 +63,7 @@ export const BottomSheet = ({
   }
 
   /*
-   * Gorhom renders these styles itself, outside the Unistyles babel transform,
+   * Gorhom renders this style itself, outside the Unistyles babel transform,
    * so Unistyles styles only go on our own Views.
    */
   const backgroundStyle = {
@@ -76,17 +71,18 @@ export const BottomSheet = ({
     borderTopLeftRadius: radius.lg,
     borderTopRightRadius: radius.lg,
   }
-  const scrimStyle = { backgroundColor: theme.colors.overlay.scrim }
+
+  const close = () => {
+    modalRef.current?.dismiss()
+  }
 
   const renderBackdrop = (props: BottomSheetBackdropProps) => {
     return (
-      <BottomSheetBackdrop
+      <BottomSheetScrim
         {...props}
-        appearsOnIndex={0}
-        disappearsOnIndex={-1}
-        opacity={1}
-        pressBehavior="close"
-        style={[props.style, scrimStyle]}
+        closeLabel={closeLabel}
+        onClose={close}
+        showClose={showClose}
       />
     )
   }
@@ -101,11 +97,7 @@ export const BottomSheet = ({
         backLabel={backLabel}
         closeLabel={closeLabel}
         onBack={onBack}
-        onClose={
-          () => {
-            return modalRef.current?.dismiss()
-          }
-        }
+        onClose={close}
         showClose={showClose}
         showHandle={showHandle}
         title={title}
@@ -115,8 +107,12 @@ export const BottomSheet = ({
 
   return (
     <BottomSheetModal
+      // An accessible sheet is a single element for VoiceOver, which hides its content.
+      accessible={false}
       backdropComponent={renderBackdrop}
-      backgroundStyle={backgroundStyle}
+      // `style` already draws the background; gorhom's own is an element for VoiceOver.
+      backgroundComponent={null}
+      containerComponent={BottomSheetLayer}
       enableDynamicSizing={!fill}
       handleComponent={renderHandle}
       onDismiss={handleDismiss}
@@ -127,23 +123,9 @@ export const BottomSheet = ({
       topInset={topInset}
     >
       <BottomSheetScrollView testID={testID}>
-        <View style={styles.body(bottomInset)}>
-          {
-            children !== undefined && (
-              <View style={styles.content}>
-                {children}
-              </View>
-            )
-          }
-          {
-            actions !== undefined && (
-              <>
-                {showActionsDivider && <Divider />}
-                <ButtonGroup buttons={actions} fullWidth />
-              </>
-            )
-          }
-        </View>
+        <BottomSheetBody actions={actions} bottomInset={bottomInset} showActionsDivider={showActionsDivider}>
+          {children}
+        </BottomSheetBody>
       </BottomSheetScrollView>
     </BottomSheetModal>
   )

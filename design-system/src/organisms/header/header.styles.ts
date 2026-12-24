@@ -16,15 +16,18 @@ export const styles = StyleSheet.create((theme) => {
       alignItems: 'center',
       flex: 1,
       flexDirection: 'row',
+      minWidth: size.touchTarget,
     },
     rightActions: {
       alignItems: 'center',
       flex: 1,
       flexDirection: 'row',
       justifyContent: 'flex-end',
+      minWidth: size.touchTarget,
     },
+    // Both sides share the width the title leaves, which keeps it centered.
     title: {
-      flex: 2,
+      flexShrink: 1,
     },
   }
 })

@@ -26,7 +26,7 @@ const useExpiryReminderResponses = (navigation: NavigationProp<RootStackParamete
       return
     }
 
-    navigation.navigate('tabs', { params: { params: { ingredients: opening.ingredients }, screen: 'search' }, screen: 'recipes' })
+    navigation.navigate('tabs', { params: { initial: false, params: { ingredients: opening.ingredients }, screen: 'search' }, screen: 'recipes' })
   }, [navigation, response])
 }
 

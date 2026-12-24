@@ -223,6 +223,18 @@ describe(HomeRoute, () => {
     await expect(screen.findByRole('checkbox', { name: /Crème fraîche/u, checked: true })).resolves.toBeOnTheScreen()
   })
 
+  it('should come back to « Mes recettes » from the search it opens', async () => {
+    expect.assertions(1)
+
+    stubApi()
+
+    await renderNavigator()
+    await fireEvent.press(await screen.findByText('Cuisiner avec ce que j’ai'))
+    await fireEvent.press(await screen.findByLabelText('Retour'))
+
+    await expect(screen.findByText('Mes recettes')).resolves.toBeOnTheScreen()
+  })
+
   it('should remove a meal from its sheet', async () => {
     expect.assertions(1)
 
