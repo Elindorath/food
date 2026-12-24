@@ -21,9 +21,7 @@ export const styles = StyleSheet.create((theme) => {
           'cursor': 'pointer',
         },
         alignItems: 'center',
-        borderColor: 'transparent',
         borderRadius: radius.full,
-        borderWidth: 1,
         compoundVariants: [
           {
             isDisabled: true,
@@ -56,6 +54,7 @@ export const styles = StyleSheet.create((theme) => {
             secondary: {
               backgroundColor: isPressed ? theme.colors.background.defaultStrong : theme.colors.background.default,
               borderColor: theme.colors.border.default,
+              borderWidth: 1,
             },
           },
         },

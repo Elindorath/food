@@ -85,6 +85,7 @@ const styles = StyleSheet.create((theme) => {
       overflow: 'hidden',
     },
     image: {
+      aspectRatio: 'auto',
       height: '100%',
     },
     remove: {

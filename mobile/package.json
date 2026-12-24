@@ -26,7 +26,7 @@
     "@formatjs/intl-listformat": "9.1.4",
     "@formatjs/intl-locale": "5.6.1",
     "@formatjs/intl-pluralrules": "8.0.0",
-    "@gorhom/bottom-sheet": "5.2.14",
+    "@gorhom/bottom-sheet": "patch:@gorhom/bottom-sheet@npm%3A5.2.14#~/.yarn/patches/@gorhom-bottom-sheet-npm-5.2.14-369bca24fd.patch",
     "@legendapp/list": "3.10.0",
     "@lingui/core": "6.13.0",
     "@lingui/react": "6.13.0",

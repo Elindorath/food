@@ -56,6 +56,8 @@ export const TokenField = ({
           <TextInput
             accessibilityLabel={label ?? placeholder}
             editable={!disabled}
+            // Keeps the placeholder centered when iOS reuses the view of a multiline field (fixed in React Native 0.89).
+            lineBreakModeIOS="tail"
             onBlur={
               () => {
                 setIsFocused(false)
