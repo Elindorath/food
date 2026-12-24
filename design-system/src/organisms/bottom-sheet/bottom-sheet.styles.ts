@@ -27,6 +27,13 @@ export const styles = StyleSheet.create((theme) => {
       flexDirection: 'row',
       gap: spacing['1'],
     },
+    layer: {
+      inset: 0,
+      position: 'absolute',
+    },
+    scrimButton: {
+      flex: 1,
+    },
     title: {
       flex: 1,
     },

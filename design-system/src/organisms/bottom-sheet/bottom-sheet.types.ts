@@ -4,13 +4,21 @@
 
 import type { ButtonGroupItem } from '../../molecules/button-group/button-group.types'
 
-import type { ReactNode } from 'react'
+import type { BottomSheetBackdropProps } from '@gorhom/bottom-sheet'
+import type { PropsWithChildren, ReactNode } from 'react'
+
+type BottomSheetBodyProps = Pick<BottomSheetProps, 'actions' | 'children'> & {
+  bottomInset: number;
+  showActionsDivider: boolean;
+}
 
 type BottomSheetHeaderProps = Pick<BottomSheetProps, 'backLabel' | 'closeLabel' | 'onBack' | 'title'> & {
   onClose: () => void;
   showClose: boolean;
   showHandle: boolean;
 }
+
+type BottomSheetLayerProps = PropsWithChildren
 
 type BottomSheetProps = {
 
@@ -48,4 +56,15 @@ type BottomSheetProps = {
   topInset?: number;
 }
 
-export type { BottomSheetHeaderProps, BottomSheetProps }
+type BottomSheetScrimProps = BottomSheetBackdropProps & Pick<BottomSheetProps, 'closeLabel'> & {
+  onClose: () => void;
+  showClose: boolean;
+}
+
+export type {
+  BottomSheetBodyProps,
+  BottomSheetHeaderProps,
+  BottomSheetLayerProps,
+  BottomSheetProps,
+  BottomSheetScrimProps,
+}
