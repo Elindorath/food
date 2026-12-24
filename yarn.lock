@@ -4160,7 +4160,7 @@ __metadata:
     "@nestjs/throttler": "npm:6.8.0"
     "@onozaty/drizzle-db-comments-generator": "npm:1.0.0"
     "@opentelemetry/api": "npm:1.10.0"
-    "@redocly/cli": "npm:2.97.0"
+    "@redocly/cli": "npm:2.98.0"
     "@swc/cli": "npm:0.8.2"
     "@swc/core": "npm:1.16.32"
     "@swc/plugin-transform-imports": "npm:18.0.7"
@@ -7457,13 +7457,13 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@redocly/cli@npm:2.97.0":
-  version: 2.97.0
-  resolution: "@redocly/cli@npm:2.97.0"
+"@redocly/cli@npm:2.98.0":
+  version: 2.98.0
+  resolution: "@redocly/cli@npm:2.98.0"
   bin:
     openapi: bin/cli.js
     redocly: bin/cli.js
-  checksum: 10c0/fa8d1e3a738d98ffcc7ec1e3b2728d8009cb3573a68e89d352c2d19b5042792dd74b0de179b745861723bad56fcd8ec4413031832555dfe9a0eb62e16eba5cb2
+  checksum: 10c0/f3668654fa89e629743f9b0fbe82aa1a828deb2fbdb55f34cea4f30139ba873c0e02abd5d8fb19a1baf270ca1d4073dca582a4c366186e6c7dd193e7f91b45a3
   languageName: node
   linkType: hard
 
