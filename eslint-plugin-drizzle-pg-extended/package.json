@@ -42,8 +42,8 @@
   "devDependencies": {
     "@elindorath/eslint-plugin": "github:Elindorath/eslint-plugin#2ef5381d31027c9e3e90a76586426d7a071d5087",
     "@types/node": "26.6.12",
-    "@typescript-eslint/parser": "8.76.0",
-    "@typescript-eslint/utils": "8.76.0",
+    "@typescript-eslint/parser": "8.77.0",
+    "@typescript-eslint/utils": "8.77.0",
     "@vitest/eslint-plugin": "1.6.28",
     "drizzle-orm": "0.45.4",
     "drizzle-pg-extended": "workspace:*",
