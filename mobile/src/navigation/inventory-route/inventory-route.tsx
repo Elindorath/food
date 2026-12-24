@@ -51,7 +51,7 @@ export const InventoryRoute = ({ navigation, route }: BottomTabScreenProps<TabPa
         }
         onCookWithStock={
           () => {
-            navigation.navigate('recipes', { params: { chooseIngredients: true }, screen: 'search' })
+            navigation.navigate('recipes', { initial: false, params: { chooseIngredients: true }, screen: 'search' })
           }
         }
         onCreateIngredient={ingredients.onCreateIngredient}

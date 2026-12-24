@@ -48,7 +48,7 @@ export const HomeRoute = ({ navigation }: HomeRouteProps) => {
       onChangeMeal={changes.change}
       onCookWithStock={
         () => {
-          navigation.navigate('recipes', { params: { chooseIngredients: true }, screen: 'search' })
+          navigation.navigate('recipes', { initial: false, params: { chooseIngredients: true }, screen: 'search' })
         }
       }
       onDismissError={changes.dismissError}

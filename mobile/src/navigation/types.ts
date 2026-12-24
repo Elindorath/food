@@ -14,7 +14,10 @@ type RecipesStackParameterList = {
   // `notice`: a message to show once, about what happened before coming back to the list.
   recipeList: { notice?: 'recipeDeleted'; } | undefined;
 
-  // `chooseIngredients`: opens « Cuisiner avec ce que j'ai » on arrival; `ingredients`: searches with them on arrival.
+  /*
+   * `chooseIngredients`: opens « Cuisiner avec ce que j'ai » on arrival; `ingredients`: searches with them on arrival.
+   * From another tab, needs `initial: false`: without it, Search replaces the list as the root of the stack.
+   */
   search: { chooseIngredients?: boolean; ingredients?: SearchIngredient[]; } | undefined;
 }
 

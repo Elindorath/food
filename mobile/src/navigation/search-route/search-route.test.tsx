@@ -24,6 +24,18 @@ import {
   type,
 } from './search-stub'
 
+/** Search as opened by touching an expiry reminder about cream and butter. */
+const renderFromReminder = async () => {
+  vi.mocked(useLastNotificationResponse).mockReturnValue(notificationResponse({
+    payload: { ingredients: [{ ingredientId: CREAM_ID, name: 'Crème fraîche' }, { ingredientId: BUTTER_ID, name: 'Beurre' }] },
+  }))
+  onTestFinished(() => {
+    vi.mocked(useLastNotificationResponse).mockReturnValue(null)
+  })
+
+  await renderNavigator({ initialState: tabState('home') })
+}
+
 describe('SearchRoute', () => {
   it('should search the text submitted with the search key', async () => {
     expect.assertions(3)
@@ -164,20 +176,24 @@ describe('SearchRoute', () => {
 
     const fetchStub = stubApi()
 
-    vi.mocked(useLastNotificationResponse).mockReturnValue(notificationResponse({
-      payload: { ingredients: [{ ingredientId: CREAM_ID, name: 'Crème fraîche' }, { ingredientId: BUTTER_ID, name: 'Beurre' }] },
-    }))
-    onTestFinished(() => {
-      vi.mocked(useLastNotificationResponse).mockReturnValue(null)
-    })
-
-    await renderNavigator({ initialState: tabState('home') })
+    await renderFromReminder()
 
     await expect(screen.findByText('Spaghetti carbonara')).resolves.toBeOnTheScreen()
     expect(searchesOf(fetchStub)).toStrictEqual([{ ingredientIds: [CREAM_ID, BUTTER_ID], sort: 'RELEVANCE' }])
     expect(screen.getByLabelText('Retirer Beurre')).toBeOnTheScreen()
     expect(screen.getByPlaceholderText('Recette, ingrédient, catégorie')).not.toHaveProp('autoFocus', true)
     expect(clearLastNotificationResponse).toHaveBeenCalledExactlyOnceWith()
+  })
+
+  it('should come back to « Mes recettes » from the search of a touched expiry reminder', async () => {
+    expect.assertions(1)
+
+    stubApi()
+
+    await renderFromReminder()
+    await fireEvent.press(await screen.findByLabelText('Retour'))
+
+    await expect(screen.findByText('Mes recettes')).resolves.toBeOnTheScreen()
   })
 
   it('should search within the food preferences, shown as filters and in the count', async () => {
