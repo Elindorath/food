@@ -16,6 +16,7 @@ export const DesignSystemLabelsProvider = ({ children }: { readonly children: Re
       close: t`Fermer`,
       filters: t`Filtres`,
       retry: t`Réessayer`,
+      search: t`Rechercher`,
       showMessage: t`Voir`,
       sortPrefix: t`Trier :`,
       activeFilters: (label, count) => {

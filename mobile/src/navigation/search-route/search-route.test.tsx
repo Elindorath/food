@@ -38,6 +38,19 @@ describe('SearchRoute', () => {
     expect(searchesOf(fetchStub)).toStrictEqual([{ q: 'carbonara', sort: 'RELEVANCE' }])
   })
 
+  it('should search the text typed with the search button', async () => {
+    expect.assertions(2)
+
+    const fetchStub = stubApi()
+
+    await renderSearch()
+    await type('carbonara')
+    await fireEvent.press(screen.getByRole('button', { name: 'Rechercher' }))
+
+    await expect(screen.findByText('Spaghetti carbonara')).resolves.toBeOnTheScreen()
+    expect(searchesOf(fetchStub)).toStrictEqual([{ q: 'carbonara', sort: 'RELEVANCE' }])
+  })
+
   it('should search again in the order chosen in the sort sheet', async () => {
     expect.hasAssertions()
 

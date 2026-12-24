@@ -8,6 +8,7 @@ import { useUnistyles } from 'react-native-unistyles'
 
 import { Icon } from '../../atoms/icon/icon'
 import { Input } from '../../atoms/input/input'
+import { useLabels } from '../../technical/labels/labels'
 import { opacity } from '../../tokens/opacity/opacity'
 import { spacing } from '../../tokens/spacing/spacing'
 
@@ -21,6 +22,7 @@ export const SearchBar = ({
   ...props
 }: SearchBarProps) => {
   const { theme } = useUnistyles()
+  const labels = useLabels()
   const [typed, setTyped] = useState('')
   const searchValue = value ?? typed
 
@@ -37,6 +39,7 @@ export const SearchBar = ({
     <Input
       accessory={
         <TouchableOpacity
+          accessibilityLabel={labels.search}
           accessibilityRole="button"
           activeOpacity={opacity.pressed}
           hitSlop={spacing['2']}
