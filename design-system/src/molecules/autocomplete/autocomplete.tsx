@@ -45,6 +45,8 @@ export const Autocomplete = ({
         />
         <TextInput
           accessibilityLabel={accessibilityLabel ?? placeholder}
+          // Keeps the placeholder centered when iOS reuses the view of a multiline field (fixed in React Native 0.89).
+          lineBreakModeIOS="tail"
           onBlur={
             () => {
               setIsFocused(false)

@@ -62,6 +62,8 @@ export const Input = ({
         <Field
           {...props}
           editable={editable}
+          // Keeps the placeholder centered when iOS reuses the view of a multiline field (fixed in React Native 0.89).
+          lineBreakModeIOS={multiline ? undefined : 'tail'}
           multiline={multiline}
           onBlur={handleBlur}
           onFocus={handleFocus}
