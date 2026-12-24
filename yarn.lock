@@ -8784,6 +8784,22 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@typescript-eslint/parser@npm:8.77.0":
+  version: 8.77.0
+  resolution: "@typescript-eslint/parser@npm:8.77.0"
+  dependencies:
+    "@typescript-eslint/scope-manager": "npm:8.77.0"
+    "@typescript-eslint/types": "npm:8.77.0"
+    "@typescript-eslint/typescript-estree": "npm:8.77.0"
+    "@typescript-eslint/visitor-keys": "npm:8.77.0"
+    debug: "npm:^4.4.3"
+  peerDependencies:
+    eslint: ^8.57.0 || ^9.0.0 || ^10.0.0
+    typescript: ">=4.8.4 <6.1.0"
+  checksum: 10c0/d9128baea61d9900b990c4f165256dc2eafaa52b2bd57f301bdcc77587b4193b9adcdea77ce362b19809fdb20b8c08feb57eadfced1c9c12f3e3dd7f71e0631b
+  languageName: node
+  linkType: hard
+
 "@typescript-eslint/project-service@npm:8.74.0":
   version: 8.74.0
   resolution: "@typescript-eslint/project-service@npm:8.74.0"
@@ -12882,8 +12898,8 @@ __metadata:
   dependencies:
     "@elindorath/eslint-plugin": "github:Elindorath/eslint-plugin#2ef5381d31027c9e3e90a76586426d7a071d5087"
     "@types/node": "npm:26.6.12"
-    "@typescript-eslint/parser": "npm:8.76.0"
-    "@typescript-eslint/utils": "npm:8.76.0"
+    "@typescript-eslint/parser": "npm:8.77.0"
+    "@typescript-eslint/utils": "npm:8.77.0"
     "@vitest/eslint-plugin": "npm:1.6.28"
     drizzle-orm: "npm:0.45.4"
     drizzle-pg-dialect: "workspace:*"
@@ -12907,8 +12923,8 @@ __metadata:
   dependencies:
     "@elindorath/eslint-plugin": "github:Elindorath/eslint-plugin#2ef5381d31027c9e3e90a76586426d7a071d5087"
     "@types/node": "npm:26.6.12"
-    "@typescript-eslint/parser": "npm:8.76.0"
-    "@typescript-eslint/utils": "npm:8.76.0"
+    "@typescript-eslint/parser": "npm:8.77.0"
+    "@typescript-eslint/utils": "npm:8.77.0"
     "@vitest/eslint-plugin": "npm:1.6.28"
     drizzle-orm: "npm:0.45.4"
     drizzle-pg-extended: "workspace:*"
