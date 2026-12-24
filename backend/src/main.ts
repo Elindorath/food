@@ -29,7 +29,7 @@ async function bootstrap() {
    */
   const logger = new Logger(new PinoLogger(loggerParameters), loggerParameters)
 
-  const app = await NestFactory.create<NestFastifyApplication>(
+  const app = await NestFactory.create(
     AppModule,
     new FastifyAdapter({
       // Fastify assigns the request id before Nest middleware runs: pino-http reuses it.
@@ -42,6 +42,7 @@ async function bootstrap() {
   )
 
   useHttpConventions(app)
+  app.enableShutdownHooks()
 
   try {
     await serve(app, logger)

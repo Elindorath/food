@@ -9,12 +9,12 @@ import type { Config } from '../config/config.ts'
 import { DrizzleLogger } from './drizzle-logger.ts'
 import { schemaTables } from './schema-tables.ts'
 
-import type { OnModuleDestroy, OnModuleInit } from '@nestjs/common'
+import type { OnApplicationShutdown, OnModuleInit } from '@nestjs/common'
 import type { NodePgQueryResultHKT } from 'drizzle-orm/node-postgres'
 import type { PgDatabase } from 'drizzle-orm/pg-core'
 
 @Injectable()
-export class DrizzleService implements OnModuleDestroy, OnModuleInit {
+export class DrizzleService implements OnApplicationShutdown, OnModuleInit {
 
   private readonly logger = new Logger(DrizzleService.name)
 
@@ -58,7 +58,8 @@ export class DrizzleService implements OnModuleDestroy, OnModuleInit {
     })
   }
 
-  public async onModuleDestroy() {
+  // Once the server is closed: the requests in progress still query the pool.
+  public async onApplicationShutdown() {
     await this.pool.end()
     this.pool.off('error', this.logIdleClientError)
   }

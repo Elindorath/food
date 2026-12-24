@@ -23,7 +23,7 @@ const it = baseIt.extend<{ drizzleService: DrizzleService; }>({
         throw new Error('The test transaction failed', { cause: error })
       }
     } finally {
-      await drizzleService.onModuleDestroy()
+      await drizzleService.onApplicationShutdown()
     }
   },
 })
