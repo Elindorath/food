@@ -55,4 +55,15 @@ describe(RecipeListScreen, () => {
 
     expect(onOpenSearch).toHaveBeenCalledExactlyOnceWith()
   })
+
+  it('should open the search from its button', async () => {
+    expect.assertions(1)
+
+    const onOpenSearch = vi.fn<() => void>()
+
+    await render(<RecipeListScreen onOpenSearch={onOpenSearch} recipes={[]} />)
+    await fireEvent.press(screen.getByRole('button', { name: 'Rechercher' }))
+
+    expect(onOpenSearch).toHaveBeenCalledExactlyOnceWith()
+  })
 })
