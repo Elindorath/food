@@ -186,6 +186,8 @@ export default defineConfig(
         err: true,
         // pino log field
         msg: true,
+        // Nest lifecycle hook
+        onApplicationShutdown: true,
         // zod-openapi option
         opts: true,
         // Key of the query drizzle's `toSQL()` returns

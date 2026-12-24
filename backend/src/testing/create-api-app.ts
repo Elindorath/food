@@ -7,7 +7,6 @@ import { useHttpConventions } from '../common/http/http-conventions.ts'
 import { GLOBAL_PROVIDERS } from '../global-providers.ts'
 
 import type { Provider, Type } from '@nestjs/common'
-import type { NestFastifyApplication } from '@nestjs/platform-fastify'
 
 const DEVELOPMENT_USER_ID = '019b0f7e-0000-7000-8000-000000000001'
 
@@ -24,7 +23,7 @@ const createApiApp = async (controller: Type, providers: Provider[]) => {
   class TestModule {}
 
   // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment -- NestJS types its options as a class and expects a literal.
-  const app = await NestFactory.create<NestFastifyApplication>(TestModule, new FastifyAdapter(), { logger: false })
+  const app = await NestFactory.create(TestModule, new FastifyAdapter(), { logger: false })
 
   useHttpConventions(app)
   await app.init()
