@@ -73,7 +73,7 @@
     "@kubb/plugin-client": "patch:@kubb/plugin-client@npm%3A6.9.0#~/.yarn/patches/@kubb-plugin-client-npm-6.9.0-6603c2ea75.patch",
     "@kubb/plugin-fetch": "6.10.0",
     "@kubb/plugin-react-query": "5.14.12",
-    "@kubb/plugin-ts": "6.0.14",
+    "@kubb/plugin-ts": "6.0.15",
     "@lingui/babel-plugin-lingui-macro": "6.13.0",
     "@lingui/cli": "6.13.0",
     "@lingui/metro-transformer": "6.13.0",
