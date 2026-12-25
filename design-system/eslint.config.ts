@@ -28,6 +28,13 @@ const projectConfigs = elindorathPlugin.defineProject({
         'import-x/max-dependencies': [OFF],
       },
     },
+    {
+      files: ['src/atoms/icon/icon.tsx'],
+      rules: {
+        // OFF as each icon is imported from its own module
+        'import-x/max-dependencies': [OFF],
+      },
+    },
     { files: ['src/**/*.stories.tsx'], fileType: 'story' },
     {
       files: ['src/**/*.styles.ts'],
