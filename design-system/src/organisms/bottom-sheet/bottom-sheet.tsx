@@ -4,6 +4,7 @@
 
 import { BottomSheetModal, BottomSheetScrollView } from '@gorhom/bottom-sheet'
 import { useEffect, useRef } from 'react'
+import { Keyboard } from 'react-native'
 import { useUnistyles } from 'react-native-unistyles'
 
 import { elevation } from '../../tokens/elevation/elevation'
@@ -46,6 +47,8 @@ export const BottomSheet = ({
   useEffect(() => {
     if (visible) {
       isPresentedRef.current = true
+      // Left open by a field behind the sheet, the keyboard would cover it.
+      Keyboard.dismiss()
       modalRef.current?.present()
 
       return
