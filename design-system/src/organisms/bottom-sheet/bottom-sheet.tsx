@@ -2,7 +2,7 @@
  * BottomSheet component - Sheet anchored to the bottom, over a scrim
  */
 
-import { BottomSheetModal, BottomSheetScrollView } from '@gorhom/bottom-sheet'
+import { BottomSheetModal } from '@gorhom/bottom-sheet'
 import { useEffect, useRef } from 'react'
 import { Keyboard } from 'react-native'
 import { useUnistyles } from 'react-native-unistyles'
@@ -125,11 +125,9 @@ export const BottomSheet = ({
       style={[elevation.xl, backgroundStyle]}
       topInset={topInset}
     >
-      <BottomSheetScrollView testID={testID}>
-        <BottomSheetBody actions={actions} bottomInset={bottomInset} showActionsDivider={showActionsDivider}>
-          {children}
-        </BottomSheetBody>
-      </BottomSheetScrollView>
+      <BottomSheetBody actions={actions} bottomInset={bottomInset} showActionsDivider={showActionsDivider} testID={testID}>
+        {children}
+      </BottomSheetBody>
     </BottomSheetModal>
   )
 }
