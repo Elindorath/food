@@ -88,6 +88,27 @@ describe(PlanningScreen, () => {
     expect(onAddMeal).toHaveBeenCalledWith(today, 'lunch', 'r2')
   })
 
+  it('should open the sheet of the requested slot, then say so', async () => {
+    expect.assertions(2)
+
+    const onAddMeal = vi.fn<(date: Temporal.PlainDate, meal: Meal, recipeId: string) => void>()
+    const onOpenRequestedSlot = vi.fn<() => void>()
+
+    await render(
+      <PlanningScreen
+        onAddMeal={onAddMeal}
+        onOpenRequestedSlot={onOpenRequestedSlot}
+        requestedSlot={{ date: today, meal: 'dinner' }}
+        search={{ results: [{ id: 'r2', title: 'Curry' }] }}
+        today={today}
+      />,
+    )
+    await fireEvent.press(screen.getByText('Curry'))
+
+    expect(onAddMeal).toHaveBeenCalledWith(today, 'dinner', 'r2')
+    expect(onOpenRequestedSlot).toHaveBeenCalledExactlyOnceWith()
+  })
+
   it('should change the servings and the day of a meal', async () => {
     expect.assertions(4)
 

@@ -235,6 +235,53 @@ describe(HomeRoute, () => {
     await expect(screen.findByText('Mes recettes')).resolves.toBeOnTheScreen()
   })
 
+  it('should fill the pressed slot from the search the planning opens, each time', async () => {
+    expect.hasAssertions()
+
+    const fetchStub = stubApi({
+      'GET /recipes': () => {
+        return Response.json({ items: [{ ...recipe, id: IDEA_ID, missingIngredientCount: null, title: 'Curry' }], nextCursor: null, total: 1 })
+      },
+      // Refused, so that the planned « Curry » does not stay next to the one found.
+      'POST /me/meal-plan-entries': () => {
+        return problemResponse()
+      },
+    })
+
+    const fill = async (slotLabel: string) => {
+      await fireEvent.press(await screen.findByLabelText(slotLabel))
+      await fireEvent(screen.getByPlaceholderText('Recette, ingrédient, catégorie'), 'submitEditing', { nativeEvent: { text: 'curry' } })
+      await fireEvent.press(await screen.findByText('Curry'))
+    }
+
+    await renderNavigator()
+    await fill('Ajouter un repas le midi')
+    await fireEvent.press(screen.getByRole('tab', { name: 'Accueil' }))
+    await fill('Ajouter un repas le soir')
+
+    await waitFor(async () => {
+      await expect(Promise.all(requestsTo(fetchStub, 'POST /me/meal-plan-entries').map(async (request): Promise<unknown> => {
+        return request.clone().json()
+      }))).resolves.toMatchObject([
+        { recipeId: IDEA_ID, date: today.toString(), slot: 'LUNCH' },
+        { recipeId: IDEA_ID, date: today.toString(), slot: 'DINNER' },
+      ])
+    })
+  })
+
+  it('should say in the planning that a slot cannot be filled offline', async () => {
+    expect.assertions(1)
+
+    stubApi()
+
+    await renderNavigator()
+    await screen.findByText('Risotto')
+    await setOnline(false)
+    await fireEvent.press(screen.getByLabelText('Ajouter un repas le midi'))
+
+    await expect(screen.findByText('Indisponible hors ligne')).resolves.toBeOnTheScreen()
+  })
+
   it('should remove a meal from its sheet', async () => {
     expect.assertions(1)
 
