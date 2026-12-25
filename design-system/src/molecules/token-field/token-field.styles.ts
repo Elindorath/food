@@ -26,6 +26,7 @@ export const styles = StyleSheet.create((theme) => {
       borderRadius: radius.md,
       borderWidth: 1,
       gap: spacing['2'],
+      justifyContent: 'center',
       minHeight: size.control.md,
       paddingHorizontal: spacing['3'],
       paddingVertical: spacing['2'],

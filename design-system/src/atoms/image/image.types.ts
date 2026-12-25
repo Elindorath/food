@@ -20,6 +20,7 @@ type ImageProps = {
   testID?: string;
 }
 
-type ImageRatio = '1:1' | '4:3' | '16:9'
+/** `fill` takes the size of the parent, which sets the height. */
+type ImageRatio = '1:1' | '4:3' | '16:9' | 'fill'
 
 export type { ImageProps, ImageRatio }

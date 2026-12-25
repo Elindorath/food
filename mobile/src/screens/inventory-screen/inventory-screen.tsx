@@ -181,7 +181,6 @@ export const InventoryScreen = ({
       </ScreenLayout>
       <InventoryOverlays
         askReminders={askReminders}
-        bottomInset={insets.bottom}
         changeError={changeError}
         draft={draftSheet.content}
         isDraftSheetVisible={draftSheet.visible}
@@ -213,7 +212,6 @@ export const InventoryScreen = ({
         remindersDisabled={remindersDisabled}
         toast={toast}
         today={today}
-        topInset={insets.top}
         units={units}
       />
     </View>

@@ -134,7 +134,6 @@ const ShoppingListScreen = ({
         <ShoppingListContent
           aisleLocations={aisleLocations}
           aisles={aisles}
-          bottomInset={insets.bottom}
           isLoading={isLoading}
           items={items}
           locations={locations}
@@ -156,13 +155,11 @@ const ShoppingListScreen = ({
           onUnstock={onUnstock}
           stocked={stocked}
           suggestions={suggestions}
-          topInset={insets.top}
           units={units}
           until={until}
         />
       </ScreenLayout>
       <ShoppingItemEditor
-        bottomInset={insets.bottom}
         changeError={changeError}
         isOfflineToastVisible={isOfflineToastVisible}
         item={shownItem}
@@ -176,7 +173,6 @@ const ShoppingListScreen = ({
         }
         onRemoveItem={onRemoveItem}
         onRestoreItem={onRestoreItem}
-        topInset={insets.top}
         units={units}
         visible={itemSheet.visible}
       />

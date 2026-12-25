@@ -7,7 +7,7 @@ import type { ButtonGroupItem } from '../../molecules/button-group/button-group.
 import type { BottomSheetBackdropProps } from '@gorhom/bottom-sheet'
 import type { PropsWithChildren, ReactNode } from 'react'
 
-type BottomSheetBodyProps = Pick<BottomSheetProps, 'actions' | 'children'> & {
+type BottomSheetBodyProps = Pick<BottomSheetProps, 'actions' | 'children' | 'testID'> & {
   bottomInset: number;
   showActionsDivider: boolean;
 }

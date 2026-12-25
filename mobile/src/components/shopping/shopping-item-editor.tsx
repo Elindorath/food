@@ -6,6 +6,7 @@ import { View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
 
 import { FloatingToast } from '@/components/floating-toast'
+import { useSheetInsets } from '@/hooks/use-sheet-insets'
 
 import { ShoppingItemSheet } from './shopping-item-sheet'
 
@@ -18,7 +19,6 @@ type ShoppingItemEditorProps = {
   readonly onDismiss: () => void;
   readonly units: UnitOption[];
   readonly visible: boolean;
-  readonly bottomInset?: number;
 
   /** Changes were refused; shown in a Toast until onDismissError. */
   readonly changeError?: string;
@@ -33,14 +33,12 @@ type ShoppingItemEditorProps = {
   /** Called at once; the Toast then offers onRestoreItem for a few seconds. */
   readonly onRemoveItem?: (id: string) => void;
   readonly onRestoreItem?: (item: ShoppingItem) => void;
-  readonly topInset?: number;
 }
 
 const UNDO_DURATION = 5_000
 
 /** The sheet of an item, and the Toasts of the list: the undo of a removal, the changes refused, an action unavailable offline. */
 const ShoppingItemEditor = ({
-  bottomInset,
   changeError,
   isOfflineToastVisible = false,
   item,
@@ -50,11 +48,11 @@ const ShoppingItemEditor = ({
   onDismissOfflineToast,
   onRemoveItem,
   onRestoreItem,
-  topInset,
   units,
   visible,
 }: ShoppingItemEditorProps) => {
   const { t } = useLingui()
+  const insets = useSheetInsets()
   const [removed, setRemoved] = useState<ShoppingItem>()
 
   return (
@@ -89,7 +87,7 @@ const ShoppingItemEditor = ({
       {changeError !== undefined && <FloatingToast onDismiss={onDismissError} toast={{ message: changeError, variant: 'error' }} />}
       {isOfflineToastVisible && <FloatingToast onDismiss={onDismissOfflineToast} toast={{ message: t`Indisponible hors ligne`, variant: 'warning' }} />}
       <ShoppingItemSheet
-        bottomInset={bottomInset}
+        bottomInset={insets.bottom}
         item={item}
         onChange={
           (change) => {
@@ -110,7 +108,7 @@ const ShoppingItemEditor = ({
             setRemoved(item)
           }
         }
-        topInset={topInset}
+        topInset={insets.top}
         units={units}
         visible={visible}
       />

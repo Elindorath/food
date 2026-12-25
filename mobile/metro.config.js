@@ -12,6 +12,9 @@ config.transformer = {
 }
 config.resolver = {
   ...config.resolver,
+  // Hidden folders of `node_modules` hold the caches of tools like Vitest: a write there would refresh the running app.
+  // eslint-disable-next-line require-unicode-regexp -- Metro joins these patterns, which must all have the same flags
+  blockList: [...config.resolver.blockList, /[\\/]node_modules[\\/]\.[^\\/]+[\\/]/],
   sourceExts: [...config.resolver.sourceExts, 'po', 'pot'],
 }
 

@@ -3,6 +3,7 @@ import { Trans, useLingui } from '@lingui/react/macro'
 import { View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
 
+import { useSheetInsets } from '@/hooks/use-sheet-insets'
 import { formatDays, formatHour } from '@/utils/formatters'
 
 import type { Reminder } from '@/account/settings'
@@ -11,17 +12,16 @@ export type ReminderPromptProps = {
   readonly onDismiss: () => void;
   readonly reminder: Reminder;
   readonly visible: boolean;
-  readonly bottomInset?: number;
 
   /** Called from « Activer les rappels », before the system request. */
   readonly onEnable?: () => void;
   readonly onPostpone?: () => void;
-  readonly topInset?: number;
 }
 
 /** Offers the reminders of the items about to expire. */
-export const ReminderPrompt = ({ bottomInset, onDismiss, onEnable, onPostpone, reminder, topInset, visible }: ReminderPromptProps) => {
+export const ReminderPrompt = ({ onDismiss, onEnable, onPostpone, reminder, visible }: ReminderPromptProps) => {
   const { i18n, t } = useLingui()
+  const insets = useSheetInsets()
   const reminderDelay = formatDays(i18n, reminder.daysBefore)
   const reminderTime = formatHour(i18n, reminder.hour)
 
@@ -45,11 +45,11 @@ export const ReminderPrompt = ({ bottomInset, onDismiss, onEnable, onPostpone, r
           },
         ]
       }
-      bottomInset={bottomInset}
+      bottomInset={insets.bottom}
       onDismiss={onDismiss}
       showClose={false}
       title={t`Recevoir un rappel ?`}
-      topInset={topInset}
+      topInset={insets.top}
       visible={visible}
     >
       <View style={styles.reminders}>

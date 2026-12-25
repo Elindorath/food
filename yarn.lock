@@ -4255,6 +4255,9 @@ __metadata:
   peerDependencies:
     "@gorhom/bottom-sheet": "*"
     expo-blur: "*"
+    react-native-gesture-handler: "*"
+    react-native-reanimated: "*"
+    react-native-worklets: "*"
   languageName: unknown
   linkType: soft
 

@@ -1,8 +1,8 @@
 import { useLingui } from '@lingui/react/macro'
 import { useRef, useState } from 'react'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { NewIngredientSheet } from '@/components/ingredient/new-ingredient-sheet'
+import { useSheetInsets } from '@/hooks/use-sheet-insets'
 import { isRetryable } from '@/services/api/is-retryable'
 import { useAisleKinds } from '@/services/api/use-aisle-kinds'
 import { useIngredientCreation } from '@/services/api/use-ingredient-creation'
@@ -52,7 +52,7 @@ export const useNewIngredient = () => {
 /** The « Nouvel ingrédient » sheet, with the aisles and units it offers and the creation it sends. */
 const NewIngredient = ({ name, onCreated, onDismiss }: NewIngredientProps) => {
   const { t } = useLingui()
-  const insets = useSafeAreaInsets()
+  const insets = useSheetInsets()
   const aisles = useAisleKinds()
   const units = useMeasuredUnits()
   const creation = useIngredientCreation(onCreated)

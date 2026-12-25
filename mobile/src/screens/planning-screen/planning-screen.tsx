@@ -7,8 +7,8 @@ import { StyleSheet } from 'react-native-unistyles'
 
 import { PlanningContent } from '@/components/planning/planning-content'
 import { PlanningOverlays } from '@/components/planning/planning-overlays'
+import { usePlanningSheets } from '@/components/planning/use-planning-sheets'
 import { WeekNavigator } from '@/components/planning/week-navigator'
-import { useSheet } from '@/hooks/use-sheet'
 
 import type { Except } from 'type-fest'
 
@@ -45,6 +45,9 @@ export type PlanningScreenProps = {
 
   readonly onOpenRecipe?: (recipeId: string) => void;
 
+  /** Called once requestedSlot was handled, its sheet open or not. */
+  readonly onOpenRequestedSlot?: () => void;
+
   /** The sheet that fills an empty slot opens: its search starts afresh. */
   readonly onOpenSlotSheet?: () => void;
 
@@ -54,6 +57,9 @@ export type PlanningScreenProps = {
   readonly onRestoreMeal?: (meal: PlannedMeal) => void;
 
   readonly onRetry?: () => void;
+
+  /** Slot whose sheet opens at once, as if it was pressed. */
+  readonly requestedSlot?: Slot;
 
   /** Search of the sheet that fills an empty slot. */
   readonly search?: Except<SearchPanelProps, 'onRecipePress'>;
@@ -80,19 +86,30 @@ export const PlanningScreen = ({
   onChangeWeek,
   onDismissError,
   onOpenRecipe,
+  onOpenRequestedSlot,
   onOpenSlotSheet,
   onRemoveMeal,
   onRestoreMeal,
   onRetry,
+  requestedSlot,
   search,
   today = Temporal.Now.plainDateISO(),
   weekStart,
 }: PlanningScreenProps) => {
   const insets = useSafeAreaInsets()
   const { t } = useLingui()
-  const slotSheet = useSheet<Slot>()
-  const mealSheet = useSheet<PlannedMeal>()
   const [toast, setToast] = useState<PlanningToast>()
+
+  /** Read-only offline: the controls stay visible and explain why they do nothing. */
+  const unlessOffline = (action: () => void) => {
+    if (offlineSince === undefined) {
+      action()
+    } else {
+      setToast({ kind: 'offline' })
+    }
+  }
+
+  const { mealSheet, slotSheet } = usePlanningSheets({ guard: unlessOffline, onOpenRequestedSlot, onOpenSlotSheet, requestedSlot })
 
   if (hasError) {
     return (
@@ -116,15 +133,6 @@ export const PlanningScreen = ({
     )
   }
 
-  /** Read-only offline: the controls stay visible and explain why they do nothing. */
-  const unlessOffline = (action: () => void) => {
-    if (offlineSince === undefined) {
-      action()
-    } else {
-      setToast({ kind: 'offline' })
-    }
-  }
-
   return (
     <View style={styles.screen} testID={testID}>
       <ScreenLayout bottomInset={insets.bottom} header={{ title: t`Planning` }} topInset={insets.top}>
@@ -133,27 +141,13 @@ export const PlanningScreen = ({
           meals={meals}
           offlineSince={offlineSince}
           onChangeWeek={onChangeWeek}
-          onOpenMeal={
-            (meal) => {
-              unlessOffline(() => {
-                mealSheet.open(meal)
-              })
-            }
-          }
-          onOpenSlot={
-            (slot) => {
-              unlessOffline(() => {
-                onOpenSlotSheet?.()
-                slotSheet.open(slot)
-              })
-            }
-          }
+          onOpenMeal={mealSheet.open}
+          onOpenSlot={slotSheet.open}
           today={today}
           weekStart={weekStart}
         />
       </ScreenLayout>
       <PlanningOverlays
-        bottomInset={insets.bottom}
         filtersSheet={filtersSheet}
         isMealSheetVisible={mealSheet.visible}
         isSlotSheetVisible={slotSheet.visible}
@@ -187,7 +181,6 @@ export const PlanningScreen = ({
         search={search}
         slot={slotSheet.content}
         toast={changeError === undefined ? toast : { kind: 'error', message: changeError }}
-        topInset={insets.top}
       />
     </View>
   )

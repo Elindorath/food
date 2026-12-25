@@ -39,7 +39,11 @@ export const HomeRoute = ({ navigation }: HomeRouteProps) => {
       meals={home.meals}
       now={now}
       offlineSince={home.offlineSince}
-      onAddMeal={openPlanning}
+      onAddMeal={
+        (meal) => {
+          navigation.navigate('planning', { mealToAdd: meal, weekOf: today.toString() })
+        }
+      }
       onAddRecipe={
         () => {
           navigation.navigate('recipeForm')

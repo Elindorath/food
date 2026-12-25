@@ -1,5 +1,7 @@
 import type { NavigatorScreenParams } from '@react-navigation/native'
 
+import type { Meal } from '@/components/planning/planning'
+
 type HomeStackParameterList = {
   account: undefined;
   foodPreferences: undefined;
@@ -39,8 +41,11 @@ type TabParameterList = {
   // `itemId`: opens the sheet of this item, once.
   inventory: { itemId?: string; } | undefined;
 
-  // `weekOf`: a day of the shown week, the current one by default.
-  planning: { weekOf?: string; } | undefined;
+  /*
+   * `weekOf`: a day of the shown week, the current one by default.
+   * `mealToAdd`: opens the sheet that fills this meal of that day, once.
+   */
+  planning: { mealToAdd?: Meal; weekOf?: string; } | undefined;
   recipes: NavigatorScreenParams<RecipesStackParameterList>;
   shoppingList: undefined;
 }

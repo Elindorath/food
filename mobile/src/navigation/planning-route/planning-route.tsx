@@ -20,12 +20,15 @@ type PlanningRouteProps = CompositeScreenProps<
   NativeStackScreenProps<RootStackParameterList>
 >
 
-/** The week of the `weekOf` parameter, the current one by default; a recipe added from the sheet gets the default servings. */
+/**
+ * The week of the `weekOf` parameter, the current one by default, and the sheet that fills its `mealToAdd`, if any;
+ * a recipe added from the sheet gets the default servings.
+ */
 export const PlanningRoute = ({ navigation, route }: PlanningRouteProps) => {
   const { settings } = useSettings()
   const today = Temporal.Now.plainDateISO()
-  const weekOf = route.params?.weekOf
-  const weekStart = startOfWeek(weekOf === undefined ? today : Temporal.PlainDate.from(weekOf))
+  const day = Temporal.PlainDate.from(route.params?.weekOf ?? today)
+  const weekStart = startOfWeek(day)
   const week = usePlanningWeek(weekStart)
   const { hasError, isLoading, offlineSince } = useReadState(week)
   const changes = usePlanningChanges()
@@ -58,6 +61,11 @@ export const PlanningRoute = ({ navigation, route }: PlanningRouteProps) => {
           navigation.navigate('recipeDetail', { recipeId })
         }
       }
+      onOpenRequestedSlot={
+        () => {
+          navigation.setParams({ mealToAdd: undefined })
+        }
+      }
       onOpenSlotSheet={search.reset}
       onRemoveMeal={changes.remove}
       onRestoreMeal={
@@ -70,6 +78,7 @@ export const PlanningRoute = ({ navigation, route }: PlanningRouteProps) => {
           void week.refetch()
         }
       }
+      requestedSlot={week.data && route.params?.mealToAdd && { date: day, meal: route.params.mealToAdd }}
       search={search.panel}
       today={today}
       weekStart={weekStart}

@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { Keyboard } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { FiltersSheet } from '@/components/search/filters-sheet'
 import { CookWithStockSheet } from '@/components/stock/cook-with-stock-sheet'
+import { useSheetInsets } from '@/hooks/use-sheet-insets'
 import { SearchScreen } from '@/screens/search-screen/search-screen'
 import { useRecipeSearch } from '@/services/api/use-recipe-search'
 
@@ -33,7 +33,7 @@ type SearchRouteProps = CompositeScreenProps<
  * by opening one of its recipes.
  */
 export const SearchRoute = ({ navigation, route }: SearchRouteProps) => {
-  const insets = useSafeAreaInsets()
+  const insets = useSheetInsets()
   const text = useSearchText()
   const [sort, setSort] = useState<SearchSort>('RELEVANCE')
   const { chosen, chosenIds, isChoosing, setChosen, setIsChoosing } = useChoosing(route.params)

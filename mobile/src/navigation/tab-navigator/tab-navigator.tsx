@@ -1,6 +1,5 @@
 import { useLingui } from '@lingui/react/macro'
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs'
-import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { useExpiryReminders } from '@/reminders/use-expiry-reminders'
 
@@ -12,8 +11,9 @@ import { RecipesNavigator } from '../recipes-navigator/recipes-navigator'
 import { ShoppingListRoute } from '../shopping-list-route/shopping-list-route'
 import type { RootStackParameterList, TabParameterList } from '../types'
 
+import { AboveTabBar } from './above-tab-bar'
+
 import type { NativeStackScreenProps } from '@react-navigation/native-stack'
-import type { ReactNode } from 'react'
 
 const Tab = createBottomTabNavigator<TabParameterList>()
 
@@ -34,7 +34,7 @@ export const TabNavigator = ({ navigation }: NativeStackScreenProps<RootStackPar
           )
         }
       }
-      screenOptions={{ headerShown: false }}
+      screenOptions={{ animation: 'fade', headerShown: false }}
       tabBar={
         (props) => {
           return <AppTabBar {...props} />
@@ -47,16 +47,5 @@ export const TabNavigator = ({ navigation }: NativeStackScreenProps<RootStackPar
       <Tab.Screen component={ShoppingListRoute} name="shoppingList" options={{ title: t`Courses` }} />
       <Tab.Screen component={InventoryRoute} name="inventory" options={{ title: t`Stock` }} />
     </Tab.Navigator>
-  )
-}
-
-/** The tab bar already covers the bottom safe area, so the screens above it get none. */
-const AboveTabBar = ({ children }: { readonly children: ReactNode; }) => {
-  const insets = useSafeAreaInsets()
-
-  return (
-    <SafeAreaInsetsContext value={{ ...insets, bottom: 0 }}>
-      {children}
-    </SafeAreaInsetsContext>
   )
 }

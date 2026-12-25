@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { OptionSheet } from '@/components/option-sheet'
+import { useSheetInsets } from '@/hooks/use-sheet-insets'
 import { device } from '@/utils/device'
 import { formatHour } from '@/utils/formatters'
 
@@ -41,6 +42,7 @@ export const RemindersScreen = ({
   value,
 }: RemindersScreenProps) => {
   const insets = useSafeAreaInsets()
+  const sheetInsets = useSheetInsets()
   const { i18n, t } = useLingui()
   const [openSheet, setOpenSheet] = useState<Sheet>()
 
@@ -121,7 +123,7 @@ export const RemindersScreen = ({
         />
       </ContentSection>
       <OptionSheet
-        bottomInset={insets.bottom}
+        bottomInset={sheetInsets.bottom}
         onDismiss={
           () => {
             setOpenSheet(undefined)
@@ -136,11 +138,11 @@ export const RemindersScreen = ({
         options={hourOptions}
         selected={String(value.hour)}
         title={t`Heure`}
-        topInset={insets.top}
+        topInset={sheetInsets.top}
         visible={openSheet === 'hour'}
       />
       <OptionSheet
-        bottomInset={insets.bottom}
+        bottomInset={sheetInsets.bottom}
         onDismiss={
           () => {
             setOpenSheet(undefined)
@@ -155,7 +157,7 @@ export const RemindersScreen = ({
         options={delayOptions}
         selected={String(value.daysBefore)}
         title={t`Délai`}
-        topInset={insets.top}
+        topInset={sheetInsets.top}
         visible={openSheet === 'delay'}
       />
     </ScreenLayout>

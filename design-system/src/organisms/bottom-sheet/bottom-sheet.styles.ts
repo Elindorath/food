@@ -12,8 +12,9 @@ const HANDLE_HEIGHT = 4
 
 export const styles = StyleSheet.create((theme) => {
   return {
-    content: {
-      gap: spacing['4'],
+    body: {
+      flexGrow: 1,
+      flexShrink: 1,
     },
     handle: {
       alignSelf: 'center',
@@ -42,10 +43,30 @@ export const styles = StyleSheet.create((theme) => {
       paddingHorizontal: spacing['4'],
       paddingTop: spacing['2'],
     },
-    body: (bottomInset: number) => {
+    actions: (bottomInset: number) => {
+      return {
+        backgroundColor: theme.colors.background.default,
+        bottom: 0,
+        gap: spacing['4'],
+        left: 0,
+        paddingBottom: spacing['6'] + bottomInset,
+        paddingHorizontal: spacing['4'],
+        position: 'absolute',
+        right: 0,
+      }
+    },
+    content: (bottomInset: number) => {
       return {
         gap: spacing['4'],
         paddingBottom: spacing['6'] + bottomInset,
+        paddingHorizontal: spacing['4'],
+        paddingTop: spacing['4'],
+      }
+    },
+    contentAboveActions: (actionsHeight: number) => {
+      return {
+        gap: spacing['4'],
+        paddingBottom: spacing['4'] + actionsHeight,
         paddingHorizontal: spacing['4'],
         paddingTop: spacing['4'],
       }
