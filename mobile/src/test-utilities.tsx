@@ -2,6 +2,7 @@ import { i18n } from '@lingui/core'
 import { I18nProvider } from '@lingui/react'
 import { onlineManager } from '@tanstack/react-query'
 import { act, render as baseRender, renderHook as baseRenderHook } from '@testing-library/react-native'
+import { GestureHandlerRootView } from 'react-native-gesture-handler'
 
 import { DesignSystemLabelsProvider } from './design-system-labels-provider'
 
@@ -38,17 +39,19 @@ const withProviders = (Inner?: Wrapper): Wrapper => {
   const Providers = ({ children }: WrapperProps) => {
     return (
       <I18nProvider i18n={i18n}>
-        <DesignSystemLabelsProvider>
-          {
-            Inner
-              ? (
-                  <Inner>
-                    {children}
-                  </Inner>
-                )
-              : children
-          }
-        </DesignSystemLabelsProvider>
+        <GestureHandlerRootView>
+          <DesignSystemLabelsProvider>
+            {
+              Inner
+                ? (
+                    <Inner>
+                      {children}
+                    </Inner>
+                  )
+                : children
+            }
+          </DesignSystemLabelsProvider>
+        </GestureHandlerRootView>
       </I18nProvider>
     )
   }
