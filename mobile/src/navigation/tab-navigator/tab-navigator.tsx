@@ -34,7 +34,7 @@ export const TabNavigator = ({ navigation }: NativeStackScreenProps<RootStackPar
           )
         }
       }
-      screenOptions={{ headerShown: false }}
+      screenOptions={{ animation: 'fade', headerShown: false }}
       tabBar={
         (props) => {
           return <AppTabBar {...props} />
