@@ -61,7 +61,7 @@
     "zod-openapi": "6.0.3"
   },
   "devDependencies": {
-    "@elindorath/eslint-plugin": "github:Elindorath/eslint-plugin#ba2bd78b8b9bc47004963f4aa18a6c8714fa09b7",
+    "@elindorath/eslint-plugin": "github:Elindorath/eslint-plugin#d6ce818ba88f2e6cf3d7e3fe07ae3c555d97eb7e",
     "@nestjs/cli": "12.0.15",
     "@nestjs/schematics": "12.0.17",
     "@nestjs/testing": "12.7.4",
