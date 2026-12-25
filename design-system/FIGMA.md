@@ -179,7 +179,7 @@ Spécifiés dans Figma (description de chaque composant), absents du code.
 
 ### Molecules
 
-- [x] **ButtonGroup** : appliquer `styles.button` (flex 1, minWidth 100, gap 8) ; remplacer le `variant` global par un `variant` par bouton dans `buttons[]` (par défaut : dernier bouton primary, les autres secondary).
+- [x] **ButtonGroup** : appliquer `styles.button` (largeur du libellé puis partage de la place restante, minWidth 100, gap 8 ; l'un sous l'autre quand les libellés ne tiennent pas côte à côte) ; remplacer le `variant` global par un `variant` par bouton dans `buttons[]` (par défaut : dernier bouton primary, les autres secondary).
 - [x] **Card** : `#FFFFFF` → `background.surface` ; contenu libre (`children`) ; contour 1 px `border.elevation`.
 - [x] **FormField** : l'astérisque s'affiche avec `required={false}` ; il doit être un `Text` séparé en `text.error`.
 - [x] **SearchBar** : `style={styles.input}` remplace tout le style de l'Input ; icône `neutral[600]` → `icon.secondary`.

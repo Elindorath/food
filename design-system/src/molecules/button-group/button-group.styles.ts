@@ -4,7 +4,10 @@ import { spacing } from '../../tokens/spacing/spacing'
 
 export const styles = StyleSheet.create({
   button: {
-    flex: 1,
+    // Starts from the width of the label, so that a long word is never cut; the buttons stack when they don't fit.
+    flexBasis: 'auto',
+    flexGrow: 1,
+    flexShrink: 1,
     minWidth: 100,
   },
   container: {
