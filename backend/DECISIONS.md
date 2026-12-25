@@ -628,13 +628,6 @@ plus bas, deux `@kubb/core` coexistent et `kubb.config.ts` ne se type plus. Le l
 entrée par paquet `@kubb/*`. `@kubb/plugin-client`, qui fournit le runtime commité (`.kubb/`), est une
 dépendance directe épinglée.
 
-Le template `core.ts` de `@kubb/plugin-client` est patché par Yarn
-(`.yarn/patches/@kubb-plugin-client-npm-6.8.0-*.patch`, appliqué aussi aux plages `^6.8.0` des plugins par
-`resolutions` dans le `package.json` racine). `toRequestInit` y écrit `signal: request.signal ?? null`, alors
-que React Native type `RequestInit.signal` comme `AbortSignal | undefined` ; le patch n'ajoute `signal` que
-s'il existe. Le `fetch` de React Native (`whatwg-fetch`) accepte les deux. Le patch est à reporter à chaque
-mise à jour de `@kubb/plugin-client`.
-
 ```ts title="mobile/kubb.config.ts"
 import { adapterOas } from '@kubb/adapter-oas'
 import { pluginFetch } from '@kubb/plugin-fetch'

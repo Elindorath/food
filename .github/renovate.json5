@@ -99,6 +99,11 @@
       matchPackageNames: ['drizzle-orm', 'drizzle-kit'],
       groupName: 'drizzle',
     },
+    // A single version of @kubb/core must be installed, or mobile/kubb.config.ts no longer type-checks
+    {
+      matchPackageNames: ['kubb', '@kubb/**'],
+      groupName: 'kubb',
+    },
     // Their native code is built against the version of react-native-nitro-modules
     {
       matchPackageNames: ['react-native-nitro-modules', 'react-native-mmkv', 'react-native-unistyles'],
