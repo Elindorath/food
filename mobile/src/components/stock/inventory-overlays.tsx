@@ -34,7 +34,6 @@ type InventoryOverlaysProps = {
 
   /** Notifications were never asked: the first item saved with a date asks for them. */
   readonly askReminders?: boolean;
-  readonly bottomInset?: number;
 
   /** A change could not be saved; shown in a Toast until onDismissError. */
   readonly changeError?: string;
@@ -59,7 +58,6 @@ type InventoryOverlaysProps = {
   /** Notifications were refused or postponed. */
   readonly remindersDisabled?: boolean;
   readonly toast?: InventoryToast;
-  readonly topInset?: number;
 }
 
 type InventoryToast = { item: StockItem; kind: 'removed'; } | { kind: 'offline'; }
@@ -69,7 +67,6 @@ const UNDO_DURATION = 5_000
 /** The Toast over the stock, the sheets of a new and of a listed item, and the offer of reminders. */
 const InventoryOverlays = ({
   askReminders = false,
-  bottomInset,
   changeError,
   draft,
   isDraftSheetVisible,
@@ -91,7 +88,6 @@ const InventoryOverlays = ({
   remindersDisabled,
   toast,
   today,
-  topInset,
   units,
 }: InventoryOverlaysProps) => {
   const { t } = useLingui()
@@ -135,7 +131,6 @@ const InventoryOverlays = ({
         )
       }
       <StockItemSheet
-        bottomInset={bottomInset}
         item={draft?.draft}
         locationHint={draft?.hasProposedLocation === true ? t`Proposé d’après le rayon de l’ingrédient.` : undefined}
         locations={locations}
@@ -157,12 +152,10 @@ const InventoryOverlays = ({
         reminder={reminder}
         remindersDisabled={remindersDisabled}
         today={today}
-        topInset={topInset}
         units={units}
         visible={isDraftSheetVisible}
       />
       <StockItemSheet
-        bottomInset={bottomInset}
         item={openItem}
         locations={locations}
         onChange={
@@ -189,12 +182,10 @@ const InventoryOverlays = ({
         reminder={reminder}
         remindersDisabled={remindersDisabled}
         today={today}
-        topInset={topInset}
         units={units}
         visible={isItemSheetVisible}
       />
       <ReminderPrompt
-        bottomInset={bottomInset}
         onDismiss={
           () => {
             setIsAskingReminders(false)
@@ -203,7 +194,6 @@ const InventoryOverlays = ({
         onEnable={onEnableReminders}
         onPostpone={onPostponeReminders}
         reminder={reminder}
-        topInset={topInset}
         visible={isAskingReminders}
       />
       {changeError !== undefined && <FloatingToast onDismiss={onDismissError} toast={{ message: changeError, variant: 'error' }} />}

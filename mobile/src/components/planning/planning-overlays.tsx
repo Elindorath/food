@@ -5,6 +5,7 @@ import { StyleSheet } from 'react-native-unistyles'
 
 import { FiltersPanel } from '@/components/search/filters-panel'
 import { SearchPanel } from '@/components/search/search-panel'
+import { useSheetInsets } from '@/hooks/use-sheet-insets'
 
 import { MealSheet } from './meal-sheet'
 import { formatSlot } from './planning'
@@ -22,7 +23,6 @@ type PlanningOverlaysProps = {
   readonly onDismissMealSheet: () => void;
   readonly onDismissSlotSheet: () => void;
   readonly onDismissToast: () => void;
-  readonly bottomInset?: number;
 
   /** The Filtres panel: while it is open, the sheet that fills a slot shows it, with a back button. */
   readonly filtersSheet?: FiltersSheetState;
@@ -37,7 +37,6 @@ type PlanningOverlaysProps = {
   readonly search?: Except<SearchPanelProps, 'onRecipePress'>;
   readonly slot?: Slot;
   readonly toast?: PlanningToast;
-  readonly topInset?: number;
 }
 
 type PlanningToast = { kind: 'error'; message: string; } | { kind: 'offline'; } | { kind: 'removed'; meal: PlannedMeal; }
@@ -46,7 +45,6 @@ const UNDO_DURATION = 5_000
 
 /** The sheet that fills a slot, the sheet of a planned meal, and the Toast over the planning. */
 const PlanningOverlays = ({
-  bottomInset,
   filtersSheet,
   isMealSheetVisible,
   isSlotSheetVisible,
@@ -62,9 +60,9 @@ const PlanningOverlays = ({
   search,
   slot,
   toast,
-  topInset,
 }: PlanningOverlaysProps) => {
   const { i18n, t } = useLingui()
+  const insets = useSheetInsets()
 
   return (
     <>
@@ -99,13 +97,13 @@ const PlanningOverlays = ({
       }
       <BottomSheet
         actions={filtersSheet?.actions}
-        bottomInset={bottomInset}
+        bottomInset={insets.bottom}
         onBack={filtersSheet?.onDismiss}
         onDismiss={onDismissSlotSheet}
         showActionsDivider={filtersSheet !== undefined}
         showClose={filtersSheet === undefined}
         title={filtersSheet === undefined ? (slot && formatSlot(i18n, slot.date, slot.meal)) : t`Filtres`}
-        topInset={topInset}
+        topInset={insets.top}
         visible={isSlotSheetVisible}
         // Its search shows the home, suggestions and results in turn: the sheet keeps one height.
         fill
@@ -130,7 +128,7 @@ const PlanningOverlays = ({
         }
       </BottomSheet>
       <MealSheet
-        bottomInset={bottomInset}
+        bottomInset={insets.bottom}
         meal={meal}
         onChange={
           (change) => {
@@ -148,7 +146,7 @@ const PlanningOverlays = ({
             }
           }
         }
-        topInset={topInset}
+        topInset={insets.top}
         visible={isMealSheetVisible}
       />
     </>

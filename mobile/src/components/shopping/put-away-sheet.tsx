@@ -7,6 +7,7 @@ import { StyleSheet } from 'react-native-unistyles'
 import { labelOf } from '@/account/settings'
 import { ChoiceList } from '@/components/choice-list'
 import { FALLBACK_LOCATION } from '@/components/stock/stock'
+import { useSheetInsets } from '@/hooks/use-sheet-insets'
 
 import { formatItemQuantity } from './shopping'
 
@@ -29,8 +30,6 @@ export type PutAwaySheetProps = {
   readonly onPutAway: (locations: { [id: string]: StockLocation; }) => void;
   readonly units: UnitOption[];
   readonly visible: boolean;
-  readonly bottomInset?: number;
-  readonly topInset?: number;
 }
 
 type PutAwayItemsProps = {
@@ -42,8 +41,9 @@ type PutAwayItemsProps = {
 }
 
 /** Moves the checked items to the stock, each to a location proposed from its aisle. Locations open in the same sheet. */
-export const PutAwaySheet = ({ aisleLocations, bottomInset, items, locations, onDismiss, onPutAway, topInset, units, visible }: PutAwaySheetProps) => {
+export const PutAwaySheet = ({ aisleLocations, items, locations, onDismiss, onPutAway, units, visible }: PutAwaySheetProps) => {
   const { t } = useLingui()
+  const insets = useSheetInsets()
   const [chosen, setChosen] = useState<{ [id: string]: StockLocation | undefined; }>({})
   const [pickingId, setPickingId] = useState<string>()
 
@@ -87,7 +87,7 @@ export const PutAwaySheet = ({ aisleLocations, bottomInset, items, locations, on
             ]
           : undefined
       }
-      bottomInset={bottomInset}
+      bottomInset={insets.bottom}
       onBack={
         picking === undefined
           ? undefined
@@ -97,7 +97,7 @@ export const PutAwaySheet = ({ aisleLocations, bottomInset, items, locations, on
       }
       onDismiss={close}
       title={picking === undefined ? t`Ranger les courses` : picking.name}
-      topInset={topInset}
+      topInset={insets.top}
       visible={visible}
     >
       {

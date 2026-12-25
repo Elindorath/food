@@ -149,7 +149,6 @@ const HomeScreen = ({
         />
       </ScreenLayout>
       <PlanningOverlays
-        bottomInset={insets.bottom}
         isMealSheetVisible={mealSheet.visible}
         isSlotSheetVisible={false}
         meal={
@@ -179,7 +178,6 @@ const HomeScreen = ({
         }
         onRestoreMeal={onRestoreMeal}
         toast={changeError === undefined ? mealSheet.toast : { kind: 'error', message: changeError }}
-        topInset={insets.top}
       />
     </View>
   )

@@ -3,6 +3,7 @@ import { useLingui } from '@lingui/react/macro'
 
 import { ChoiceList } from '@/components/choice-list'
 import { unitOptions } from '@/components/recipe/recipe-form'
+import { useSheetInsets } from '@/hooks/use-sheet-insets'
 import { useSteps } from '@/hooks/use-steps'
 
 import { ExpiryDatePicker } from './expiry-date-picker'
@@ -22,7 +23,6 @@ export type StockItemSheetProps = {
   readonly today: Temporal.PlainDate;
   readonly units: UnitOption[];
   readonly visible: boolean;
-  readonly bottomInset?: number;
 
   /** Kept while the sheet closes. */
   readonly item?: StockItemDraft;
@@ -41,7 +41,6 @@ export type StockItemSheetProps = {
 
   /** Notifications were refused: the date is kept without a reminder. */
   readonly remindersDisabled?: boolean;
-  readonly topInset?: number;
 }
 
 type Step = 'date' | 'item' | 'location' | 'unit'
@@ -57,7 +56,6 @@ type StockItemOptionsProps = {
 
 /** Quantity, unit, location, date and basic status of a stock item. Options open in the same sheet. */
 export const StockItemSheet = ({
-  bottomInset,
   item,
   locationHint,
   locations,
@@ -68,11 +66,11 @@ export const StockItemSheet = ({
   reminder,
   remindersDisabled,
   today,
-  topInset,
   units,
   visible,
 }: StockItemSheetProps) => {
   const { t } = useLingui()
+  const insets = useSheetInsets()
   const { back, goTo, step } = useSteps<Step>('item')
 
   const close = () => {
@@ -105,11 +103,11 @@ export const StockItemSheet = ({
             ]
           : undefined
       }
-      bottomInset={bottomInset}
+      bottomInset={insets.bottom}
       onBack={step === 'item' ? undefined : back}
       onDismiss={close}
       title={titles[step]}
-      topInset={topInset}
+      topInset={insets.top}
       visible={visible}
     >
       {

@@ -44,7 +44,6 @@ type ShoppingListContentProps = {
 
   /** Last day of the planned meals the list covers. */
   readonly until: Temporal.PlainDate;
-  readonly bottomInset?: number;
   readonly onAddIngredient?: (id: string) => void;
 
   /** Makes the period pressable, to choose its last day. */
@@ -68,7 +67,6 @@ type ShoppingListContentProps = {
 
   /** Known ingredients matching the typed text. */
   readonly suggestions?: IngredientSuggestion[];
-  readonly topInset?: number;
 }
 
 /** An item to check, whose long press opens its sheet. */
@@ -105,7 +103,6 @@ const ShoppingChecklistItem = ({ isLast, item, onCheck, onOpen, units }: Shoppin
 const ShoppingListContent = ({
   aisleLocations,
   aisles,
-  bottomInset,
   isLoading,
   items,
   locations,
@@ -121,7 +118,6 @@ const ShoppingListContent = ({
   onUnstock,
   stocked,
   suggestions,
-  topInset,
   units,
   until,
 }: ShoppingListContentProps) => {
@@ -249,7 +245,6 @@ const ShoppingListContent = ({
       {isLoading ? <ShoppingListSkeleton /> : lists}
       <PutAwaySheet
         aisleLocations={aisleLocations}
-        bottomInset={bottomInset}
         items={inCart}
         locations={locations}
         onDismiss={
@@ -262,7 +257,6 @@ const ShoppingListContent = ({
             onPutAway?.(chosen)
           }
         }
-        topInset={topInset}
         units={units}
         visible={isPuttingAway}
       />

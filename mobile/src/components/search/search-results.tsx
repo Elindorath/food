@@ -2,8 +2,9 @@ import { SortButton, Text } from '@food/design-system'
 import { useLingui } from '@lingui/react/macro'
 import { useState } from 'react'
 import { View } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { StyleSheet } from 'react-native-unistyles'
+
+import { useSheetInsets } from '@/hooks/use-sheet-insets'
 
 import { OptionSheet } from '../option-sheet'
 import type { RecipeSummary } from '../recipe/recipe'
@@ -32,7 +33,7 @@ const SORTS = ['RELEVANCE', 'DURATION', 'RATING'] as const
 
 /** The number of matches and the sort order above the rows; the sort options open in a sheet. */
 const SearchResults = ({ hasPreferences, isLoadingMore, onEndReached, onRecipePress, onSortChange, results, sort, total }: SearchResultsProps) => {
-  const insets = useSafeAreaInsets()
+  const insets = useSheetInsets()
   const { i18n, t } = useLingui()
   const [isSortOpen, setIsSortOpen] = useState(false)
 

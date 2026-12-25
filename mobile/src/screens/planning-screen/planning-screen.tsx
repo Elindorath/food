@@ -148,7 +148,6 @@ export const PlanningScreen = ({
         />
       </ScreenLayout>
       <PlanningOverlays
-        bottomInset={insets.bottom}
         filtersSheet={filtersSheet}
         isMealSheetVisible={mealSheet.visible}
         isSlotSheetVisible={slotSheet.visible}
@@ -182,7 +181,6 @@ export const PlanningScreen = ({
         search={search}
         slot={slotSheet.content}
         toast={changeError === undefined ? toast : { kind: 'error', message: changeError }}
-        topInset={insets.top}
       />
     </View>
   )
