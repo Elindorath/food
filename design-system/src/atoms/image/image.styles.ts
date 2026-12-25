@@ -24,6 +24,9 @@ export const styles = StyleSheet.create((theme) => {
           '16:9': {
             aspectRatio: '16 / 9',
           },
+          'fill': {
+            height: '100%',
+          },
         },
         rounded: {
           true: {

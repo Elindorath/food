@@ -6,7 +6,7 @@ const meta = {
   argTypes: {
     ratio: {
       control: 'select',
-      options: ['16:9', '4:3', '1:1'],
+      options: ['16:9', '4:3', '1:1', 'fill'],
     },
     rounded: {
       control: 'boolean',
