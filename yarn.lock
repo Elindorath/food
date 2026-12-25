@@ -4151,7 +4151,7 @@ __metadata:
     "@nestjs/common": "npm:12.7.4"
     "@nestjs/config": "npm:12.1.1"
     "@nestjs/core": "npm:12.7.4"
-    "@nestjs/jwt": "npm:12.0.5"
+    "@nestjs/jwt": "npm:12.0.6"
     "@nestjs/passport": "npm:12.0.2"
     "@nestjs/platform-fastify": "npm:12.7.4"
     "@nestjs/schematics": "npm:12.0.17"
@@ -6352,15 +6352,15 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@nestjs/jwt@npm:12.0.5":
-  version: 12.0.5
-  resolution: "@nestjs/jwt@npm:12.0.5"
+"@nestjs/jwt@npm:12.0.6":
+  version: 12.0.6
+  resolution: "@nestjs/jwt@npm:12.0.6"
   dependencies:
     "@types/jsonwebtoken": "npm:9.0.10"
     jsonwebtoken: "npm:9.0.3"
   peerDependencies:
     "@nestjs/common": ^8.0.0 || ^9.0.0 || ^10.0.0 || ^11.0.0 || ^12.0.0
-  checksum: 10c0/ed4093749037245fee469fa4d9696a228873053d86579e3127d1e1960535db5f389a912f89ee8e139fcc9d0ef69e73a9fce72a5fa78c2722929f4fa0691275ae
+  checksum: 10c0/ac62928e30198acccdaff40991406456fb989ce9abf1ccdc95e542affeca22cc145d517aa25c2cc197fa71e669b2d41ccf6d451f4a737762090b41f59acf1c0b
   languageName: node
   linkType: hard
 
