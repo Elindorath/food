@@ -4,10 +4,13 @@ import { allergenTable } from './schema/allergen-table.ts'
 import { cookingMethodTable } from './schema/cooking-method-table.ts'
 import { cookingSessionTable } from './schema/cooking-session-table.ts'
 import { dishTypeTable } from './schema/dish-type-table.ts'
+import { emailCodeTable } from './schema/email-code-table.ts'
 import { ingredientAllergenTable } from './schema/ingredient-allergen-table.ts'
 import { ingredientTable } from './schema/ingredient-table.ts'
 import { ingredientUnitTable } from './schema/ingredient-unit-table.ts'
 import { mealPlanEntryTable } from './schema/meal-plan-entry-table.ts'
+import { passkeyChallengeTable } from './schema/passkey-challenge-table.ts'
+import { passkeyTable } from './schema/passkey-table.ts'
 import { photoTable } from './schema/photo-table.ts'
 import { recipeCookingMethodTable } from './schema/recipe-cooking-method-table.ts'
 import { recipeIngredientTable } from './schema/recipe-ingredient-table.ts'
@@ -21,6 +24,7 @@ import { ingredientAllergenRelations } from './schema/relations/ingredient-aller
 import { ingredientRelations } from './schema/relations/ingredient-relations.ts'
 import { ingredientUnitRelations } from './schema/relations/ingredient-unit-relations.ts'
 import { mealPlanEntryRelations } from './schema/relations/meal-plan-entry-relations.ts'
+import { passkeyRelations } from './schema/relations/passkey-relations.ts'
 import { photoRelations } from './schema/relations/photo-relations.ts'
 import { recipeCookingMethodRelations } from './schema/relations/recipe-cooking-method-relations.ts'
 import { recipeIngredientRelations } from './schema/relations/recipe-ingredient-relations.ts'
@@ -40,6 +44,7 @@ import { userIdentityRelations } from './schema/relations/user-identity-relation
 import { userIngredientPreferenceRelations } from './schema/relations/user-ingredient-preference-relations.ts'
 import { userRecentSearchRelations } from './schema/relations/user-recent-search-relations.ts'
 import { userRelations } from './schema/relations/user-relations.ts'
+import { userSessionRelations } from './schema/relations/user-session-relations.ts'
 import { userSettingsRelations } from './schema/relations/user-settings-relations.ts'
 import { savedRecipeTable } from './schema/saved-recipe-table.ts'
 import { shoppingItemSourceTable } from './schema/shopping-item-source-table.ts'
@@ -55,6 +60,7 @@ import { userAllergenTable } from './schema/user-allergen-table.ts'
 import { userIdentityTable } from './schema/user-identity-table.ts'
 import { userIngredientPreferenceTable } from './schema/user-ingredient-preference-table.ts'
 import { userRecentSearchTable } from './schema/user-recent-search-table.ts'
+import { userSessionTable } from './schema/user-session-table.ts'
 import { userSettingsTable } from './schema/user-settings-table.ts'
 import { userTable } from './schema/user-table.ts'
 
@@ -69,6 +75,7 @@ export const schemaTables = {
   cookingSessionRelations,
   cookingSessionTable,
   dishTypeTable,
+  emailCodeTable,
   ingredientAllergenRelations,
   ingredientAllergenTable,
   ingredientRelations,
@@ -77,6 +84,9 @@ export const schemaTables = {
   ingredientUnitTable,
   mealPlanEntryRelations,
   mealPlanEntryTable,
+  passkeyChallengeTable,
+  passkeyRelations,
+  passkeyTable,
   photoRelations,
   photoTable,
   recipeCookingMethodRelations,
@@ -116,6 +126,8 @@ export const schemaTables = {
   userRecentSearchRelations,
   userRecentSearchTable,
   userRelations,
+  userSessionRelations,
+  userSessionTable,
   userSettingsRelations,
   userSettingsTable,
   userTable,

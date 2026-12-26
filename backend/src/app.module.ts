@@ -3,6 +3,7 @@ import { ConfigModule } from '@nestjs/config'
 import { LoggerModule } from 'nestjs-pino'
 
 import { AisleKindsModule } from './aisle-kinds/aisle-kinds.module.ts'
+import { AuthModule } from './auth/auth.module.ts'
 import { getConfig } from './config/config.ts'
 import { getLogConfig } from './config/log-config.ts'
 import { CookingSessionsModule } from './cooking-sessions/cooking-sessions.module.ts'
@@ -30,6 +31,7 @@ const loggerParameters = getLoggerParameters(getLogConfig())
 @Module({
   imports: [
     AisleKindsModule,
+    AuthModule,
     ConfigModule.forRoot({
       ignoreEnvFile: true,
       isGlobal: true,

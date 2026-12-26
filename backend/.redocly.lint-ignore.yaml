@@ -1,0 +1,5 @@
+# Exceptions to the rules of `redocly lint`, each with its reason.
+openapi.json:
+  # `POST /sessions/passkey-options` is public and takes nothing: the caller has no error to make.
+  operation-4xx-response:
+    - '#/paths/~1sessions~1passkey-options/post/responses'

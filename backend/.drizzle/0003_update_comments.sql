@@ -24,6 +24,10 @@ COMMENT ON TABLE "cooking_session" IS 'kind:entity';
 COMMENT ON TABLE "dish_type" IS 'kind:reference';
 --> statement-breakpoint
 
+-- "email_code"
+COMMENT ON TABLE "email_code" IS 'kind:ephemeral';
+--> statement-breakpoint
+
 -- "ingredient_allergen"
 COMMENT ON TABLE "ingredient_allergen" IS 'kind:component';
 --> statement-breakpoint
@@ -38,6 +42,14 @@ COMMENT ON TABLE "ingredient_unit" IS 'kind:component';
 
 -- "meal_plan_entry"
 COMMENT ON TABLE "meal_plan_entry" IS 'kind:entity';
+--> statement-breakpoint
+
+-- "passkey_challenge"
+COMMENT ON TABLE "passkey_challenge" IS 'kind:ephemeral';
+--> statement-breakpoint
+
+-- "passkey"
+COMMENT ON TABLE "passkey" IS 'kind:entity';
 --> statement-breakpoint
 
 -- "photo"
@@ -118,6 +130,10 @@ COMMENT ON TABLE "user_ingredient_preference" IS 'kind:link';
 
 -- "user_recent_search"
 COMMENT ON TABLE "user_recent_search" IS 'kind:extension';
+--> statement-breakpoint
+
+-- "user_session"
+COMMENT ON TABLE "user_session" IS 'kind:ephemeral';
 --> statement-breakpoint
 
 -- "user_settings"

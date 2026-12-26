@@ -75,6 +75,19 @@
         "retired_at": null
       }
     },
+    "email_code": {
+      "table": "email_code",
+      "comment": "kind:ephemeral",
+      "columns": {
+        "id": null,
+        "created_at": null,
+        "expires_at": null,
+        "email_hash": null,
+        "purpose": null,
+        "code_hash": null,
+        "attempts": null
+      }
+    },
     "ingredient_allergen": {
       "table": "ingredient_allergen",
       "comment": "kind:component",
@@ -127,6 +140,35 @@
         "placement_changed_at": null,
         "servings_changed_at": null,
         "deleted_at": null
+      }
+    },
+    "passkey_challenge": {
+      "table": "passkey_challenge",
+      "comment": "kind:ephemeral",
+      "columns": {
+        "id": null,
+        "created_at": null,
+        "expires_at": null,
+        "challenge_hash": null,
+        "purpose": null,
+        "user_id": null,
+        "email_hash": null
+      }
+    },
+    "passkey": {
+      "table": "passkey",
+      "comment": "kind:entity",
+      "columns": {
+        "id": null,
+        "created_at": null,
+        "updated_at": null,
+        "user_id": null,
+        "credential_id": null,
+        "public_key": null,
+        "counter": null,
+        "transports": null,
+        "is_backed_up": null,
+        "last_used_at": null
       }
     },
     "photo": {
@@ -344,6 +386,7 @@
       "comment": "kind:extension",
       "columns": {
         "user_id": null,
+        "email": null,
         "name": null,
         "updated_at": null
       }
@@ -371,6 +414,21 @@
         "updated_at": null
       }
     },
+    "user_session": {
+      "table": "user_session",
+      "comment": "kind:ephemeral",
+      "columns": {
+        "id": null,
+        "created_at": null,
+        "expires_at": null,
+        "user_id": null,
+        "access_token_hash": null,
+        "access_token_expires_at": null,
+        "refresh_token_hash": null,
+        "parent_refresh_token_hash": null,
+        "revoked_at": null
+      }
+    },
     "user_settings": {
       "table": "user_settings",
       "comment": "kind:extension",
@@ -396,12 +454,29 @@
     }
   },
   "enums": {
+    "email_code_purpose": {
+      "name": "email_code_purpose",
+      "comment": null,
+      "values": [
+        "SIGN_UP",
+        "RECOVERY"
+      ]
+    },
     "meal_slot": {
       "name": "meal_slot",
       "comment": null,
       "values": [
         "LUNCH",
         "DINNER"
+      ]
+    },
+    "passkey_challenge_purpose": {
+      "name": "passkey_challenge_purpose",
+      "comment": null,
+      "values": [
+        "SIGN_UP",
+        "RECOVERY",
+        "AUTHENTICATION"
       ]
     },
     "shopping_status": {

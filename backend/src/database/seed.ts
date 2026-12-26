@@ -25,6 +25,7 @@ import { savedRecipeTable } from './schema/saved-recipe-table.ts'
 import { stockItemTable } from './schema/stock-item-table.ts'
 import { storageLocationKindTable } from './schema/storage-location-kind-table.ts'
 import { unitTable } from './schema/unit-table.ts'
+import { userIdentityTable } from './schema/user-identity-table.ts'
 import { userIngredientPreferenceTable } from './schema/user-ingredient-preference-table.ts'
 import { userTable } from './schema/user-table.ts'
 import { allergens, ingredients, ingredientsWith, unitsOf } from './seed-ingredients.ts'
@@ -240,6 +241,11 @@ const photos = await toPhotos()
 
 await database.transaction(async (transaction) => {
   await transaction.insert(userTable).values(insertValues(userTable, [{ id: USER_A }, { id: USER_B }]))
+    .onConflictDoNothing()
+  await transaction.insert(userIdentityTable).values(insertValues(userIdentityTable, [
+    { name: 'Alice', userId: USER_A, email: 'alice@example.com' },
+    { name: 'Bob', userId: USER_B, email: 'bob@example.com' },
+  ]))
     .onConflictDoNothing()
   await transaction.insert(photoTable).values(insertValues(photoTable, photos))
     .onConflictDoNothing()

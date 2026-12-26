@@ -36,6 +36,18 @@ describe(Transactions, () => {
     expect(queries[1]?.values).toStrictEqual([PRINCIPAL.userId, ''])
   })
 
+  it('should set no author when nobody is signed in', async () => {
+    expect.assertions(1)
+
+    const { queries, transactions } = await createTransactions()
+
+    await transactions.write(undefined, async () => {
+      await transactions.current.execute('select 1')
+    })
+
+    expect(queries[1]?.values).toStrictEqual(['', ''])
+  })
+
   it('should join the open transaction', async () => {
     expect.assertions(2)
 

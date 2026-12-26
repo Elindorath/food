@@ -125,7 +125,7 @@ function countExpiredPendingRows(database: PgDatabase<PgQueryResultHKT>, table: 
  * `skip locked`: the purge never waits for a transaction writing one of these rows.
  * A lease is not a lock: in a queue, only `processed_at` protects a row.
  */
-function deleteExpiredBatch(database: PgDatabase<PgQueryResultHKT>, table: ExpiringTable, batchSize: number) {
+function deleteExpiredBatch(database: Pick<PgDatabase<PgQueryResultHKT>, 'delete' | 'select'>, table: ExpiringTable, batchSize: number) {
   const expired = database
     .select({ id: table.id })
     .from(table)
