@@ -4302,7 +4302,7 @@ __metadata:
     expo-blur: "npm:58.0.7"
     expo-font: "npm:58.0.12"
     jiti: "npm:2.7.0"
-    lucide-react-native: "npm:1.95.0"
+    lucide-react-native: "npm:1.96.0"
     playwright: "npm:1.66.1"
     react: "npm:19.3.0"
     react-dom: "npm:19.3.0"
@@ -17162,9 +17162,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"lucide-react-native@npm:1.95.0":
-  version: 1.95.0
-  resolution: "lucide-react-native@npm:1.95.0"
+"lucide-react-native@npm:1.96.0":
+  version: 1.96.0
+  resolution: "lucide-react-native@npm:1.96.0"
   peerDependencies:
     "@types/react": "*"
     react: ^16.5.1 || ^17.0.0 || ^18.0.0 || ^19.0.0
@@ -17173,7 +17173,7 @@ __metadata:
   peerDependenciesMeta:
     "@types/react":
       optional: true
-  checksum: 10c0/a5bb014eba97ee52fed9c3a586d9b42e4d6bdc884bf84f604dcb4543843d65cedcbade9e3f606e134a0cfef5a3a54e06e710a72cba28a47a21cfe3a06b30da3b
+  checksum: 10c0/c20b2a37497881f1cd2e96311099f88f06a428d61dd889c4d01962d8f2f8223443db82ad1241acf19dce41c22128669558c462bf2542bb6384a4847bda947aad
   languageName: node
   linkType: hard
 
