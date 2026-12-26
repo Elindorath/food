@@ -30,7 +30,7 @@
     "type-fest": "6.0.3"
   },
   "devDependencies": {
-    "@elindorath/eslint-plugin": "github:Elindorath/eslint-plugin#d6ce818ba88f2e6cf3d7e3fe07ae3c555d97eb7e",
+    "@elindorath/eslint-plugin": "github:Elindorath/eslint-plugin#94304d563569614323cb3db76b3fb72e5be2b169",
     "@gorhom/bottom-sheet": "patch:@gorhom/bottom-sheet@npm%3A5.2.14#~/.yarn/patches/@gorhom-bottom-sheet-npm-5.2.14-369bca24fd.patch",
     "@storybook/addon-a11y": "11.1.0",
     "@storybook/addon-docs": "11.1.0",
