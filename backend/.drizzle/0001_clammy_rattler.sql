@@ -36,6 +36,14 @@ CREATE TABLE "allergen" (
 	CONSTRAINT "uq_allergen_label" UNIQUE("label")
 );
 --> statement-breakpoint
+CREATE TABLE "climate_zone" (
+	"code" text NOT NULL,
+	"label" text NOT NULL,
+	"retired_at" timestamp with time zone,
+	CONSTRAINT "pk_climate_zone" PRIMARY KEY("code"),
+	CONSTRAINT "uq_climate_zone_label" UNIQUE("label")
+);
+--> statement-breakpoint
 CREATE TABLE "cooking_method" (
 	"code" text NOT NULL,
 	"label" text NOT NULL,
@@ -88,6 +96,14 @@ CREATE TABLE "ingredient_allergen" (
 	"ingredient_id" uuid NOT NULL,
 	"allergen_id" uuid NOT NULL,
 	CONSTRAINT "pk_ingredient_allergen" PRIMARY KEY("ingredient_id","allergen_id")
+);
+--> statement-breakpoint
+CREATE TABLE "ingredient_season" (
+	"ingredient_id" uuid NOT NULL,
+	"zone_code" text NOT NULL,
+	"season_months" integer NOT NULL,
+	CONSTRAINT "pk_ingredient_season" PRIMARY KEY("ingredient_id","zone_code"),
+	CONSTRAINT "ck_ingredient_season_season_months" CHECK ("ingredient_season"."season_months" between 1 and 4094)
 );
 --> statement-breakpoint
 CREATE TABLE "ingredient" (
@@ -424,6 +440,8 @@ ALTER TABLE "cooking_session" ADD CONSTRAINT "fk_cooking_session_meal_plan_entry
 ALTER TABLE "dish_type" ADD CONSTRAINT "fk_dish_type_photo_id" FOREIGN KEY ("photo_id") REFERENCES "public"."photo"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "ingredient_allergen" ADD CONSTRAINT "fk_ingredient_allergen_ingredient_id" FOREIGN KEY ("ingredient_id") REFERENCES "public"."ingredient"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "ingredient_allergen" ADD CONSTRAINT "fk_ingredient_allergen_allergen_id" FOREIGN KEY ("allergen_id") REFERENCES "public"."allergen"("id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "ingredient_season" ADD CONSTRAINT "fk_ingredient_season_ingredient_id" FOREIGN KEY ("ingredient_id") REFERENCES "public"."ingredient"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "ingredient_season" ADD CONSTRAINT "fk_ingredient_season_zone_code" FOREIGN KEY ("zone_code") REFERENCES "public"."climate_zone"("code") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "ingredient" ADD CONSTRAINT "fk_ingredient_created_by_user_id" FOREIGN KEY ("created_by_user_id") REFERENCES "public"."user"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "ingredient" ADD CONSTRAINT "fk_ingredient_default_aisle_code" FOREIGN KEY ("default_aisle_code") REFERENCES "public"."aisle_kind"("code") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "ingredient" ADD CONSTRAINT "fk_ingredient_default_unit_code" FOREIGN KEY ("default_unit_code") REFERENCES "public"."unit"("code") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
@@ -486,6 +504,7 @@ CREATE INDEX "ix_dish_type_photo_id" ON "dish_type" USING btree ("photo_id");-->
 CREATE INDEX "ix_email_code_expires_at" ON "email_code" USING btree ("expires_at");--> statement-breakpoint
 CREATE INDEX "ix_email_code_email_hash" ON "email_code" USING btree ("email_hash");--> statement-breakpoint
 CREATE INDEX "ix_ingredient_allergen_allergen_id" ON "ingredient_allergen" USING btree ("allergen_id");--> statement-breakpoint
+CREATE INDEX "ix_ingredient_season_zone_code" ON "ingredient_season" USING btree ("zone_code");--> statement-breakpoint
 CREATE INDEX "ix_ingredient_created_by_user_id" ON "ingredient" USING btree ("created_by_user_id");--> statement-breakpoint
 CREATE INDEX "ix_ingredient_default_aisle_code" ON "ingredient" USING btree ("default_aisle_code");--> statement-breakpoint
 CREATE INDEX "ix_ingredient_default_unit_code" ON "ingredient" USING btree ("default_unit_code");--> statement-breakpoint

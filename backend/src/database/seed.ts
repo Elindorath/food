@@ -12,8 +12,10 @@ import { toPhotoSizes } from '../photos/photo-sizes.ts'
 
 import { aisleKindTable } from './schema/aisle-kind-table.ts'
 import { allergenTable } from './schema/allergen-table.ts'
+import { climateZoneTable } from './schema/climate-zone-table.ts'
 import { dishTypeTable } from './schema/dish-type-table.ts'
 import { ingredientAllergenTable } from './schema/ingredient-allergen-table.ts'
+import { ingredientSeasonTable } from './schema/ingredient-season-table.ts'
 import { ingredientTable } from './schema/ingredient-table.ts'
 import { ingredientUnitTable } from './schema/ingredient-unit-table.ts'
 import { photoTable } from './schema/photo-table.ts'
@@ -28,7 +30,7 @@ import { unitTable } from './schema/unit-table.ts'
 import { userIdentityTable } from './schema/user-identity-table.ts'
 import { userIngredientPreferenceTable } from './schema/user-ingredient-preference-table.ts'
 import { userTable } from './schema/user-table.ts'
-import { allergens, ingredients, ingredientsWith, unitsOf } from './seed-ingredients.ts'
+import { allergens, climateZones, ingredients, ingredientSeasons, ingredientsWith, unitsOf } from './seed-ingredients.ts'
 import { PHOTO_IDS, RECIPE_A1, RECIPE_A2, RECIPE_B1, RECIPE_COOKIES, RECIPE_PANCAKES, RECIPE_ROAST_CHICKEN, recipeLines, recipes, recipeSteps, USER_A, USER_B } from './seed-recipes.ts'
 
 /*
@@ -159,6 +161,12 @@ const toIngredientAllergens = (idOf: (name: string) => string, allergenIdOf: Map
   })
 }
 
+const toIngredientSeasons = (idOf: (name: string) => string) => {
+  return ingredientSeasons.map(({ name, ...season }) => {
+    return { ingredientId: idOf(name), ...season }
+  })
+}
+
 // Every unit of the default unit's dimension, but a count unit alone: a pinch is not a piece.
 const toIngredientUnits = (idOf: (name: string) => string) => {
   return ingredients.flatMap(({ name, defaultUnitCode }) => {
@@ -261,6 +269,8 @@ await database.transaction(async (transaction) => {
     .onConflictDoNothing()
   await transaction.insert(allergenTable).values(insertValues(allergenTable, allergens))
     .onConflictDoNothing()
+  await transaction.insert(climateZoneTable).values(insertValues(climateZoneTable, climateZones))
+    .onConflictDoNothing()
 })
 
 await database.transaction(async (transaction) => {
@@ -271,6 +281,8 @@ await database.transaction(async (transaction) => {
   }))
 
   await transaction.insert(ingredientAllergenTable).values(insertValues(ingredientAllergenTable, toIngredientAllergens(idOf, allergenIdOf)))
+    .onConflictDoNothing()
+  await transaction.insert(ingredientSeasonTable).values(insertValues(ingredientSeasonTable, toIngredientSeasons(idOf)))
     .onConflictDoNothing()
 })
 

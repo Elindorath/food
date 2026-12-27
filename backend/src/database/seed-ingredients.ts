@@ -1,5 +1,7 @@
 import { Decimal } from 'drizzle-pg-dialect/columns/decimal-columns'
 
+import { monthRange, seasonMonthsOf } from './season-months.ts'
+
 // cspell:disable -- French sample data.
 /* eslint-disable @typescript-eslint/no-magic-numbers, sonarjs/no-duplicate-string -- Sample data, whose names repeat between the lists. */
 // Indicative values per 100 g, for development only. Diet rank: 0 vegan, 1 vegetarian, 2 pescatarian, 3 omnivore.
@@ -87,6 +89,26 @@ const ingredientsWith = new Map([
   ['LACTOSE', ['Beurre', 'Lait', 'Crème fraîche', 'Gruyère', 'Fromage frais', 'Mozzarella', 'Parmesan', 'Yaourt nature']],
 ])
 
+const climateZones = [
+  { code: 'FR', label: 'France métropolitaine' },
+]
+
+/*
+ * First and last months in season, by zone. Indicative, as they vary with the region and the year.
+ * Left out, so in season all year: imported produce, what keeps for months (carrots, onions, garlic) and the herbs added in small amounts.
+ */
+const ingredientSeasons = ([
+  ['Basilic', 'FR', 5, 9],
+  ['Céleri', 'FR', 7, 12],
+  ['Courgette', 'FR', 5, 10],
+  ['Épinards', 'FR', 9, 5],
+  ['Poireau', 'FR', 9, 4],
+  ['Potimarron', 'FR', 9, 1],
+  ['Tomate', 'FR', 6, 9],
+] as const).map(([name, zoneCode, first, last]) => {
+  return { name, seasonMonths: seasonMonthsOf(monthRange(first, last)), zoneCode }
+})
+
 // Units of the ingredients not measured in every unit of their default unit's dimension.
 const unitsOf = new Map<string, string[]>([
   ['Ail', ['g', 'oz', 'piece']],
@@ -113,4 +135,4 @@ const unitsOf = new Map<string, string[]>([
 /* eslint-enable @typescript-eslint/no-magic-numbers, sonarjs/no-duplicate-string */
 // cspell:enable
 
-export { allergens, ingredients, ingredientsWith, unitsOf }
+export { allergens, climateZones, ingredients, ingredientSeasons, ingredientsWith, unitsOf }

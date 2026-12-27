@@ -8,6 +8,7 @@ import type { AllergenCodeKey } from '../types/AllergenCode'
 import type { DietKey } from '../types/Diet'
 import type { RecipeSearchPage } from '../types/RecipeSearchPage'
 import type { RecipeSortKey } from '../types/RecipeSort'
+import type { SeasonMatchKey } from '../types/SeasonMatch'
 import type { ValidationProblem } from '../types/ValidationProblem'
 import { client, withUnwrap, resolveThrowOnError, securitySchemes } from '../.kubb/client'
 
@@ -26,6 +27,7 @@ export function searchRecipes<ThrowOnError extends boolean = true>(options: Opti
   query?: ({
   cursor?: string;
   limit?: number;
+  climateZoneCode?: string;
   diet?: DietKey;
   dishTypeCodes?: string[];
   excludedAllergens?: [AllergenCodeKey, ...AllergenCodeKey[]];
@@ -36,6 +38,8 @@ export function searchRecipes<ThrowOnError extends boolean = true>(options: Opti
   minRating?: number;
   q?: string;
   requiredIngredientIds?: string[];
+  seasonMatch?: SeasonMatchKey;
+  seasonMonths?: number[];
   sort?: RecipeSortKey;
 });
   headers?: never;

@@ -8,6 +8,7 @@ import type { AllergenCodeKey } from '../types/AllergenCode'
 import type { DietKey } from '../types/Diet'
 import type { RecipeSearchPage } from '../types/RecipeSearchPage'
 import type { RecipeSortKey } from '../types/RecipeSort'
+import type { SeasonMatchKey } from '../types/SeasonMatch'
 import type { ValidationProblem } from '../types/ValidationProblem'
 import { searchRecipes } from '../clients/searchRecipes'
 import { queryOptions } from '@tanstack/react-query'
@@ -18,6 +19,7 @@ type SearchRecipesOptions = {
   query?: ({
   cursor?: string;
   limit?: number;
+  climateZoneCode?: string;
   diet?: DietKey;
   dishTypeCodes?: string[];
   excludedAllergens?: [AllergenCodeKey, ...AllergenCodeKey[]];
@@ -28,6 +30,8 @@ type SearchRecipesOptions = {
   minRating?: number;
   q?: string;
   requiredIngredientIds?: string[];
+  seasonMatch?: SeasonMatchKey;
+  seasonMonths?: number[];
   sort?: RecipeSortKey;
 });
   headers?: never;

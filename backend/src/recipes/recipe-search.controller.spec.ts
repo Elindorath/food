@@ -78,6 +78,8 @@ describe('GET /recipes', () => {
     { case: 'a maximal difficulty', query: 'q=pasta&maxDifficulty=3', searched: { maxDifficulty: 3 } },
     { case: 'a minimal rating', query: 'q=pasta&minRating=4', searched: { minRating: 4 } },
     { case: 'repeated required ingredients, sorted and once each', query: `q=pasta&requiredIngredientIds=${TOMATO}&requiredIngredientIds=${ONION}`, searched: { requiredIngredientIds: [ONION, TOMATO] } },
+    { case: 'repeated months, in order and once each', query: 'q=pasta&seasonMonths=12&seasonMonths=2&seasonMonths=12', searched: { seasonMonths: [2, 12] } },
+    { case: 'one month, its zone and its match', query: 'q=pasta&seasonMonths=7&climateZoneCode=FR&seasonMatch=NOT_OUT_OF_SEASON', searched: { climateZoneCode: 'FR', seasonMatch: 'NOT_OUT_OF_SEASON', seasonMonths: [7] } },
   ])('should pass $case', async ({ query, searched }, { app }) => {
     expect.assertions(1)
 
@@ -135,6 +137,11 @@ describe('GET /recipes', () => {
     { case: 'a duration that is not ISO 8601', parameter: 'maxTotalDuration', query: 'maxTotalDuration=45' },
     { case: 'a duration in months', parameter: 'maxTotalDuration', query: 'maxTotalDuration=P1M' },
     { case: 'a required ingredient id that is not a uuid', parameter: 'requiredIngredientIds', query: 'requiredIngredientIds=onion' },
+    { case: 'a month 0', parameter: 'seasonMonths', query: 'seasonMonths=0' },
+    { case: 'a month 13', parameter: 'seasonMonths', query: 'seasonMonths=13' },
+    { case: 'a month name', parameter: 'seasonMonths', query: 'seasonMonths=july' },
+    { case: 'an unknown season match', parameter: 'seasonMatch', query: 'seasonMonths=7&seasonMatch=ALWAYS' },
+    { case: 'an empty climate zone', parameter: 'climateZoneCode', query: 'seasonMonths=7&climateZoneCode=' },
   ])('should refuse $case', async ({ parameter, query }, { app }) => {
     expect.assertions(2)
 
