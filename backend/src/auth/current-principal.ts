@@ -5,7 +5,7 @@ import type { FastifyRequest } from 'fastify'
 
 import type { SessionPrincipal } from './sessions.ts'
 
-// Set by `DevelopmentSessionGuard`, which runs on every route.
+// Set by `SessionGuard`, which runs on every non-public route.
 const currentPrincipal = createParamDecorator((_data: unknown, context: ExecutionContext) => {
   return context.switchToHttp().getRequest<FastifyRequest & { session: SessionPrincipal; }>().session
 })

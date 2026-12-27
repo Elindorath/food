@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config'
 import { NestFactory } from '@nestjs/core'
 import { FastifyAdapter } from '@nestjs/platform-fastify'
 
+import { SessionsService } from '../auth/sessions.service.ts'
 import { useHttpConventions } from '../common/http/http-conventions.ts'
 import { GLOBAL_PROVIDERS } from '../global-providers.ts'
 
@@ -16,6 +17,8 @@ const createApiApp = async (controller: Type, providers: Provider[]) => {
     controllers: [controller],
     providers: [
       { provide: ConfigService, useValue: new ConfigService({ auth: { developmentSessionUserId: DEVELOPMENT_USER_ID } }) },
+      // No token is valid.
+      { provide: SessionsService, useValue: { authenticate: rejectToken } },
       ...GLOBAL_PROVIDERS,
       ...providers,
     ],
@@ -31,6 +34,10 @@ const createApiApp = async (controller: Type, providers: Provider[]) => {
     .ready()
 
   return app
+}
+
+const rejectToken: SessionsService['authenticate'] = async () => {
+  return undefined
 }
 
 export { createApiApp, DEVELOPMENT_USER_ID }

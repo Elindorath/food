@@ -30,8 +30,11 @@ class Transactions {
     }, { accessMode: 'read only', isolationLevel: 'repeatable read' })
   }
 
-  // Opens every transaction that writes; a nested call joins the open one.
-  public async write<Result>(principal: SessionPrincipal, work: () => Promise<Result>) {
+  /*
+   * Opens every transaction that writes; a nested call joins the open one.
+   * `principal` is the author of the writes; `undefined` when nobody is signed in yet.
+   */
+  public async write<Result>(principal: Pick<SessionPrincipal, 'userId'> | undefined, work: () => Promise<Result>) {
     if (this.storage.getStore() !== undefined) {
       return work()
     }
@@ -40,7 +43,7 @@ class Transactions {
       const traceId = trace.getActiveSpan()?.spanContext().traceId ?? ''
 
       // History and event rows read their author and trace from these settings. `set_config(…, true)` is `SET LOCAL`, which takes no parameter.
-      await transaction.execute(sql`select set_config('app.user_id', ${principal.userId}, true), set_config('app.trace_id', ${traceId}, true)`)
+      await transaction.execute(sql`select set_config('app.user_id', ${principal?.userId ?? ''}, true), set_config('app.trace_id', ${traceId}, true)`)
 
       return this.storage.run(transaction, work)
     })

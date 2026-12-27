@@ -2386,7 +2386,7 @@ Le hook et `app-version-problem.ts` passent l'ESLint et le `tsc` du backend.
 
 ## Authentification
 
-Décidé le 2026-12-09. Révisé le 2026-12-10.
+Décidé le 2026-12-09. Révisé le 2026-12-26 : mis en œuvre côté API, sans groupe d'utilisateurs (« foyer »).
 
 ### Contexte
 
@@ -2412,11 +2412,12 @@ exclut l'e-mail comme facteur d'authentification, mais admet un code de récupé
 | Fin                   | Fermeture de la session courante, des autres sessions, suppression du compte.                             |
 
 Les réponses aux demandes de code sont identiques que l'adresse ait un compte ou non. À une inscription
-avec une adresse connue, l'e-mail envoyé le dit au lieu de contenir un code.
+avec une adresse connue, l'e-mail envoyé le dit au lieu de contenir un code ; à une récupération avec une
+adresse inconnue aussi.
 
 ### Passkeys
 
-`@simplewebauthn/server` 14.2.0, avec ces options :
+`@simplewebauthn/server` 14.2.1, avec ces options :
 
 | Option                                   | Valeur                                                                                  |
 | ---------------------------------------- | --------------------------------------------------------------------------------------- |
@@ -2433,13 +2434,13 @@ rpID : seule une réponse d'un ingénieur Apple sur les forums développeurs (20
 documentation officielle. `@simplewebauthn/server` ne documente pas les origines natives ; son code compare
 `expectedOrigin` par égalité exacte et ses propres tests utilisent une origine Android.
 
-Le défi est stocké haché, avec son but (`registration`, `authentication`), le compte pour une inscription
-et une expiration à 5 min. Il est consommé au premier usage, quel que soit le résultat, par le callback
+Le défi est stocké haché (`passkey_challenge`), avec son but (`SIGN_UP`, `RECOVERY`, `AUTHENTICATION`), l'id du
+compte et le HMAC de l'adresse pour les deux premiers, et une expiration à 5 min. Il est consommé au premier usage, quel que soit le résultat, par le callback
 `expectedChallenge`. Une connexion avec un credential inconnu consomme aussi son défi.
 
 Données stockées par passkey : identifiant du credential, clé publique, compteur, transports, état de
 sauvegarde (`credentialBackedUp`), compte, dates de création et de dernier usage. Le compte peut lister et
-supprimer ses passkeys.
+supprimer ses passkeys, la dernière comprise : la récupération en crée une autre.
 
 ### Codes par e-mail
 
@@ -2493,9 +2494,34 @@ Les écarts à NIST SP 800-63B-4 sont consignés, comme le demande ASVS 5.0 (7.1
 Le corps est un Problem Details `authentication-required`. La route de refresh répond aussi par cette 401
 quand le refresh est refusé.
 
-Tant que `SessionGuard` n'est pas écrit, `DevelopmentSessionGuard` fait de chaque requête une requête de
-l'utilisateur `DEV_SESSION_USER_ID`, fixé en développement seulement. Sans cette variable, il répond cette
-401, avec `WWW-Authenticate: Bearer`.
+En développement seulement, une requête sans `Authorization` est faite au nom de l'utilisateur
+`DEV_SESSION_USER_ID`, si cette variable est fixée : l'application mobile s'en sert tant qu'elle n'a pas
+d'écran de connexion. Cette session n'est pas stockée.
+
+### Routes
+
+| Route                                    | Effet                                                                             |
+| ---------------------------------------- | --------------------------------------------------------------------------------- |
+| `POST /sign-up/email-code`               | Envoie un code à l'adresse. 202.                                                  |
+| `POST /sign-up/passkey-options`          | Vérifie et consomme le code, renvoie les options de création de la passkey.       |
+| `POST /sign-up`                          | Vérifie la passkey, crée le compte et ouvre une session.                          |
+| `POST /account-recovery/email-code`      | Envoie un code à l'adresse. 202.                                                  |
+| `POST /account-recovery/passkey-options` | Vérifie et consomme le code, renvoie les options de création de la passkey.       |
+| `POST /account-recovery`                 | Vérifie la passkey, ferme les autres sessions, prévient par e-mail, ouvre une session. |
+| `POST /sessions/passkey-options`         | Renvoie les options de connexion.                                                 |
+| `POST /sessions`                         | Vérifie la passkey et ouvre une session.                                          |
+| `POST /sessions/refresh`                 | Remplace la paire de jetons.                                                      |
+| `GET /me/passkeys`, `DELETE /me/passkeys/{id}` | Liste les passkeys du compte, en supprime une.                              |
+
+Le nom et l'adresse sont renvoyés à `POST /sign-up` : le défi ne garde que le HMAC de l'adresse, comparé à
+celle reçue, pour ne pas stocker en clair l'adresse d'une inscription abandonnée.
+
+| Refus                                                   | Réponse                     |
+| ------------------------------------------------------- | --------------------------- |
+| Code faux, expiré, déjà utilisé ou épuisé               | 403 `email-code-rejected`   |
+| Passkey ou défi refusé                                  | 403 `passkey-rejected`      |
+| Adresse qui a eu un compte pendant l'inscription        | 409 `account-exists`        |
+| 6ᵉ envoi dans l'heure                                   | 429 `too-many-email-codes`  |
 
 ### Principal et clients
 
@@ -2539,7 +2565,12 @@ La ligne `user` reste, anonymisée : elle ne porte aucune donnée identifiante, 
 l'auteur, que d'autres utilisateurs planifient ou ont enregistrées, la référencent (`recipe.created_by_user_id`
 et `meal_plan_entry.recipe_id` sont en `restrict`). Ses recettes restent ; sa liste de courses, son stock, son
 planning, ses rayons, ses emplacements, ses préférences, ses réglages, ses allergènes, ses recherches
-récentes, ses sessions de cuisine et ses recettes enregistrées sont supprimés.
+récentes, ses sessions de cuisine, ses recettes enregistrées et ses photos qu'aucune recette ne montre sont
+supprimés. Ses notes restent dans la moyenne des recettes, rattachées à cette ligne `user` anonymisée ; leurs
+remarques, qu'il était seul à lire, sont effacées. S'il recrée un compte, il peut noter à nouveau les mêmes
+recettes. Un test échoue si une table qui porte `user_id` n'est pas couverte (`OWNED_TABLES`, dans
+`accounts.repository.ts`). Les codes e-mail restent jusqu'à leur expiration, une heure au plus : ils ne
+contiennent que des HMAC, et comptent les envois.
 
 Google Play exige en plus une page web de demande de suppression, déclarée dans le formulaire Data safety.
 
@@ -2552,163 +2583,38 @@ Google Play exige en plus une page web de demande de suppression, déclarée dan
 
 ### Mise en œuvre
 
-```bash title="Installation de SimpleWebAuthn"
-yarn workspace @food/backend add @simplewebauthn/server@14.2.0
-```
+| Fichier de `backend/src`               | Rôle                                                                    |
+| -------------------------------------- | ----------------------------------------------------------------------- |
+| `auth/session.guard.ts`                | Guard global ; `@publicRoute()` marque les routes sans jeton.            |
+| `auth/session-tokens.ts`               | Format, hash et comparaison des jetons.                                 |
+| `auth/sessions.service.ts`             | Ouverture, vérification, rotation et fermeture des sessions.            |
+| `auth/email-codes.service.ts`          | Codes par e-mail, essais et envois comptés.                             |
+| `auth/passkey-ceremonies.service.ts`   | Options, défis et vérification par SimpleWebAuthn.                      |
+| `auth/accounts.repository.ts`          | Création et suppression d'un compte.                                    |
+| `mail/mailer.ts`                       | Envoi par SMTP (`nodemailer`), TLS obligatoire.                         |
 
-```bash title="Retrait de JWT et Passport"
-yarn workspace @food/backend remove @nestjs/jwt @nestjs/passport bcrypt passport passport-jwt @types/bcrypt @types/passport-jwt
-```
+| Table               | Catégorie | Contenu                                                  | Expiration              |
+| ------------------- | --------- | -------------------------------------------------------- | ----------------------- |
+| `email_code`        | éphémère  | HMAC de l'adresse et du code, but, essais                | 1 h, pour compter les envois |
+| `passkey_challenge` | éphémère  | Hash du défi, but, id du compte, HMAC de l'adresse       | 5 min                   |
+| `passkey`           | entité    | Données de la passkey                                    | Aucune                  |
+| `user_session`      | éphémère  | Hashes des jetons                                        | 90 jours sans refresh   |
 
-Type de problème, dans `problemTypes` :
+Chaque insertion d'un code ou d'un défi supprime un petit lot de lignes expirées. `app_readonly` ne lit aucune
+de ces tables.
 
-```ts title="problemTypes"
-'authentication-required': { status: HttpStatus.UNAUTHORIZED, title: 'Valid access token required' },
-```
-
-```ts title="src/auth/session-tokens.ts"
-import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto'
-
-import * as z from 'zod'
-
-const VERIFIER_BYTES = 32
-const sessionIdSchema = z.uuid()
-
-// A fast hash suffices for a 256-bit random verifier (OWASP Session Management Cheat Sheet).
-const computeHash = (verifier: string): Uint8Array => {
-  return createHash('sha256').update(verifier)
-    .digest()
-}
-
-const createSessionId = () => {
-  return randomUUID()
-}
-
-// A token is `<session id>.<verifier>`: the id finds the session, only the hash of the verifier is stored.
-const createToken = (sessionId: string) => {
-  const verifier = randomBytes(VERIFIER_BYTES).toBase64({ alphabet: 'base64url', omitPadding: true })
-
-  return { hash: computeHash(verifier), token: `${sessionId}.${verifier}` }
-}
-
-const isVerifierOf = (verifier: string, hash: Uint8Array | undefined) => {
-  return hash !== undefined && timingSafeEqual(computeHash(verifier), hash)
-}
-
-const parseToken = (token: string) => {
-  const [sessionId, verifier, ...rest] = token.split('.')
-  const isWellFormed = sessionIdSchema.validate(sessionId) && verifier !== undefined && verifier.length > 0 && rest.length === 0
-
-  return isWellFormed ? { sessionId, verifier } : undefined
-}
-
-export { createSessionId, createToken, isVerifierOf, parseToken }
-```
-
-```ts title="src/auth/sessions.ts"
-type SessionPrincipal = { sessionId: string; userId: string; }
-
-type Sessions = { authenticate: (token: string) => Promise<SessionPrincipal | undefined>; }
-
-export type { SessionPrincipal, Sessions }
-```
-
-```ts title="src/auth/session.guard.ts"
-import { Inject, Injectable } from '@nestjs/common'
-import { Reflector } from '@nestjs/core'
-
-import { ProblemException } from '../problems/problem.ts'
-
-import type { CanActivate, ExecutionContext } from '@nestjs/common'
-import type { FastifyReply, FastifyRequest } from 'fastify'
-
-import type { Sessions } from './sessions.ts'
-
-const SESSIONS = Symbol('sessions')
-const bearerPattern = /^Bearer +(?<token>[\w.~+/-]+=*)$/iu
-
-// Marks a route or a controller reachable without an access token.
-const publicRoute = Reflector.createDecorator<boolean>({ transform: () => {
-  return true
-} })
-
-const readBearerToken = (authorization: string | undefined) => {
-  return authorization === undefined ? undefined : bearerPattern.exec(authorization)?.groups?.token
-}
-
-// RFC 6750 §3: no error code without a bearer token, `invalid_token` when it fails.
-const rejectRequest = (reply: FastifyReply, token: string | undefined) => {
-  reply.header('WWW-Authenticate', token === undefined ? 'Bearer' : 'Bearer error="invalid_token"')
-
-  return new ProblemException('authentication-required')
-}
-
-@Injectable()
-class SessionGuard implements CanActivate {
-
-  public constructor(
-    private readonly reflector: Reflector,
-    @Inject(SESSIONS) private readonly sessions: Sessions,
-  ) {
-    // Dependencies are parameter properties.
-  }
-
-  public async canActivate(context: ExecutionContext) {
-    if (this.reflector.getAllAndOverride(publicRoute, [context.getHandler(), context.getClass()])) {
-      return true
-    }
-
-    const http = context.switchToHttp()
-    const request = http.getRequest<FastifyRequest & { session?: unknown; }>()
-    const token = readBearerToken(request.headers.authorization)
-    const session = token === undefined ? undefined : await this.sessions.authenticate(token)
-
-    if (session === undefined) {
-      throw rejectRequest(http.getResponse<FastifyReply>(), token)
-    }
-
-    request.session = session
-
-    return true
-  }
-
-}
-
-export { publicRoute, SessionGuard, SESSIONS }
-```
-
-Le guard est global ; les routes d'inscription, de connexion, de récupération et de refresh portent
-`@publicRoute()` :
-
-```ts title="Guard global"
-providers: [{ provide: APP_GUARD, useClass: SessionGuard }],
-```
-
-Consommation du défi d'une connexion :
-
-```ts title="Consommation du défi"
-const verification = await verifyAuthenticationResponse({
-  credential: passkey,
-  expectedChallenge: async (challenge) => { return await challenges.consume(challenge, 'authentication') },
-  expectedOrigin: expectedOrigins,
-  expectedRPID: rpId,
-  requireUserVerification: true,
-  response,
-})
-```
-
-Hash d'un code e-mail :
-
-```ts title="Hash d'un code e-mail"
-const hashEmailCode = (code: string, key: Uint8Array) => {
-  return createHmac('sha256', key).update(code)
-    .digest()
-}
-```
+| Variable                          | Hors développement | En développement, si vide           |
+| --------------------------------- | ------------------ | ----------------------------------- |
+| `EMAIL_CODE_KEY`                  | Requise            | Une clé à chaque démarrage          |
+| `PASSKEY_RP_ID`, `PASSKEY_ORIGINS` | Requises          | `localhost`, `http://localhost`     |
+| `SMTP_URL`, `MAIL_FROM`           | Requises           | Les e-mails sont écrits dans les logs |
 
 ### Comportement vérifié
 
-Banc isolé : `@simplewebauthn/server` 14.2.0, NestJS 12.6.3, Fastify 5.12.8, Node 26.13.0. Un
+Les cas ci-dessous ont été joués avant la mise en œuvre sur un banc isolé. Les tests de bout en bout du backend
+(`auth.e2e-spec.ts`, `sessions.e2e-spec.ts`) en rejouent l'essentiel par les routes, sur PostgreSQL 19.
+
+Banc : `@simplewebauthn/server` 14.2.0, NestJS 12.6.3, Fastify 5.12.8, Node 26.13.0. Un
 authentificateur logiciel (ES256, attestation `none`, flags BE et BS) joue le téléphone. Sessions, défis et
 codes en mémoire, avec les règles ci-dessus.
 
@@ -2734,10 +2640,8 @@ codes en mémoire, avec les règles ci-dessus.
 | Jeton invalide ; refresh comme jeton d'accès                          | 401, `Bearer error="invalid_token"`              |
 | `bearer` en minuscules ; route `@publicRoute()` sans jeton            | 200                                              |
 
-`session-tokens.ts` et `session.guard.ts` passent l'ESLint et le `tsc` du backend.
-
-Non vérifié : le verrou de ligne sur PostgreSQL, les bibliothèques passkey mobiles sur de vrais appareils,
-l'envoi d'e-mails, et le certificat à déclarer quand Google re-signe l'application (Play App Signing).
+Non vérifié : deux refresh simultanés sur PostgreSQL (le verrou de ligne), les bibliothèques passkey mobiles sur de vrais appareils,
+l'envoi d'e-mails par un vrai serveur SMTP, et le certificat à déclarer quand Google re-signe l'application (Play App Signing).
 
 ### Conséquences
 
@@ -2755,14 +2659,16 @@ l'envoi d'e-mails, et le certificat à déclarer quand Google re-signe l'applica
 | Sujet                                   | Avant                                                                           |
 | --------------------------------------- | ------------------------------------------------------------------------------- |
 | Bibliothèque passkey de l'application   | La mise en œuvre mobile : `react-native-passkey` 3.7.1 (sans config plugin) ou `react-native-passkeys` 0.4.2 (module Expo). |
-| Routes d'inscription, de connexion, de récupération et de refresh | La mise en œuvre.                                                     |
+| Limite de débit par adresse IP des routes publiques | L'ouverture de l'API sur Internet : seuls les envois par adresse e-mail sont limités. |
+| Fournisseur d'e-mails et domaine        | La première mise en ligne.                                                      |
+| Langue des e-mails                      | L'ouverture à des anglophones : ils sont en français seulement.                 |
 | Origines Android sous Play App Signing  | La première publication sur Google Play.                                        |
-| Notes d'un compte supprimé              | La mise en œuvre de `DELETE /me` : les garder dans la moyenne des recettes, ou les supprimer. |
 
 ### À différer
 
 | Sujet                                                  | Déclencheur                                                              |
 | ------------------------------------------------------ | ------------------------------------------------------------------------ |
+| Ajout d'une passkey à un compte connecté               | Un utilisateur avec deux écosystèmes, iPhone et Android.                 |
 | Serveur d'autorisation OAuth, clients, scopes, 403 `insufficient_scope` | Le premier tiers ou le premier agent (serveur MCP). Les scopes se découpent sur les outils MCP réels. |
 | Scopes sur les routes REST                             | Le premier tiers qui appelle l'API REST directement.                     |
 
@@ -2889,7 +2795,7 @@ class ShoppingItemsController {
 
 ### À vérifier
 
-Exécutés sur PostgreSQL 18 par l'application, derrière `DevelopmentSessionGuard` : le décorateur
+Exécutés sur PostgreSQL 18 par l'application, derrière un guard de développement, remplacé depuis par `SessionGuard` : le décorateur
 `currentPrincipal` et le filtrage du dépôt des recettes (`GET /me/recipes` ne rend que les recettes de
 l'utilisateur et celles qu'il a enregistrées, sans les supprimées). `SessionGuard` et la politique des
 recettes (`requireAuthor`) était à écrire : elle l'est, appelée par la modification et la suppression de recette,
@@ -3428,9 +3334,12 @@ garde la date de sa première suppression. Sa photo est effacée. La version ne 
 `GET /me` déclare la 401 `authentication-required` : c'est sa seule 4xx, et la règle `operation-4xx-response`
 de Redocly en demande une par opération.
 
+`POST /sessions/passkey-options` n'en a aucune : la route est publique et ne reçoit rien. C'est la seule exception
+à cette règle, dans `.redocly.lint-ignore.yaml`.
+
 ### Comportement vérifié
 
-Appels sur l'application, PostgreSQL 18, derrière `DevelopmentSessionGuard` :
+Appels sur l'application, PostgreSQL 18, derrière un guard de développement, remplacé depuis par `SessionGuard` :
 
 | Cas                                                   | Résultat                                             |
 | ----------------------------------------------------- | ---------------------------------------------------- |

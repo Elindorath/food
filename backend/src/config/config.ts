@@ -5,6 +5,7 @@ import { getAuthConfig } from './auth-config.ts'
 import { getDatabaseConfig } from './database-config.ts'
 import { port, readEnvironment } from './environment.ts'
 import { getLogConfig } from './log-config.ts'
+import { getMailConfig } from './mail-config.ts'
 
 const DEFAULT_PORT = 9_000
 
@@ -25,5 +26,6 @@ export const getConfig = () => {
     auth: getAuthConfig(environment.ENV),
     database: getDatabaseConfig(),
     log: getLogConfig(),
+    mail: getMailConfig(environment.ENV),
   }
 }

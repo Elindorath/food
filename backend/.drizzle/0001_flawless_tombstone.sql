@@ -1,4 +1,6 @@
+CREATE TYPE "public"."email_code_purpose" AS ENUM('SIGN_UP', 'RECOVERY');--> statement-breakpoint
 CREATE TYPE "public"."meal_slot" AS ENUM('LUNCH', 'DINNER');--> statement-breakpoint
+CREATE TYPE "public"."passkey_challenge_purpose" AS ENUM('SIGN_UP', 'RECOVERY', 'AUTHENTICATION');--> statement-breakpoint
 CREATE TYPE "public"."shopping_status" AS ENUM('PENDING', 'CHECKED', 'REMOVED');--> statement-breakpoint
 CREATE TYPE "public"."unit_dimension" AS ENUM('MASS', 'VOLUME', 'COUNT');--> statement-breakpoint
 CREATE TYPE "public"."unit_system" AS ENUM('METRIC', 'US');--> statement-breakpoint
@@ -71,6 +73,17 @@ CREATE TABLE "dish_type" (
 	CONSTRAINT "uq_dish_type_rank" UNIQUE("rank")
 );
 --> statement-breakpoint
+CREATE TABLE "email_code" (
+	"id" uuid DEFAULT uuidv7() NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"expires_at" timestamp with time zone DEFAULT (now() + interval '3600000000 microseconds') NOT NULL,
+	"email_hash" "bytea" NOT NULL,
+	"purpose" "email_code_purpose" NOT NULL,
+	"code_hash" "bytea",
+	"attempts" integer DEFAULT 0 NOT NULL,
+	CONSTRAINT "pk_email_code" PRIMARY KEY("id")
+);
+--> statement-breakpoint
 CREATE TABLE "ingredient_allergen" (
 	"ingredient_id" uuid NOT NULL,
 	"allergen_id" uuid NOT NULL,
@@ -118,6 +131,33 @@ CREATE TABLE "meal_plan_entry" (
 	"deleted_at" timestamp with time zone,
 	CONSTRAINT "pk_meal_plan_entry" PRIMARY KEY("id"),
 	CONSTRAINT "ck_meal_plan_entry_servings" CHECK ("meal_plan_entry"."servings" >= 1)
+);
+--> statement-breakpoint
+CREATE TABLE "passkey_challenge" (
+	"id" uuid DEFAULT uuidv7() NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"expires_at" timestamp with time zone DEFAULT (now() + interval '300000000 microseconds') NOT NULL,
+	"challenge_hash" "bytea" NOT NULL,
+	"purpose" "passkey_challenge_purpose" NOT NULL,
+	"user_id" uuid,
+	"email_hash" "bytea",
+	CONSTRAINT "pk_passkey_challenge" PRIMARY KEY("id"),
+	CONSTRAINT "uq_passkey_challenge_challenge_hash" UNIQUE("challenge_hash")
+);
+--> statement-breakpoint
+CREATE TABLE "passkey" (
+	"id" uuid DEFAULT uuidv7() NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"user_id" uuid NOT NULL,
+	"credential_id" text NOT NULL,
+	"public_key" "bytea" NOT NULL,
+	"counter" bigint NOT NULL,
+	"transports" text[] NOT NULL,
+	"is_backed_up" boolean NOT NULL,
+	"last_used_at" timestamp with time zone,
+	CONSTRAINT "pk_passkey" PRIMARY KEY("id"),
+	CONSTRAINT "uq_passkey_credential_id" UNIQUE("credential_id")
 );
 --> statement-breakpoint
 CREATE TABLE "photo" (
@@ -314,9 +354,11 @@ CREATE TABLE "user_allergen" (
 --> statement-breakpoint
 CREATE TABLE "user_identity" (
 	"user_id" uuid NOT NULL,
+	"email" text NOT NULL,
 	"name" text NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
-	CONSTRAINT "pk_user_identity" PRIMARY KEY("user_id")
+	CONSTRAINT "pk_user_identity" PRIMARY KEY("user_id"),
+	CONSTRAINT "uq_user_identity_email" UNIQUE("email")
 );
 --> statement-breakpoint
 CREATE TABLE "user_ingredient_preference" (
@@ -337,6 +379,19 @@ CREATE TABLE "user_recent_search" (
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "pk_user_recent_search" PRIMARY KEY("user_id"),
 	CONSTRAINT "ck_user_recent_search_queries" CHECK (cardinality("user_recent_search"."queries") <= 10)
+);
+--> statement-breakpoint
+CREATE TABLE "user_session" (
+	"id" uuid DEFAULT uuidv7() NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"expires_at" timestamp with time zone DEFAULT (now() + interval '7776000000000 microseconds') NOT NULL,
+	"user_id" uuid NOT NULL,
+	"access_token_hash" "bytea" NOT NULL,
+	"access_token_expires_at" timestamp with time zone NOT NULL,
+	"refresh_token_hash" "bytea" NOT NULL,
+	"parent_refresh_token_hash" "bytea",
+	"revoked_at" timestamp with time zone,
+	CONSTRAINT "pk_user_session" PRIMARY KEY("id")
 );
 --> statement-breakpoint
 CREATE TABLE "user_settings" (
@@ -376,6 +431,7 @@ ALTER TABLE "ingredient_unit" ADD CONSTRAINT "fk_ingredient_unit_ingredient_id" 
 ALTER TABLE "ingredient_unit" ADD CONSTRAINT "fk_ingredient_unit_unit_code" FOREIGN KEY ("unit_code") REFERENCES "public"."unit"("code") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "meal_plan_entry" ADD CONSTRAINT "fk_meal_plan_entry_user_id" FOREIGN KEY ("user_id") REFERENCES "public"."user"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "meal_plan_entry" ADD CONSTRAINT "fk_meal_plan_entry_recipe_id" FOREIGN KEY ("recipe_id") REFERENCES "public"."recipe"("id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "passkey" ADD CONSTRAINT "fk_passkey_user_id" FOREIGN KEY ("user_id") REFERENCES "public"."user"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "photo" ADD CONSTRAINT "fk_photo_created_by_user_id" FOREIGN KEY ("created_by_user_id") REFERENCES "public"."user"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "recipe_cooking_method" ADD CONSTRAINT "fk_recipe_cooking_method_recipe_id" FOREIGN KEY ("recipe_id") REFERENCES "public"."recipe"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "recipe_cooking_method" ADD CONSTRAINT "fk_recipe_cooking_method_method_code" FOREIGN KEY ("method_code") REFERENCES "public"."cooking_method"("code") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
@@ -417,6 +473,7 @@ ALTER TABLE "user_ingredient_preference" ADD CONSTRAINT "fk_user_ingredient_pref
 ALTER TABLE "user_ingredient_preference" ADD CONSTRAINT "fk_user_ingredient_preference_aisle_id" FOREIGN KEY ("aisle_id") REFERENCES "public"."aisle"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "user_ingredient_preference" ADD CONSTRAINT "fk_user_ingredient_preference_default_unit_code" FOREIGN KEY ("default_unit_code") REFERENCES "public"."unit"("code") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "user_recent_search" ADD CONSTRAINT "fk_user_recent_search_user_id" FOREIGN KEY ("user_id") REFERENCES "public"."user"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "user_session" ADD CONSTRAINT "fk_user_session_user_id" FOREIGN KEY ("user_id") REFERENCES "public"."user"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "user_settings" ADD CONSTRAINT "fk_user_settings_user_id" FOREIGN KEY ("user_id") REFERENCES "public"."user"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 CREATE INDEX "ix_aisle_kind_default_storage_location_code" ON "aisle_kind" USING btree ("default_storage_location_code");--> statement-breakpoint
 CREATE INDEX "ix_aisle_user_id" ON "aisle" USING btree ("user_id");--> statement-breakpoint
@@ -426,6 +483,8 @@ CREATE INDEX "ix_cooking_session_recipe_id" ON "cooking_session" USING btree ("r
 CREATE INDEX "ix_cooking_session_meal_plan_entry_id" ON "cooking_session" USING btree ("meal_plan_entry_id");--> statement-breakpoint
 CREATE INDEX "ix_cooking_session_user_id_recipe_id" ON "cooking_session" USING btree ("user_id","recipe_id");--> statement-breakpoint
 CREATE INDEX "ix_dish_type_photo_id" ON "dish_type" USING btree ("photo_id");--> statement-breakpoint
+CREATE INDEX "ix_email_code_expires_at" ON "email_code" USING btree ("expires_at");--> statement-breakpoint
+CREATE INDEX "ix_email_code_email_hash" ON "email_code" USING btree ("email_hash");--> statement-breakpoint
 CREATE INDEX "ix_ingredient_allergen_allergen_id" ON "ingredient_allergen" USING btree ("allergen_id");--> statement-breakpoint
 CREATE INDEX "ix_ingredient_created_by_user_id" ON "ingredient" USING btree ("created_by_user_id");--> statement-breakpoint
 CREATE INDEX "ix_ingredient_default_aisle_code" ON "ingredient" USING btree ("default_aisle_code");--> statement-breakpoint
@@ -434,6 +493,8 @@ CREATE INDEX "ix_ingredient_name_trgm" ON "ingredient" USING gin ("name" gin_trg
 CREATE INDEX "ix_ingredient_unit_unit_code" ON "ingredient_unit" USING btree ("unit_code");--> statement-breakpoint
 CREATE INDEX "ix_meal_plan_entry_recipe_id" ON "meal_plan_entry" USING btree ("recipe_id");--> statement-breakpoint
 CREATE INDEX "ix_meal_plan_entry_user_id_date" ON "meal_plan_entry" USING btree ("user_id","date");--> statement-breakpoint
+CREATE INDEX "ix_passkey_challenge_expires_at" ON "passkey_challenge" USING btree ("expires_at");--> statement-breakpoint
+CREATE INDEX "ix_passkey_user_id" ON "passkey" USING btree ("user_id");--> statement-breakpoint
 CREATE INDEX "ix_photo_created_by_user_id" ON "photo" USING btree ("created_by_user_id");--> statement-breakpoint
 CREATE INDEX "ix_recipe_cooking_method_method_code" ON "recipe_cooking_method" USING btree ("method_code");--> statement-breakpoint
 CREATE INDEX "ix_recipe_ingredient_ingredient_id" ON "recipe_ingredient" USING btree ("ingredient_id");--> statement-breakpoint
@@ -469,4 +530,6 @@ CREATE INDEX "ix_storage_location_user_id" ON "storage_location" USING btree ("u
 CREATE INDEX "ix_user_allergen_allergen_id_user_id" ON "user_allergen" USING btree ("allergen_id","user_id");--> statement-breakpoint
 CREATE INDEX "ix_user_ingredient_preference_ingredient_id_user_id" ON "user_ingredient_preference" USING btree ("ingredient_id","user_id");--> statement-breakpoint
 CREATE INDEX "ix_user_ingredient_preference_aisle_id" ON "user_ingredient_preference" USING btree ("aisle_id");--> statement-breakpoint
-CREATE INDEX "ix_user_ingredient_preference_default_unit_code" ON "user_ingredient_preference" USING btree ("default_unit_code");
+CREATE INDEX "ix_user_ingredient_preference_default_unit_code" ON "user_ingredient_preference" USING btree ("default_unit_code");--> statement-breakpoint
+CREATE INDEX "ix_user_session_expires_at" ON "user_session" USING btree ("expires_at");--> statement-breakpoint
+CREATE INDEX "ix_user_session_user_id" ON "user_session" USING btree ("user_id");
