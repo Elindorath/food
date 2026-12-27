@@ -40,7 +40,7 @@
     "type-check": "tsc --pretty"
   },
   "devDependencies": {
-    "@elindorath/eslint-plugin": "github:Elindorath/eslint-plugin#f2aa26ae09ffb893b6cd41b3e8b848259605a7b8",
+    "@elindorath/eslint-plugin": "github:Elindorath/eslint-plugin#b5df9dbf17a7f877e00a9becaba878523eef8238",
     "@types/node": "26.6.12",
     "@types/pg": "8.23.1",
     "@vitest/eslint-plugin": "1.6.28",

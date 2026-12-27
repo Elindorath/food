@@ -2566,9 +2566,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@elindorath/eslint-plugin@github:Elindorath/eslint-plugin#f2aa26ae09ffb893b6cd41b3e8b848259605a7b8":
+"@elindorath/eslint-plugin@github:Elindorath/eslint-plugin#b5df9dbf17a7f877e00a9becaba878523eef8238":
   version: 1.0.0
-  resolution: "@elindorath/eslint-plugin@https://github.com/Elindorath/eslint-plugin.git#commit=f2aa26ae09ffb893b6cd41b3e8b848259605a7b8"
+  resolution: "@elindorath/eslint-plugin@https://github.com/Elindorath/eslint-plugin.git#commit=b5df9dbf17a7f877e00a9becaba878523eef8238"
   dependencies:
     "@cspell/eslint-plugin": "npm:10.7.0"
     "@darraghor/eslint-plugin-nestjs-typed": "npm:7.5.11"
@@ -2626,7 +2626,7 @@ __metadata:
   peerDependenciesMeta:
     class-validator:
       optional: true
-  checksum: 10c0/b7d1a74cc0dad351d6f2262cb476476ef9619f17c395c38fad1fe1aadf8e8bf27202fa8c08f28a659f825192b510ccd3aa0b212627cc3b93e4c4c054d944fa41
+  checksum: 10c0/ff21eb58d47a4523ca6bffe1bcabed9f2487d9c2667fe2ea0f95fcaaebdeca0b67e24e6f243e48a0e26620933d82b0169138ce9ef5371f3e0bb2abdf75299bbb
   languageName: node
   linkType: hard
 
@@ -4212,7 +4212,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@food/backend@workspace:backend"
   dependencies:
-    "@elindorath/eslint-plugin": "github:Elindorath/eslint-plugin#f2aa26ae09ffb893b6cd41b3e8b848259605a7b8"
+    "@elindorath/eslint-plugin": "github:Elindorath/eslint-plugin#b5df9dbf17a7f877e00a9becaba878523eef8238"
     "@fastify/static": "npm:10.1.12"
     "@nestjs/cli": "npm:12.1.0"
     "@nestjs/common": "npm:12.7.6"
@@ -4280,7 +4280,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@food/design-system@workspace:design-system"
   dependencies:
-    "@elindorath/eslint-plugin": "github:Elindorath/eslint-plugin#f2aa26ae09ffb893b6cd41b3e8b848259605a7b8"
+    "@elindorath/eslint-plugin": "github:Elindorath/eslint-plugin#b5df9dbf17a7f877e00a9becaba878523eef8238"
     "@gorhom/bottom-sheet": "patch:@gorhom/bottom-sheet@npm%3A5.2.14#~/.yarn/patches/@gorhom-bottom-sheet-npm-5.2.14-369bca24fd.patch"
     "@react-native/normalize-colors": "npm:0.88.2"
     "@storybook/addon-a11y": "npm:11.1.0"
@@ -4334,7 +4334,7 @@ __metadata:
   dependencies:
     "@babel/core": "npm:7.29.21"
     "@babel/plugin-transform-flow-strip-types": "npm:7.29.17"
-    "@elindorath/eslint-plugin": "github:Elindorath/eslint-plugin#f2aa26ae09ffb893b6cd41b3e8b848259605a7b8"
+    "@elindorath/eslint-plugin": "github:Elindorath/eslint-plugin#b5df9dbf17a7f877e00a9becaba878523eef8238"
     "@expo/ui": "npm:58.2.1"
     "@food/design-system": "workspace:*"
     "@formatjs/intl-getcanonicallocales": "npm:4.0.2"
@@ -12261,7 +12261,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "drizzle-pg-dialect@workspace:drizzle-pg-dialect"
   dependencies:
-    "@elindorath/eslint-plugin": "github:Elindorath/eslint-plugin#f2aa26ae09ffb893b6cd41b3e8b848259605a7b8"
+    "@elindorath/eslint-plugin": "github:Elindorath/eslint-plugin#b5df9dbf17a7f877e00a9becaba878523eef8238"
     "@types/node": "npm:26.6.12"
     "@types/pg": "npm:8.23.1"
     "@vitest/eslint-plugin": "npm:1.6.28"
@@ -12285,7 +12285,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "drizzle-pg-extended@workspace:drizzle-pg-extended"
   dependencies:
-    "@elindorath/eslint-plugin": "github:Elindorath/eslint-plugin#f2aa26ae09ffb893b6cd41b3e8b848259605a7b8"
+    "@elindorath/eslint-plugin": "github:Elindorath/eslint-plugin#b5df9dbf17a7f877e00a9becaba878523eef8238"
     "@types/node": "npm:26.6.12"
     "@vitest/eslint-plugin": "npm:1.6.28"
     drizzle-kit: "npm:0.31.11"
@@ -13079,7 +13079,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "eslint-plugin-drizzle-pg-dialect@workspace:eslint-plugin-drizzle-pg-dialect"
   dependencies:
-    "@elindorath/eslint-plugin": "github:Elindorath/eslint-plugin#f2aa26ae09ffb893b6cd41b3e8b848259605a7b8"
+    "@elindorath/eslint-plugin": "github:Elindorath/eslint-plugin#b5df9dbf17a7f877e00a9becaba878523eef8238"
     "@types/node": "npm:26.6.12"
     "@typescript-eslint/parser": "npm:8.77.0"
     "@typescript-eslint/utils": "npm:8.77.0"
@@ -13104,7 +13104,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "eslint-plugin-drizzle-pg-extended@workspace:eslint-plugin-drizzle-pg-extended"
   dependencies:
-    "@elindorath/eslint-plugin": "github:Elindorath/eslint-plugin#f2aa26ae09ffb893b6cd41b3e8b848259605a7b8"
+    "@elindorath/eslint-plugin": "github:Elindorath/eslint-plugin#b5df9dbf17a7f877e00a9becaba878523eef8238"
     "@types/node": "npm:26.6.12"
     "@typescript-eslint/parser": "npm:8.77.0"
     "@typescript-eslint/utils": "npm:8.77.0"
