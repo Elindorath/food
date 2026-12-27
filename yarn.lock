@@ -4400,7 +4400,7 @@ __metadata:
     uuid: "npm:14.0.3"
     vite: "npm:8.4.6"
     vitest: "npm:5.1.2"
-    vitest-native: "npm:0.16.1"
+    vitest-native: "npm:0.16.2"
     zod: "npm:4.6.7"
   languageName: unknown
   linkType: soft
@@ -23889,9 +23889,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"vitest-native@npm:0.16.1":
-  version: 0.16.1
-  resolution: "vitest-native@npm:0.16.1"
+"vitest-native@npm:0.16.2":
+  version: 0.16.2
+  resolution: "vitest-native@npm:0.16.2"
   dependencies:
     flow-remove-types: "npm:^2.337.0"
     magic-string: "npm:^1.4.5"
@@ -23911,7 +23911,7 @@ __metadata:
       optional: true
   bin:
     vitest-native: dist/cli.mjs
-  checksum: 10c0/459666398b0528f0b027b7685bf83e895dfa8ffe65f973170b9f575b764426650bf973152a67e7091ae1e3886e4905d37e4c1cc590a16c69c8cdbcf97a68e660
+  checksum: 10c0/b6ceedc8aba727bdd4449a5b70e33d0cb75cac763a0440dba01806e6039086e51c99407148ce2d2154b2aee45e4d41fb5de87f7f8df8be3fff95269b61eb91cf
   languageName: node
   linkType: hard
 
