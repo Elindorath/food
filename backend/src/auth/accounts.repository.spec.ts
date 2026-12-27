@@ -5,8 +5,8 @@ import { column, it } from '../testing/schema-fixture.ts'
 
 import { AccountsRepository, OWNED_TABLES } from './accounts.repository.ts'
 
-// The identity is deleted apart; a challenge expires after 5 minutes.
-const OTHER_TABLES = new Set(['passkey_challenge', 'user_identity'])
+// The identity is deleted apart; a challenge expires after 5 minutes; the ratings stay in the averages.
+const OTHER_TABLES = new Set(['passkey_challenge', 'recipe_rating', 'user_identity'])
 
 describe(AccountsRepository, () => {
   it('should delete the rows of every table that belongs to a user', ({ tables }) => {

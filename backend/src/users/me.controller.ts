@@ -18,7 +18,7 @@ class MeController {
 
   @Delete()
   @HttpCode(HttpStatus.NO_CONTENT)
-  @ApiOperation({ operationId: 'deleteAccount', summary: 'Delete the account and the data of the caller. The recipes stay, without author name' })
+  @ApiOperation({ operationId: 'deleteAccount', summary: 'Delete the account and the data of the caller. The recipes stay, without author name, and the ratings stay in the averages' })
   @ApiResponse({ description: 'Deleted', status: HttpStatus.NO_CONTENT })
   @ApiResponse({ standardSchema: authenticationProblemSchema, status: HttpStatus.UNAUTHORIZED })
   public async delete(@currentPrincipal() principal: SessionPrincipal) {

@@ -2565,10 +2565,12 @@ La ligne `user` reste, anonymisée : elle ne porte aucune donnée identifiante, 
 l'auteur, que d'autres utilisateurs planifient ou ont enregistrées, la référencent (`recipe.created_by_user_id`
 et `meal_plan_entry.recipe_id` sont en `restrict`). Ses recettes restent ; sa liste de courses, son stock, son
 planning, ses rayons, ses emplacements, ses préférences, ses réglages, ses allergènes, ses recherches
-récentes, ses sessions de cuisine, ses recettes enregistrées, ses notes et ses photos qu'aucune recette ne montre sont
-supprimés. Ses notes sortent donc de la moyenne des recettes. Un test échoue si une table qui porte `user_id`
-n'est pas couverte (`OWNED_TABLES`, dans `accounts.repository.ts`). Les codes e-mail restent jusqu'à leur
-expiration, une heure au plus : ils ne contiennent que des HMAC, et comptent les envois.
+récentes, ses sessions de cuisine, ses recettes enregistrées et ses photos qu'aucune recette ne montre sont
+supprimés. Ses notes restent dans la moyenne des recettes, rattachées à cette ligne `user` anonymisée ; leurs
+remarques, qu'il était seul à lire, sont effacées. S'il recrée un compte, il peut noter à nouveau les mêmes
+recettes. Un test échoue si une table qui porte `user_id` n'est pas couverte (`OWNED_TABLES`, dans
+`accounts.repository.ts`). Les codes e-mail restent jusqu'à leur expiration, une heure au plus : ils ne
+contiennent que des HMAC, et comptent les envois.
 
 Google Play exige en plus une page web de demande de suppression, déclarée dans le formulaire Data safety.
 

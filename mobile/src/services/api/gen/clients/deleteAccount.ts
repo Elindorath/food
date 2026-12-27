@@ -14,7 +14,7 @@ type DeleteAccountResponses = {
 
 /**
  * `DELETE /me`
- * @summary Delete the account and the data of the caller. The recipes stay, without author name
+ * @summary Delete the account and the data of the caller. The recipes stay, without author name, and the ratings stay in the averages
  */
 export function deleteAccount<ThrowOnError extends boolean = true>(options: Options<({
   body?: never;

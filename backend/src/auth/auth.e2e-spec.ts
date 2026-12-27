@@ -9,6 +9,7 @@ import * as z from 'zod'
 import { dishTypeTable } from '../database/schema/dish-type-table.ts'
 import { emailCodeTable } from '../database/schema/email-code-table.ts'
 import { photoTable } from '../database/schema/photo-table.ts'
+import { recipeRatingTable } from '../database/schema/recipe-rating-table.ts'
 import { recipeTable } from '../database/schema/recipe-table.ts'
 import { userIdentityTable } from '../database/schema/user-identity-table.ts'
 import { userTable } from '../database/schema/user-table.ts'
@@ -23,6 +24,7 @@ import { passkeyListSchema } from './auth-schema.ts'
 const ALICE = 'alice@food.example'
 const BOB = 'bob@food.example'
 const PHOTO = '019b0f7e-0000-7000-8000-0000000d0041'
+const RECIPE = '019b0f7e-0000-7000-8000-0000000d0043'
 const UNUSED_PHOTO = '019b0f7e-0000-7000-8000-0000000d0042'
 const PASSKEY_REJECTED = 'passkey-rejected'
 const CODE_REJECTED = 'email-code-rejected'
@@ -234,8 +236,8 @@ describe(AuthModule, () => {
       await expect(signUp(ALICE, createPasskeyDevice())).resolves.not.toMatchObject({ userId: alice.userId })
     })
 
-    it('should keep the recipes of the caller with their photos, and delete the other photos', async ({ drizzleService }) => {
-      expect.assertions(2)
+    it('should keep the recipes of the caller with their photos and the ratings without remark, and delete the other photos', async ({ drizzleService }) => {
+      expect.assertions(3)
 
       const { database } = drizzleService
       const { send, signUp } = await createAuthClient(drizzleService)
@@ -246,13 +248,16 @@ describe(AuthModule, () => {
       await database.insert(photoTable).values(insertValues(photoTable, [PHOTO, UNUSED_PHOTO].map((id) => {
         return { createdByUserId: userId, id, large: jpeg, small: jpeg }
       })))
-      await database.insert(recipeTable).values(insertValues(recipeTable, { createdByUserId: userId, photoId: PHOTO, difficulty: 1, dishTypeCode: 'AUTH_MAIN', servings: 4, title: 'Pancakes' }))
+      await database.insert(recipeTable).values(insertValues(recipeTable, { createdByUserId: userId, id: RECIPE, photoId: PHOTO, difficulty: 1, dishTypeCode: 'AUTH_MAIN', servings: 4, title: 'Pancakes' }))
+      await database.insert(recipeRatingTable).values(insertValues(recipeRatingTable, { recipeId: RECIPE, userId, changedAt: Temporal.Now.instant(), remark: 'Less salt', value: 4 }))
       await send('DELETE', '/me', { token: accessToken })
 
       await expect(database.select({ photoId: recipeTable.photoId }).from(recipeTable)
         .where(queryCondition(eq(recipeTable.createdByUserId, userId)))).resolves.toStrictEqual([{ photoId: PHOTO }])
       await expect(database.select({ id: photoTable.id }).from(photoTable)
         .where(queryCondition(eq(photoTable.createdByUserId, userId)))).resolves.toStrictEqual([{ id: PHOTO }])
+      await expect(database.select({ remark: recipeRatingTable.remark, value: recipeRatingTable.value }).from(recipeRatingTable)
+        .where(queryCondition(eq(recipeRatingTable.userId, userId)))).resolves.toStrictEqual([{ remark: null, value: 4 }])
     })
   })
 })

@@ -3,7 +3,7 @@ import { eq } from 'drizzle-pg-dialect/comparison/comparison'
 import { notExists } from 'drizzle-pg-dialect/exists/exists'
 import { and } from 'drizzle-pg-dialect/logical/logical'
 import { queryCondition } from 'drizzle-pg-dialect/query-condition/query-condition'
-import { conflictDoNothing, insertValues } from 'drizzle-pg-dialect/row-values/row-values'
+import { conflictDoNothing, insertValues, updateSet } from 'drizzle-pg-dialect/row-values/row-values'
 
 import { aisleTable } from '../database/schema/aisle-table.ts'
 import { cookingSessionTable } from '../database/schema/cooking-session-table.ts'
@@ -40,7 +40,6 @@ const OWNED_TABLES = [
   userIngredientPreferenceTable,
   aisleTable,
   storageLocationTable,
-  recipeRatingTable,
   savedRecipeTable,
   userAllergenTable,
   userRecentSearchTable,
@@ -58,7 +57,10 @@ class AccountsRepository {
     await this.transactions.current.delete(userIdentityTable).where(queryCondition(eq(userIdentityTable.userId, userId)))
   }
 
-  // Deletes the data of the user. The recipes stay, with their photos: other users plan and save them.
+  /*
+   * Deletes the data of the user. The recipes stay, with their photos: other users plan and save them.
+   * The ratings stay in the averages, without the remarks, which only their author could read.
+   */
   public async deleteOwnedData(userId: string) {
     const { current } = this.transactions
 
@@ -66,6 +68,9 @@ class AccountsRepository {
       // eslint-disable-next-line no-await-in-loop -- One connection runs the statements of a transaction one by one.
       await current.delete(table).where(queryCondition(eq(table.userId, userId)))
     }
+
+    await current.update(recipeRatingTable).set(updateSet(recipeRatingTable, { remark: null }))
+      .where(queryCondition(eq(recipeRatingTable.userId, userId)))
 
     const recipesOfPhoto = current.select({ id: recipeTable.id }).from(recipeTable)
       .where(queryCondition(eq(recipeTable.photoId, photoTable.id)))
