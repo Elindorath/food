@@ -40,7 +40,7 @@
     "type-check": "tsc --pretty"
   },
   "devDependencies": {
-    "@elindorath/eslint-plugin": "github:Elindorath/eslint-plugin#8172ee8c7f999c734dc8190943484c6130fbe52c",
+    "@elindorath/eslint-plugin": "github:Elindorath/eslint-plugin#b5df9dbf17a7f877e00a9becaba878523eef8238",
     "@types/node": "26.6.12",
     "@typescript-eslint/parser": "8.77.0",
     "@typescript-eslint/utils": "8.77.0",
@@ -50,7 +50,7 @@
     "eslint": "10.17.0",
     "jiti": "2.7.0",
     "typescript": "6.0.3",
-    "vite": "8.4.5",
+    "vite": "8.4.6",
     "vitest": "5.1.2"
   },
   "peerDependencies": {

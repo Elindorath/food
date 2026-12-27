@@ -58,11 +58,11 @@
     "zod-openapi": "6.0.3"
   },
   "devDependencies": {
-    "@elindorath/eslint-plugin": "github:Elindorath/eslint-plugin#8172ee8c7f999c734dc8190943484c6130fbe52c",
+    "@elindorath/eslint-plugin": "github:Elindorath/eslint-plugin#b5df9dbf17a7f877e00a9becaba878523eef8238",
     "@nestjs/cli": "12.1.0",
     "@nestjs/schematics": "12.1.0",
     "@nestjs/testing": "12.7.6",
-    "@redocly/cli": "2.98.0",
+    "@redocly/cli": "2.99.0",
     "@swc/cli": "0.8.2",
     "@swc/core": "1.16.32",
     "@swc/plugin-transform-imports": "18.0.7",
@@ -85,7 +85,7 @@
     "tsconfig-paths": "4.2.0",
     "type-fest": "6.0.3",
     "typescript": "6.0.3",
-    "vite": "8.4.5",
+    "vite": "8.4.6",
     "vitest": "5.1.2"
   },
   "packageManager": "yarn@4.19.0",
