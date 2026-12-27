@@ -1,6 +1,6 @@
 {
-  "id": "c5774ff9-c3cc-42cf-a15f-bebfcfd0fdce",
-  "prevId": "148c7b94-22bd-4662-ba71-d262c97ebd4c",
+  "id": "4307f163-96d9-4d94-b9fd-0f117733527b",
+  "prevId": "235628ad-6db6-4561-abc0-589f72d07830",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -299,6 +299,52 @@
         },
         "uq_allergen_label": {
           "name": "uq_allergen_label",
+          "nullsNotDistinct": false,
+          "columns": [
+            "label"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.climate_zone": {
+      "name": "climate_zone",
+      "schema": "",
+      "columns": {
+        "code": {
+          "name": "code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "label": {
+          "name": "label",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "retired_at": {
+          "name": "retired_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {
+        "pk_climate_zone": {
+          "name": "pk_climate_zone",
+          "columns": [
+            "code"
+          ]
+        }
+      },
+      "uniqueConstraints": {
+        "uq_climate_zone_label": {
+          "name": "uq_climate_zone_label",
           "nullsNotDistinct": false,
           "columns": [
             "label"
@@ -815,6 +861,93 @@
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.ingredient_season": {
+      "name": "ingredient_season",
+      "schema": "",
+      "columns": {
+        "ingredient_id": {
+          "name": "ingredient_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "zone_code": {
+          "name": "zone_code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "season_months": {
+          "name": "season_months",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "ix_ingredient_season_zone_code": {
+          "name": "ix_ingredient_season_zone_code",
+          "columns": [
+            {
+              "expression": "zone_code",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "fk_ingredient_season_ingredient_id": {
+          "name": "fk_ingredient_season_ingredient_id",
+          "tableFrom": "ingredient_season",
+          "tableTo": "ingredient",
+          "columnsFrom": [
+            "ingredient_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "fk_ingredient_season_zone_code": {
+          "name": "fk_ingredient_season_zone_code",
+          "tableFrom": "ingredient_season",
+          "tableTo": "climate_zone",
+          "columnsFrom": [
+            "zone_code"
+          ],
+          "columnsTo": [
+            "code"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "pk_ingredient_season": {
+          "name": "pk_ingredient_season",
+          "columns": [
+            "ingredient_id",
+            "zone_code"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "ck_ingredient_season_season_months": {
+          "name": "ck_ingredient_season_season_months",
+          "value": "\"ingredient_season\".\"season_months\" between 1 and 4094"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.ingredient": {

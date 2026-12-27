@@ -36,6 +36,15 @@
         "retired_at": null
       }
     },
+    "climate_zone": {
+      "table": "climate_zone",
+      "comment": "kind:reference",
+      "columns": {
+        "code": null,
+        "label": null,
+        "retired_at": null
+      }
+    },
     "cooking_method": {
       "table": "cooking_method",
       "comment": "kind:reference",
@@ -94,6 +103,15 @@
       "columns": {
         "ingredient_id": null,
         "allergen_id": null
+      }
+    },
+    "ingredient_season": {
+      "table": "ingredient_season",
+      "comment": "kind:component",
+      "columns": {
+        "ingredient_id": null,
+        "zone_code": null,
+        "season_months": null
       }
     },
     "ingredient": {

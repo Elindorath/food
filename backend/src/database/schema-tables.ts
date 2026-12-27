@@ -1,11 +1,13 @@
 import { aisleKindTable } from './schema/aisle-kind-table.ts'
 import { aisleTable } from './schema/aisle-table.ts'
 import { allergenTable } from './schema/allergen-table.ts'
+import { climateZoneTable } from './schema/climate-zone-table.ts'
 import { cookingMethodTable } from './schema/cooking-method-table.ts'
 import { cookingSessionTable } from './schema/cooking-session-table.ts'
 import { dishTypeTable } from './schema/dish-type-table.ts'
 import { emailCodeTable } from './schema/email-code-table.ts'
 import { ingredientAllergenTable } from './schema/ingredient-allergen-table.ts'
+import { ingredientSeasonTable } from './schema/ingredient-season-table.ts'
 import { ingredientTable } from './schema/ingredient-table.ts'
 import { ingredientUnitTable } from './schema/ingredient-unit-table.ts'
 import { mealPlanEntryTable } from './schema/meal-plan-entry-table.ts'
@@ -19,9 +21,11 @@ import { recipeStepTable } from './schema/recipe-step-table.ts'
 import { recipeTable } from './schema/recipe-table.ts'
 import { aisleRelations } from './schema/relations/aisle-relations.ts'
 import { allergenRelations } from './schema/relations/allergen-relations.ts'
+import { climateZoneRelations } from './schema/relations/climate-zone-relations.ts'
 import { cookingSessionRelations } from './schema/relations/cooking-session-relations.ts'
 import { ingredientAllergenRelations } from './schema/relations/ingredient-allergen-relations.ts'
 import { ingredientRelations } from './schema/relations/ingredient-relations.ts'
+import { ingredientSeasonRelations } from './schema/relations/ingredient-season-relations.ts'
 import { ingredientUnitRelations } from './schema/relations/ingredient-unit-relations.ts'
 import { mealPlanEntryRelations } from './schema/relations/meal-plan-entry-relations.ts'
 import { passkeyRelations } from './schema/relations/passkey-relations.ts'
@@ -71,6 +75,8 @@ export const schemaTables = {
   aisleTable,
   allergenRelations,
   allergenTable,
+  climateZoneRelations,
+  climateZoneTable,
   cookingMethodTable,
   cookingSessionRelations,
   cookingSessionTable,
@@ -79,6 +85,8 @@ export const schemaTables = {
   ingredientAllergenRelations,
   ingredientAllergenTable,
   ingredientRelations,
+  ingredientSeasonRelations,
+  ingredientSeasonTable,
   ingredientTable,
   ingredientUnitRelations,
   ingredientUnitTable,

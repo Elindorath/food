@@ -30,7 +30,7 @@ const [ingredientTable, ingredientTriggers] = pgEntityTable(
     dietRank: integer('diet_rank'),
   },
   {
-    // Root of `ingredient_unit` and `ingredient_allergen`.
+    // Root of `ingredient_unit`, `ingredient_allergen` and `ingredient_season`.
     versioned: true,
     businessKey: (table) => {
       return [table.name]

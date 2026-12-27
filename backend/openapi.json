@@ -1869,6 +1869,17 @@
             }
           },
           {
+            "name": "climateZoneCode",
+            "required": false,
+            "in": "query",
+            "description": "Climate zone whose seasons `seasonMonths` refers to, `FR` by default. No ingredient is seasonal in an unknown zone.",
+            "schema": {
+              "description": "Climate zone whose seasons `seasonMonths` refers to, `FR` by default. No ingredient is seasonal in an unknown zone.",
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          {
             "name": "diet",
             "required": false,
             "in": "query",
@@ -2007,6 +2018,31 @@
                 "type": "string",
                 "format": "uuid",
                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              }
+            }
+          },
+          {
+            "name": "seasonMatch",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/SeasonMatch"
+            }
+          },
+          {
+            "name": "seasonMonths",
+            "required": false,
+            "in": "query",
+            "description": "Keeps the recipes whose seasonal ingredients are all in season together in one of the months, from 1 to 12. Repeat the parameter for each month.",
+            "schema": {
+              "description": "Keeps the recipes whose seasonal ingredients are all in season together in one of the months, from 1 to 12. Repeat the parameter for each month.",
+              "minItems": 1,
+              "maxItems": 12,
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 12
               }
             }
           },
@@ -5321,6 +5357,14 @@
           }
         },
         "additionalProperties": false
+      },
+      "SeasonMatch": {
+        "description": "Recipes `seasonMonths` keeps among those without any seasonal ingredient. IN_SEASON, the default: none. NOT_OUT_OF_SEASON: all of them.",
+        "type": "string",
+        "enum": [
+          "IN_SEASON",
+          "NOT_OUT_OF_SEASON"
+        ]
       },
       "RecipeSort": {
         "default": "RELEVANCE",

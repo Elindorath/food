@@ -10,6 +10,7 @@ import { createPageCursors } from '../testing/page-cursors.ts'
 import { RecipeSearchRepository } from './recipe-search.repository.ts'
 import { RecipeSearchService } from './recipe-search.service.ts'
 
+import type { SeasonCriteria } from './recipe-ingredient-conditions.ts'
 import type { RecipeSearchQuery } from './recipe-search-schema.ts'
 
 const ID = '019b0f7e-0000-7000-8000-00000000000a'
@@ -57,7 +58,7 @@ describe(RecipeSearchService, () => {
 
     expect(items).toStrictEqual([{ ...summary, missingIngredientCount: null }])
     expect(total).toBe(7)
-    expect(count.mock.calls).toStrictEqual([[{ userId: PRINCIPAL.userId, maxDietRank: undefined, text: 'pasta' }]])
+    expect(count.mock.calls).toStrictEqual([[{ userId: PRINCIPAL.userId, maxDietRank: undefined, season: undefined, text: 'pasta' }]])
   })
 
   it('should answer the missing ingredients of each recipe when searching by ingredients', async () => {
@@ -67,7 +68,7 @@ describe(RecipeSearchService, () => {
     const { items } = await service.search(PRINCIPAL, { ingredientIds: [ONION], limit: 1, sort: 'RELEVANCE' })
 
     expect(items).toStrictEqual([{ ...summary, missingIngredientCount: 3 }])
-    expect(search.mock.calls[0]?.[0]).toStrictEqual({ userId: PRINCIPAL.userId, ingredientIds: [ONION], maxDietRank: undefined, sort: 'RELEVANCE', text: undefined })
+    expect(search.mock.calls[0]?.[0]).toStrictEqual({ userId: PRINCIPAL.userId, ingredientIds: [ONION], maxDietRank: undefined, season: undefined, sort: 'RELEVANCE', text: undefined })
   })
 
   it.for([
@@ -84,7 +85,7 @@ describe(RecipeSearchService, () => {
 
     await service.search(PRINCIPAL, { cursor: page.nextCursor ?? '', limit: 1, q: 'pasta', sort })
 
-    expect(search.mock.calls[1]?.[0]).toStrictEqual({ userId: PRINCIPAL.userId, maxDietRank: undefined, sort, text: 'pasta' })
+    expect(search.mock.calls[1]?.[0]).toStrictEqual({ userId: PRINCIPAL.userId, maxDietRank: undefined, season: undefined, sort, text: 'pasta' })
   })
 
   it('should read back the position of the cursor as the repository compares it', async () => {
@@ -121,6 +122,7 @@ describe(RecipeSearchService, () => {
     { case: 'a maximal difficulty', query: { maxDifficulty: 3 } },
     { case: 'a minimal rating', query: { minRating: 4 } },
     { case: 'required ingredients', query: { requiredIngredientIds: [ONION] } },
+    { case: 'months', query: { seasonMonths: [12] } },
   ])('should refuse the cursor of $case', async ({ query }) => {
     expect.assertions(1)
 
@@ -140,7 +142,22 @@ describe(RecipeSearchService, () => {
 
     await service.search(PRINCIPAL, { dishTypeCodes: ['MAIN'], limit: 1, maxDifficulty: 3, maxTotalDuration, minRating: 4, requiredIngredientIds: [ONION], sort: 'RELEVANCE' })
 
-    expect(count.mock.calls).toStrictEqual([[{ userId: PRINCIPAL.userId, dishTypeCodes: ['MAIN'], maxDietRank: undefined, maxDifficulty: 3, maxTotalDuration, minRating: 4, requiredIngredientIds: [ONION], text: undefined }]])
+    expect(count.mock.calls).toStrictEqual([[{ userId: PRINCIPAL.userId, dishTypeCodes: ['MAIN'], maxDietRank: undefined, maxDifficulty: 3, maxTotalDuration, minRating: 4, requiredIngredientIds: [ONION], season: undefined, text: undefined }]])
+  })
+
+  it.for<{ case: string; query: Partial<RecipeSearchQuery>; season: SeasonCriteria | undefined; }>([
+    { case: 'the months in France, without the recipes that have no season, by default', query: { seasonMonths: [12] }, season: { months: [12], shouldKeepUnseasonal: false, zoneCode: 'FR' } },
+    { case: 'the recipes that have no season too', query: { seasonMatch: 'NOT_OUT_OF_SEASON', seasonMonths: [6, 7] }, season: { months: [6, 7], shouldKeepUnseasonal: true, zoneCode: 'FR' } },
+    { case: 'the months of another zone', query: { climateZoneCode: 'RE', seasonMonths: [1] }, season: { months: [1], shouldKeepUnseasonal: false, zoneCode: 'RE' } },
+    { case: 'no season without months', query: { climateZoneCode: 'FR', seasonMatch: 'IN_SEASON' }, season: undefined },
+  ])('should search $case', async ({ query, season }) => {
+    expect.assertions(1)
+
+    const { count, service } = await createService()
+
+    await service.search(PRINCIPAL, { limit: 1, sort: 'RELEVANCE', ...query })
+
+    expect(count.mock.calls).toStrictEqual([[{ userId: PRINCIPAL.userId, maxDietRank: undefined, season, text: undefined }]])
   })
 
   it.for([
@@ -154,7 +171,7 @@ describe(RecipeSearchService, () => {
 
     await service.search(PRINCIPAL, { diet, excludedAllergens: ['GLUTEN'], excludedIngredientIds: [ONION], limit: 1, q: 'pasta', sort: 'RELEVANCE' })
 
-    expect(count.mock.calls).toStrictEqual([[{ userId: PRINCIPAL.userId, excludedAllergens: ['GLUTEN'], excludedIngredientIds: [ONION], maxDietRank, text: 'pasta' }]])
+    expect(count.mock.calls).toStrictEqual([[{ userId: PRINCIPAL.userId, excludedAllergens: ['GLUTEN'], excludedIngredientIds: [ONION], maxDietRank, season: undefined, text: 'pasta' }]])
   })
 
   it('should resume the search with the same preferences', async () => {

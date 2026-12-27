@@ -8,6 +8,7 @@ import { durationSchema } from '../common/zod/duration-schema.ts'
 
 import { maxDietRankOf } from './food-preference-schema.ts'
 import { RecipeSearchRepository } from './recipe-search.repository.ts'
+import { DEFAULT_CLIMATE_ZONE_CODE } from './recipe-search-schema.ts'
 import { toRecipeSummary } from './recipe-summary-selection.ts'
 
 import type { AsyncReturnType } from 'type-fest'
@@ -28,6 +29,13 @@ const searchKeyOf = (criteria: Criteria) => {
   return JSON.stringify(Object.fromEntries(entries.toSorted(([left], [right]) => {
     return left.localeCompare(right)
   })))
+}
+
+// `climateZoneCode` and `seasonMatch` only qualify `seasonMonths`.
+const seasonOf = ({ climateZoneCode, seasonMatch, seasonMonths }: Criteria) => {
+  return seasonMonths === undefined
+    ? undefined
+    : { months: seasonMonths, shouldKeepUnseasonal: seasonMatch === 'NOT_OUT_OF_SEASON', zoneCode: climateZoneCode ?? DEFAULT_CLIMATE_ZONE_CODE }
 }
 
 // A cursor written for other criteria or another sort is refused.
@@ -65,11 +73,12 @@ class RecipeSearchService {
 
   public async search(principal: SessionPrincipal, { cursor, limit, sort, ...criteria }: RecipeSearchQuery): Promise<RecipeSearchPage> {
     const position = this.pageCursors.read(cursor, positionSchemaOf(criteria, sort))
-    const { diet, q, ...filters } = criteria
+    const { climateZoneCode, diet, q, seasonMatch, seasonMonths, ...filters } = criteria
     const searched = {
       ...filters,
       userId: principal.userId,
       maxDietRank: maxDietRankOf(diet),
+      season: seasonOf({ climateZoneCode, seasonMatch, seasonMonths }),
       text: q,
     }
     const [rows, total] = await Promise.all([

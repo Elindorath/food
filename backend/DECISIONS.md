@@ -3570,6 +3570,7 @@ calcule n'est pas enregistré.
 | Rapide                               | Calculé : durée totale, servie par `ix_recipe_total_duration`                | Existe    |
 | Difficulté                           | Saisie, de 1 à 5                                                             | Existe    |
 | Modes de cuisson                     | Plusieurs, référentiel `cooking_method` (`recipe_cooking_method`)            | Existe    |
+| De saison                            | Calculé : les mois communs à ses ingrédients saisonniers (section « Saisons ») | Existe    |
 | Cuisine, étiquettes subjectives      | « À différer »                                                               | —         |
 
 | Type de plat   | `code`      | `rank` |
@@ -3643,7 +3644,7 @@ export const dishTypeTable = pgReferenceTable(
 | Sujet                                   | Déclencheur                                                                 |
 | --------------------------------------- | --------------------------------------------------------------------------- |
 | Cuisine (française, italienne…)         | Un filtre ou une tuile par cuisine : une valeur par recette, référentiel.   |
-| Étiquettes subjectives (Réconfortant, Économique, De saison) | Un besoin de recherche ; Économique et De saison demandent des prix et une saisonnalité des ingrédients pour être calculés. |
+| Étiquettes subjectives (Réconfortant, Économique) | Un besoin de recherche ; Économique demande des prix pour être calculé. |
 | Ordre des types propre à l'utilisateur  | Un utilisateur qui réordonne les types : table par utilisateur en clés fractionnaires (section « Résolution des conflits », « Ordre manuel ») ; `rank` reste l'ordre par défaut. |
 
 ### Alternatives écartées
@@ -4418,6 +4419,82 @@ de chaque recette relus en SQL.
 | Nutrition par portion         | Des quantités converties en grammes pour chaque ligne de recette.        |
 | Élargir le filtre le plus restrictif | La suggestion « Passer à 45 min » de l'état sans résultat.        |
 | Apéritif, Accompagnement, Boisson | Ces types dans le référentiel `dish_type`.                           |
+
+## Saisons
+
+Décidé le 2026-12-28.
+
+### Contexte
+
+La recherche doit garder les recettes de saison. Rien ne dit quand un ingrédient est produit, et la réponse dépend du
+climat : la France métropolitaine d'abord, d'autres zones ensuite.
+
+### Décision
+
+La saison d'une recette se calcule à partir de ses ingrédients : rien n'est saisi sur la recette. Une recette convient
+à un mois quand tous ses ingrédients saisonniers sont de saison ce mois-là.
+
+- `climate_zone` : référentiel des zones. Une seule ligne, `FR`.
+- `ingredient_season` : les mois de saison d'un ingrédient dans une zone, un bit par mois dans `season_months`, de 1
+  pour janvier à 2048 pour décembre.
+- **Pas de ligne, pas de saison** : un ingrédient sans ligne dans la zone convient toute l'année. C'est le cas des
+  produits importés, de ce qui se conserve des mois (carotte, oignon, ail) et des herbes ajoutées en petite quantité.
+  Ni zéro mois ni douze ne s'enregistrent.
+
+`GET /recipes` prend trois paramètres facultatifs :
+
+| Paramètre         | Règle                                                                                       |
+| ----------------- | ------------------------------------------------------------------------------------------- |
+| `seasonMonths`    | 1 à 12 mois, le paramètre répété ; triés et dédoublonnés. Garde les recettes qui conviennent à l'un d'eux. |
+| `seasonMatch`     | `IN_SEASON` (par défaut) écarte les recettes sans ingrédient saisonnier ; `NOT_OUT_OF_SEASON` les garde. |
+| `climateZoneCode` | Zone des saisons, `FR` par défaut. Dans une zone inconnue, aucun ingrédient n'est saisonnier. |
+
+Sans `seasonMonths`, les deux autres sont sans effet. L'application envoie les mois : le serveur ne connaît ni la date
+de l'utilisateur, ni ce que « printemps » recouvre.
+
+### Mise en œuvre
+
+- Une sous-requête prend le `bit_and` des `season_months` des ingrédients de la recette : ses mois communs, `null`
+  sans ingrédient saisonnier. La recette est gardée quand `& mois demandés` n'est pas 0 ; `NOT_OUT_OF_SEASON` remplace
+  `null` par les douze mois.
+- `bitwiseAnd` (opérateur `&`) s'ajoute à `drizzle-pg-dialect`.
+- Les mois du seed sont indicatifs, établis pour le projet. Ceux des calendriers publics ne sont pas recopiés sans
+  vérifier leur licence.
+
+### Conséquences
+
+- Deux ingrédients de saison à des mois différents, sans mois commun, donnent une recette jamais de saison.
+- Ajouter une zone est un ajout de données, sans migration. Une zone incomplète ferait passer ses ingrédients sans
+  ligne pour neutres : elle n'est à proposer qu'une fois renseignée.
+- Un ingrédient créé par un utilisateur est neutre.
+
+### Comportement vérifié
+
+Appels sur l'API, base de développement (17 recettes).
+
+| Cas                                            | Résultat                                                     |
+| ---------------------------------------------- | ------------------------------------------------------------ |
+| `seasonMonths=12`                              | 4 recettes, dont la tarte aux poireaux et le velouté de potimarron |
+| `seasonMonths=12`, `NOT_OUT_OF_SEASON`         | 12 recettes : les 4 et les 8 sans ingrédient saisonnier      |
+| `seasonMonths=7` ; avec `NOT_OUT_OF_SEASON`    | 5 recettes ; 13                                              |
+| `seasonMonths=7`, `climateZoneCode=XX`         | Aucune recette                                               |
+| Page suivante avec un autre mois               | 422                                                          |
+| `seasonMonths=13`                              | 422 sur le paramètre                                         |
+
+### Alternatives écartées
+
+- **Une colonne `season_months` sur `ingredient`** : une seconde zone demanderait une migration.
+- **Une ligne par mois** : jusqu'à onze lignes par ingrédient et par zone, pour un ensemble toujours lu en entier.
+- **Une étiquette « De saison » saisie sur la recette** : elle se contredirait avec ses ingrédients.
+- **Des saisons (`WINTER`) dans l'API** : leurs mois dépendent de la zone et du sens donné au mot.
+- **Une route `GET /climate-zones`** : inutile avec une seule zone.
+
+### À différer
+
+| Sujet                               | Déclencheur                                                       |
+| ----------------------------------- | ----------------------------------------------------------------- |
+| Filtres et raccourcis dans l'application | L'étape suivante.                                            |
+| Choix de la zone dans les réglages  | Une seconde zone renseignée.                                      |
 
 ## Recherches récentes
 

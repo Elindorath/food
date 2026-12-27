@@ -12,6 +12,10 @@ COMMENT ON TABLE "aisle" IS 'kind:entity';
 COMMENT ON TABLE "allergen" IS 'kind:reference';
 --> statement-breakpoint
 
+-- "climate_zone"
+COMMENT ON TABLE "climate_zone" IS 'kind:reference';
+--> statement-breakpoint
+
 -- "cooking_method"
 COMMENT ON TABLE "cooking_method" IS 'kind:reference';
 --> statement-breakpoint
@@ -30,6 +34,10 @@ COMMENT ON TABLE "email_code" IS 'kind:ephemeral';
 
 -- "ingredient_allergen"
 COMMENT ON TABLE "ingredient_allergen" IS 'kind:component';
+--> statement-breakpoint
+
+-- "ingredient_season"
+COMMENT ON TABLE "ingredient_season" IS 'kind:component';
 --> statement-breakpoint
 
 -- "ingredient"

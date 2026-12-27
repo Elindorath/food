@@ -5,8 +5,10 @@ import { describe, expect } from 'vitest'
 import type { DrizzleService } from '../database/drizzle.service.ts'
 import { aisleKindTable } from '../database/schema/aisle-kind-table.ts'
 import { allergenTable } from '../database/schema/allergen-table.ts'
+import { climateZoneTable } from '../database/schema/climate-zone-table.ts'
 import { dishTypeTable } from '../database/schema/dish-type-table.ts'
 import { ingredientAllergenTable } from '../database/schema/ingredient-allergen-table.ts'
+import { ingredientSeasonTable } from '../database/schema/ingredient-season-table.ts'
 import { ingredientTable } from '../database/schema/ingredient-table.ts'
 import { recipeIngredientTable } from '../database/schema/recipe-ingredient-table.ts'
 import { recipeRatingTable } from '../database/schema/recipe-rating-table.ts'
@@ -14,6 +16,7 @@ import { recipeTable } from '../database/schema/recipe-table.ts'
 import { unitTable } from '../database/schema/unit-table.ts'
 import { userIngredientPreferenceTable } from '../database/schema/user-ingredient-preference-table.ts'
 import { userTable } from '../database/schema/user-table.ts'
+import { seasonMonthsOf } from '../database/season-months.ts'
 import { Transactions } from '../database/transactions.ts'
 import { it } from '../testing/database-test.ts'
 
@@ -43,6 +46,11 @@ const EGG_ALLERGEN = 'search-egg'
 
 const EGG_ALLERGEN_ID = '019b0f7e-0000-7000-8000-0000000d0001'
 
+// Two zones with opposite seasons, and one without any season.
+const NORTH = 'search-north'
+const SOUTH = 'search-south'
+const UNKNOWN_ZONE = 'search-unknown'
+
 const SEARCH_DESSERT = 'SEARCH_DESSERT'
 
 // Salt is a staple of the user.
@@ -60,6 +68,10 @@ type SortedCriteria = RecipeSearchCriteria & { sort: RecipeSort; }
 
 const byIngredients = (...ingredientIds: string[]): RecipeSearchCriteria => {
   return { userId: USER, ingredientIds, text: undefined }
+}
+
+const bySeason = (months: number[], zoneCode: string, shouldKeepUnseasonal = false): RecipeSearchCriteria => {
+  return { userId: USER, season: { months, shouldKeepUnseasonal, zoneCode } }
 }
 
 const byText = (text: string): RecipeSearchCriteria => {
@@ -98,6 +110,13 @@ const insertRecipes = async (drizzleService: DrizzleService) => {
 
   await database.insert(allergenTable).values(insertValues(allergenTable, [{ id: EGG_ALLERGEN_ID, code: EGG_ALLERGEN, label: 'Search egg' }]))
   await database.insert(ingredientAllergenTable).values(insertValues(ingredientAllergenTable, [{ allergenId: EGG_ALLERGEN_ID, ingredientId: EGG }]))
+  await database.insert(climateZoneTable).values(insertValues(climateZoneTable, [{ code: NORTH, label: 'Search north' }, { code: SOUTH, label: 'Search south' }]))
+  await database.insert(ingredientSeasonTable).values(insertValues(ingredientSeasonTable, [
+    { ingredientId: ONION, seasonMonths: seasonMonthsOf([11, 12, 1]), zoneCode: NORTH },
+    { ingredientId: EGG, seasonMonths: seasonMonthsOf([4, 5, 6]), zoneCode: NORTH },
+    { ingredientId: TOMATO, seasonMonths: seasonMonthsOf([6, 7, 8]), zoneCode: NORTH },
+    { ingredientId: TOMATO, seasonMonths: seasonMonthsOf([12, 1, 2]), zoneCode: SOUTH },
+  ]))
   await transactions.write(PRINCIPAL, async () => {
     const { current } = transactions
     const recipe = { createdByUserId: USER, difficulty: 2, dishTypeCode: 'PASTA' }
@@ -243,6 +262,7 @@ describe(RecipeSearchRepository, () => {
       { name: 'a text and ingredients', criteria: { ...byIngredients(EGG), text: 'e' } },
       { name: 'a text and exclusions', criteria: { ...byText('e'), excludedIngredientIds: [TOMATO], maxDietRank: 3 } },
       { name: 'filters only', criteria: { userId: USER, maxDifficulty: 4, requiredIngredientIds: [EGG] } },
+      { name: 'a season', criteria: bySeason([5, 12], NORTH, true) },
     ].flatMap((search) => {
       return (['DURATION', 'RATING', 'RELEVANCE'] as const).map((sort) => {
         return { ...search, sort }
@@ -254,6 +274,30 @@ describe(RecipeSearchRepository, () => {
       const all = await repository.search({ ...criteria, sort }, firstPage)
 
       await expect(readOneByOne(repository, { ...criteria, sort }, undefined)).resolves.toStrictEqual(idsOf(all))
+    })
+  })
+
+  // In the north, the carbonara and the crème brûlée follow the eggs, the blanquette the onions, the salad the eggs and the tomatoes.
+  describe('seasons', () => {
+    it.for([
+      { name: 'a month of a recipe with one seasonal ingredient', criteria: bySeason([12], NORTH), found: [BLANQUETTE.id] },
+      { name: 'the month two seasonal ingredients share', criteria: bySeason([6], NORTH), found: [CARBONARA.id, CARBONARA_SALAD.id, CREME_BRULEE.id] },
+      { name: 'a month of one of two seasonal ingredients only', criteria: bySeason([7], NORTH), found: [] },
+      { name: 'months the two ingredients each have, but do not share', criteria: bySeason([5, 7], NORTH), found: [CARBONARA.id, CREME_BRULEE.id] },
+      { name: 'one of several months', criteria: bySeason([1, 4], NORTH), found: [CARBONARA.id, CREME_BRULEE.id, BLANQUETTE.id] },
+      { name: 'another zone, whose seasons differ', criteria: bySeason([12], SOUTH), found: [CARBONARA_SALAD.id] },
+      { name: 'another zone, the recipes without a season there included', criteria: bySeason([12], SOUTH, true), found: [CARBONARA.id, CARBONARA_SALAD.id, CREME_BRULEE.id, BLANQUETTE.id] },
+      { name: 'another zone out of season, the recipes without a season there only', criteria: bySeason([7], SOUTH, true), found: [CARBONARA.id, CREME_BRULEE.id, BLANQUETTE.id] },
+      { name: 'a zone without seasons', criteria: bySeason([7], UNKNOWN_ZONE), found: [] },
+    ])('should find the recipes of $name', async ({ criteria, found }, { drizzleService }) => {
+      expect.assertions(2)
+
+      const repository = await insertRecipes(drizzleService)
+
+      const rows = await repository.search({ ...criteria, sort: 'DURATION' }, firstPage)
+
+      expect(idsOf(rows)).toStrictEqual(found)
+      await expect(repository.count(criteria)).resolves.toBe(found.length)
     })
   })
 

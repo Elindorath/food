@@ -2,6 +2,7 @@ import { relations } from 'drizzle-orm'
 
 import { aisleKindTable } from '../aisle-kind-table.ts'
 import { ingredientAllergenTable } from '../ingredient-allergen-table.ts'
+import { ingredientSeasonTable } from '../ingredient-season-table.ts'
 import { ingredientTable } from '../ingredient-table.ts'
 import { ingredientUnitTable } from '../ingredient-unit-table.ts'
 import { recipeIngredientTable } from '../recipe-ingredient-table.ts'
@@ -24,6 +25,7 @@ const ingredientRelations = relations(ingredientTable, ({ many, one }) => {
       references: [unitTable.code],
     }),
     recipeIngredients: many(recipeIngredientTable),
+    seasons: many(ingredientSeasonTable),
     units: many(ingredientUnitTable),
   }
 })

@@ -2,6 +2,7 @@ import * as z from 'zod'
 
 import { durationSchema } from '../common/zod/duration-schema.ts'
 import { paginationSchema } from '../common/zod/pagination-schema.ts'
+import { MONTHS_PER_YEAR } from '../database/season-months.ts'
 
 import { asList, foodPreferenceParameters, ingredientIdListSchema, MAX_INGREDIENT_IDS, sortedUnique } from './food-preference-schema.ts'
 import { recipeSummarySchema } from './recipe-summary-schema.ts'
@@ -12,13 +13,29 @@ const MIN_DIFFICULTY = 1
 const MAX_DIFFICULTY = 5
 const MIN_RATING = 1
 const MAX_RATING = 5
+// Metropolitan France.
+const DEFAULT_CLIMATE_ZONE_CODE = 'FR'
 
 // eslint-disable-next-line zod/prefer-tuple-over-array-length -- A range of lengths, not a fixed one.
 const dishTypeCodeListSchema = z.array(z.string().min(1)).min(1)
   .max(MAX_DISH_TYPE_CODES)
   .transform(sortedUnique)
 
+// eslint-disable-next-line zod/prefer-tuple-over-array-length -- A range of lengths, not a fixed one.
+const monthListSchema = z.array(z.coerce.number().int()
+  .min(1)
+  .max(MONTHS_PER_YEAR)).min(1)
+  .max(MONTHS_PER_YEAR)
+  .transform((months) => {
+    return [...new Set(months)].toSorted((left, right) => {
+      return left - right
+    })
+  })
+
 const recipeSearchQuerySchema = paginationSchema.extend({
+  climateZoneCode: z.string().min(1)
+    .optional()
+    .meta({ description: `Climate zone whose seasons \`seasonMonths\` refers to, \`${DEFAULT_CLIMATE_ZONE_CODE}\` by default. No ingredient is seasonal in an unknown zone.` }),
   diet: foodPreferenceParameters.diet,
   dishTypeCodes: z.preprocess(asList, dishTypeCodeListSchema)
     .optional()
@@ -50,6 +67,15 @@ const recipeSearchQuerySchema = paginationSchema.extend({
   requiredIngredientIds: z.preprocess(asList, ingredientIdListSchema)
     .optional()
     .meta({ description: `Ingredients the recipe has all of, ${MAX_INGREDIENT_IDS} at most. Repeat the parameter for each id.` }),
+  seasonMatch: z.enum(['IN_SEASON', 'NOT_OUT_OF_SEASON'])
+    .optional()
+    .meta({
+      id: 'SeasonMatch',
+      description: 'Recipes `seasonMonths` keeps among those without any seasonal ingredient. IN_SEASON, the default: none. NOT_OUT_OF_SEASON: all of them.',
+    }),
+  seasonMonths: z.preprocess(asList, monthListSchema)
+    .optional()
+    .meta({ description: `Keeps the recipes whose seasonal ingredients are all in season together in one of the months, from 1 to ${MONTHS_PER_YEAR}. Repeat the parameter for each month.` }),
   sort: z.enum(['DURATION', 'RATING', 'RELEVANCE']).default('RELEVANCE')
     .meta({
       id: 'RecipeSort',
@@ -74,5 +100,5 @@ const recipeSearchPageSchema = z.object({
 type RecipeSearchPage = z.output<typeof recipeSearchPageSchema>
 type RecipeSearchQuery = z.output<typeof recipeSearchQuerySchema>
 
-export { recipeSearchPageSchema, recipeSearchQuerySchema }
+export { DEFAULT_CLIMATE_ZONE_CODE, recipeSearchPageSchema, recipeSearchQuerySchema }
 export type { RecipeSearchPage, RecipeSearchQuery }

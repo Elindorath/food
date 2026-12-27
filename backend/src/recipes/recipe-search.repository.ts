@@ -18,13 +18,13 @@ import { DrizzleService } from '../database/drizzle.service.ts'
 import { recipeIngredientTable } from '../database/schema/recipe-ingredient-table.ts'
 import { recipeTable } from '../database/schema/recipe-table.ts'
 
-import { ingredientsOfRecipe, linesWith, stapleOfLine, suitsPreferences } from './recipe-ingredient-conditions.ts'
+import { ingredientsOfRecipe, linesWith, stapleOfLine, suitsPreferences, suitsSeason } from './recipe-ingredient-conditions.ts'
 import { averageRating, queryBuilder, recipeSummarySelection } from './recipe-summary-selection.ts'
 
 import type BigNumber from 'bignumber.js'
 import type { SQL } from 'drizzle-orm'
 
-import type { FoodPreferenceCriteria } from './recipe-ingredient-conditions.ts'
+import type { FoodPreferenceCriteria, SeasonCriteria } from './recipe-ingredient-conditions.ts'
 
 type Condition = SQL<boolean | null>
 
@@ -37,6 +37,7 @@ type RecipeSearchCriteria = FoodPreferenceCriteria & {
   maxTotalDuration?: Temporal.Duration | undefined;
   minRating?: number | undefined;
   requiredIngredientIds?: string[] | undefined;
+  season?: SeasonCriteria | undefined;
   text?: string | undefined;
 }
 
@@ -88,13 +89,14 @@ const recipeConditionOf = ({ dishTypeCodes, maxDifficulty, maxTotalDuration, min
 }
 
 // Conditions on the ingredients of the recipe.
-const ingredientConditionOf = ({ ingredientIds, requiredIngredientIds = [], ...preferences }: RecipeSearchCriteria) => {
+const ingredientConditionOf = ({ ingredientIds, requiredIngredientIds = [], season, ...preferences }: RecipeSearchCriteria) => {
   return and(
     ingredientIds === undefined ? undefined : exists(linesWith(ingredientIds)),
     ...requiredIngredientIds.map((ingredientId) => {
       return exists(linesWith([ingredientId]))
     }),
     suitsPreferences(preferences),
+    season === undefined ? undefined : suitsSeason(season),
   )
 }
 
