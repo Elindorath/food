@@ -17,7 +17,8 @@ export const getAuthConfig = (environment: string) => {
     PASSKEY_RP_ID: isDevelopment ? z.string().default('localhost') : z.string(),
     // The three below have a value of their own in development only.
     EMAIL_CODE_KEY: isDevelopment ? z.string().optional() : z.string(),
-    PASSKEY_ORIGINS: isDevelopment ? z.string().default('^https:\\/\\/localhost') : z.string(),
+    // eslint-disable-next-line unicorn/string-content -- Never leaves the computer of the developer.
+    PASSKEY_ORIGINS: isDevelopment ? z.string().default('http://localhost') : z.string(),
   })
 
   if (developmentSessionUserId !== undefined && !isDevelopment) {

@@ -46,6 +46,15 @@ describe(getAuthConfig, () => {
     expect(getAuthConfig('development').emailCodeKey).toHaveLength(KEY_LENGTH)
   })
 
+  it('should have passkeys of localhost in development', () => {
+    stubVariables()
+    vi.stubEnv('PASSKEY_ORIGINS', undefined)
+    vi.stubEnv('PASSKEY_RP_ID', undefined)
+
+    // eslint-disable-next-line unicorn/string-content -- Never leaves the computer of the developer.
+    expect(getAuthConfig('development')).toMatchObject({ passkeyRpId: 'localhost', passkeyOrigins: ['http://localhost'] })
+  })
+
   it('should refuse a key of another length', () => {
     stubVariables()
     vi.stubEnv('EMAIL_CODE_KEY', encode(new Uint8Array(1)))
