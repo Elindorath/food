@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 
+import { DEFAULT_SETTINGS } from '@/account/settings'
 import { fireEvent, render, screen } from '@/test-utilities'
 
 import { FiltersPanel } from './filters-panel'
@@ -11,7 +12,7 @@ const TOMATO = { id: '019b0f7e-0000-7000-8000-0000000000c3', name: 'Tomate' }
 const BUTTER = { id: '019b0f7e-0000-7000-8000-0000000000c2', name: 'Beurre' }
 
 const dishTypes = [{ code: 'MAIN', label: 'Plat' }, { code: 'DESSERT', label: 'Dessert' }]
-const initial = filtersOf({ avoidedIngredients: [BUTTER], diet: 'omnivore', restrictions: [] })
+const initial = filtersOf({ ...DEFAULT_SETTINGS, avoidedIngredients: [BUTTER] })
 
 const renderPanel = async (value: RecipeFilters = initial) => {
   const onChange = vi.fn<(filters: RecipeFilters) => void>()

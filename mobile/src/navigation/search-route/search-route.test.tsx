@@ -227,6 +227,31 @@ describe('SearchRoute', () => {
     expect(searchesOf(fetchStub).at(-1)).toStrictEqual({ q: 'carbonara', sort: 'RELEVANCE' })
   })
 
+  it('should search from the season preference of the account settings, until its filter is removed', async () => {
+    expect.assertions(4)
+
+    storeSettings({ ...DEFAULT_SETTINGS, seasonPreference: 'inSeason' })
+
+    const fetchStub = stubApi()
+
+    await renderSearch()
+    await search('carbonara')
+
+    await expect(screen.findByText('1 recette · selon vos préférences')).resolves.toBeOnTheScreen()
+    expect(searchesOf(fetchStub)).toStrictEqual([{
+      climateZoneCode: 'FR',
+      q: 'carbonara',
+      seasonMatch: 'IN_SEASON',
+      seasonMonths: String(Temporal.Now.plainDateISO().month),
+      sort: 'RELEVANCE',
+    }])
+
+    await fireEvent.press(screen.getByLabelText('Retirer De saison'))
+
+    await expect(screen.findByText('1 recette')).resolves.toBeOnTheScreen()
+    expect(searchesOf(fetchStub).at(-1)).toStrictEqual({ q: 'carbonara', sort: 'RELEVANCE' })
+  })
+
   it('should not avoid an ingredient chosen for the search', async () => {
     expect.hasAssertions()
 
@@ -271,7 +296,7 @@ describe('SearchRoute', () => {
     await fireEvent.press(screen.getByText(label))
 
     await expect(screen.findByText('Spaghetti carbonara')).resolves.toBeOnTheScreen()
-    expect(searchesOf(fetchStub)).toStrictEqual([{ seasonMatch, seasonMonths: String(Temporal.Now.plainDateISO().month), sort: 'RELEVANCE' }])
+    expect(searchesOf(fetchStub)).toStrictEqual([{ climateZoneCode: 'FR', seasonMatch, seasonMonths: String(Temporal.Now.plainDateISO().month), sort: 'RELEVANCE' }])
     expect(screen.getByLabelText(`Retirer ${label}`)).toBeOnTheScreen()
   })
 

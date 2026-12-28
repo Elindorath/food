@@ -6,15 +6,19 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { StyleSheet } from 'react-native-unistyles'
 
 import { formatAvoidedIngredient, MAX_AVOIDED_INGREDIENTS } from '@/account/search-preferences'
-import { dietOptions, restrictionOptions } from '@/account/settings'
+import { dietOptions, restrictionOptions, seasonPreferenceOptions } from '@/account/settings'
+import { seasonCaption } from '@/components/search/season-filter'
 
-import type { AvoidedIngredient, Settings } from '@/account/settings'
+import type { AvoidedIngredient, Option, Settings } from '@/account/settings'
 
-type FoodPreferences = Pick<Settings, 'avoidedIngredients' | 'defaultServings' | 'diet' | 'restrictions'>
+type FoodPreferences = Pick<Settings, 'avoidedIngredients' | 'climateZoneCode' | 'defaultServings' | 'diet' | 'restrictions' | 'seasonPreference'>
 
 type FoodPreferencesScreenProps = {
   readonly onChange: (patch: Partial<FoodPreferences>) => void;
   readonly value: FoodPreferences;
+
+  /** The climate zones to choose from; none until read. */
+  readonly climateZones?: Array<Option<string>>;
 
   /** Suggestions for the typed ingredient name, filtered by the parent. */
   readonly ingredientOptions?: AvoidedIngredient[];
@@ -25,6 +29,7 @@ type FoodPreferencesScreenProps = {
 
 const FoodPreferencesScreen = ({
   testID,
+  climateZones = [],
   ingredientOptions = [],
   onBack,
   onChange,
@@ -112,6 +117,60 @@ const FoodPreferencesScreen = ({
           }
         </View>
       </ContentSection>
+      <ContentSection title={t`Plats de saison`}>
+        <View style={styles.tags}>
+          {
+            seasonPreferenceOptions(i18n).map((preference) => {
+              return (
+                <Tag
+                  key={preference.value}
+                  onPress={
+                    () => {
+                      onChange({ seasonPreference: preference.value })
+                    }
+                  }
+                  selected={preference.value === value.seasonPreference}
+                >
+                  {preference.label}
+                </Tag>
+              )
+            })
+          }
+        </View>
+        <Text textColor="secondary" variant="bodySmall">
+          {seasonCaption(i18n, value.seasonPreference)}
+        </Text>
+      </ContentSection>
+      {
+        climateZones.length > 0 && (
+          <ContentSection title={t`Zone climatique`}>
+            <View style={styles.tags}>
+              {
+                climateZones.map((zone) => {
+                  return (
+                    <Tag
+                      key={zone.value}
+                      onPress={
+                        () => {
+                          onChange({ climateZoneCode: zone.value })
+                        }
+                      }
+                      selected={zone.value === value.climateZoneCode}
+                    >
+                      {zone.label}
+                    </Tag>
+                  )
+                })
+              }
+            </View>
+            <Text textColor="secondary" variant="bodySmall">
+              <Trans>
+                {'Elle fixe les mois de saison des ingrédients.'}
+              </Trans>
+            </Text>
+          </ContentSection>
+        )
+      }
       <ContentSection title={t`Ingrédients à éviter`}>
         <TokenField
           disabled={isAvoidedFull}

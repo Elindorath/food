@@ -1,6 +1,8 @@
 import { i18n } from '@lingui/core'
 import { describe, expect, it } from 'vitest'
 
+import { DEFAULT_SETTINGS } from '@/account/settings'
+
 import { activeFiltersOf, filtersOf, isSameSearch, toFilterQuery } from './recipe-filters'
 
 import type { RecipeFilters } from './recipe-filters'
@@ -9,11 +11,12 @@ const BUTTER = { id: '019b0f7e-0000-7000-8000-0000000000c2', name: 'Beurre' }
 const MILK = { id: '019b0f7e-0000-7000-8000-0000000000c1', name: 'Lait' }
 const TOMATO = { id: '019b0f7e-0000-7000-8000-0000000000c3', name: 'Tomate' }
 
-const preferences = { avoidedIngredients: [BUTTER], diet: 'vegetarian' as const, restrictions: ['lactoseFree' as const] }
+const preferences = { avoidedIngredients: [BUTTER], climateZoneCode: 'FR', diet: 'vegetarian' as const, restrictions: ['lactoseFree' as const], seasonPreference: 'any' as const }
 const dishTypes = [{ code: 'MAIN', label: 'Plat' }, { code: 'DESSERT', label: 'Dessert' }]
 
 const every: RecipeFilters = {
   avoidedIngredients: [BUTTER, MILK],
+  climateZoneCode: 'FR',
   diet: 'vegetarian',
   dishTypeCodes: ['MAIN', 'DESSERT'],
   maxDifficulty: 3,
@@ -29,11 +32,20 @@ describe('recipe-filters', () => {
     it('should start from the diet, the restrictions and the ingredients to avoid, every other filter off', () => {
       expect(toFilterQuery(filtersOf(preferences))).toStrictEqual({ diet: 'VEGETARIAN', excludedAllergens: ['LACTOSE'], excludedIngredientIds: [BUTTER.id] })
     })
+
+    it('should start from the season preference, for the current month and in the climate zone', () => {
+      expect(toFilterQuery(filtersOf({ ...DEFAULT_SETTINGS, climateZoneCode: 'RE', seasonPreference: 'notOutOfSeason' }))).toStrictEqual({
+        climateZoneCode: 'RE',
+        seasonMatch: 'NOT_OUT_OF_SEASON',
+        seasonMonths: [Temporal.Now.plainDateISO().month],
+      })
+    })
   })
 
   describe(toFilterQuery, () => {
     it('should send every filter, lists sorted', () => {
       expect(toFilterQuery(every)).toStrictEqual({
+        climateZoneCode: 'FR',
         diet: 'VEGETARIAN',
         dishTypeCodes: ['DESSERT', 'MAIN'],
         excludedAllergens: ['GLUTEN', 'LACTOSE'],
@@ -55,7 +67,7 @@ describe('recipe-filters', () => {
     })
 
     it('should send nothing for an omnivore without filters, and not avoid a chosen ingredient', () => {
-      expect(toFilterQuery({ ...filtersOf({ avoidedIngredients: [BUTTER], diet: 'omnivore', restrictions: [] }) }, [BUTTER.id])).toStrictEqual({})
+      expect(toFilterQuery({ ...filtersOf({ avoidedIngredients: [BUTTER], climateZoneCode: 'FR', diet: 'omnivore', restrictions: [], seasonPreference: 'any' }) }, [BUTTER.id])).toStrictEqual({})
     })
   })
 
@@ -80,7 +92,7 @@ describe('recipe-filters', () => {
     })
 
     it('should not name the period of the current month', () => {
-      const filters: RecipeFilters = { ...filtersOf({ avoidedIngredients: [], diet: 'omnivore', restrictions: [] }), season: { match: 'notOutOfSeason', period: 'now' } }
+      const filters: RecipeFilters = { ...filtersOf({ avoidedIngredients: [], climateZoneCode: 'FR', diet: 'omnivore', restrictions: [], seasonPreference: 'any' }), season: { match: 'notOutOfSeason', period: 'now' } }
 
       expect(activeFiltersOf(filters, { i18n, preferences }).map(({ label }) => {
         return label

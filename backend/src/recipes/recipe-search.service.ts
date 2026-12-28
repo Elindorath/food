@@ -5,10 +5,10 @@ import type { SessionPrincipal } from '../auth/sessions.ts'
 import { PageCursors } from '../common/api/page-cursors.ts'
 import { decimalSchema } from '../common/zod/decimal-schema.ts'
 import { durationSchema } from '../common/zod/duration-schema.ts'
+import { DEFAULT_CLIMATE_ZONE_CODE } from '../database/default-climate-zone-code.ts'
 
 import { maxDietRankOf } from './food-preference-schema.ts'
 import { RecipeSearchRepository } from './recipe-search.repository.ts'
-import { DEFAULT_CLIMATE_ZONE_CODE } from './recipe-search-schema.ts'
 import { toRecipeSummary } from './recipe-summary-selection.ts'
 
 import type { AsyncReturnType } from 'type-fest'

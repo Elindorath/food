@@ -26,6 +26,8 @@ const readStoredSettings = (defaults: Settings): Settings => {
 const settingsSchema = (defaults: Settings) => {
   return z.object({
     avoidedIngredients: z.array(z.object({ id: z.string(), name: z.string() })).catch(defaults.avoidedIngredients),
+    climateZoneCode: z.string().min(1)
+      .catch(defaults.climateZoneCode),
     defaultServings: z.int().positive().catch(defaults.defaultServings),
     diet: z.enum(['omnivore', 'pescatarian', 'vegan', 'vegetarian']).catch(defaults.diet),
     language: z.custom<LanguagePreference>((value) => {
@@ -37,6 +39,8 @@ const settingsSchema = (defaults: Settings) => {
       hour: z.int().min(0).max(LAST_HOUR),
     }).catch(defaults.reminder),
     restrictions: z.array(z.enum(['glutenFree', 'lactoseFree'])).catch(defaults.restrictions),
+    searchPreferencesSync: z.object({ userId: z.string().optional(), changedAt: z.string().optional() }).catch(defaults.searchPreferencesSync),
+    seasonPreference: z.enum(['any', 'inSeason', 'notOutOfSeason']).catch(defaults.seasonPreference),
     theme: z.enum(['dark', 'light', 'system']).catch(defaults.theme),
     unitSystem: z.enum(['imperial', 'metric']).catch(defaults.unitSystem),
   }) satisfies z.ZodType<Settings>

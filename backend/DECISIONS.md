@@ -4254,7 +4254,7 @@ mais rien n'était envoyé, et les réglages se perdaient au redémarrage de l'a
 | Autorisation    | Demandée par « Activer les rappels » du Stock ou par l'interrupteur du Compte, seulement si iOS ne l'a jamais demandée. Refusée : légende « Rappels désactivés » sous la date, Banner et lien vers les réglages dans le Compte. |
 | Question du Stock | Posée une fois : la réponse, « Activer » ou « Plus tard », est gardée sur l'appareil. |
 | Toucher         | Ouvre Search sur les ingrédients du rappel (20 au plus), sans clavier ; l'action « Ouvrir le stock » ouvre le Stock. Vaut aussi quand le toucher lance l'application. |
-| Réglages        | Tous les réglages du Compte sont gardés sur l'appareil (MMKV) ; un champ absent ou devenu invalide reprend sa valeur par défaut. |
+| Réglages        | Tous les réglages du Compte sont gardés sur l'appareil (MMKV), et ceux de la section « Préférences de recherche du compte » aussi dans le compte ; un champ absent ou devenu invalide reprend sa valeur par défaut. |
 
 ### Mise en œuvre
 
@@ -4485,6 +4485,8 @@ de l'utilisateur, ni ce que « printemps » recouvre.
   contient toujours les résultats de « De saison ».
 - **Raccourcis** « De saison » et « Rien hors saison », pour le mois en cours, après « Végétarien » et « ≤ 30 min ».
 - La feuille « Choix de recette » du Planning partage ces filtres (section « Filtres de recherche »).
+- **Préférence** : « Plats de saison » du Compte (« Toutes saisons » par défaut) pré-remplit le filtre, pour le mois en
+  cours, et « Zone climatique » donne `climateZoneCode`. Section « Préférences de recherche du compte ».
 
 ### Conséquences
 
@@ -4492,6 +4494,7 @@ de l'utilisateur, ni ce que « printemps » recouvre.
 - Ajouter une zone est un ajout de données, sans migration. Une zone incomplète ferait passer ses ingrédients sans
   ligne pour neutres : elle n'est à proposer qu'une fois renseignée.
 - Un ingrédient créé par un utilisateur est neutre.
+- `GET /climate-zones` liste les zones non retirées : ajouter la ligne d'une zone la propose dans le Compte.
 
 ### Comportement vérifié
 
@@ -4512,14 +4515,54 @@ Appels sur l'API, base de développement (17 recettes).
 - **Une ligne par mois** : jusqu'à onze lignes par ingrédient et par zone, pour un ensemble toujours lu en entier.
 - **Une étiquette « De saison » saisie sur la recette** : elle se contredirait avec ses ingrédients.
 - **Des saisons (`WINTER`) dans l'API** : leurs mois dépendent de la zone et du sens donné au mot.
-- **Une route `GET /climate-zones`** : inutile avec une seule zone.
 
 ### À différer
 
 | Sujet                               | Déclencheur                                                       |
 | ----------------------------------- | ----------------------------------------------------------------- |
 | Mois du repas dans la feuille du Planning, au lieu du mois en cours | Des repas prévus plusieurs semaines à l'avance. |
-| Choix de la zone dans les réglages  | Une seconde zone renseignée.                                      |
+| Saison dans les « Idées de recettes » de l'Accueil | Des idées à choisir aussi selon la saison.         |
+
+## Préférences de recherche du compte
+
+Décidé le 2026-12-28.
+
+### Contexte
+
+La zone climatique et le goût pour les plats de saison valent pour l'utilisateur, pas pour un appareil. Les réglages du
+Compte restaient jusque-là sur l'appareil.
+
+### Décision
+
+`user_settings` garde `climate_zone_code` (`FR` par défaut), `season_match` (`null` : pas de filtre) et l'heure de leur
+dernier changement, `search_preferences_changed_at`.
+
+| Sujet                         | Règle                                                                                   |
+| ----------------------------- | --------------------------------------------------------------------------------------- |
+| `GET /me/search-preferences`  | Les préférences, ou les valeurs par défaut avec `changedAt` à `null` tant que rien n'a été choisi. |
+| `PUT /me/search-preferences`  | Les remplace. Un changement plus ancien que celui enregistré est ignoré ; la réponse donne l'état actuel. Zone inconnue ou retirée : 422. |
+| Recherche                     | L'application envoie toujours les paramètres de `GET /recipes` ; l'API ne lit pas les préférences. |
+| Copie sur l'appareil          | Sert hors ligne et sans compte. Un changement est envoyé aussitôt, ou au retour du réseau. |
+| Connexion                     | Les préférences du compte l'emportent. S'il n'en a pas, il reçoit celles choisies avant la première connexion. |
+| Autre compte sur l'appareil   | Ne reçoit jamais les préférences du compte précédent.                                   |
+
+### Conséquences
+
+- `shopping_horizon` devient facultatif : la ligne de `user_settings` naît sans période choisie.
+- Un changement fait sur un appareil arrive sur un autre à son prochain lancement.
+
+### Alternatives écartées
+
+- **Préférences appliquées par l'API à chaque recherche** : en retirer une le temps d'une recherche demanderait un
+  paramètre de plus.
+- **Tous les réglages dans le compte** : le régime, les restrictions et les ingrédients à éviter le demanderont aussi,
+  mais avec leurs propres tables (`user_allergen`, `user_ingredient_preference`).
+
+### À différer
+
+| Sujet                                               | Déclencheur                                         |
+| --------------------------------------------------- | --------------------------------------------------- |
+| Régime, restrictions et ingrédients à éviter partagés entre appareils | Une demande, ou un second appareil. |
 
 ## Recherches récentes
 

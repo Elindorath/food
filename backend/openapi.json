@@ -626,6 +626,59 @@
         ]
       }
     },
+    "/climate-zones": {
+      "get": {
+        "operationId": "listClimateZones",
+        "parameters": [
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Page size, 20 by default. A value above 100 is brought down to 100.",
+            "schema": {
+              "description": "Page size, 20 by default. A value above 100 is brought down to 100.",
+              "default": 20,
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClimateZonePage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "List the climate zones whose seasons are known, by code",
+        "tags": [
+          "climate-zones"
+        ]
+      }
+    },
     "/me/cooking-sessions/{id}": {
       "delete": {
         "operationId": "abandonCookingSession",
@@ -2025,7 +2078,9 @@
             "name": "seasonMatch",
             "required": false,
             "in": "query",
+            "description": "Whether `seasonMonths` keeps the recipes without any seasonal ingredient. IN_SEASON by default: it does not.",
             "schema": {
+              "description": "Whether `seasonMonths` keeps the recipes without any seasonal ingredient. IN_SEASON by default: it does not.",
               "$ref": "#/components/schemas/SeasonMatch"
             }
           },
@@ -2253,6 +2308,88 @@
         "summary": "Change a recipe of the caller, as of the version it read. A patch that changes nothing returns the recipe as it is",
         "tags": [
           "recipes"
+        ]
+      }
+    },
+    "/me/search-preferences": {
+      "get": {
+        "operationId": "getSearchPreferences",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchPreferences"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthenticationProblem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The climate zone and the season filter the recipe searches of the caller start from",
+        "tags": [
+          "users"
+        ]
+      },
+      "put": {
+        "operationId": "setSearchPreferences",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SearchPreferencesWrite"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The preferences as they are now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchPreferences"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthenticationProblem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Replace the search preferences of the caller. A change older than the stored one is ignored; returns the preferences as they are now",
+        "tags": [
+          "users"
         ]
       }
     },
@@ -4109,6 +4246,42 @@
           "code"
         ]
       },
+      "ClimateZonePage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClimateZone"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
+        ]
+      },
+      "ClimateZone": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "label"
+        ]
+      },
       "CreateCookingSession": {
         "type": "object",
         "properties": {
@@ -5359,12 +5532,12 @@
         "additionalProperties": false
       },
       "SeasonMatch": {
-        "description": "Recipes `seasonMonths` keeps among those without any seasonal ingredient. IN_SEASON, the default: none. NOT_OUT_OF_SEASON: all of them.",
         "type": "string",
         "enum": [
           "IN_SEASON",
           "NOT_OUT_OF_SEASON"
-        ]
+        ],
+        "description": "Recipes a season filter keeps among those without any seasonal ingredient. IN_SEASON: none. NOT_OUT_OF_SEASON: all of them."
       },
       "RecipeSort": {
         "default": "RELEVANCE",
@@ -5471,6 +5644,71 @@
           "title",
           "missingIngredientCount"
         ]
+      },
+      "SearchPreferences": {
+        "type": "object",
+        "properties": {
+          "changedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d\\.\\d{3}(?:Z))$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "climateZoneCode": {
+            "type": "string"
+          },
+          "seasonMatch": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SeasonMatch"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "changedAt",
+          "climateZoneCode",
+          "seasonMatch"
+        ]
+      },
+      "SearchPreferencesWrite": {
+        "type": "object",
+        "properties": {
+          "changedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d\\.\\d{3}(?:Z))$"
+          },
+          "climateZoneCode": {
+            "type": "string",
+            "minLength": 1
+          },
+          "seasonMatch": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SeasonMatch"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "changedAt",
+          "climateZoneCode",
+          "seasonMatch"
+        ],
+        "additionalProperties": false
       },
       "SearchSuggestions": {
         "type": "object",

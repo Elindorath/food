@@ -16,8 +16,10 @@ import type { RecipeIdeas } from './gen/types/RecipeIdeas'
  */
 export const useRecipeIdeas = (today: Temporal.PlainDate) => {
   const { settings } = useSettings()
+  // The API does not choose the ideas by season.
+  const preferences = { ...filtersOf(settings), season: undefined }
   const ideas = useQuery({
-    ...listRecipeIdeasQueryOptions({ query: { ...toFilterQuery(filtersOf(settings)), today: today.toString() } }),
+    ...listRecipeIdeasQueryOptions({ query: { ...toFilterQuery(preferences), today: today.toString() } }),
     select: selectIdeas,
   })
 
