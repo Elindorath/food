@@ -26,8 +26,28 @@ const CHANGES = 'shopping-changes'
 
 const shoppingChangesKey = [CHANGES] as const
 
+// The changes of an account that left the device: one already on its way is not sent again.
+const dropped = new WeakSet<ShoppingChange>()
+
 const changesWaiting = (queryClient: QueryClient) => {
   return queryClient.getMutationCache().findAll({ mutationKey: shoppingChangesKey, status: 'pending' })
+}
+
+/** Drops the changes that wait, and forgets those the API refused. */
+const clearShoppingQueue = (queryClient: QueryClient) => {
+  const cache = queryClient.getMutationCache()
+  const changes = cache.findAll({ mutationKey: shoppingChangesKey })
+
+  for (const mutation of changes) {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- The mutation key only names shopping changes
+    const { variables } = mutation.state as ShoppingChangeState
+
+    if (variables !== undefined) {
+      dropped.add(variables)
+    }
+
+    cache.remove(mutation)
+  }
 }
 
 /** Writes a sent change in the lists on the device, still dated of their last read, until they are read again. */
@@ -70,10 +90,16 @@ const readQueue = () => {
 const shoppingChangeOptions = (queryClient: QueryClient) => {
   return mutationOptions({
     gcTime: REFUSED_CHANGE_MS,
-    mutationFn: sendShoppingChange,
     mutationKey: shoppingChangesKey,
     networkMode: 'online',
     scope: { id: CHANGES },
+    mutationFn: async (change: ShoppingChange) => {
+      if (dropped.has(change)) {
+        throw new Error('The account of this change left the device')
+      }
+
+      return sendShoppingChange(change)
+    },
     onSettled: (_data, _error, change) => {
       // The settled change still counts as waiting.
       if (changesWaiting(queryClient).length === 1) {
@@ -85,7 +111,9 @@ const shoppingChangeOptions = (queryClient: QueryClient) => {
       }
     },
     onSuccess: async (_data, change) => {
-      await keepSentChange(queryClient, change)
+      if (!dropped.has(change)) {
+        await keepSentChange(queryClient, change)
+      }
     },
     retry: (_failureCount, error) => {
       return isRetryable(error)
@@ -119,5 +147,5 @@ const storeQueue = (queryClient: QueryClient) => {
   })))
 }
 
-export { queueShoppingChange, shoppingChangeOptions, shoppingChangesKey, startShoppingQueue }
+export { clearShoppingQueue, queueShoppingChange, shoppingChangeOptions, shoppingChangesKey, startShoppingQueue }
 export type { ShoppingChangeState }

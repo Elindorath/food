@@ -5,7 +5,12 @@ import { createApiApp, DEVELOPMENT_USER_ID } from '../testing/create-api-app.ts'
 
 import { MeController } from './me.controller.ts'
 
-const accountsService = { delete: vi.fn<(...parameters: unknown[]) => Promise<unknown>>() }
+const accountsService = {
+  delete: vi.fn<(...parameters: unknown[]) => Promise<unknown>>(),
+  get: vi.fn<(...parameters: unknown[]) => Promise<unknown>>(async () => {
+    return { id: DEVELOPMENT_USER_ID, name: 'Alice', email: 'alice@example.com' }
+  }),
+}
 
 const it = baseIt.extend('app', { scope: 'file' }, async ({}, { onCleanup }) => {
   const app = await createApiApp(MeController, [{ provide: AccountsService, useValue: accountsService }])
@@ -18,13 +23,13 @@ const it = baseIt.extend('app', { scope: 'file' }, async ({}, { onCleanup }) => 
 })
 
 describe(MeController, () => {
-  it('should answer the id of the user of the session', async ({ app }) => {
+  it('should answer the identity of the user of the session', async ({ app }) => {
     expect.assertions(2)
 
     const response = await app.inject({ method: 'GET', url: '/me' })
 
     expect(response.statusCode).toBe(200)
-    expect(response.json()).toStrictEqual({ id: DEVELOPMENT_USER_ID })
+    expect(response.json()).toStrictEqual({ id: DEVELOPMENT_USER_ID, name: 'Alice', email: 'alice@example.com' })
   })
 
   it('should delete the account of the caller', async ({ app }) => {

@@ -22,6 +22,7 @@ const TEST_SUPPORT_FILES = [
   'src/navigation/search-route/search-stub.ts',
   'src/navigation/shopping-list-route/shopping-list-stub.ts',
   'src/services/api/units-stub.ts',
+  'src/session/session-stub.ts',
 ]
 const TOOLING_FILES = ['*.config.ts', '*.config.mts']
 const COMMONJS_CONFIG_FILE_GLOB = '*.config.js'

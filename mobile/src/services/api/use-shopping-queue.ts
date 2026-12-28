@@ -14,6 +14,11 @@ export const useShoppingQueue = () => {
   const changes = useMutationState<ShoppingChangeState>({ filters: { mutationKey: shoppingChangesKey } })
 
   return {
+    /** Changes wait to be sent. */
+    hasWaiting: changes.some(({ status }) => {
+      return status === 'pending'
+    }),
+
     /** Changes keep failing although the device has a network. */
     isApiUnreachable: changes.some(({ failureCount, status }) => {
       return status === 'pending' && failureCount >= UNREACHABLE_FAILURES

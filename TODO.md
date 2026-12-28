@@ -11,7 +11,7 @@ Backend:
   - Effacer aussi les photos envoyées par un utilisateur et qu'aucune recette ne montre depuis un jour (DECISIONS.md, « Photos »)
   - Alerter sur les lignes de file expirées sans `processed_at`, que la purge garde (`countExpiredPendingRows()`), ou les déplacer dans une table `dead_letters`
 - Mettre en ligne la connexion (DECISIONS.md, « Authentification ») :
-  - Choisir le domaine (`PASSKEY_RP_ID`), y servir `/.well-known/apple-app-site-association` et `/.well-known/assetlinks.json`
+  - Choisir le domaine (`PASSKEY_RP_ID`, et `PASSKEY_DOMAIN` au build de l'application), y servir `/.well-known/apple-app-site-association` et `/.well-known/assetlinks.json`
   - Choisir le service d'envoi d'e-mails (`SMTP_URL`, `MAIL_FROM`)
   - Limiter le débit par adresse IP des routes sans jeton (`/sign-up`, `/account-recovery`, `/sessions`)
 - SQL que Drizzle ne sait pas exprimer, et qui doit atteindre la base autrement :

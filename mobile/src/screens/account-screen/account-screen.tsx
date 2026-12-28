@@ -1,5 +1,5 @@
-import { Avatar, Button, ContentSection, Dialog, ListItem, radius, ScreenLayout, spacing, Text } from '@food/design-system'
-import { msg, plural, select } from '@lingui/core/macro'
+import { Avatar, Banner, Button, ContentSection, Dialog, ListItem, radius, ScreenLayout, spacing, Text } from '@food/design-system'
+import { select } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { useState } from 'react'
 import { View } from 'react-native'
@@ -10,13 +10,10 @@ import { dietOptions, labelOf, languageOptions, themeOptions, unitSystemOptions 
 import { device } from '@/utils/device'
 import { formatDays, formatHour } from '@/utils/formatters'
 
-import type { I18n } from '@lingui/core'
-
 import type { Settings } from '@/account/settings'
 
 type AccountProfile = {
   email: string;
-  household: { memberCount: number; name: string; };
   initials: string;
   name: string;
 }
@@ -25,15 +22,22 @@ type AccountScreenProps = {
 
   readonly settings: Settings;
   readonly version: string;
+
+  /** Why the last action on the account failed. */
+  readonly error?: string;
+
+  /** Changes made offline wait to be sent: signing out loses them. */
+  readonly hasUnsentChanges?: boolean;
+  readonly isSignedIn?: boolean;
   readonly onBack?: () => void;
 
   /** Called once the deletion is confirmed. */
   readonly onDeleteAccount?: () => void;
+  readonly onDismissError?: () => void;
   readonly onEraseData?: () => void;
   readonly onExportData?: () => void;
   readonly onOpenFoodPreferences?: () => void;
   readonly onOpenHelp?: () => void;
-  readonly onOpenHousehold?: () => void;
   readonly onOpenLanguage?: () => void;
   readonly onOpenPrivacy?: () => void;
   readonly onOpenReminders?: () => void;
@@ -42,20 +46,23 @@ type AccountScreenProps = {
   readonly onSignIn?: () => void;
   readonly onSignOut?: () => void;
 
-  /** Signed out when undefined. */
+  /** Undefined until read, even once signed in. */
   readonly profile?: AccountProfile;
   readonly testID?: string;
 }
 
 const AccountScreen = ({
   testID,
+  error,
+  hasUnsentChanges = false,
+  isSignedIn = false,
   onBack,
   onDeleteAccount,
+  onDismissError,
   onEraseData,
   onExportData,
   onOpenFoodPreferences,
   onOpenHelp,
-  onOpenHousehold,
   onOpenLanguage,
   onOpenPrivacy,
   onOpenReminders,
@@ -70,6 +77,7 @@ const AccountScreen = ({
   const insets = useSafeAreaInsets()
   const { i18n, t } = useLingui()
   const [isConfirmingDeletion, setIsConfirmingDeletion] = useState(false)
+  const [isConfirmingSignOut, setIsConfirmingSignOut] = useState(false)
 
   const formatReminder = ({ daysBefore, enabled, hour }: Settings['reminder']) => {
     if (!enabled) {
@@ -94,51 +102,42 @@ const AccountScreen = ({
       testID={testID}
       topInset={insets.top}
     >
+      {error !== undefined && <Banner message={error} onClose={onDismissError} variant="error" />}
       {
-        profile === undefined
-          ? (
-              <View style={styles.signIn}>
-                <Text variant="bodyStrong">
-                  <Trans>
-                    {'Synchronisez et partagez'}
-                  </Trans>
-                </Text>
-                <Text textColor="secondary" variant="bodySmall">
-                  {
-                    t`Connectez-vous pour retrouver vos recettes sur tous vos appareils et partager le planning, les courses et le stock avec votre foyer. ${select(device, {
-                      ipad: 'Sans compte, tout reste sur cet iPad.',
-                      iphone: 'Sans compte, tout reste sur cet iPhone.',
-                      other: 'Sans compte, tout reste sur cet appareil.',
-                    })}`
-                  }
-                </Text>
-                <Button onPress={onSignIn} fullWidth>
-                  <Trans>
-                    {'Se connecter ou créer un compte'}
-                  </Trans>
-                </Button>
-              </View>
-            )
-          : (
-              <>
-                <View style={styles.profile}>
-                  <Avatar initials={profile.initials} size="large" />
-                  <View style={styles.identity}>
-                    <Text variant="bodyStrong">
-                      {profile.name}
-                    </Text>
-                    <Text textColor="secondary" variant="bodySmall">
-                      {profile.email}
-                    </Text>
-                  </View>
-                </View>
-                <ContentSection title={t`Foyer`}>
-                  <ListItem onPress={onOpenHousehold} trailingIcon="chevronRight" value={formatMemberCount(i18n, profile.household.memberCount)}>
-                    {profile.household.name}
-                  </ListItem>
-                </ContentSection>
-              </>
-            )
+        !isSignedIn && (
+          <View style={styles.signIn}>
+            <Text variant="bodyStrong">
+              <Trans>
+                {'Retrouvez votre cuisine partout'}
+              </Trans>
+            </Text>
+            <Text textColor="secondary" variant="bodySmall">
+              <Trans>
+                {'Connectez-vous pour retrouver vos recettes, votre planning, vos courses et votre stock sur tous vos appareils.'}
+              </Trans>
+            </Text>
+            <Button onPress={onSignIn} fullWidth>
+              <Trans>
+                {'Se connecter ou créer un compte'}
+              </Trans>
+            </Button>
+          </View>
+        )
+      }
+      {
+        profile !== undefined && (
+          <View style={styles.profile}>
+            <Avatar initials={profile.initials} size="large" />
+            <View style={styles.identity}>
+              <Text variant="bodyStrong">
+                {profile.name}
+              </Text>
+              <Text textColor="secondary" variant="bodySmall">
+                {profile.email}
+              </Text>
+            </View>
+          </View>
+        )
       }
       <ContentSection title={t`Préférences culinaires`}>
         <ListItem onPress={onOpenFoodPreferences} trailingIcon="chevronRight" value={labelOf(dietOptions(i18n), settings.diet)} showDivider>
@@ -168,8 +167,39 @@ const AccountScreen = ({
         </ListItem>
       </ContentSection>
       {
-        profile === undefined
+        isSignedIn
           ? (
+              <ContentSection title={t`Compte et données`}>
+                <ListItem onPress={onExportData} trailingIcon="chevronRight" showDivider>
+                  {t`Exporter mes données`}
+                </ListItem>
+                <ListItem
+                  onPress={
+                    () => {
+                      if (hasUnsentChanges) {
+                        setIsConfirmingSignOut(true)
+                      } else {
+                        onSignOut?.()
+                      }
+                    }
+                  }
+                  showDivider
+                >
+                  {t`Se déconnecter`}
+                </ListItem>
+                <ListItem
+                  onPress={
+                    () => {
+                      setIsConfirmingDeletion(true)
+                    }
+                  }
+                  destructive
+                >
+                  {t`Supprimer le compte`}
+                </ListItem>
+              </ContentSection>
+            )
+          : (
               <ContentSection title={t`Données`}>
                 <ListItem onPress={onExportData} trailingIcon="chevronRight" showDivider>
                   {t`Exporter mes données`}
@@ -182,26 +212,6 @@ const AccountScreen = ({
                       other: 'Effacer les données de cet appareil',
                     })}`
                   }
-                </ListItem>
-              </ContentSection>
-            )
-          : (
-              <ContentSection title={t`Compte et données`}>
-                <ListItem onPress={onExportData} trailingIcon="chevronRight" showDivider>
-                  {t`Exporter mes données`}
-                </ListItem>
-                <ListItem onPress={onSignOut} showDivider>
-                  {t`Se déconnecter`}
-                </ListItem>
-                <ListItem
-                  onPress={
-                    () => {
-                      setIsConfirmingDeletion(true)
-                    }
-                  }
-                  destructive
-                >
-                  {t`Supprimer le compte`}
                 </ListItem>
               </ContentSection>
             )
@@ -233,7 +243,7 @@ const AccountScreen = ({
             },
           ]
         }
-        message={t`Vos recettes, votre planning, vos courses et votre stock seront supprimés. Si vous êtes seul dans le foyer, il sera supprimé aussi. Cette action est définitive.`}
+        message={t`Votre planning, vos courses, votre stock et vos recettes enregistrées seront supprimés. Les recettes que vous avez créées et vos notes restent, sans votre nom. Cette action est définitive.`}
         onDismiss={
           () => {
             setIsConfirmingDeletion(false)
@@ -242,12 +252,33 @@ const AccountScreen = ({
         title={t`Supprimer votre compte ?`}
         visible={isConfirmingDeletion}
       />
+      <Dialog
+        actions={
+          [
+            { label: t`Annuler`, variant: 'secondary', onPress: () => {
+              setIsConfirmingSignOut(false)
+            } },
+            {
+              label: t`Se déconnecter`,
+              variant: 'destructive',
+              onPress: () => {
+                setIsConfirmingSignOut(false)
+                onSignOut?.()
+              },
+            },
+          ]
+        }
+        message={t`Des changements de votre liste de courses n’ont pas encore été envoyés. Ils seront perdus.`}
+        onDismiss={
+          () => {
+            setIsConfirmingSignOut(false)
+          }
+        }
+        title={t`Se déconnecter ?`}
+        visible={isConfirmingSignOut}
+      />
     </ScreenLayout>
   )
-}
-
-const formatMemberCount = (i18n: I18n, count: number) => {
-  return i18n._(msg`${plural(count, { one: '# membre', other: '# membres' })}`)
 }
 
 const IDENTITY_GAP = 2

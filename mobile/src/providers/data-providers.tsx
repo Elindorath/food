@@ -5,11 +5,12 @@ import { client } from '@/services/api/gen/.kubb/client'
 import { persistOptions, queryClient } from '@/services/api/query-client'
 import { startShoppingQueue } from '@/services/api/shopping-queue'
 import { watchNetwork } from '@/services/network/watch-network'
+import { sessionTransport } from '@/session/session-transport'
 import { API_BASE_URL } from '@/utils/constants'
 
 import type { ReactNode } from 'react'
 
-client.setConfig({ baseURL: API_BASE_URL })
+client.setConfig({ baseURL: API_BASE_URL, transport: sessionTransport })
 watchNetwork()
 startShoppingQueue(queryClient)
 // While the splash screen is still up: a change of theme takes a few frames to show.

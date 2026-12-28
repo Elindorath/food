@@ -67,6 +67,19 @@ class AccountsService {
     })
   }
 
+  // The identity of the user of the session. Only the development user can be without one, once deleted.
+  public async get({ userId }: SessionPrincipal) {
+    const identity = await this.transactions.read(async () => {
+      return this.accountsRepository.findIdentity(userId)
+    })
+
+    if (identity === undefined) {
+      throw new ProblemException('authentication-required')
+    }
+
+    return { id: userId, ...identity }
+  }
+
   // Adds a passkey to the account, closes its sessions and opens one.
   public async recover(passkey: VerifiedPasskey) {
     const { userId } = passkey

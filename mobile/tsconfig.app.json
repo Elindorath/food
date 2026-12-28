@@ -25,6 +25,7 @@
   "exclude": [
     "**/*.test.ts",
     "**/*.test.tsx",
+    "app.config.ts",
     "eslint.config.ts",
     "kubb.config.ts",
     "lingui.config.ts",

@@ -25,15 +25,13 @@ class MeController {
     await this.accountsService.delete(principal)
   }
 
-  // Read from the session, without a database query.
   @Get()
   @ApiOperation({ operationId: 'getCurrentUser', summary: 'Get the user of the session' })
   @ApiResponse({ standardSchema: currentUserSchema, status: HttpStatus.OK })
   @ApiResponse({ standardSchema: authenticationProblemSchema, status: HttpStatus.UNAUTHORIZED })
   @SerializeOptions({ schema: currentUserSchema })
-  // eslint-disable-next-line @typescript-eslint/class-methods-use-this -- Nest routes are instance methods; this one uses no dependency.
-  public get(@currentPrincipal() principal: SessionPrincipal) {
-    return { id: principal.userId }
+  public async get(@currentPrincipal() principal: SessionPrincipal) {
+    return this.accountsService.get(principal)
   }
 
 }
