@@ -13,6 +13,7 @@ export function toRecipeSummary(recipe: ApiRecipeSummary & Partial<Pick<RecipeSe
     id: recipe.id,
     cookingTime: isoDurationToMinutes(recipe.cookDuration),
     difficulty: recipe.difficulty,
+    dishTypeCode: recipe.dishTypeCode,
     imageUrl: toImageUrl(recipe.photoUrl),
     preparationTime: isoDurationToMinutes(recipe.prepDuration),
     rating: recipe.ratingAverage ?? undefined,

@@ -12,7 +12,7 @@ import { WeekNavigator } from '@/components/planning/week-navigator'
 
 import type { Except } from 'type-fest'
 
-import type { Meal, PlannedMeal, PlannedMealChange, Slot } from '@/components/planning/planning'
+import type { FilledSlots, Meal, PlannedMeal, PlannedMealChange, Slot } from '@/components/planning/planning'
 import type { PlanningToast } from '@/components/planning/planning-overlays'
 import type { FiltersSheetState } from '@/components/search/filters-sheet'
 import type { SearchPanelProps } from '@/components/search/search-panel'
@@ -27,6 +27,9 @@ export type PlanningScreenProps = {
 
   /** The shown week could not be loaded; the others stay reachable. */
   readonly hasError?: boolean;
+
+  /** The slots of onFillSlots are being filled. */
+  readonly isFilling?: boolean;
 
   readonly isLoading?: boolean;
 
@@ -43,6 +46,9 @@ export type PlanningScreenProps = {
   readonly onChangeWeek?: (weekStart: Temporal.PlainDate) => void;
   readonly onDismissError?: () => void;
 
+  /** Plans a main course in each slot, then calls `onFilled`: a Toast says so, and offers onRemoveFilled for a few seconds. */
+  readonly onFillSlots?: (slots: Slot[], onFilled: (filled: FilledSlots) => void) => void;
+
   readonly onOpenRecipe?: (recipeId: string) => void;
 
   /** Called once requestedSlot was handled, its sheet open or not. */
@@ -50,6 +56,8 @@ export type PlanningScreenProps = {
 
   /** The sheet that fills an empty slot opens: its search starts afresh. */
   readonly onOpenSlotSheet?: () => void;
+
+  readonly onRemoveFilled?: (mealIds: string[]) => void;
 
   /** Called at once; the Toast then offers onRestoreMeal for a few seconds. */
   readonly onRemoveMeal?: (id: string) => void;
@@ -78,6 +86,7 @@ export const PlanningScreen = ({
   changeError,
   filtersSheet,
   hasError = false,
+  isFilling = false,
   isLoading = false,
   meals = [],
   offlineSince,
@@ -85,9 +94,11 @@ export const PlanningScreen = ({
   onChangeMeal,
   onChangeWeek,
   onDismissError,
+  onFillSlots,
   onOpenRecipe,
   onOpenRequestedSlot,
   onOpenSlotSheet,
+  onRemoveFilled,
   onRemoveMeal,
   onRestoreMeal,
   onRetry,
@@ -137,10 +148,20 @@ export const PlanningScreen = ({
     <View style={styles.screen} testID={testID}>
       <ScreenLayout bottomInset={insets.bottom} header={{ title: t`Planning` }} topInset={insets.top}>
         <PlanningContent
+          isFilling={isFilling}
           isLoading={isLoading}
           meals={meals}
           offlineSince={offlineSince}
           onChangeWeek={onChangeWeek}
+          onFillSlots={
+            onFillSlots && ((slots) => {
+              unlessOffline(() => {
+                onFillSlots(slots, (filled) => {
+                  setToast({ filled, kind: 'filled' })
+                })
+              })
+            })
+          }
           onOpenMeal={mealSheet.open}
           onOpenSlot={slotSheet.open}
           today={today}
@@ -170,6 +191,7 @@ export const PlanningScreen = ({
           }
         }
         onOpenRecipe={onOpenRecipe}
+        onRemoveFilled={onRemoveFilled}
         onRemoveMeal={
           (meal) => {
             mealSheet.close()

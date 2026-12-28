@@ -7,9 +7,22 @@ import type { I18n, MessageDescriptor } from '@lingui/core'
 
 import type { RecipeSummary } from '@/components/recipe/recipe'
 
+/** What filling the slots without a main course did. */
+type FilledSlots = {
+
+  /** The meals it planned. */
+  mealIds: string[];
+
+  /** Slots left as they were, for want of another recipe. */
+  unfilledCount: number;
+}
+
 type Meal = 'dinner' | 'lunch'
 
 const DAYS_PER_WEEK = 7
+
+/** The dish type « Plat » of `GET /dish-types`. */
+const MAIN_DISH_TYPE_CODE = 'MAIN'
 
 const MEALS: Array<{ key: Meal; label: MessageDescriptor; }> = [
   { key: 'lunch', label: msg`Midi` },
@@ -115,6 +128,24 @@ const mealsAt = (meals: PlannedMeal[], date: Temporal.PlainDate, meal: Meal) => 
   })
 }
 
+/** The slots of the week from `today` on that have no main course, in their order; a slot with only a dessert is one. */
+const slotsWithoutMain = (meals: PlannedMeal[], weekStart: Temporal.PlainDate, today: Temporal.PlainDate): Slot[] => {
+  return weekDays(weekStart)
+    .filter((day) => {
+      return Temporal.PlainDate.compare(day, today) >= 0
+    })
+    .flatMap((date) => {
+      return MEALS.map(({ key }) => {
+        return { date, meal: key }
+      })
+    })
+    .filter(({ date, meal }) => {
+      return mealsAt(meals, date, meal).every(({ recipe }) => {
+        return recipe.dishTypeCode !== MAIN_DISH_TYPE_CODE
+      })
+    })
+}
+
 /** First day of the week holding the date, e.g. Monday in France, Sunday in the United States. */
 const startOfWeek = (date: Temporal.PlainDate) => {
   return date.subtract({ days: (date.dayOfWeek - firstDayOfWeek() + DAYS_PER_WEEK) % DAYS_PER_WEEK })
@@ -148,11 +179,13 @@ export {
   formatShortSlot,
   formatSlot,
   formatWeekRange,
+  MAIN_DISH_TYPE_CODE,
   mealLabel,
   MEALS,
   mealsAt,
+  slotsWithoutMain,
   startOfWeek,
   toSlotRecipe,
   weekDays,
 }
-export type { Meal, PlannedMeal, PlannedMealChange, Slot }
+export type { FilledSlots, Meal, PlannedMeal, PlannedMealChange, Slot }

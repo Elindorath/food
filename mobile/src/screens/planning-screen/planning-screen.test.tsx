@@ -4,7 +4,7 @@ import { fireEvent, instantAt, render, screen, within } from '@/test-utilities'
 
 import { PlanningScreen } from './planning-screen'
 
-import type { Meal, PlannedMeal, PlannedMealChange } from '@/components/planning/planning'
+import type { FilledSlots, Meal, PlannedMeal, PlannedMealChange, Slot } from '@/components/planning/planning'
 
 
 const today = Temporal.PlainDate.from('2026-11-11')
@@ -157,6 +157,29 @@ describe(PlanningScreen, () => {
 
     expect(screen.getByText('Indisponible hors ligne')).toBeOnTheScreen()
     expect(screen.queryByText('Retirer du planning')).toBeNull()
+  })
+
+  it('should offer to fill the slots from today on, unless offline or in a past week', async () => {
+    expect.assertions(5)
+
+    const onFillSlots = vi.fn<(slots: Slot[], onFilled: (filled: FilledSlots) => void) => void>()
+    const { rerender } = await render(<PlanningScreen onFillSlots={onFillSlots} today={today} />)
+
+    await fireEvent.press(screen.getByText('Remplir avec des plats'))
+
+    // Wednesday to Sunday, lunch and dinner.
+    expect(onFillSlots.mock.calls[0]?.[0]).toHaveLength(10)
+    expect(onFillSlots.mock.calls[0]?.[0][0]).toStrictEqual({ date: today, meal: 'lunch' })
+
+    await rerender(<PlanningScreen offlineSince={instantAt('2026-11-11T08:05')} onFillSlots={onFillSlots} today={today} />)
+    await fireEvent.press(screen.getByText('Remplir avec des plats'))
+
+    expect(screen.getByText('Indisponible hors ligne')).toBeOnTheScreen()
+    expect(onFillSlots).toHaveBeenCalledExactlyOnceWith(expect.any(Array), expect.any(Function))
+
+    await fireEvent.press(screen.getByLabelText('Semaine précédente'))
+
+    expect(screen.queryByText('Remplir avec des plats')).toBeNull()
   })
 
   it('should show a skeleton while loading', async () => {

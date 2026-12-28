@@ -24,6 +24,7 @@ describe(toRecipeSummary, () => {
       id: recipe.id,
       cookingTime: 60,
       difficulty: 2,
+      dishTypeCode: 'MAIN',
       imageUrl: `${API_BASE_URL}/photos/p1?size=small`,
       preparationTime: 20,
       rating: 4.5,

@@ -25,42 +25,6 @@ type NewMeal = {
 
 type WeekSnapshot = Array<[readonly unknown[], MealPlanEntry[] | undefined]>
 
-/** Plans, changes and removes meals; changes and removals show at once, and come back undone when the API refuses them. */
-export const usePlanningChanges = () => {
-  const queryClient = useQueryClient()
-  const creation = useMutation({
-    ...createMealPlanEntryMutationOptions(),
-    onSettled: async () => {
-      await refreshPlanned(queryClient)
-    },
-  })
-  const update = useMutation({ ...updateMealPlanEntryMutationOptions<WeekSnapshot>(), ...optimisticWeeks(queryClient, editEntry) })
-  const deletion = useMutation({ ...deleteMealPlanEntryMutationOptions<WeekSnapshot>(), ...optimisticWeeks(queryClient, removeEntry) })
-
-  return {
-    error: creation.error ?? update.error ?? deletion.error,
-    change: (id: string, change: PlannedMealChange, onChanged?: () => void) => {
-      update.mutate({ body: toPatch(change), path: { id } }, { onSuccess: onChanged })
-    },
-    dismissError: () => {
-      creation.reset()
-      update.reset()
-      deletion.reset()
-    },
-
-    /** A meal removed then planned again is a new meal: a removal stays final. */
-    plan: ({ recipeId, date, meal, servings }: NewMeal, onPlanned?: () => void) => {
-      creation.mutate(
-        { body: { id: generateId(), recipeId, date: date.toString(), servings, slot: toMealSlot(meal) } },
-        { onSuccess: onPlanned },
-      )
-    },
-    remove: (id: string) => {
-      deletion.mutate({ path: { id } })
-    },
-  }
-}
-
 const editEntry = (entries: MealPlanEntry[], { body, path }: { body: MealPlanEntryPatch; path: { id: string; }; }) => {
   return entries.map((entry) => {
     return entry.id === path.id
@@ -117,3 +81,41 @@ const toPatch = ({ date, meal, servings }: PlannedMealChange): MealPlanEntryPatc
     ...(date !== undefined && meal !== undefined && { date: date.toString(), slot: toMealSlot(meal) }),
   }
 }
+
+/** Plans, changes and removes meals; changes and removals show at once, and come back undone when the API refuses them. */
+const usePlanningChanges = () => {
+  const queryClient = useQueryClient()
+  const creation = useMutation({
+    ...createMealPlanEntryMutationOptions(),
+    onSettled: async () => {
+      await refreshPlanned(queryClient)
+    },
+  })
+  const update = useMutation({ ...updateMealPlanEntryMutationOptions<WeekSnapshot>(), ...optimisticWeeks(queryClient, editEntry) })
+  const deletion = useMutation({ ...deleteMealPlanEntryMutationOptions<WeekSnapshot>(), ...optimisticWeeks(queryClient, removeEntry) })
+
+  return {
+    error: creation.error ?? update.error ?? deletion.error,
+    change: (id: string, change: PlannedMealChange, onChanged?: () => void) => {
+      update.mutate({ body: toPatch(change), path: { id } }, { onSuccess: onChanged })
+    },
+    dismissError: () => {
+      creation.reset()
+      update.reset()
+      deletion.reset()
+    },
+
+    /** A meal removed then planned again is a new meal: a removal stays final. */
+    plan: ({ recipeId, date, meal, servings }: NewMeal, onPlanned?: () => void) => {
+      creation.mutate(
+        { body: { id: generateId(), recipeId, date: date.toString(), servings, slot: toMealSlot(meal) } },
+        { onSuccess: onPlanned },
+      )
+    },
+    remove: (id: string) => {
+      deletion.mutate({ path: { id } })
+    },
+  }
+}
+
+export { refreshPlanned, usePlanningChanges }
