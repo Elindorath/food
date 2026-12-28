@@ -509,7 +509,7 @@ msgstr "Cet appareil ne permet pas d’utiliser une passkey."
 msgid "Cette adresse a déjà un compte. Connectez-vous avec sa passkey, ou récupérez-le."
 msgstr "Cette adresse a déjà un compte. Connectez-vous avec sa passkey, ou récupérez-le."
 
-#: src/components/auth/auth-error.ts:55
+#: src/components/auth/auth-error.ts:58
 #: src/screens/email-screen/email-screen.tsx:112
 msgid "Cette adresse e-mail n’est pas valide."
 msgstr "Cette adresse e-mail n’est pas valide."
@@ -596,7 +596,7 @@ msgstr "Connectez-vous pour retrouver vos recettes, votre planning, vos courses 
 msgid "Connexion"
 msgstr "Connexion"
 
-#: src/components/auth/auth-error.ts:59
+#: src/components/auth/auth-error.ts:62
 msgid "Connexion impossible pour le moment. Réessayez dans un instant."
 msgstr "Connexion impossible pour le moment. Réessayez dans un instant."
 
@@ -1863,7 +1863,11 @@ msgstr "Trier par"
 msgid "Trier par {value}"
 msgstr "Trier par {value}"
 
-#: src/components/auth/auth-error.ts:51
+#: src/components/auth/auth-error.ts:54
+msgid "Trop d’essais depuis votre réseau. Réessayez dans une minute."
+msgstr "Trop d’essais depuis votre réseau. Réessayez dans une minute."
+
+#: src/components/auth/auth-error.ts:53
 msgid "Trop de codes demandés pour cette adresse. Réessayez dans une heure."
 msgstr "Trop de codes demandés pour cette adresse. Réessayez dans une heure."
 

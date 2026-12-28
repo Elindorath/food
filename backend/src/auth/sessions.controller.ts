@@ -1,5 +1,6 @@
-import { Body, Controller, Delete, HttpCode, HttpStatus, Post, Res, SerializeOptions } from '@nestjs/common'
+import { Body, Controller, Delete, HttpCode, HttpStatus, Post, Res, SerializeOptions, UseGuards } from '@nestjs/common'
 import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger'
+import { ThrottlerGuard } from '@nestjs/throttler'
 
 import { authenticationProblemSchema, createProblemSchema, ProblemException, validationProblemSchema } from '../problems/problem.ts'
 
@@ -18,6 +19,7 @@ import type { SessionPrincipal } from './sessions.ts'
 const createSessionProblemSchema = createProblemSchema('CreateSessionProblem', ['passkey-rejected'])
 
 @Controller('sessions')
+@UseGuards(ThrottlerGuard)
 @ApiTags('auth')
 class SessionsController {
 

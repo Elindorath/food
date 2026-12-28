@@ -29,7 +29,8 @@ variable déjà définie dans le shell l'emporte sur le fichier.
 cp .env.example .env
 ```
 
-Hors du poste de développement, les variables viennent de la plateforme ; aucun `.env` n'est lu.
+Hors du poste de développement, les variables viennent de la plateforme ; aucun `.env` n'est lu. L'environnement
+de test est décrit dans `deploy/staging/README.md`.
 
 ## Développement
 

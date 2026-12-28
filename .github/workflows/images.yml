@@ -1,0 +1,47 @@
+name: Images
+run-name: Images
+# Builds the images of the test environment (deploy/staging) and publishes them on Docker Hub, which a server without
+# an IPv4 address reaches, unlike ghcr.io. Does nothing until the repository has the variable DOCKERHUB_USERNAME.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: images
+  cancel-in-progress: true
+jobs:
+  publish:
+    name: publish
+    if: vars.DOCKERHUB_USERNAME != ''
+    runs-on: ubuntu-26.04
+    env:
+      IMAGES: ${{ vars.DOCKERHUB_USERNAME }}/food
+    steps:
+      - name: Checkout repository
+        id: checkout
+        uses: actions/checkout@v7
+
+      - name: Log in to Docker Hub
+        id: login
+        env:
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+          DOCKERHUB_USERNAME: ${{ vars.DOCKERHUB_USERNAME }}
+        run: |
+          printf '%s' "$DOCKERHUB_TOKEN" | docker login --username "$DOCKERHUB_USERNAME" --password-stdin
+
+      - name: Build images
+        id: build
+        run: |
+          docker build --file backend/Dockerfile --target migrator --tag "$IMAGES-migrate:latest" .
+          docker build --file backend/Dockerfile --target production --tag "$IMAGES-api:latest" .
+          docker build --file mobile/Dockerfile --build-arg API_URL=/api --tag "$IMAGES-web:latest" .
+
+      # Once all are built, the migrations first: a server may pull in between.
+      - name: Push images
+        id: push
+        run: |
+          docker push "$IMAGES-migrate:latest"
+          docker push "$IMAGES-api:latest"
+          docker push "$IMAGES-web:latest"

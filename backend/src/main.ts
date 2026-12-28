@@ -9,6 +9,7 @@ import { Logger, PinoLogger } from 'nestjs-pino'
 
 import { AppModule } from './app.module.ts'
 import { useHttpConventions } from './common/http/http-conventions.ts'
+import { getApiConfig } from './config/api-config.ts'
 import { getLogConfig } from './config/log-config.ts'
 import { getLoggerParameters } from './logger/logger-parameters.ts'
 import { createOpenApiDocument } from './openapi/document.ts'
@@ -36,6 +37,7 @@ async function bootstrap() {
       genReqId: (request: Http2ServerRequest | IncomingMessage) => {
         return request.headers['x-request-id']?.toString() ?? randomUUID()
       },
+      trustProxy: getApiConfig().trustedProxies ?? false,
     }),
     // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment -- NestJS types its options as a class and expects a literal.
     { logger },

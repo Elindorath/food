@@ -1,0 +1,47 @@
+{
+	# TLS ends at Cloudflare: the tunnel, the only way in, brings plain HTTP.
+	auto_https off
+	servers {
+		trusted_proxies static private_ranges
+		client_ip_headers Cf-Connecting-Ip
+	}
+}
+
+:80 {
+	encode zstd gzip
+	# A test environment stays out of search engines.
+	header X-Robots-Tag noindex
+
+	# On the domain of the app: no CORS, and passkeys of the same origin.
+	handle_path /api/* {
+		reverse_proxy api:10000 {
+			header_up X-Forwarded-For {client_ip}
+		}
+	}
+
+	handle /.well-known/* {
+		# Names the iOS app allowed to use the passkeys of the domain, once its Apple team is known.
+		@apple {
+			path /.well-known/apple-app-site-association
+			expression `{env.APPLE_TEAM_ID} != ""`
+		}
+		handle @apple {
+			header Content-Type application/json
+			respond `{"webcredentials":{"apps":["{env.APPLE_TEAM_ID}.com.food.recipes"]}}`
+		}
+		handle {
+			respond 404
+		}
+	}
+
+	handle {
+		root /srv
+		# The name of these files changes with their content.
+		@hashed path /_expo/static/* /assets/*
+		@named not path /_expo/static/* /assets/*
+		header @hashed Cache-Control "public, max-age=31536000, immutable"
+		header @named Cache-Control no-cache
+		try_files {path} /index.html
+		file_server
+	}
+}

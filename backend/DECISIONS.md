@@ -2605,7 +2605,7 @@ Google Play exige en plus une page web de demande de suppression, déclarée dan
 | `auth/email-codes.service.ts`          | Codes par e-mail, essais et envois comptés.                             |
 | `auth/passkey-ceremonies.service.ts`   | Options, défis et vérification par SimpleWebAuthn.                      |
 | `auth/accounts.repository.ts`          | Création et suppression d'un compte.                                    |
-| `mail/mailer.ts`                       | Envoi par SMTP (`nodemailer`), TLS obligatoire.                         |
+| `mail/mailer.ts`                       | Envoi par SMTP (`nodemailer`), TLS obligatoire, ou par l'API HTTPS de Cloudflare. |
 
 | Table               | Catégorie | Contenu                                                  | Expiration              |
 | ------------------- | --------- | -------------------------------------------------------- | ----------------------- |
@@ -2621,7 +2621,19 @@ de ces tables.
 | --------------------------------- | ------------------ | ----------------------------------- |
 | `EMAIL_CODE_KEY`                  | Requise            | Une clé à chaque démarrage          |
 | `PASSKEY_RP_ID`, `PASSKEY_ORIGINS` | Requises          | `localhost`, `http://localhost`     |
-| `SMTP_URL`, `MAIL_FROM`           | Requises           | Les e-mails sont écrits dans les logs |
+| `MAIL_FROM`, et `SMTP_URL` ou `CLOUDFLARE_EMAIL_*` | Requises | Les e-mails sont écrits dans les logs |
+| `API_TRUSTED_PROXIES`             | Vide sans proxy    | Aucun proxy                         |
+
+### Limite de débit
+
+Chaque route de `/sign-up`, `/account-recovery` et `/sessions` accepte 30 requêtes par minute et par adresse IP
+(par réseau /64 en IPv6), avec `@nestjs/throttler`. Au-delà : 429, avec `Retry-After`, pendant une minute.
+
+- Derrière un proxy, toutes les requêtes viendraient de son adresse. `API_TRUSTED_PROXIES` nomme ceux dont
+  `X-Forwarded-For` donne celle du client ; un client qui atteint l'API directement ne peut pas l'usurper.
+- Les compteurs sont en mémoire : ils repartent de zéro au redémarrage, et chaque instance a les siens. Plusieurs
+  instances demanderaient un stockage partagé.
+- Cette 429 n'a pas de `code`, contrairement à `too-many-email-codes` : l'application affiche un autre message.
 
 ### Comportement vérifié
 
@@ -2672,8 +2684,7 @@ l'envoi d'e-mails par un vrai serveur SMTP, et le certificat à déclarer quand 
 
 | Sujet                                   | Avant                                                                           |
 | --------------------------------------- | ------------------------------------------------------------------------------- |
-| Limite de débit par adresse IP des routes publiques | L'ouverture de l'API sur Internet : seuls les envois par adresse e-mail sont limités. |
-| Fournisseur d'e-mails et domaine        | La première mise en ligne.                                                      |
+| Fournisseur d'e-mails et domaine de production | La mise en production.                                                      |
 | Langue des e-mails                      | L'ouverture à des anglophones : ils sont en français seulement.                 |
 | Origines Android sous Play App Signing  | La première publication sur Google Play.                                        |
 

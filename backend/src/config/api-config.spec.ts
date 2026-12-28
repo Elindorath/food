@@ -32,4 +32,10 @@ describe(getApiConfig, () => {
       return getApiConfig()
     }).toThrow('API_CURSOR_KEYS')
   })
+
+  it('should trust no proxy by default', () => {
+    vi.stubEnv('API_TRUSTED_PROXIES', undefined)
+
+    expect(getApiConfig().trustedProxies).toBeUndefined()
+  })
 })

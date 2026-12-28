@@ -1,5 +1,6 @@
-import { Body, Controller, HttpCode, HttpStatus, Post, SerializeOptions } from '@nestjs/common'
+import { Body, Controller, HttpCode, HttpStatus, Post, SerializeOptions, UseGuards } from '@nestjs/common'
 import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger'
+import { ThrottlerGuard } from '@nestjs/throttler'
 
 import { createProblemSchema, validationProblemSchema } from '../problems/problem.ts'
 
@@ -14,6 +15,7 @@ const createRecoveryOptionsProblemSchema = createProblemSchema('CreateRecoveryOp
 const accountRecoveryProblemSchema = createProblemSchema('AccountRecoveryProblem', ['passkey-rejected'])
 
 @Controller('account-recovery')
+@UseGuards(ThrottlerGuard)
 @ApiTags('auth')
 @publicRoute()
 class AccountRecoveryController {
