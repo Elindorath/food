@@ -41,7 +41,7 @@ export const useRecipeFilters = ({ chosenIngredientIds = [], query = '' }: { cho
   const [changed, setChanged] = useState<RecipeFilters>()
   const [isApplied, setIsApplied] = useState(false)
   const initial = filtersOf(settings)
-  const filters = changed ?? initial
+  const filters = changed === undefined ? initial : { ...changed, climateZoneCode: settings.climateZoneCode }
   const active = activeFiltersOf(filters, { chosenIngredientIds, dishTypes: dishTypes.data, i18n, preferences: settings })
   const sheet = useFiltersSheet({ chosenIngredientIds, dishTypes: dishTypes.data, filters, initial, query, onApply: (applied) => {
     setChanged(applied)

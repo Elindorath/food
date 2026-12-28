@@ -15,6 +15,9 @@ type SeasonMatch = 'inSeason' | 'notOutOfSeason'
 /** The current month, or the months of a season. */
 type SeasonPeriod = 'autumn' | 'now' | 'spring' | 'summer' | 'winter'
 
+/** The season filter a search starts from, `any` for none. */
+type SeasonPreference = 'any' | SeasonMatch
+
 const MATCH_KEYS: { [M in SeasonMatch]: SeasonMatchKey } = { inSeason: 'IN_SEASON', notOutOfSeason: 'NOT_OUT_OF_SEASON' }
 
 /* eslint-disable @typescript-eslint/no-magic-numbers -- Months, 1 for January, in metropolitan France */
@@ -39,11 +42,27 @@ const labelIn = <Value extends string>(options: Array<{ label: string; value: Va
   })?.label ?? value
 }
 
+/** What the preference or the filter keeps, in a sentence. */
+const seasonCaption = (i18n: I18n, preference: SeasonPreference) => {
+  const captions: { [P in SeasonPreference]: string } = {
+    any: i18n._(msg`Les recettes sont proposées toute l’année.`),
+    inSeason: i18n._(msg`Au moins un ingrédient de saison, et aucun hors saison.`),
+    notOutOfSeason: i18n._(msg`Aucun ingrédient hors saison. Les recettes sans ingrédient saisonnier sont gardées.`),
+  }
+
+  return captions[preference]
+}
+
 const seasonMatchOptions = (i18n: I18n): Array<{ label: string; value: SeasonMatch; }> => {
   return [
     { label: i18n._(msg`De saison`), value: 'inSeason' },
     { label: i18n._(msg`Rien hors saison`), value: 'notOutOfSeason' },
   ]
+}
+
+/** The preference as a filter, for the current month. */
+const seasonOf = (preference: SeasonPreference): SeasonFilter | undefined => {
+  return preference === 'any' ? undefined : { match: preference, period: 'now' }
 }
 
 const seasonPeriodOptions = (i18n: I18n): Array<{ label: string; value: SeasonPeriod; }> => {
@@ -56,6 +75,20 @@ const seasonPeriodOptions = (i18n: I18n): Array<{ label: string; value: SeasonPe
   ]
 }
 
+/** The preference as the API keeps it, null for none. */
+const toSeasonMatchKey = (preference: SeasonPreference) => {
+  return preference === 'any' ? null : MATCH_KEYS[preference]
+}
+
+/** The preference the API keeps as `seasonMatch`. */
+const toSeasonPreference = (seasonMatch: SeasonMatchKey | null): SeasonPreference => {
+  if (seasonMatch === null) {
+    return 'any'
+  }
+
+  return seasonMatch === MATCH_KEYS.inSeason ? 'inSeason' : 'notOutOfSeason'
+}
+
 /** The parameters of `GET /recipes` that apply the filter; the device gives the current month, which the API ignores. */
 const toSeasonQuery = ({ match, period }: SeasonFilter) => {
   return {
@@ -64,5 +97,5 @@ const toSeasonQuery = ({ match, period }: SeasonFilter) => {
   }
 }
 
-export { formatSeason, seasonMatchOptions, seasonPeriodOptions, toSeasonQuery }
-export type { SeasonFilter, SeasonMatch, SeasonPeriod }
+export { formatSeason, seasonCaption, seasonMatchOptions, seasonOf, seasonPeriodOptions, toSeasonMatchKey, toSeasonPreference, toSeasonQuery }
+export type { SeasonFilter, SeasonMatch, SeasonPeriod, SeasonPreference }

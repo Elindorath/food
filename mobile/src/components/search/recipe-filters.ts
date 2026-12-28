@@ -3,7 +3,7 @@ import { msg, ph } from '@lingui/core/macro'
 import { formatAvoidedIngredient } from '@/account/search-preferences'
 import { dietOptions, labelOf, restrictionOptions } from '@/account/settings'
 
-import { formatSeason, toSeasonQuery } from './season-filter'
+import { formatSeason, seasonOf, toSeasonQuery } from './season-filter'
 
 import type { InputChipTone } from '@food/design-system'
 import type { I18n } from '@lingui/core'
@@ -34,6 +34,7 @@ type FilterIngredient = AvoidedIngredient
 
 /** The parameters of `GET /recipes` that apply the filters. */
 type RecipeFilterQuery = {
+  climateZoneCode?: string;
   diet?: DietKey;
   dishTypeCodes?: string[];
   excludedAllergens?: [AllergenCodeKey, ...AllergenCodeKey[]];
@@ -49,6 +50,9 @@ type RecipeFilterQuery = {
 /** The filters of the Filtres panel; `maxTotalMinutes` and `maxDifficulty` at their maximum filter nothing. */
 type RecipeFilters = {
   avoidedIngredients: FilterIngredient[];
+
+  /** The zone of the season, which the panel does not change. */
+  climateZoneCode: string;
   diet: Diet;
   dishTypeCodes: string[];
   maxDifficulty: number;
@@ -83,7 +87,7 @@ type ActiveFilterContext = {
 }
 
 /**
- * The active filters in the order of the panel. A diet, restriction or ingredient to avoid the preferences set is a
+ * The active filters in the order of the panel. A diet, restriction, season or ingredient to avoid the preferences set is a
  * preference; an ingredient to avoid among `chosenIngredientIds` is not avoided, so not shown.
  */
 const activeFiltersOf = (filters: RecipeFilters, context: ActiveFilterContext): ActiveFilter[] => {
@@ -154,9 +158,10 @@ const durationFiltersOf = ({ maxTotalMinutes }: RecipeFilters, { i18n }: ActiveF
 }
 
 /** The filters the food preferences set, before any change. */
-const filtersOf = ({ avoidedIngredients, diet, restrictions }: SearchedPreferences): RecipeFilters => {
+const filtersOf = ({ avoidedIngredients, climateZoneCode, diet, restrictions, seasonPreference }: SearchedPreferences): RecipeFilters => {
   return {
     avoidedIngredients,
+    climateZoneCode,
     diet,
     dishTypeCodes: [],
     maxDifficulty: MAX_DIFFICULTY,
@@ -164,7 +169,7 @@ const filtersOf = ({ avoidedIngredients, diet, restrictions }: SearchedPreferenc
     minRating: undefined,
     requiredIngredients: [],
     restrictions,
-    season: undefined,
+    season: seasonOf(seasonPreference),
   }
 }
 
@@ -254,11 +259,11 @@ const levelFiltersOf = ({ maxDifficulty, minRating }: RecipeFilters, { i18n }: A
   return [...difficultyFilters, ...ratingFilters]
 }
 
-const seasonFiltersOf = ({ season }: RecipeFilters, { i18n }: ActiveFilterContext): ActiveFilter[] => {
+const seasonFiltersOf = ({ season }: RecipeFilters, { i18n, preferences }: ActiveFilterContext): ActiveFilter[] => {
   return season === undefined
     ? []
     : [{
-        isPreference: false,
+        isPreference: season.period === 'now' && season.match === preferences.seasonPreference,
         key: 'season',
         label: formatSeason(i18n, season),
         remove: (current) => {
@@ -297,7 +302,7 @@ const toFilterQuery = (filters: RecipeFilters, chosenIngredientIds: string[] = [
     ...(filters.maxTotalMinutes < TOTAL_MINUTES.max && { maxTotalDuration: `PT${filters.maxTotalMinutes}M` }),
     ...(filters.minRating !== undefined && { minRating: filters.minRating }),
     ...(requiredIds.length > 0 && { requiredIngredientIds: requiredIds }),
-    ...(filters.season !== undefined && toSeasonQuery(filters.season)),
+    ...(filters.season !== undefined && { climateZoneCode: filters.climateZoneCode, ...toSeasonQuery(filters.season) }),
   }
 }
 

@@ -6,7 +6,7 @@ import { View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { StyleSheet } from 'react-native-unistyles'
 
-import { dietOptions, labelOf, languageOptions, themeOptions, unitSystemOptions } from '@/account/settings'
+import { dietOptions, labelOf, languageOptions, seasonPreferenceOptions, themeOptions, unitSystemOptions } from '@/account/settings'
 import { device } from '@/utils/device'
 import { formatDays, formatHour } from '@/utils/formatters'
 
@@ -22,6 +22,9 @@ type AccountScreenProps = {
 
   readonly settings: Settings;
   readonly version: string;
+
+  /** Name of the climate zone of the settings; undefined until read. */
+  readonly climateZone?: string;
 
   /** Why the last action on the account failed. */
   readonly error?: string;
@@ -53,6 +56,7 @@ type AccountScreenProps = {
 
 const AccountScreen = ({
   testID,
+  climateZone,
   error,
   hasUnsentChanges = false,
   isSignedIn = false,
@@ -142,6 +146,17 @@ const AccountScreen = ({
       <ContentSection title={t`Préférences culinaires`}>
         <ListItem onPress={onOpenFoodPreferences} trailingIcon="chevronRight" value={labelOf(dietOptions(i18n), settings.diet)} showDivider>
           {t`Régime`}
+        </ListItem>
+        <ListItem
+          onPress={onOpenFoodPreferences}
+          trailingIcon="chevronRight"
+          value={labelOf(seasonPreferenceOptions(i18n), settings.seasonPreference)}
+          showDivider
+        >
+          {t`Plats de saison`}
+        </ListItem>
+        <ListItem onPress={onOpenFoodPreferences} trailingIcon="chevronRight" value={climateZone} showDivider>
+          {t`Zone climatique`}
         </ListItem>
         <ListItem onPress={onOpenFoodPreferences} trailingIcon="chevronRight" value={avoided === '' ? t`Aucun` : avoided} showDivider>
           {t`À éviter`}

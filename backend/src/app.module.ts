@@ -4,6 +4,7 @@ import { LoggerModule } from 'nestjs-pino'
 
 import { AisleKindsModule } from './aisle-kinds/aisle-kinds.module.ts'
 import { AuthModule } from './auth/auth.module.ts'
+import { ClimateZonesModule } from './climate-zones/climate-zones.module.ts'
 import { getConfig } from './config/config.ts'
 import { getLogConfig } from './config/log-config.ts'
 import { CookingSessionsModule } from './cooking-sessions/cooking-sessions.module.ts'
@@ -18,6 +19,7 @@ import { RecentSearchesModule } from './recent-searches/recent-searches.module.t
 import { RecipesModule } from './recipes/recipes.module.ts'
 import { RecipeIdeasModule } from './recipe-ideas/recipe-ideas.module.ts'
 import { RecipeRatingsModule } from './recipe-ratings/recipe-ratings.module.ts'
+import { SearchPreferencesModule } from './search-preferences/search-preferences.module.ts'
 import { SearchSuggestionsModule } from './search-suggestions/search-suggestions.module.ts'
 import { ShoppingListModule } from './shopping-list/shopping-list.module.ts'
 import { StockModule } from './stock/stock.module.ts'
@@ -32,6 +34,7 @@ const loggerParameters = getLoggerParameters(getLogConfig())
   imports: [
     AisleKindsModule,
     AuthModule,
+    ClimateZonesModule,
     ConfigModule.forRoot({
       ignoreEnvFile: true,
       isGlobal: true,
@@ -51,6 +54,7 @@ const loggerParameters = getLoggerParameters(getLogConfig())
     RecipeIdeasModule,
     RecipeRatingsModule,
     RecipesModule,
+    SearchPreferencesModule,
     SearchSuggestionsModule,
     ShoppingListModule,
     StockConsumptionModule,

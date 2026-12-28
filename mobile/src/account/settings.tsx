@@ -1,10 +1,12 @@
 import { msg, select } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
-import { createContext, use, useLayoutEffect, useMemo, useState } from 'react'
+import { createContext, use, useCallback, useLayoutEffect, useMemo, useState } from 'react'
 import { Appearance } from 'react-native'
 
 import { DEFAULT_SERVINGS } from '@/components/recipe/recipe-form'
+import { seasonMatchOptions } from '@/components/search/season-filter'
 import { deviceLocale, isLocale, measurementSystem } from '@/i18n'
+import { apiNow } from '@/services/api/api-now'
 import { device } from '@/utils/device'
 
 import { readStoredSettings, storeSettings } from './stored-settings'
@@ -12,6 +14,7 @@ import { readStoredSettings, storeSettings } from './stored-settings'
 import type { I18n, MessageDescriptor } from '@lingui/core'
 import type { ReactNode } from 'react'
 
+import type { SeasonPreference } from '@/components/search/season-filter'
 import type { Locale } from '@/i18n'
 
 type AvoidedIngredient = {
@@ -46,13 +49,25 @@ type Reminder = {
 
 type Restriction = 'glutenFree' | 'lactoseFree'
 
+/** What the account and the device still have to tell each other about the zone and the season. */
+type SearchPreferencesSync = {
+  /** Time of the last change the account does not have yet. */
+  changedAt?: string;
+
+  /** The last account the preferences were read from. */
+  userId?: string;
+}
+
 type Settings = {
   avoidedIngredients: AvoidedIngredient[];
+  climateZoneCode: string;
   defaultServings: number;
   diet: Diet;
   language: LanguagePreference;
   reminder: Reminder;
   restrictions: Restriction[];
+  searchPreferencesSync: SearchPreferencesSync;
+  seasonPreference: SeasonPreference;
   theme: ThemePreference;
   unitSystem: UnitSystem;
 }
@@ -135,6 +150,11 @@ const restrictionOptions = (i18n: I18n) => {
   return translateOptions(i18n, RESTRICTIONS)
 }
 
+/** « Toutes saisons », then the season filters. */
+const seasonPreferenceOptions = (i18n: I18n): Array<Option<SeasonPreference>> => {
+  return [{ label: i18n._(msg`Toutes saisons`), value: 'any' }, ...seasonMatchOptions(i18n)]
+}
+
 const themeOptions = (i18n: I18n) => {
   return translateOptions(i18n, THEMES)
 }
@@ -145,17 +165,22 @@ const unitSystemOptions = (i18n: I18n) => {
 
 const DEFAULT_SETTINGS: Settings = {
   avoidedIngredients: [],
+  climateZoneCode: 'FR',
   defaultServings: DEFAULT_SERVINGS,
   diet: 'omnivore',
   language: 'system',
   reminder: { daysBefore: 3, enabled: true, hour: 17 },
   restrictions: [],
+  searchPreferencesSync: {},
+  seasonPreference: 'any',
   theme: 'system',
   // British recipes weigh in grams: only US customary units call for imperial.
   unitSystem: measurementSystem === 'us' ? 'imperial' : 'metric',
 }
 
 type SettingsContextValue = {
+  /** Changes the settings from their latest value, without sending the change to the account. */
+  changeSettings: (change: (current: Settings) => Settings) => void;
   settings: Settings;
   updateSettings: (patch: Partial<Settings>) => void;
 }
@@ -168,6 +193,11 @@ const applyStoredTheme = () => {
 /** Sets the color scheme of the app, which the design system, the status bar, the keyboard and the native pickers follow. */
 const applyTheme = (theme: ThemePreference) => {
   Appearance.setColorScheme(theme === 'system' ? 'auto' : theme)
+}
+
+/** Whether the account keeps one of the changed settings too. */
+const isSynced = (patch: Partial<Settings>) => {
+  return patch.climateZoneCode !== undefined || patch.seasonPreference !== undefined
 }
 
 const labelOf = <Value extends string>(options: Array<Option<Value>>, value: Value) => {
@@ -187,6 +217,21 @@ const SettingsProvider = ({ children }: { readonly children: ReactNode; }) => {
     return readStoredSettings(DEFAULT_SETTINGS)
   })
 
+  const changeSettings = useCallback((change: (current: Settings) => Settings) => {
+    const next = change(readStoredSettings(DEFAULT_SETTINGS))
+
+    storeSettings(next)
+    setSettings(next)
+  }, [])
+
+  const updateSettings = useCallback((patch: Partial<Settings>) => {
+    changeSettings((current) => {
+      const searchPreferencesSync = isSynced(patch) ? { ...current.searchPreferencesSync, changedAt: apiNow() } : current.searchPreferencesSync
+
+      return { ...current, ...patch, searchPreferencesSync }
+    })
+  }, [changeSettings])
+
   // Before the first paint, so the screens never show in another language than the chosen one.
   useLayoutEffect(() => {
     const locale = localeOf(settings.language)
@@ -201,16 +246,8 @@ const SettingsProvider = ({ children }: { readonly children: ReactNode; }) => {
   }, [settings.theme])
 
   const value = useMemo(() => {
-    return {
-      settings,
-      updateSettings: (patch: Partial<Settings>) => {
-        const next = { ...settings, ...patch }
-
-        storeSettings(next)
-        setSettings(next)
-      },
-    }
-  }, [settings])
+    return { changeSettings, settings, updateSettings }
+  }, [changeSettings, settings, updateSettings])
 
   return (
     <SettingsContext value={value}>
@@ -237,10 +274,11 @@ export {
   languageOptions,
   localeOf,
   restrictionOptions,
+  seasonPreferenceOptions,
   SettingsProvider,
   themeOptions,
   translateOptions,
   unitSystemOptions,
   useSettings,
 }
-export type { AvoidedIngredient, Diet, LanguagePreference, Option, OptionMessages, Reminder, Restriction, Settings, ThemePreference, UnitSystem }
+export type { AvoidedIngredient, Diet, LanguagePreference, Option, OptionMessages, Reminder, Restriction, SearchPreferencesSync, Settings, ThemePreference, UnitSystem }

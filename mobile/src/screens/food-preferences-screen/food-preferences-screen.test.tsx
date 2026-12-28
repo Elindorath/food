@@ -20,6 +20,25 @@ describe(FoodPreferencesScreen, () => {
     expect(onChange.mock.calls).toStrictEqual([[{ diet: 'vegan' }], [{ restrictions: [] }]])
   })
 
+  it('should pick a season preference and a climate zone among those given', async () => {
+    expect.assertions(2)
+
+    const onChange = vi.fn<(patch: Partial<FoodPreferences>) => void>()
+
+    await render(
+      <FoodPreferencesScreen
+        climateZones={[{ label: 'France métropolitaine', value: 'FR' }, { label: 'La Réunion', value: 'RE' }]}
+        onChange={onChange}
+        value={DEFAULT_SETTINGS}
+      />,
+    )
+    await fireEvent.press(screen.getByText('Rien hors saison'))
+    await fireEvent.press(screen.getByText('La Réunion'))
+
+    expect(onChange.mock.calls).toStrictEqual([[{ seasonPreference: 'notOutOfSeason' }], [{ climateZoneCode: 'RE' }]])
+    expect(screen.getByText('Les recettes sont proposées toute l’année.')).toBeOnTheScreen()
+  })
+
   it('should add and remove an ingredient to avoid', async () => {
     expect.assertions(1)
 

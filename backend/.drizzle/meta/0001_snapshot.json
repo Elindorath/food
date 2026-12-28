@@ -1,6 +1,6 @@
 {
-  "id": "4307f163-96d9-4d94-b9fd-0f117733527b",
-  "prevId": "235628ad-6db6-4561-abc0-589f72d07830",
+  "id": "1955752e-5e8c-4f52-9baa-140946cd667f",
+  "prevId": "11c7194e-eb9d-4051-b12d-c9252c402d07",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -4219,7 +4219,27 @@
           "name": "shopping_horizon",
           "type": "date",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
+        },
+        "climate_zone_code": {
+          "name": "climate_zone_code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'FR'"
+        },
+        "season_match": {
+          "name": "season_match",
+          "type": "season_match",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "search_preferences_changed_at": {
+          "name": "search_preferences_changed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
         },
         "updated_at": {
           "name": "updated_at",
@@ -4229,7 +4249,23 @@
           "default": "now()"
         }
       },
-      "indexes": {},
+      "indexes": {
+        "ix_user_settings_climate_zone_code": {
+          "name": "ix_user_settings_climate_zone_code",
+          "columns": [
+            {
+              "expression": "climate_zone_code",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
       "foreignKeys": {
         "fk_user_settings_user_id": {
           "name": "fk_user_settings_user_id",
@@ -4242,6 +4278,19 @@
             "id"
           ],
           "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "fk_user_settings_climate_zone_code": {
+          "name": "fk_user_settings_climate_zone_code",
+          "tableFrom": "user_settings",
+          "tableTo": "climate_zone",
+          "columnsFrom": [
+            "climate_zone_code"
+          ],
+          "columnsTo": [
+            "code"
+          ],
+          "onDelete": "no action",
           "onUpdate": "no action"
         }
       },
@@ -4355,6 +4404,14 @@
       "values": [
         "METRIC",
         "US"
+      ]
+    },
+    "public.season_match": {
+      "name": "season_match",
+      "schema": "public",
+      "values": [
+        "IN_SEASON",
+        "NOT_OUT_OF_SEASON"
       ]
     }
   },

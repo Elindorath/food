@@ -3,7 +3,7 @@ import { Trans, useLingui } from '@lingui/react/macro'
 import { View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
 
-import { seasonMatchOptions, seasonPeriodOptions } from './season-filter'
+import { seasonCaption, seasonMatchOptions, seasonPeriodOptions } from './season-filter'
 
 import type { SeasonFilter } from './season-filter'
 
@@ -51,11 +51,7 @@ export const SeasonFilterField = ({ onChange, value }: SeasonFilterFieldProps) =
         value !== undefined && (
           <>
             <Text textColor="secondary" variant="bodySmall">
-              {
-                value.match === 'inSeason'
-                  ? t`Au moins un ingrédient de saison, et aucun hors saison.`
-                  : t`Aucun ingrédient hors saison. Les recettes sans ingrédient saisonnier sont gardées.`
-              }
+              {seasonCaption(i18n, value.match)}
             </Text>
             <Text variant="label">
               <Trans>
