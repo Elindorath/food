@@ -1,7 +1,6 @@
 import { msg, select } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 import { createContext, use, useCallback, useLayoutEffect, useMemo, useState } from 'react'
-import { Appearance } from 'react-native'
 
 import { DEFAULT_SERVINGS } from '@/components/recipe/recipe-form'
 import { seasonMatchOptions } from '@/components/search/season-filter'
@@ -9,6 +8,7 @@ import { deviceLocale, isLocale, measurementSystem } from '@/i18n'
 import { apiNow } from '@/services/api/api-now'
 import { device } from '@/utils/device'
 
+import { setColorScheme } from './color-scheme'
 import { readStoredSettings, storeSettings } from './stored-settings'
 
 import type { I18n, MessageDescriptor } from '@lingui/core'
@@ -192,7 +192,7 @@ const applyStoredTheme = () => {
 
 /** Sets the color scheme of the app, which the design system, the status bar, the keyboard and the native pickers follow. */
 const applyTheme = (theme: ThemePreference) => {
-  Appearance.setColorScheme(theme === 'system' ? 'auto' : theme)
+  setColorScheme(theme === 'system' ? 'auto' : theme)
 }
 
 /** Whether the account keeps one of the changed settings too. */

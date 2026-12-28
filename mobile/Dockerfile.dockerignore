@@ -1,0 +1,24 @@
+# Read by `docker build -f mobile/Dockerfile .` in place of a `.dockerignore` at the root of the context.
+*
+
+!package.json
+!yarn.lock
+!.yarnrc.yml
+!.yarn/patches
+
+!backend/package.json
+!drizzle-pg-dialect/package.json
+!drizzle-pg-extended/package.json
+!eslint-plugin-drizzle-pg-dialect/package.json
+!eslint-plugin-drizzle-pg-extended/package.json
+
+!design-system/package.json
+!design-system/tsconfig.json
+!design-system/assets
+!design-system/src
+
+!mobile
+mobile/.expo
+mobile/dist
+mobile/node_modules
+mobile/.env*

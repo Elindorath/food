@@ -49,9 +49,23 @@ COPY --chown=node:node drizzle-pg-extended/ drizzle-pg-extended/
 
 RUN yarn workspace @food/backend build
 
+#
+# 🗃️ Migrations and seed, run before the server starts
+#
+FROM builder AS migrator
+
+WORKDIR /usr/src/app/backend
+
+CMD ["sh", "-c", "yarn db:migrate && yarn db:seed"]
+
+#
+# ✂️ What the server needs
+#
+FROM builder AS pruner
+
 RUN yarn workspaces focus --production @food/backend \
   && yarn cache clean --all \
-  && rm -rf backend/src design-system eslint-plugin-drizzle-pg-dialect eslint-plugin-drizzle-pg-extended mobile
+  && rm -rf backend/.drizzle backend/assets backend/drizzle.config.ts backend/src design-system eslint-plugin-drizzle-pg-dialect eslint-plugin-drizzle-pg-extended mobile
 
 #
 # 🚀 Production server
@@ -65,7 +79,7 @@ WORKDIR /usr/src/app
 ENV NODE_ENV=production
 
 # `drizzle-pg-dialect` and `drizzle-pg-extended` are loaded from their TypeScript sources: Node strips their types.
-COPY --chown=node:node --from=builder /usr/src/app ./
+COPY --chown=node:node --from=pruner /usr/src/app ./
 
 WORKDIR /usr/src/app/backend
 

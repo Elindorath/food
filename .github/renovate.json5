@@ -119,7 +119,7 @@
       matchDepNames: ['yarn'],
       groupName: 'yarn',
     },
-    // docker-compose.yml and the e2e tests
+    // docker-compose.yml, deploy/staging and the e2e tests
     {
       matchDepNames: ['postgres'],
       groupName: 'postgres',

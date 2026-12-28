@@ -21,9 +21,13 @@ const page = {
   nextCursor: null,
 }
 
-/** A page of recipes, or no recent search for the home of Search. */
+/** A page of recipes, or no recent search and no dish type for the home of Search. */
 const pageOrRecentSearches = (request: Request) => {
-  return Response.json(request.url.endsWith('/me/recent-searches') ? { queries: [] } : page)
+  if (request.url.endsWith('/me/recent-searches')) {
+    return Response.json({ queries: [] })
+  }
+
+  return Response.json(request.url.includes('/dish-types') ? { items: [], nextCursor: null } : page)
 }
 
 const problemResponse = () => {

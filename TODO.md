@@ -11,9 +11,8 @@ Backend:
   - Effacer aussi les photos envoyées par un utilisateur et qu'aucune recette ne montre depuis un jour (DECISIONS.md, « Photos »)
   - Alerter sur les lignes de file expirées sans `processed_at`, que la purge garde (`countExpiredPendingRows()`), ou les déplacer dans une table `dead_letters`
 - Mettre en ligne la connexion (DECISIONS.md, « Authentification ») :
-  - Choisir le domaine (`PASSKEY_RP_ID`, et `PASSKEY_DOMAIN` au build de l'application), y servir `/.well-known/apple-app-site-association` et `/.well-known/assetlinks.json`
+  - Choisir le domaine de production (`PASSKEY_RP_ID`, et `PASSKEY_DOMAIN` au build de l'application), y servir `/.well-known/apple-app-site-association` et `/.well-known/assetlinks.json` ; l'environnement de test (`deploy/staging`) a le sien, sans `assetlinks.json`
   - Choisir le service d'envoi d'e-mails (`SMTP_URL`, `MAIL_FROM`)
-  - Limiter le débit par adresse IP des routes sans jeton (`/sign-up`, `/account-recovery`, `/sessions`)
 - SQL que Drizzle ne sait pas exprimer, et qui doit atteindre la base autrement :
   - Extensions (`pgExtension()`, dans `schema/extensions.ts`), clé `WITHOUT OVERLAPS` des tables `kind:temporal`, privilèges de `app_runtime` et `app_readonly` sur chaque table (option `privileges`, ceux de sa catégorie par défaut), fonctions et triggers (`pgFunction()`, `pgTrigger()` : `updated_at`, `reject_created_at_change`, historique en `security definer` avec `search_path` fixé, constraint triggers différés des invariants d'agrégat) : écrits dans des migrations par `drizzle-pg-extended` (paquet du monorepo) dans `db:generate`, vérifiés par `db:drizzle-pg-extended:check`
     - Phase `pre`, avant `drizzle-kit generate` : supprime ce qui a changé ou disparu (avec ce qui en dépend), crée ou met à jour les extensions

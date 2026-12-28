@@ -9,6 +9,9 @@
 !backend/nest-cli.json
 !backend/.swcrc.local.json
 !backend/tsconfig.json
+!backend/drizzle.config.ts
+!backend/.drizzle
+!backend/assets/photos
 !backend/src/**/*.ts
 backend/src/**/*.spec.ts
 

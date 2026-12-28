@@ -1,0 +1,95 @@
+# The test environment: the database, the API, the web version of the app and the tunnel that publishes them.
+# Any machine with Docker runs it, a server or a laptop, without opening a port. See README.md.
+name: food-staging
+
+services:
+  postgres:
+    image: postgres:19.0-alpine3.24
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      POSTGRES_DB: food
+      # As in the `docker-compose.yml` of development.
+      POSTGRES_INITDB_ARGS: --locale-provider=icu --icu-locale=und
+      APP_MIGRATOR_PASSWORD: ${APP_MIGRATOR_PASSWORD:?}
+      APP_RUNTIME_PASSWORD: ${APP_RUNTIME_PASSWORD:?}
+      APP_READONLY_PASSWORD: ${APP_READONLY_PASSWORD:?}
+      TZ: GMT
+    volumes:
+      - postgres_data:/var/lib/postgresql
+      - ../../docker/postgres/initdb:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      # Over TCP: while the init scripts run, the server only listens on its socket.
+      test: ["CMD-SHELL", "pg_isready -h localhost -U postgres -d food"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  # Migrates the database and loads the seed, which changes nothing the second time, then ends.
+  migrate:
+    build:
+      context: ../..
+      dockerfile: backend/Dockerfile
+      target: migrator
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      <<: &database
+        POSTGRES_HOST: postgres
+        POSTGRES_DATABASE: food
+        POSTGRES_USERNAME: app_runtime
+        POSTGRES_PASSWORD: ${APP_RUNTIME_PASSWORD:?}
+      POSTGRES_MIGRATOR_USERNAME: app_migrator
+      POSTGRES_MIGRATOR_PASSWORD: ${APP_MIGRATOR_PASSWORD:?}
+
+  api:
+    build:
+      context: ../..
+      dockerfile: backend/Dockerfile
+      target: production
+    restart: unless-stopped
+    # Forwards the stop signal to Node, which ignores it as process 1.
+    init: true
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      <<: *database
+      ENV: staging
+      PORT: 10000
+      API_CURSOR_KEYS: ${API_CURSOR_KEYS:?}
+      # The `web` service, on Docker's private network, gives the address Cloudflare saw.
+      API_TRUSTED_PROXIES: uniquelocal
+      EMAIL_CODE_KEY: ${EMAIL_CODE_KEY:?}
+      PASSKEY_RP_ID: ${APP_DOMAIN:?}
+      PASSKEY_ORIGINS: https://${APP_DOMAIN:?}
+      SMTP_URL: ${SMTP_URL:?}
+      MAIL_FROM: ${MAIL_FROM:?}
+
+  web:
+    build:
+      context: ../..
+      dockerfile: mobile/Dockerfile
+      args:
+        API_URL: https://${APP_DOMAIN:?}/api
+    restart: unless-stopped
+    depends_on:
+      - api
+    environment:
+      APPLE_TEAM_ID: ${APPLE_TEAM_ID:-}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+
+  tunnel:
+    image: cloudflare/cloudflared:2026.12.2
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    depends_on:
+      - web
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:?}
+
+volumes:
+  postgres_data:
