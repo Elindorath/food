@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { dietOptions, labelOf, useSettings } from '@/account/settings'
 import { filtersActions } from '@/components/search/filters-panel'
 import { activeFiltersOf, filtersOf, formatMaxMinutes, isSameSearch, QUICK_MINUTES, toFilterQuery, withoutIngredient } from '@/components/search/recipe-filters'
+import { seasonMatchOptions } from '@/components/search/season-filter'
 import { useDishTypes } from '@/services/api/use-dish-types'
 import { useIngredientOptions } from '@/services/api/use-ingredient-options'
 import { useRecipeCount } from '@/services/api/use-recipe-search'
@@ -100,7 +101,7 @@ const requiring = (filters: RecipeFilters, ingredient: FilterIngredient): Recipe
   }
 }
 
-/** The shortcuts « Végétarien » and « ≤ 30 min », each setting its filter. */
+/** The shortcuts « Végétarien », « ≤ 30 min », « De saison » and « Rien hors saison », the last two for the current month, each setting its filter. */
 const shortcutsOf = (i18n: I18n, filters: RecipeFilters, onChange: (changed: RecipeFilters) => void): SearchShortcut[] => {
   return [
     {
@@ -115,6 +116,14 @@ const shortcutsOf = (i18n: I18n, filters: RecipeFilters, onChange: (changed: Rec
         onChange({ ...filters, maxTotalMinutes: QUICK_MINUTES })
       },
     },
+    ...seasonMatchOptions(i18n).map(({ label, value }): SearchShortcut => {
+      return {
+        label,
+        onPress: () => {
+          onChange({ ...filters, season: { match: value, period: 'now' } })
+        },
+      }
+    }),
   ]
 }
 

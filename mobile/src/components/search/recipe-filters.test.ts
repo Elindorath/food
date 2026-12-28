@@ -21,6 +21,7 @@ const every: RecipeFilters = {
   minRating: 4,
   requiredIngredients: [TOMATO],
   restrictions: ['lactoseFree', 'glutenFree'],
+  season: { match: 'inSeason', period: 'winter' },
 }
 
 describe('recipe-filters', () => {
@@ -41,6 +42,15 @@ describe('recipe-filters', () => {
         maxTotalDuration: 'PT45M',
         minRating: 4,
         requiredIngredientIds: [TOMATO.id],
+        seasonMatch: 'IN_SEASON',
+        seasonMonths: [1, 2, 12],
+      })
+    })
+
+    it('should send the current month of the device, the recipes without a season kept', () => {
+      expect(toFilterQuery({ ...every, season: { match: 'notOutOfSeason', period: 'now' } })).toMatchObject({
+        seasonMatch: 'NOT_OUT_OF_SEASON',
+        seasonMonths: [Temporal.Now.plainDateISO().month],
       })
     })
 
@@ -59,6 +69,7 @@ describe('recipe-filters', () => {
         { isPreference: true, label: 'Végétarien', tone: undefined },
         { isPreference: true, label: 'Sans lactose', tone: 'exclude' },
         { isPreference: false, label: 'Sans gluten', tone: 'exclude' },
+        { isPreference: false, label: 'De saison · hiver', tone: undefined },
         { isPreference: false, label: '≤ 45 min', tone: undefined },
         { isPreference: false, label: 'Avec tomate', tone: 'include' },
         { isPreference: true, label: 'Sans beurre', tone: 'exclude' },
@@ -66,6 +77,14 @@ describe('recipe-filters', () => {
         { isPreference: false, label: 'Difficulté ≤ 3', tone: undefined },
         { isPreference: false, label: '4 ★ et +', tone: undefined },
       ])
+    })
+
+    it('should not name the period of the current month', () => {
+      const filters: RecipeFilters = { ...filtersOf({ avoidedIngredients: [], diet: 'omnivore', restrictions: [] }), season: { match: 'notOutOfSeason', period: 'now' } }
+
+      expect(activeFiltersOf(filters, { i18n, preferences }).map(({ label }) => {
+        return label
+      })).toStrictEqual(['Rien hors saison'])
     })
 
     it('should remove each filter alone', () => {

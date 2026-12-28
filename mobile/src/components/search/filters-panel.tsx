@@ -9,6 +9,7 @@ import { dietOptions, restrictionOptions } from '@/account/settings'
 
 import { IngredientFilterField } from './ingredient-filter-field'
 import { formatMaxMinutes, formatMinRating, MAX_DIFFICULTY, MIN_RATINGS, TOTAL_MINUTES } from './recipe-filters'
+import { SeasonFilterField } from './season-filter-field'
 
 import type { ButtonGroupItem } from '@food/design-system'
 import type { I18n } from '@lingui/core'
@@ -133,6 +134,16 @@ const FiltersPanel = ({
             })
           }
         </View>
+      </ContentSection>
+      <ContentSection title={t`Saison`}>
+        <SeasonFilterField
+          onChange={
+            (season) => {
+              onChange({ ...value, season })
+            }
+          }
+          value={value.season}
+        />
       </ContentSection>
       <ContentSection title={t`Temps`}>
         <Slider
