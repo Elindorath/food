@@ -458,6 +458,9 @@
         "reminder_time": null,
         "time_zone": null,
         "shopping_horizon": null,
+        "climate_zone_code": null,
+        "season_match": null,
+        "search_preferences_changed_at": null,
         "updated_at": null
       }
     },
@@ -521,6 +524,14 @@
       "values": [
         "METRIC",
         "US"
+      ]
+    },
+    "season_match": {
+      "name": "season_match",
+      "comment": null,
+      "values": [
+        "IN_SEASON",
+        "NOT_OUT_OF_SEASON"
       ]
     }
   }

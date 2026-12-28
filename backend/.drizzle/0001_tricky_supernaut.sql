@@ -4,6 +4,7 @@ CREATE TYPE "public"."passkey_challenge_purpose" AS ENUM('SIGN_UP', 'RECOVERY', 
 CREATE TYPE "public"."shopping_status" AS ENUM('PENDING', 'CHECKED', 'REMOVED');--> statement-breakpoint
 CREATE TYPE "public"."unit_dimension" AS ENUM('MASS', 'VOLUME', 'COUNT');--> statement-breakpoint
 CREATE TYPE "public"."unit_system" AS ENUM('METRIC', 'US');--> statement-breakpoint
+CREATE TYPE "public"."season_match" AS ENUM('IN_SEASON', 'NOT_OUT_OF_SEASON');--> statement-breakpoint
 CREATE TABLE "aisle_kind" (
 	"code" text NOT NULL,
 	"label" text NOT NULL,
@@ -417,7 +418,10 @@ CREATE TABLE "user_settings" (
 	"reminder_lead_days" integer DEFAULT 3 NOT NULL,
 	"reminder_time" time DEFAULT '17:00:00' NOT NULL,
 	"time_zone" text DEFAULT 'Europe/Paris' NOT NULL,
-	"shopping_horizon" date NOT NULL,
+	"shopping_horizon" date,
+	"climate_zone_code" text DEFAULT 'FR' NOT NULL,
+	"season_match" "season_match",
+	"search_preferences_changed_at" timestamp with time zone,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "pk_user_settings" PRIMARY KEY("user_id"),
 	CONSTRAINT "ck_user_settings_reminder_lead_days" CHECK ("user_settings"."reminder_lead_days" >= 0)
@@ -493,6 +497,7 @@ ALTER TABLE "user_ingredient_preference" ADD CONSTRAINT "fk_user_ingredient_pref
 ALTER TABLE "user_recent_search" ADD CONSTRAINT "fk_user_recent_search_user_id" FOREIGN KEY ("user_id") REFERENCES "public"."user"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "user_session" ADD CONSTRAINT "fk_user_session_user_id" FOREIGN KEY ("user_id") REFERENCES "public"."user"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "user_settings" ADD CONSTRAINT "fk_user_settings_user_id" FOREIGN KEY ("user_id") REFERENCES "public"."user"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "user_settings" ADD CONSTRAINT "fk_user_settings_climate_zone_code" FOREIGN KEY ("climate_zone_code") REFERENCES "public"."climate_zone"("code") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 CREATE INDEX "ix_aisle_kind_default_storage_location_code" ON "aisle_kind" USING btree ("default_storage_location_code");--> statement-breakpoint
 CREATE INDEX "ix_aisle_user_id" ON "aisle" USING btree ("user_id");--> statement-breakpoint
 CREATE INDEX "ix_aisle_kind_code" ON "aisle" USING btree ("kind_code");--> statement-breakpoint
@@ -551,4 +556,5 @@ CREATE INDEX "ix_user_ingredient_preference_ingredient_id_user_id" ON "user_ingr
 CREATE INDEX "ix_user_ingredient_preference_aisle_id" ON "user_ingredient_preference" USING btree ("aisle_id");--> statement-breakpoint
 CREATE INDEX "ix_user_ingredient_preference_default_unit_code" ON "user_ingredient_preference" USING btree ("default_unit_code");--> statement-breakpoint
 CREATE INDEX "ix_user_session_expires_at" ON "user_session" USING btree ("expires_at");--> statement-breakpoint
-CREATE INDEX "ix_user_session_user_id" ON "user_session" USING btree ("user_id");
+CREATE INDEX "ix_user_session_user_id" ON "user_session" USING btree ("user_id");--> statement-breakpoint
+CREATE INDEX "ix_user_settings_climate_zone_code" ON "user_settings" USING btree ("climate_zone_code");

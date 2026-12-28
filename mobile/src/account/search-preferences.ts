@@ -5,7 +5,7 @@ import type { I18n } from '@lingui/core'
 import type { Settings } from './settings'
 
 /** The settings a search starts from. */
-type SearchedPreferences = Pick<Settings, 'avoidedIngredients' | 'diet' | 'restrictions'>
+type SearchedPreferences = Pick<Settings, 'avoidedIngredients' | 'climateZoneCode' | 'diet' | 'restrictions' | 'seasonPreference'>
 
 /** Most ingredients to avoid, as many as a search sends. */
 const MAX_AVOIDED_INGREDIENTS = 20

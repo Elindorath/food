@@ -42,6 +42,15 @@ describe(AccountScreen, () => {
     expect(screen.getByText('1.0.0')).toBeOnTheScreen()
   })
 
+  it('should show the season preference and the climate zone', async () => {
+    expect.assertions(2)
+
+    await render(<AccountScreen climateZone="France métropolitaine" settings={{ ...DEFAULT_SETTINGS, seasonPreference: 'inSeason' }} version="1.0.0" />)
+
+    expect(screen.getByText('De saison')).toBeOnTheScreen()
+    expect(screen.getByText('France métropolitaine')).toBeOnTheScreen()
+  })
+
   it('should show the profile once signed in', async () => {
     expect.assertions(3)
 
