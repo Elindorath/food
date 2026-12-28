@@ -6,11 +6,13 @@ import { beforeEach, vi } from 'vitest'
 
 import { messages } from './locales/fr/messages.po'
 import { forgetNotificationPermission } from './reminders/notification-permission'
+import { forgetSessionState } from './session/session'
 import { storage } from './utils/storage'
 
 import type { File as DeviceFileClass } from 'expo-file-system'
 import type { ImageManipulator, SaveFormat } from 'expo-image-manipulator'
 import type { getCameraPermissionsAsync, launchCameraAsync, launchImageLibraryAsync, requestCameraPermissionsAsync } from 'expo-image-picker'
+import type { Passkey as PasskeyClass } from 'react-native-passkey'
 
 // Tests run on the polyfill, as the app does on Hermes, rather than on Node's own Temporal.
 installImplementation()
@@ -88,6 +90,30 @@ vi.mock(import('expo-crypto'), async () => {
       return randomFillSync(values)
     },
   }
+})
+
+// Native module: the keychain lasts as long as the test file, and a first launch empties it.
+vi.mock(import('expo-secure-store'), () => {
+  const keychain = new Map<string, string>()
+
+  return {
+    AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY: 1,
+    deleteItemAsync: async (key) => {
+      keychain.delete(key)
+    },
+    getItem: (key) => {
+      return keychain.get(key) ?? null
+    },
+    setItem: (key, value) => {
+      keychain.set(key, value)
+    },
+  }
+})
+
+// Native module: tests answer for the device.
+vi.mock(import('react-native-passkey'), () => {
+  // eslint-disable-next-line @typescript-eslint/naming-convention, @typescript-eslint/no-unsafe-type-assertion -- The library's class, of which the app calls two methods
+  return { Passkey: { create: vi.fn<typeof PasskeyClass.create>(), get: vi.fn<typeof PasskeyClass.get>() } as unknown as typeof PasskeyClass }
 })
 
 // Native module: the notifications were never asked for, and no notification was touched.
@@ -197,5 +223,6 @@ vi.mock(import('expo-file-system'), () => {
 beforeEach(() => {
   onlineManager.setOnline(true)
   storage.clearAll()
+  forgetSessionState()
   forgetNotificationPermission()
 })

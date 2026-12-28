@@ -1,27 +1,27 @@
 import { useLingui } from '@lingui/react/macro'
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs'
 
-import { useExpiryReminders } from '@/reminders/use-expiry-reminders'
-
 import { AppTabBar } from '../app-tab-bar/app-tab-bar'
 import { HomeNavigator } from '../home-navigator/home-navigator'
 import { InventoryRoute } from '../inventory-route/inventory-route'
 import { PlanningRoute } from '../planning-route/planning-route'
 import { RecipesNavigator } from '../recipes-navigator/recipes-navigator'
 import { ShoppingListRoute } from '../shopping-list-route/shopping-list-route'
-import type { RootStackParameterList, TabParameterList } from '../types'
+import type { RootStackScreenProps, TabParameterList } from '../types'
+import { useAppRequests } from '../use-app-requests'
 
 import { AboveTabBar } from './above-tab-bar'
 
-import type { NativeStackScreenProps } from '@react-navigation/native-stack'
-
 const Tab = createBottomTabNavigator<TabParameterList>()
 
-/** The five tabs; the expiry reminders are scheduled, and open what they point at, while they show. */
-export const TabNavigator = ({ navigation }: NativeStackScreenProps<RootStackParameterList, 'tabs'>) => {
+/**
+ * The five tabs; the expiry reminders are scheduled, and open what they point at, while they show. The sign-in opens
+ * over them once the API asks for a session.
+ */
+export const TabNavigator = ({ navigation }: RootStackScreenProps<'tabs'>) => {
   const { t } = useLingui()
 
-  useExpiryReminders(navigation)
+  useAppRequests(navigation)
 
   return (
     <Tab.Navigator

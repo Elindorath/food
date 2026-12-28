@@ -1,6 +1,7 @@
 import { createNativeStackNavigator } from '@react-navigation/native-stack'
 import { useUnistyles } from 'react-native-unistyles'
 
+import { AuthNavigator } from '../auth-navigator/auth-navigator'
 import { RecipeDetailRoute } from '../recipe-detail-route/recipe-detail-route'
 import { RecipeFormRoute } from '../recipe-form-route/recipe-form-route'
 import { TabNavigator } from '../tab-navigator/tab-navigator'
@@ -18,6 +19,7 @@ const RootNavigator = () => {
       <Stack.Screen component={TabNavigator} name="tabs" />
       <Stack.Screen component={RecipeFormRoute} name="recipeForm" options={{ presentation: 'fullScreenModal' }} />
       <Stack.Screen component={RecipeDetailRoute} name="recipeDetail" />
+      <Stack.Screen component={AuthNavigator} name="auth" options={{ presentation: 'fullScreenModal' }} />
     </Stack.Navigator>
   )
 }

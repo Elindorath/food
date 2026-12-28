@@ -1,5 +1,6 @@
 import { HomeScreen } from '@/screens/home-screen/home-screen'
 import { usePlanningChanges } from '@/services/api/use-planning-changes'
+import { useProfile } from '@/services/api/use-profile'
 import { useRecipeIdeas } from '@/services/api/use-recipe-ideas'
 
 import { usePlanningChangeError } from '../planning-route/use-planning-change-error'
@@ -23,6 +24,7 @@ export const HomeRoute = ({ navigation }: HomeRouteProps) => {
   const home = useHome(today)
   const recipeIdeas = useRecipeIdeas(today)
   const changes = usePlanningChanges()
+  const profile = useProfile()
   const changeError = usePlanningChangeError(changes.error)
 
   const openPlanning = () => {
@@ -33,7 +35,9 @@ export const HomeRoute = ({ navigation }: HomeRouteProps) => {
     <HomeScreen
       changeError={changeError}
       expiringItems={home.expiringItems}
+      firstName={profile?.name}
       hasError={home.hasError}
+      initials={profile?.initials}
       isFirstLaunch={home.isFirstLaunch}
       isLoading={home.isLoading}
       meals={home.meals}

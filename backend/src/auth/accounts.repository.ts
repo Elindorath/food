@@ -98,6 +98,15 @@ class AccountsRepository {
     return row?.email
   }
 
+  public async findIdentity(userId: string) {
+    const [row] = await this.transactions.current
+      .select({ name: userIdentityTable.name, email: userIdentityTable.email })
+      .from(userIdentityTable)
+      .where(queryCondition(eq(userIdentityTable.userId, userId)))
+
+    return row
+  }
+
   // Whether the account was created: not when another one has its address.
   public async insertIfAbsent({ name, userId, email }: NewAccount) {
     await this.transactions.current.insert(userTable).values(insertValues(userTable, { id: userId }))
