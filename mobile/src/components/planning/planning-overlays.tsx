@@ -1,4 +1,5 @@
 import { BottomSheet, spacing, Toast } from '@food/design-system'
+import { msg, plural } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 import { View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
@@ -10,12 +11,13 @@ import { useSheetInsets } from '@/hooks/use-sheet-insets'
 import { MealSheet } from './meal-sheet'
 import { formatSlot } from './planning'
 
+import type { I18n } from '@lingui/core'
 import type { Except } from 'type-fest'
 
 import type { FiltersSheetState } from '@/components/search/filters-sheet'
 import type { SearchPanelProps } from '@/components/search/search-panel'
 
-import type { Meal, PlannedMeal, PlannedMealChange, Slot } from './planning'
+import type { FilledSlots, Meal, PlannedMeal, PlannedMealChange, Slot } from './planning'
 
 type PlanningOverlaysProps = {
   readonly isMealSheetVisible: boolean;
@@ -30,6 +32,7 @@ type PlanningOverlaysProps = {
   readonly onAddMeal?: (date: Temporal.PlainDate, meal: Meal, recipeId: string) => void;
   readonly onChangeMeal?: (id: string, change: PlannedMealChange) => void;
   readonly onOpenRecipe?: (recipeId: string) => void;
+  readonly onRemoveFilled?: (mealIds: string[]) => void;
   readonly onRemoveMeal?: (meal: PlannedMeal) => void;
   readonly onRestoreMeal?: (meal: PlannedMeal) => void;
 
@@ -39,9 +42,54 @@ type PlanningOverlaysProps = {
   readonly toast?: PlanningToast;
 }
 
-type PlanningToast = { kind: 'error'; message: string; } | { kind: 'offline'; } | { kind: 'removed'; meal: PlannedMeal; }
+type PlanningToast = { filled: FilledSlots; kind: 'filled'; } | { kind: 'error'; message: string; } | { kind: 'offline'; } | { kind: 'removed'; meal: PlannedMeal; }
 
 const UNDO_DURATION = 5_000
+
+type FilledToastProps = {
+  readonly filled: FilledSlots;
+  readonly onDismiss: () => void;
+  readonly onRemove?: (mealIds: string[]) => void;
+}
+
+/** How many main courses were planned, with a way to remove them all. */
+const FilledToast = ({ filled, onDismiss, onRemove }: FilledToastProps) => {
+  const { i18n, t } = useLingui()
+  const { mealIds } = filled
+  const isFilled = mealIds.length > 0
+  const undo = onRemove && {
+    label: t`Annuler`,
+    onPress: () => {
+      onRemove(mealIds)
+      onDismiss()
+    },
+  }
+
+  return (
+    <Toast
+      action={isFilled ? undo : undefined}
+      duration={UNDO_DURATION}
+      key={mealIds.join(' ')}
+      message={formatFilled(i18n, filled)}
+      onDismiss={onDismiss}
+      testID="filled-toast"
+      variant={isFilled ? 'success' : 'warning'}
+    />
+  )
+}
+
+/** @returns e.g. « 5 plats ajoutés au planning », with the slots left empty, if any */
+const formatFilled = (i18n: I18n, { mealIds, unfilledCount }: FilledSlots) => {
+  if (mealIds.length === 0) {
+    return i18n._(msg`Aucun autre plat ne correspond à vos préférences.`)
+  }
+
+  const added = i18n._(msg`${plural(mealIds.length, { one: '# plat ajouté au planning', other: '# plats ajoutés au planning' })}`)
+
+  return unfilledCount === 0
+    ? added
+    : i18n._(msg`${added}. ${plural(unfilledCount, { one: 'Il manque des recettes pour # créneau.', other: 'Il manque des recettes pour # créneaux.' })}`)
+}
 
 /** The sheet that fills a slot, the sheet of a planned meal, and the Toast over the planning. */
 const PlanningOverlays = ({
@@ -55,6 +103,7 @@ const PlanningOverlays = ({
   onDismissSlotSheet,
   onDismissToast,
   onOpenRecipe,
+  onRemoveFilled,
   onRemoveMeal,
   onRestoreMeal,
   search,
@@ -90,6 +139,7 @@ const PlanningOverlays = ({
                 />
               )
             }
+            {toast.kind === 'filled' && <FilledToast filled={toast.filled} onDismiss={onDismissToast} onRemove={onRemoveFilled} />}
             {toast.kind === 'error' && <Toast key={toast.message} message={toast.message} onDismiss={onDismissToast} variant="error" />}
             {toast.kind === 'offline' && <Toast key="offline" message={t`Indisponible hors ligne`} onDismiss={onDismissToast} variant="warning" />}
           </View>

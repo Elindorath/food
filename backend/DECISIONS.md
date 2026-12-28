@@ -3695,6 +3695,7 @@ Un créneau (date, midi ou soir) ne recevait qu'une recette : l'API écrivait pa
 | Retirer            | `DELETE /me/meal-plan-entries/{id}`, suppression logique.                                      |
 | Lire               | `GET /me/meal-plan-entries?from=…&to=…`, 31 jours au plus, paginée ; chaque repas porte le résumé de sa recette et `recipeArchived`. |
 | Création           | Ses horodatages valent l'instant de son UUIDv7, plafonné à l'heure du serveur : un changement fait hors ligne après elle l'emporte sur son rejeu. |
+| Remplir            | L'application choisit les recettes et envoie un `POST /me/meal-plan-entries` par créneau (« Remplir avec des plats »). |
 | Repas introuvable  | Supprimé ou d'un autre utilisateur : 404 sur `PATCH`, `DELETE` et le rejeu d'une création. Un `DELETE` rejoué par son auteur : 204. |
 
 ### Mise en œuvre
@@ -3745,6 +3746,24 @@ l'application garde l'ordre de l'API et relit la semaine après chacune. `MealSl
   réponse et reviennent en arrière si l'API refuse ; un ajout attend la réponse.
 - « Annuler » après un retrait crée un nouveau repas (même recette, jour, repas et portions) : un repas
   supprimé ne revient jamais, et aucune route de restauration n'est nécessaire.
+
+### Remplir avec des plats
+
+Écrit le 2026-12-28, dans l'application seule. Le bouton planifie une recette de type Plat (`MAIN`) dans chaque
+créneau de la semaine affichée qui n'en a pas, à partir d'aujourd'hui ; un créneau qui n'a qu'une entrée ou un
+dessert en reçoit une.
+
+| Sujet    | Comportement                                                                                             |
+| -------- | -------------------------------------------------------------------------------------------------------- |
+| Choix    | Au hasard parmi les résultats de `GET /recipes` avec les préférences de recherche du compte, celles dont partent aussi Search et la feuille du créneau. |
+| Saison   | Si les préférences filtrent par saison, le mois est celui du repas, pas le mois en cours.                 |
+| Doublons | Aucune recette deux fois dans la semaine, repas déjà planifiés compris ; faute de recettes, des créneaux restent vides et le Toast le dit. |
+| Portions | Celles du Compte, par défaut.                                                                             |
+| Annuler  | Le Toast retire tous les repas ajoutés.                                                                   |
+| Échec    | Les repas créés restent ; appuyer à nouveau ne remplit que les créneaux encore sans plat.                 |
+
+L'application lit toutes les pages de la recherche pour tirer au hasard : une route qui tire les recettes côté
+serveur la remplacera quand le catalogue aura des milliers de plats.
 
 ### À différer
 

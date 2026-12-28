@@ -31,6 +31,7 @@
     "lingui.config.ts",
     "node_modules",
     "src/navigation/home-route/home-stub.ts",
+    "src/navigation/planning-route/planning-stub.ts",
     "src/navigation/recipe-detail-route/recipe-detail-stub.ts",
     "src/navigation/render-navigator.tsx",
     "src/navigation/search-route/search-stub.ts",

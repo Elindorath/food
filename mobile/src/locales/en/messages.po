@@ -12,6 +12,11 @@ msgstr ""
 msgid "{0, plural, one {# ingrédient ajouté aux courses} other {# ingrédients ajoutés aux courses}}"
 msgstr "{0, plural, one {# ingredient added to the shopping list} other {# ingredients added to the shopping list}}"
 
+#. placeholder {0}: mealIds.length
+#: src/components/planning/planning-overlays.tsx:55
+msgid "{0, plural, one {# plat ajouté au planning} other {# plats ajoutés au planning}}"
+msgstr "{0, plural, one {# main course added to the meal plan} other {# main courses added to the meal plan}}"
+
 #. placeholder {0}: names.length
 #: src/navigation/shopping-list-route/use-shown-list.ts:36
 msgid "{0, plural, other {Modifications refusées : # articles}}"
@@ -28,6 +33,10 @@ msgstr "{0} · {count, plural, one {# rating} other {# ratings}}"
 #: src/components/search/filters-panel.tsx:159
 msgid "{0} min"
 msgstr "{0} min"
+
+#: src/components/planning/planning-overlays.tsx:59
+msgid "{added}. {unfilledCount, plural, one {Il manque des recettes pour # créneau.} other {Il manque des recettes pour # créneaux.}}"
+msgstr "{added}. {unfilledCount, plural, one {Not enough recipes for # slot.} other {Not enough recipes for # slots.}}"
 
 #: src/components/recipe/cooking-overlays.tsx:106
 msgid "{checked, plural, one {# étape sur {total} est cochée. Elle le restera : vous pourrez reprendre la recette plus tard.} other {# étapes sur {total} sont cochées. Elles le resteront : vous pourrez reprendre la recette plus tard.}}"
@@ -363,7 +372,8 @@ msgstr "English"
 
 #: src/components/ingredient/new-ingredient-sheet.tsx:67
 #: src/components/planning/add-to-planning-sheet.tsx:63
-#: src/components/planning/planning-overlays.tsx:77
+#: src/components/planning/planning-overlays.tsx:74
+#: src/components/planning/planning-overlays.tsx:126
 #: src/components/recipe/cooking-overlays.tsx:84
 #: src/components/recipe/photo-source-sheet.tsx:49
 #: src/components/recipe/recipe-actions.tsx:60
@@ -400,6 +410,10 @@ msgstr "By volume"
 #: src/screens/account-screen/account-screen.tsx:146
 msgid "Aucun"
 msgstr "None"
+
+#: src/components/planning/planning-overlays.tsx:52
+msgid "Aucun autre plat ne correspond à vos préférences."
+msgstr "No other main course matches your preferences."
 
 #: src/components/search/season-filter-field.tsx:57
 msgid "Aucun ingrédient hors saison. Les recettes sans ingrédient saisonnier sont gardées."
@@ -820,7 +834,7 @@ msgstr "Optional."
 msgid "Fermer"
 msgstr "Close"
 
-#: src/components/planning/planning-overlays.tsx:105
+#: src/components/planning/planning-overlays.tsx:155
 #: src/components/search/filters-sheet.tsx:37
 #: src/design-system-labels-provider.tsx:17
 msgid "Filtres"
@@ -863,7 +877,7 @@ msgstr "Offline · data from {date}"
 msgid "Hors ligne · liste du {date}"
 msgstr "Offline · list from {date}"
 
-#: src/components/planning/planning-content.tsx:53
+#: src/components/planning/planning-content.tsx:71
 msgid "Hors ligne · planning du {date}"
 msgstr "Offline · meal plan from {date}"
 
@@ -895,7 +909,7 @@ msgstr "Couldn’t load the list"
 msgid "Impossible de charger la recette"
 msgstr "Couldn't load the recipe"
 
-#: src/screens/planning-screen/planning-screen.tsx:129
+#: src/screens/planning-screen/planning-screen.tsx:140
 msgid "Impossible de charger le planning"
 msgstr "Couldn’t load the meal plan"
 
@@ -919,7 +933,7 @@ msgstr "Enter the recipe name."
 msgid "Indiquez votre prénom."
 msgstr "Enter your first name."
 
-#: src/components/planning/planning-overlays.tsx:94
+#: src/components/planning/planning-overlays.tsx:144
 #: src/components/shopping/shopping-item-editor.tsx:88
 #: src/components/stock/inventory-overlays.tsx:128
 #: src/navigation/recipes-navigator/recipes-navigator.tsx:39
@@ -1024,7 +1038,7 @@ msgstr "The meal plan couldn’t be changed."
 msgid "Le planning n'a pas pu être modifié. Vérifiez la connexion et réessayez."
 msgstr "The meal plan couldn’t be changed. Check your connection and try again."
 
-#: src/components/planning/planning-content.tsx:52
+#: src/components/planning/planning-content.tsx:70
 msgid "Le planning se consulte sans réseau. Les modifications reprendront au retour du réseau."
 msgstr "The meal plan is available offline. Changes will sync when you’re back online."
 
@@ -1128,7 +1142,7 @@ msgstr "Metric"
 msgid "Mettre à jour le stock"
 msgstr "Update the pantry"
 
-#: src/components/planning/planning.ts:15
+#: src/components/planning/planning.ts:28
 msgid "Midi"
 msgstr "Lunch"
 
@@ -1283,8 +1297,8 @@ msgid "Planifiez vos repas"
 msgstr "Plan your meals"
 
 #: src/navigation/tab-navigator/tab-navigator.tsx:46
-#: src/screens/planning-screen/planning-screen.tsx:117
-#: src/screens/planning-screen/planning-screen.tsx:138
+#: src/screens/planning-screen/planning-screen.tsx:128
+#: src/screens/planning-screen/planning-screen.tsx:149
 msgid "Planning"
 msgstr "Plan"
 
@@ -1336,7 +1350,7 @@ msgstr "First name"
 msgid "Préparation"
 msgstr "Prep"
 
-#: src/components/planning/planning.ts:70
+#: src/components/planning/planning.ts:83
 msgid "Prévue {day}, {slot}"
 msgstr "Planned for {day}, {slot}"
 
@@ -1526,6 +1540,11 @@ msgstr "Remark"
 msgid "Remplacer la photo"
 msgstr "Replace the photo"
 
+#: src/components/planning/planning-content.tsx:80
+#: src/components/planning/planning-content.tsx:90
+msgid "Remplir avec des plats"
+msgstr "Fill with main courses"
+
 #: src/components/home/home-welcome.tsx:35
 msgid "Remplissez votre stock"
 msgstr "Stock up your pantry"
@@ -1556,7 +1575,7 @@ msgstr "Meal moved: {slot}"
 msgid "Repas planifiés jusqu’au"
 msgstr "Meals planned through"
 
-#: src/components/planning/planning-overlays.tsx:86
+#: src/components/planning/planning-overlays.tsx:135
 msgid "Repas retiré du planning"
 msgstr "Meal removed from the plan"
 
@@ -1704,7 +1723,7 @@ msgstr "Previous week"
 msgid "Semaine suivante"
 msgstr "Next week"
 
-#: src/components/planning/planning.ts:16
+#: src/components/planning/planning.ts:29
 msgid "Soir"
 msgstr "Dinner"
 
@@ -1908,7 +1927,7 @@ msgstr "Verify your address"
 #: src/components/home/home-content.tsx:34
 #: src/components/recipe/pending-recipe.tsx:35
 #: src/screens/inventory-screen/inventory-screen.tsx:131
-#: src/screens/planning-screen/planning-screen.tsx:127
+#: src/screens/planning-screen/planning-screen.tsx:138
 #: src/screens/recipe-list-screen/recipe-list-screen.tsx:63
 #: src/screens/shopping-list-screen/shopping-list-screen.tsx:117
 msgid "Vérifiez votre connexion, puis réessayez."

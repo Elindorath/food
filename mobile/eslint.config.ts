@@ -17,6 +17,7 @@ const TEST_SUPPORT_FILES = [
   'src/navigation/render-navigator.tsx',
   'src/navigation/home-route/home-stub.ts',
   'src/navigation/inventory-route/inventory-stub.ts',
+  'src/navigation/planning-route/planning-stub.ts',
   'src/navigation/recipe-detail-route/recipe-detail-stub.ts',
   'src/navigation/recipe-form-route/recipe-form-stub.ts',
   'src/navigation/search-route/search-stub.ts',

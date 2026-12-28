@@ -1,7 +1,7 @@
 import { i18n } from '@lingui/core'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 
-import { endOfWeek, formatDayNames, formatShortSlot, formatSlot, formatWeekRange, mealsAt, startOfWeek, weekDays } from './planning'
+import { endOfWeek, formatDayNames, formatShortSlot, formatSlot, formatWeekRange, mealsAt, slotsWithoutMain, startOfWeek, weekDays } from './planning'
 
 import type { PlannedMeal } from './planning'
 
@@ -53,5 +53,19 @@ describe('planning', () => {
 
     expect(mealsAt([soup, risotto], date, 'dinner')).toStrictEqual([soup, risotto])
     expect(mealsAt([soup, risotto], date, 'lunch')).toStrictEqual([])
+  })
+
+  it('should find the slots without a main course from today on', () => {
+    const firstDay = Temporal.PlainDate.from('2026-11-14')
+    const lastDay = Temporal.PlainDate.from('2026-11-15')
+    const curry: PlannedMeal = { id: 'm1', date: firstDay, meal: 'lunch', recipe: { id: 'r1', dishTypeCode: 'MAIN', title: 'Curry' }, servings: 2 }
+    const cake: PlannedMeal = { id: 'm2', date: lastDay, meal: 'dinner', recipe: { id: 'r2', dishTypeCode: 'DESSERT', title: 'Gâteau' }, servings: 2 }
+
+    expect(slotsWithoutMain([curry, cake], startOfWeek(firstDay), firstDay)).toStrictEqual([
+      { date: firstDay, meal: 'dinner' },
+      { date: lastDay, meal: 'lunch' },
+      { date: lastDay, meal: 'dinner' },
+    ])
+    expect(slotsWithoutMain([], startOfWeek(firstDay), lastDay.add({ days: 1 }))).toStrictEqual([])
   })
 })

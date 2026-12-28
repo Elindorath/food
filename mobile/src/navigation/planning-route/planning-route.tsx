@@ -1,14 +1,13 @@
 import { useSettings } from '@/account/settings'
 import { startOfWeek } from '@/components/planning/planning'
 import { PlanningScreen } from '@/screens/planning-screen/planning-screen'
-import { usePlanningChanges } from '@/services/api/use-planning-changes'
 import { usePlanningWeek } from '@/services/api/use-planning-week'
 import { useReadState } from '@/services/api/use-read-state'
 
 import type { RootStackParameterList, TabParameterList } from '../types'
 
-import { usePlanningChangeError } from './use-planning-change-error'
 import { useSlotSearch } from './use-slot-search'
+import { useWeekChanges } from './use-week-changes'
 
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs'
 import type { CompositeScreenProps } from '@react-navigation/native'
@@ -31,15 +30,15 @@ export const PlanningRoute = ({ navigation, route }: PlanningRouteProps) => {
   const weekStart = startOfWeek(day)
   const week = usePlanningWeek(weekStart)
   const { hasError, isLoading, offlineSince } = useReadState(week)
-  const changes = usePlanningChanges()
-  const changeError = usePlanningChangeError(changes.error)
+  const { changes, dismissError, error, filling } = useWeekChanges()
   const search = useSlotSearch()
 
   return (
     <PlanningScreen
-      changeError={changeError}
+      changeError={error}
       filtersSheet={search.filtersSheet}
       hasError={hasError}
+      isFilling={filling.isFilling}
       isLoading={isLoading}
       meals={week.data}
       offlineSince={offlineSince}
@@ -55,7 +54,12 @@ export const PlanningRoute = ({ navigation, route }: PlanningRouteProps) => {
           navigation.setParams({ weekOf: start.toString() })
         }
       }
-      onDismissError={changes.dismissError}
+      onDismissError={dismissError}
+      onFillSlots={
+        (slots, onFilled) => {
+          filling.fillSlots({ plannedMeals: week.data ?? [], slots }, onFilled)
+        }
+      }
       onOpenRecipe={
         (recipeId) => {
           navigation.navigate('recipeDetail', { recipeId })
@@ -67,6 +71,7 @@ export const PlanningRoute = ({ navigation, route }: PlanningRouteProps) => {
         }
       }
       onOpenSlotSheet={search.reset}
+      onRemoveFilled={filling.undo}
       onRemoveMeal={changes.remove}
       onRestoreMeal={
         ({ date, meal, recipe, servings }) => {
