@@ -4,7 +4,7 @@ import { fireEvent, instantAt, render, screen, within } from '@/test-utilities'
 
 import { PlanningScreen } from './planning-screen'
 
-import type { Meal, PlannedMeal, PlannedMealChange, Slot } from '@/components/planning/planning'
+import type { FilledSlots, Meal, PlannedMeal, PlannedMealChange, Slot } from '@/components/planning/planning'
 
 
 const today = Temporal.PlainDate.from('2026-11-11')
@@ -162,7 +162,7 @@ describe(PlanningScreen, () => {
   it('should offer to fill the slots from today on, unless offline or in a past week', async () => {
     expect.assertions(5)
 
-    const onFillSlots = vi.fn<(slots: Slot[]) => void>()
+    const onFillSlots = vi.fn<(slots: Slot[], onFilled: (filled: FilledSlots) => void) => void>()
     const { rerender } = await render(<PlanningScreen onFillSlots={onFillSlots} today={today} />)
 
     await fireEvent.press(screen.getByText('Remplir avec des plats'))
@@ -175,7 +175,7 @@ describe(PlanningScreen, () => {
     await fireEvent.press(screen.getByText('Remplir avec des plats'))
 
     expect(screen.getByText('Indisponible hors ligne')).toBeOnTheScreen()
-    expect(onFillSlots).toHaveBeenCalledExactlyOnceWith()
+    expect(onFillSlots).toHaveBeenCalledExactlyOnceWith(expect.any(Array), expect.any(Function))
 
     await fireEvent.press(screen.getByLabelText('Semaine précédente'))
 
