@@ -39,6 +39,17 @@ mobile/
 └── package.json
 ```
 
+## Passkeys
+
+Signing in needs a development build (`yarn ios`, `yarn android`), not Expo Go, and a domain that names the app
+(`backend/DECISIONS.md`, « Authentification »). Give that domain at build time, for iOS:
+
+```bash title="Build with passkeys"
+PASSKEY_DOMAIN=example.com yarn ios
+```
+
+Without it, the rest of the app works in development without signing in, as the API's `DEV_SESSION_USER_ID`.
+
 ## Available Scripts
 
 - `yarn start` : Start Expo development server

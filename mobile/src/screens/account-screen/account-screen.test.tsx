@@ -8,7 +8,6 @@ import { AccountScreen } from './account-screen'
 const profile = {
   name: 'Joachim Martin',
   email: 'joachim.martin@exemple.fr',
-  household: { name: 'Maison', memberCount: 2 },
   initials: 'JM',
 }
 
@@ -22,7 +21,7 @@ describe(AccountScreen, () => {
     await fireEvent.press(screen.getByText('Se connecter ou créer un compte'))
 
     expect(screen.getByText('Effacer les données de cet iPhone')).toBeOnTheScreen()
-    expect(screen.queryByText('Foyer')).toBeNull()
+    expect(screen.queryByText('Se déconnecter')).toBeNull()
     expect(onSignIn).toHaveBeenCalledExactlyOnceWith()
   })
 
@@ -43,14 +42,14 @@ describe(AccountScreen, () => {
     expect(screen.getByText('1.0.0')).toBeOnTheScreen()
   })
 
-  it('should show the profile and household once signed in', async () => {
+  it('should show the profile once signed in', async () => {
     expect.assertions(3)
 
-    await render(<AccountScreen profile={profile} settings={DEFAULT_SETTINGS} version="1.0.0" />)
+    await render(<AccountScreen profile={profile} settings={DEFAULT_SETTINGS} version="1.0.0" isSignedIn />)
 
     expect(screen.getByText('joachim.martin@exemple.fr')).toBeOnTheScreen()
-    expect(screen.getByText('2 membres')).toBeOnTheScreen()
-    expect(screen.queryByText('Synchronisez et partagez')).toBeNull()
+    expect(screen.getByText('Se déconnecter')).toBeOnTheScreen()
+    expect(screen.queryByText('Retrouvez votre cuisine partout')).toBeNull()
   })
 
   it('should delete the account once confirmed', async () => {
@@ -58,7 +57,7 @@ describe(AccountScreen, () => {
 
     const onDeleteAccount = vi.fn<() => void>()
 
-    await render(<AccountScreen onDeleteAccount={onDeleteAccount} profile={profile} settings={DEFAULT_SETTINGS} version="1.0.0" />)
+    await render(<AccountScreen onDeleteAccount={onDeleteAccount} profile={profile} settings={DEFAULT_SETTINGS} version="1.0.0" isSignedIn />)
     await fireEvent.press(screen.getByText('Supprimer le compte'))
 
     expect(onDeleteAccount).not.toHaveBeenCalled()

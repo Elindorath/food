@@ -1,6 +1,14 @@
 import type { NavigatorScreenParams } from '@react-navigation/native'
+import type { NativeStackScreenProps } from '@react-navigation/native-stack'
 
 import type { Meal } from '@/components/planning/planning'
+import type { EmailProof } from '@/services/api/sign-in-requests'
+
+type AuthStackParameterList = {
+  code: EmailProof;
+  email: Pick<EmailProof, 'flow'>;
+  signIn: undefined;
+}
 
 type HomeStackParameterList = {
   account: undefined;
@@ -24,11 +32,14 @@ type RecipesStackParameterList = {
 }
 
 type RootStackParameterList = {
+  auth: NavigatorScreenParams<AuthStackParameterList>;
   recipeDetail: { recipeId: string; };
   // A new recipe without `recipeId`.
   recipeForm: { recipeId: string; } | undefined;
   tabs: NavigatorScreenParams<TabParameterList>;
 }
+
+type RootStackScreenProps<Route extends keyof RootStackParameterList> = NativeStackScreenProps<RootStackParameterList, Route>
 
 type SearchIngredient = {
   ingredientId: string;
@@ -50,4 +61,4 @@ type TabParameterList = {
   shoppingList: undefined;
 }
 
-export type { HomeStackParameterList, RecipesStackParameterList, RootStackParameterList, SearchIngredient, TabParameterList }
+export type { AuthStackParameterList, HomeStackParameterList, RecipesStackParameterList, RootStackParameterList, RootStackScreenProps, SearchIngredient, TabParameterList }

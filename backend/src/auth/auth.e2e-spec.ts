@@ -51,7 +51,7 @@ describe(AuthModule, () => {
       const { send, signUp } = await createAuthClient(drizzleService)
       const { userId, accessToken } = await signUp('Alice@Food.example', createPasskeyDevice())
 
-      await expect(send('GET', '/me', { token: accessToken })).resolves.toMatchObject({ body: { id: userId }, status: 200 })
+      await expect(send('GET', '/me', { token: accessToken })).resolves.toMatchObject({ body: { id: userId, name: 'Test', email: ALICE }, status: 200 })
       await expect(send('GET', '/me')).resolves.toMatchObject({ status: 401 })
       await expect(drizzleService.database.select({ name: userIdentityTable.name, email: userIdentityTable.email }).from(userIdentityTable)
         .where(queryCondition(eq(userIdentityTable.userId, userId)))).resolves.toStrictEqual([{ name: 'Test', email: ALICE }])

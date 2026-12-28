@@ -15,6 +15,8 @@
     ]
   },
   "include": [
+    "app.config.ts",
+    "app.config.ts",
     "eslint.config.ts",
     "kubb.config.ts",
     "lingui.config.ts",

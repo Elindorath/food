@@ -2,15 +2,12 @@ import { useLingui } from '@lingui/react/macro'
 import { createNativeStackNavigator } from '@react-navigation/native-stack'
 
 import { languageOptions, themeOptions, unitSystemOptions, useSettings } from '@/account/settings'
-import { useReminderSettings } from '@/reminders/use-reminder-settings'
-import { AccountScreen } from '@/screens/account-screen/account-screen'
 import { OptionScreen } from '@/screens/option-screen/option-screen'
-
-import appConfig from '../../../app.json'
 
 import { HomeRoute } from '../home-route/home-route'
 import type { HomeStackParameterList } from '../types'
 
+import { AccountRoute } from './account-route'
 import { FoodPreferencesRoute } from './food-preferences-route'
 import { RemindersRoute } from './reminders-route'
 
@@ -19,49 +16,6 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack'
 const Stack = createNativeStackNavigator<HomeStackParameterList>()
 
 type HomeStackScreenProps<Route extends keyof HomeStackParameterList> = NativeStackScreenProps<HomeStackParameterList, Route>
-
-/** Signed out until sign-in exists. */
-const AccountRoute = ({ navigation }: HomeStackScreenProps<'account'>) => {
-  const { settings } = useSettings()
-  const { reminder } = useReminderSettings()
-
-  return (
-    <AccountScreen
-      onBack={
-        () => {
-          navigation.goBack()
-        }
-      }
-      onOpenFoodPreferences={
-        () => {
-          navigation.navigate('foodPreferences')
-        }
-      }
-      onOpenLanguage={
-        () => {
-          navigation.navigate('language')
-        }
-      }
-      onOpenReminders={
-        () => {
-          navigation.navigate('reminders')
-        }
-      }
-      onOpenTheme={
-        () => {
-          navigation.navigate('theme')
-        }
-      }
-      onOpenUnitSystem={
-        () => {
-          navigation.navigate('unitSystem')
-        }
-      }
-      settings={{ ...settings, reminder }}
-      version={appConfig.expo.version}
-    />
-  )
-}
 
 const HomeNavigator = () => {
   return (
@@ -150,4 +104,4 @@ const UnitSystemRoute = ({ navigation }: HomeStackScreenProps<'unitSystem'>) => 
   )
 }
 
-export { AccountRoute, HomeNavigator, LanguageRoute, ThemeRoute, UnitSystemRoute }
+export { HomeNavigator, LanguageRoute, ThemeRoute, UnitSystemRoute }

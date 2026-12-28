@@ -8,4 +8,6 @@ export type CurrentUser = {
    * Format: `uuid`
    */
   id: string;
+  name: string;
+  email: string;
 }

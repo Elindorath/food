@@ -53,6 +53,12 @@
         }
       ],
       [
+        "expo-secure-store",
+        {
+          "faceIDPermission": false
+        }
+      ],
+      [
         "expo-image-picker",
         {
           "cameraPermission": "Food utilise l’appareil photo pour prendre la photo d’une recette.",

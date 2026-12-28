@@ -2552,6 +2552,20 @@ scopes ; la signature des services ne change pas.
   pour que la synchronisation en arrière-plan les lise après le premier déverrouillage. Exclus de la
   sauvegarde automatique Android. Effacés au premier lancement après une réinstallation iOS, où le trousseau
   survit à la suppression de l'application.
+- **Passkeys** : `react-native-passkey`, sans config plugin et aux codes d'erreur précis ; WebAuthn dans un
+  navigateur. Une passkey annulée est redemandée avec les mêmes options, sans nouveau code.
+- **Sans session** : la première 401 ouvre l'écran de connexion, une seule fois jusqu'à la session suivante.
+- **Déconnexion** : révoque la session, puis efface le cache et la file ; l'écran Compte demande confirmation si des
+  changements de Courses attendent encore. Hors ligne, la session reste ouverte sur l'API jusqu'à son expiration.
+- **Domaine** : `PASSKEY_DOMAIN`, lu par `mobile/app.config.ts` au moment du build, donne `webcredentials` à iOS.
+
+| Fichier de `mobile/src`             | Rôle                                                              |
+| ----------------------------------- | ----------------------------------------------------------------- |
+| `session/session.ts`                | État de la session, et demande de connexion.                      |
+| `session/session-transport.ts`      | Jeton sur chaque requête, refresh et rejeu.                       |
+| `session/account-session.ts`        | Ouverture et fin de session, avec les données locales du compte.  |
+| `services/passkeys`                 | Création et lecture d'une passkey, par plateforme.                |
+| `navigation/auth-navigator`         | Connexion, inscription et récupération.                           |
 
 ### Fin de session et suppression du compte
 
@@ -2658,7 +2672,6 @@ l'envoi d'e-mails par un vrai serveur SMTP, et le certificat à déclarer quand 
 
 | Sujet                                   | Avant                                                                           |
 | --------------------------------------- | ------------------------------------------------------------------------------- |
-| Bibliothèque passkey de l'application   | La mise en œuvre mobile : `react-native-passkey` 3.7.1 (sans config plugin) ou `react-native-passkeys` 0.4.2 (module Expo). |
 | Limite de débit par adresse IP des routes publiques | L'ouverture de l'API sur Internet : seuls les envois par adresse e-mail sont limités. |
 | Fournisseur d'e-mails et domaine        | La première mise en ligne.                                                      |
 | Langue des e-mails                      | L'ouverture à des anglophones : ils sont en français seulement.                 |
@@ -2674,6 +2687,7 @@ l'envoi d'e-mails par un vrai serveur SMTP, et le certificat à déclarer quand 
 
 ### Alternatives écartées
 
+- **`react-native-passkeys`** : ses erreurs ne distinguent pas une annulation d'une passkey déjà présente.
 - **Fournisseurs d'identité tiers (Apple, Google)** : exclus en v1. Sans eux, l'App Store n'exige pas Sign in
   with Apple (4.8 : connexion par le seul système de comptes de l'éditeur).
 - **Code e-mail seul pour se connecter** : l'e-mail n'est pas un facteur d'authentification (NIST
@@ -3329,7 +3343,7 @@ garde la date de sa première suppression. Sa photo est effacée. La version ne 
 | `src/concurrency/`                        | `ifMatch`, `applyMergePatch` et `isAlreadyApplied`, `toEtag` (section « Concurrence et cache »). |
 | `src/common/http/http-conventions.ts`     | Parser Merge Patch, `no-store` et en-têtes de sécurité, pour l'application et ses tests. |
 | `src/recipes/recipe-policy.ts`            | `requireAuthor` (section « Autorisation »).                           |
-| `src/users/me.controller.ts`              | `GET /me`.                                                            |
+| `src/users/me.controller.ts`              | `GET /me` : id, prénom et adresse de l'appelant.                      |
 
 `GET /me` déclare la 401 `authentication-required` : c'est sa seule 4xx, et la règle `operation-4xx-response`
 de Redocly en demande une par opération.
@@ -4625,7 +4639,6 @@ et Mes recettes en lecture seule, et une liste de courses modifiable.
 
 | Sujet                                        | Déclencheur                                                     |
 | -------------------------------------------- | --------------------------------------------------------------- |
-| Effacement du cache et de la file à la déconnexion | La connexion ; une session expirée devra garder la file.  |
 | Création d'un ingrédient hors ligne          | Le besoin : l'API peut répondre un ingrédient existant, donc un autre id. |
 | Photos hors ligne                            | Une recette ouverte hors ligne sans sa photo.                   |
 
