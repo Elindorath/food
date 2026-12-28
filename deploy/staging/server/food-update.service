@@ -1,0 +1,9 @@
+[Unit]
+Description=Start the images last published
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/opt/food/deploy/staging/server/update.sh

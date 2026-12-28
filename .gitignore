@@ -197,6 +197,18 @@ $RECYCLE.BIN/
 docker-compose.override.yml
 
 # ============================================
+# Terraform
+# ============================================
+
+# The state and the variables hold secrets.
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfplan
+backend.tf
+
+# ============================================
 # Temporary files
 # ============================================
 

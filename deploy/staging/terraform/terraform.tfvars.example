@@ -1,0 +1,7 @@
+# Copy to `terraform.tfvars`, which Git ignores.
+domain                     = "food.example.com"
+cloudflare_account_id      = ""
+cloudflare_zone_id         = ""
+cloudflare_email_api_token = ""
+mail_from                  = "Food <food@example.com>"
+images                     = "<Docker Hub user>/food"

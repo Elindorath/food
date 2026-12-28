@@ -24,4 +24,4 @@ while IFS= read -r line; do
   esac
 done < .env.example > .env
 
-echo 'Written: .env. Fill in TUNNEL_TOKEN, SMTP_URL and MAIL_FROM.'
+echo 'Written: .env. Fill in TUNNEL_TOKEN, MAIL_FROM and the settings of the email service.'

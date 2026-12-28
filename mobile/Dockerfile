@@ -1,5 +1,5 @@
 # The web version of the app, served by Caddy. Built from the root of the monorepo:
-# `docker build -f mobile/Dockerfile --build-arg API_URL=https://food.example.com/api .`
+# `docker build -f mobile/Dockerfile --build-arg API_URL=/api .`
 # `Dockerfile.dockerignore`, next to this file, lists what the build may read.
 
 #
@@ -30,7 +30,7 @@ RUN yarn workspaces focus @food/mobile
 COPY --chown=node:node design-system/ design-system/
 COPY --chown=node:node mobile/ mobile/
 
-# Public address of the API, written in the files of the app.
+# Address of the API, written in the files of the app: a full one, or a path on the domain that serves the app.
 ARG API_URL
 RUN EXPO_PUBLIC_API_URL="${API_URL:?}" EXPO_NO_TELEMETRY=1 EXPO_OFFLINE=1 \
   yarn workspace @food/mobile expo export --platform web

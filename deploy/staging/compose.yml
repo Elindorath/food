@@ -2,6 +2,11 @@
 # Any machine with Docker runs it, a server or a laptop, without opening a port. See README.md.
 name: food-staging
 
+networks:
+  default:
+    # For a server that only has an IPv6 address.
+    enable_ipv6: ${ENABLE_IPV6:-false}
+
 services:
   postgres:
     image: postgres:19.0-alpine3.24
@@ -28,6 +33,7 @@ services:
 
   # Migrates the database and loads the seed, which changes nothing the second time, then ends.
   migrate:
+    image: ${IMAGES:-food-staging}-migrate:latest
     build:
       context: ../..
       dockerfile: backend/Dockerfile
@@ -45,6 +51,7 @@ services:
       POSTGRES_MIGRATOR_PASSWORD: ${APP_MIGRATOR_PASSWORD:?}
 
   api:
+    image: ${IMAGES:-food-staging}-api:latest
     build:
       context: ../..
       dockerfile: backend/Dockerfile
@@ -65,15 +72,20 @@ services:
       EMAIL_CODE_KEY: ${EMAIL_CODE_KEY:?}
       PASSKEY_RP_ID: ${APP_DOMAIN:?}
       PASSKEY_ORIGINS: https://${APP_DOMAIN:?}
-      SMTP_URL: ${SMTP_URL:?}
       MAIL_FROM: ${MAIL_FROM:?}
+      # One or the other.
+      SMTP_URL: ${SMTP_URL:-}
+      CLOUDFLARE_EMAIL_ACCOUNT_ID: ${CLOUDFLARE_EMAIL_ACCOUNT_ID:-}
+      CLOUDFLARE_EMAIL_API_TOKEN: ${CLOUDFLARE_EMAIL_API_TOKEN:-}
 
   web:
+    image: ${IMAGES:-food-staging}-web:latest
     build:
       context: ../..
       dockerfile: mobile/Dockerfile
       args:
-        API_URL: https://${APP_DOMAIN:?}/api
+        # On the domain of the app, whichever it is: the image does not depend on it.
+        API_URL: /api
     restart: unless-stopped
     depends_on:
       - api
@@ -90,6 +102,7 @@ services:
       - web
     environment:
       TUNNEL_TOKEN: ${TUNNEL_TOKEN:?}
+      TUNNEL_EDGE_IP_VERSION: ${TUNNEL_EDGE_IP_VERSION:-4}
 
 volumes:
   postgres_data:

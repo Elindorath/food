@@ -2605,7 +2605,7 @@ Google Play exige en plus une page web de demande de suppression, déclarée dan
 | `auth/email-codes.service.ts`          | Codes par e-mail, essais et envois comptés.                             |
 | `auth/passkey-ceremonies.service.ts`   | Options, défis et vérification par SimpleWebAuthn.                      |
 | `auth/accounts.repository.ts`          | Création et suppression d'un compte.                                    |
-| `mail/mailer.ts`                       | Envoi par SMTP (`nodemailer`), TLS obligatoire.                         |
+| `mail/mailer.ts`                       | Envoi par SMTP (`nodemailer`), TLS obligatoire, ou par l'API HTTPS de Cloudflare. |
 
 | Table               | Catégorie | Contenu                                                  | Expiration              |
 | ------------------- | --------- | -------------------------------------------------------- | ----------------------- |
@@ -2621,7 +2621,7 @@ de ces tables.
 | --------------------------------- | ------------------ | ----------------------------------- |
 | `EMAIL_CODE_KEY`                  | Requise            | Une clé à chaque démarrage          |
 | `PASSKEY_RP_ID`, `PASSKEY_ORIGINS` | Requises          | `localhost`, `http://localhost`     |
-| `SMTP_URL`, `MAIL_FROM`           | Requises           | Les e-mails sont écrits dans les logs |
+| `MAIL_FROM`, et `SMTP_URL` ou `CLOUDFLARE_EMAIL_*` | Requises | Les e-mails sont écrits dans les logs |
 | `API_TRUSTED_PROXIES`             | Vide sans proxy    | Aucun proxy                         |
 
 ### Limite de débit
