@@ -3,6 +3,8 @@ import { msg, ph } from '@lingui/core/macro'
 import { formatAvoidedIngredient } from '@/account/search-preferences'
 import { dietOptions, labelOf, restrictionOptions } from '@/account/settings'
 
+import { formatSeason, toSeasonQuery } from './season-filter'
+
 import type { InputChipTone } from '@food/design-system'
 import type { I18n } from '@lingui/core'
 
@@ -10,6 +12,9 @@ import type { SearchedPreferences } from '@/account/search-preferences'
 import type { AvoidedIngredient, Diet, Restriction } from '@/account/settings'
 import type { AllergenCodeKey } from '@/services/api/gen/types/AllergenCode'
 import type { DietKey } from '@/services/api/gen/types/Diet'
+import type { SeasonMatchKey } from '@/services/api/gen/types/SeasonMatch'
+
+import type { SeasonFilter } from './season-filter'
 
 /** One active filter, as a chip of the filter row; `remove` gives the filters without it. */
 type ActiveFilter = {
@@ -37,6 +42,8 @@ type RecipeFilterQuery = {
   maxTotalDuration?: string;
   minRating?: number;
   requiredIngredientIds?: string[];
+  seasonMatch?: SeasonMatchKey;
+  seasonMonths?: number[];
 }
 
 /** The filters of the Filtres panel; `maxTotalMinutes` and `maxDifficulty` at their maximum filter nothing. */
@@ -49,6 +56,7 @@ type RecipeFilters = {
   minRating: MinRating | undefined;
   requiredIngredients: FilterIngredient[];
   restrictions: Restriction[];
+  season: SeasonFilter | undefined;
 }
 
 const TOTAL_MINUTES = { max: 180, min: 5, step: 5 }
@@ -82,6 +90,7 @@ const activeFiltersOf = (filters: RecipeFilters, context: ActiveFilterContext): 
   return [
     ...dishTypeFiltersOf(filters, context),
     ...dietFiltersOf(filters, context),
+    ...seasonFiltersOf(filters, context),
     ...durationFiltersOf(filters, context),
     ...ingredientFiltersOf(filters, context),
     ...levelFiltersOf(filters, context),
@@ -155,6 +164,7 @@ const filtersOf = ({ avoidedIngredients, diet, restrictions }: SearchedPreferenc
     minRating: undefined,
     requiredIngredients: [],
     restrictions,
+    season: undefined,
   }
 }
 
@@ -244,6 +254,19 @@ const levelFiltersOf = ({ maxDifficulty, minRating }: RecipeFilters, { i18n }: A
   return [...difficultyFilters, ...ratingFilters]
 }
 
+const seasonFiltersOf = ({ season }: RecipeFilters, { i18n }: ActiveFilterContext): ActiveFilter[] => {
+  return season === undefined
+    ? []
+    : [{
+        isPreference: false,
+        key: 'season',
+        label: formatSeason(i18n, season),
+        remove: (current) => {
+          return { ...current, season: undefined }
+        },
+      }]
+}
+
 const sorted = <Value extends string>(values: Value[]) => {
   // eslint-disable-next-line unicorn/no-array-sort -- Hermes has no `Array#toSorted`; the spread made the copy.
   return [...values].sort((left, right) => {
@@ -274,6 +297,7 @@ const toFilterQuery = (filters: RecipeFilters, chosenIngredientIds: string[] = [
     ...(filters.maxTotalMinutes < TOTAL_MINUTES.max && { maxTotalDuration: `PT${filters.maxTotalMinutes}M` }),
     ...(filters.minRating !== undefined && { minRating: filters.minRating }),
     ...(requiredIds.length > 0 && { requiredIngredientIds: requiredIds }),
+    ...(filters.season !== undefined && toSeasonQuery(filters.season)),
   }
 }
 

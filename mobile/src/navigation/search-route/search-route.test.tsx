@@ -259,6 +259,22 @@ describe('SearchRoute', () => {
     expect(screen.queryByText('Végétarien')).not.toBeOnTheScreen()
   })
 
+  it.for([
+    { label: 'De saison', seasonMatch: 'IN_SEASON' },
+    { label: 'Rien hors saison', seasonMatch: 'NOT_OUT_OF_SEASON' },
+  ])('should search the current month from the shortcut « $label »', async ({ label, seasonMatch }) => {
+    expect.hasAssertions()
+
+    const fetchStub = stubApi()
+
+    await renderSearch()
+    await fireEvent.press(screen.getByText(label))
+
+    await expect(screen.findByText('Spaghetti carbonara')).resolves.toBeOnTheScreen()
+    expect(searchesOf(fetchStub)).toStrictEqual([{ seasonMatch, seasonMonths: String(Temporal.Now.plainDateISO().month), sort: 'RELEVANCE' }])
+    expect(screen.getByLabelText(`Retirer ${label}`)).toBeOnTheScreen()
+  })
+
   it('should count the recipes the panel finds and search with them once applied', async () => {
     expect.hasAssertions()
 

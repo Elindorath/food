@@ -37,6 +37,7 @@ describe(FiltersPanel, () => {
     { case: 'a dish type', change: { dishTypeCodes: ['MAIN'] }, label: 'Plat' },
     { case: 'a diet', change: { diet: 'vegan' }, label: 'Végétalien' },
     { case: 'a restriction', change: { restrictions: ['glutenFree'] }, label: 'Sans gluten' },
+    { case: 'a season filter, for the current month', change: { season: { match: 'inSeason', period: 'now' } }, label: 'De saison' },
     { case: 'a minimal rating', change: { minRating: 4 }, label: '4 ★ et +' },
   ] as const)('should set $case', async ({ change, label }) => {
     expect.assertions(1)
@@ -56,6 +57,28 @@ describe(FiltersPanel, () => {
     await fireEvent.press(screen.getByText('Plat'))
 
     expect(onChange).toHaveBeenCalledExactlyOnceWith({ ...initial, dishTypeCodes: ['DESSERT'] })
+  })
+
+  it('should offer the periods only once a season filter is on', async () => {
+    expect.assertions(1)
+
+    await renderPanel()
+
+    expect(screen.queryByText('Hiver')).not.toBeOnTheScreen()
+  })
+
+  it.for([
+    { case: 'another period', label: 'Hiver', season: { match: 'inSeason', period: 'winter' } },
+    { case: 'the other filter, for the same period', label: 'Rien hors saison', season: { match: 'notOutOfSeason', period: 'summer' } },
+    { case: 'no season filter', label: 'Toutes saisons', season: undefined },
+  ] as const)('should change the season filter for $case', async ({ label, season }) => {
+    expect.assertions(1)
+
+    const onChange = await renderPanel({ ...initial, season: { match: 'inSeason', period: 'summer' } })
+
+    await fireEvent.press(screen.getByText(label))
+
+    expect(onChange).toHaveBeenCalledExactlyOnceWith({ ...initial, season })
   })
 
   it('should set the maximal difficulty and say how far it goes', async () => {

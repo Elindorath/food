@@ -4374,8 +4374,8 @@ renvoie toutes les recettes non supprimées, triées par titre en `RELEVANCE`.
   pré-rempli par les préférences alimentaires. Il vit le temps de Search, ou jusqu'à la réouverture de la feuille.
 - **Puces** : une par filtre actif, retirable ; leur nombre est le compteur de « Filtres ». Les ingrédients de
   « Cuisiner avec ce que j'ai » ont leurs propres puces, hors du compteur.
-- **Raccourcis** « Végétarien » et « ≤ 30 min », sur l'accueil comme dans les résultats, tant qu'aucun filtre n'est
-  actif.
+- **Raccourcis** « Végétarien », « ≤ 30 min » et ceux de saison (section « Saisons »), sur l'accueil comme dans les
+  résultats, tant qu'aucun filtre n'est actif.
 - **Recherche sans texte** dès qu'un filtre autre qu'une préférence est actif, ou une fois le panneau appliqué ; les
   préférences seules laissent l'accueil, et « Réinitialiser les filtres » y ramène.
 - **Brouillon** : le panneau garde ses changements jusqu'à « Afficher N recettes » ; N vient de la même recherche
@@ -4461,6 +4461,17 @@ de l'utilisateur, ni ce que « printemps » recouvre.
 - Les mois du seed sont indicatifs, établis pour le projet. Ceux des calendriers publics ne sont pas recopiés sans
   vérifier leur licence.
 
+### Côté application
+
+- **Section « Saison »** du panneau Filtres : « Toutes saisons », « De saison » (`IN_SEASON`) ou « Rien hors saison »
+  (`NOT_OUT_OF_SEASON`). Une fois un filtre choisi, la période : « En ce moment » d'abord, ou une saison.
+- **Mois envoyés** : le mois en cours de l'appareil, ou mars à mai, juin à août, septembre à novembre, décembre à
+  février.
+- **Puce** : « De saison », ou « De saison · hiver » pour une saison. Un seul filtre à la fois : « Rien hors saison »
+  contient toujours les résultats de « De saison ».
+- **Raccourcis** « De saison » et « Rien hors saison », pour le mois en cours, après « Végétarien » et « ≤ 30 min ».
+- La feuille « Choix de recette » du Planning partage ces filtres (section « Filtres de recherche »).
+
 ### Conséquences
 
 - Deux ingrédients de saison à des mois différents, sans mois commun, donnent une recette jamais de saison.
@@ -4493,7 +4504,7 @@ Appels sur l'API, base de développement (17 recettes).
 
 | Sujet                               | Déclencheur                                                       |
 | ----------------------------------- | ----------------------------------------------------------------- |
-| Filtres et raccourcis dans l'application | L'étape suivante.                                            |
+| Mois du repas dans la feuille du Planning, au lieu du mois en cours | Des repas prévus plusieurs semaines à l'avance. |
 | Choix de la zone dans les réglages  | Une seconde zone renseignée.                                      |
 
 ## Recherches récentes
