@@ -45,7 +45,7 @@
   "devDependencies": {
     "@elindorath/eslint-plugin": "github:Elindorath/eslint-plugin#b5df9dbf17a7f877e00a9becaba878523eef8238",
     "@types/node": "26.6.12",
-    "@vitest/eslint-plugin": "1.6.28",
+    "@vitest/eslint-plugin": "1.6.29",
     "drizzle-kit": "0.31.11",
     "drizzle-orm": "0.45.4",
     "eslint": "10.17.0",
