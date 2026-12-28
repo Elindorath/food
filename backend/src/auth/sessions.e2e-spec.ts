@@ -15,6 +15,7 @@ import { SessionsController } from './sessions.controller.ts'
 
 const ALICE = 'alice@food.example'
 const PASSKEY_REJECTED = 'passkey-rejected'
+const REQUESTS_PER_MINUTE = 30
 const LONG_AGO = Temporal.Instant.from('2020-01-01T00:00:00Z')
 
 describe(SessionsController, () => {
@@ -41,6 +42,23 @@ describe(SessionsController, () => {
 
       await expect(send('POST', '/sessions', { payload })).resolves.toMatchObject({ status: 201 })
       await expect(send('POST', '/sessions', { payload })).resolves.toMatchObject({ body: { code: PASSKEY_REJECTED }, status: 403 })
+    })
+
+    it('should limit the requests of an address to a route', async ({ drizzleService }) => {
+      expect.assertions(3)
+
+      const { refresh, send, signInChallenge } = await createAuthClient(drizzleService)
+
+      for (let sent = 0; sent < REQUESTS_PER_MINUTE; sent += 1) {
+        // eslint-disable-next-line no-await-in-loop -- The transaction of the test has one connection.
+        await signInChallenge()
+      }
+
+      const refused = await send('POST', '/sessions/passkey-options')
+
+      expect(refused).toMatchObject({ body: { title: 'Too Many Requests' }, status: 429 })
+      expect(refused.headers['retry-after']).toBeDefined()
+      await expect(refresh('unknown')).resolves.not.toMatchObject({ status: 429 })
     })
 
     it('should refuse an unknown passkey', async ({ drizzleService }) => {

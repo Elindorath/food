@@ -9,10 +9,13 @@ export type ApiConfig = ReturnType<typeof getApiConfig>
 export const getApiConfig = () => {
   const environment = readEnvironment({
     API_CURSOR_KEYS: z.string().default(''),
+    // Reverse proxies whose `X-Forwarded-For` gives the address of the client: comma-separated addresses, ranges or names of `proxy-addr`.
+    API_TRUSTED_PROXIES: z.string().optional(),
   })
 
   return {
     cursorKeys: parseCursorKeys(environment.API_CURSOR_KEYS),
+    trustedProxies: environment.API_TRUSTED_PROXIES,
   }
 }
 

@@ -1,5 +1,6 @@
-import { Body, Controller, HttpCode, HttpStatus, Post, SerializeOptions } from '@nestjs/common'
+import { Body, Controller, HttpCode, HttpStatus, Post, SerializeOptions, UseGuards } from '@nestjs/common'
 import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger'
+import { ThrottlerGuard } from '@nestjs/throttler'
 
 import { createProblemSchema, validationProblemSchema } from '../problems/problem.ts'
 
@@ -15,6 +16,7 @@ const accountExistsProblemSchema = createProblemSchema('AccountExistsProblem', [
 const signUpProblemSchema = createProblemSchema('SignUpProblem', ['passkey-rejected'])
 
 @Controller('sign-up')
+@UseGuards(ThrottlerGuard)
 @ApiTags('auth')
 @publicRoute()
 class SignUpController {

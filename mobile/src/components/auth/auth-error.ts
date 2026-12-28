@@ -31,8 +31,8 @@ export const formatAuthError = (i18n: I18n, error: Error | null) => {
   return i18n._(ResponseError.is(error) ? refusalOf(error) : msg`Connexion impossible. Vérifiez votre réseau et réessayez.`)
 }
 
-const isRejectedCode = (body: unknown) => {
-  return typeof body === 'object' && body !== null && 'code' in body && body.code === 'email-code-rejected'
+const hasCode = (body: unknown, code: string) => {
+  return typeof body === 'object' && body !== null && 'code' in body && body.code === code
 }
 
 const refusalOf = ({ data: body, status }: Pick<ResponseError, 'data' | 'status'>) => {
@@ -42,13 +42,16 @@ const refusalOf = ({ data: body, status }: Pick<ResponseError, 'data' | 'status'
     }
 
     case HTTP_FORBIDDEN: {
-      return isRejectedCode(body)
+      return hasCode(body, 'email-code-rejected')
         ? msg`Code incorrect ou expiré. Vérifiez-le, ou demandez-en un nouveau.`
         : msg`Cette passkey n’a pas été acceptée. Recommencez, ou récupérez votre compte.`
     }
 
     case HTTP_TOO_MANY_REQUESTS: {
-      return msg`Trop de codes demandés pour cette adresse. Réessayez dans une heure.`
+      // Without this code, too many requests came from the network of the user.
+      return hasCode(body, 'too-many-email-codes')
+        ? msg`Trop de codes demandés pour cette adresse. Réessayez dans une heure.`
+        : msg`Trop d’essais depuis votre réseau. Réessayez dans une minute.`
     }
 
     case HTTP_UNPROCESSABLE: {
