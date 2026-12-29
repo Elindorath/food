@@ -70,7 +70,7 @@
   "devDependencies": {
     "@babel/core": "7.29.21",
     "@babel/plugin-transform-flow-strip-types": "7.29.17",
-    "@elindorath/eslint-plugin": "github:Elindorath/eslint-plugin#b5df9dbf17a7f877e00a9becaba878523eef8238",
+    "@elindorath/eslint-plugin": "github:Elindorath/eslint-plugin#167b43a970e48df5413c57bf85fc2d288d2935b7",
     "@kubb/adapter-oas": "5.43.0",
     "@kubb/plugin-client": "6.9.2",
     "@kubb/plugin-fetch": "6.10.1",
