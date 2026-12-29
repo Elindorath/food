@@ -149,6 +149,8 @@ export default defineConfig(
     files: [TEST_FILE_GLOB],
     rules: {
       'import-x/no-extraneous-dependencies': allowDependencies({ devDependencies: true, peerDependencies: true }),
+      // OFF as the rule reads a fixture, `it.extend('name', options, fixture)`, as a test: a fixture returns its value
+      'vitest/no-test-return-statement': OFF,
     },
   },
 )

@@ -224,6 +224,8 @@ export default defineConfig(
     files: testFiles,
     rules: {
       'drizzle-pg-dialect/no-native-columns': OFF,
+      // OFF as the rule reads a fixture, `it.extend('name', options, fixture)`, as a test: a fixture returns its value.
+      'vitest/no-test-return-statement': OFF,
       // Vitest globals are off, so TypeScript rejects an `it` that is not imported. The rule reports the `it` of a fixture.
       'vitest/prefer-importing-vitest-globals': OFF,
     },
