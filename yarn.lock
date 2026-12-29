@@ -4352,9 +4352,9 @@ __metadata:
     "@react-navigation/bottom-tabs": "npm:7.24.0"
     "@react-navigation/native": "npm:7.5.5"
     "@react-navigation/native-stack": "npm:7.22.0"
-    "@tanstack/query-async-storage-persister": "npm:5.108.9"
-    "@tanstack/react-query": "npm:5.108.9"
-    "@tanstack/react-query-persist-client": "npm:5.108.9"
+    "@tanstack/query-async-storage-persister": "npm:5.108.10"
+    "@tanstack/react-query": "npm:5.108.10"
+    "@tanstack/react-query-persist-client": "npm:5.108.10"
     "@testing-library/react-native": "npm:14.1.1"
     "@types/node": "npm:26.6.12"
     "@types/react": "npm:19.3.4"
@@ -8593,60 +8593,60 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@tanstack/query-async-storage-persister@npm:5.108.9":
-  version: 5.108.9
-  resolution: "@tanstack/query-async-storage-persister@npm:5.108.9"
+"@tanstack/query-async-storage-persister@npm:5.108.10":
+  version: 5.108.10
+  resolution: "@tanstack/query-async-storage-persister@npm:5.108.10"
   dependencies:
-    "@tanstack/query-core": "npm:5.108.9"
-    "@tanstack/query-persist-client-core": "npm:5.108.9"
-  checksum: 10c0/669d4d9f8d3523e9665b1336ad6bf48f72eb8203892f450eef4bed9ea521b8b40eddaf69437d6def4316f973dbf0ecf0d40a987e36fdf8ef7b8c3e1402482346
+    "@tanstack/query-core": "npm:5.108.10"
+    "@tanstack/query-persist-client-core": "npm:5.108.10"
+  checksum: 10c0/1c3053fc033c928100d0c2f05f6e985912bccf22507971532fa8975b683c20ed88aa7960ea588736560f7c30af8aaf91ffe5c3a296a2ffeebdb488f5cac58dff
   languageName: node
   linkType: hard
 
-"@tanstack/query-core@npm:5.108.9":
-  version: 5.108.9
-  resolution: "@tanstack/query-core@npm:5.108.9"
-  checksum: 10c0/d6a8dd6de4fd5bc8b4cb46d738dea3788d485f7077e00627c432a32eb361bcfe82770e949e627d3a6035bc7c519252cbadef46a36c7c89a45dd39c63553dd790
+"@tanstack/query-core@npm:5.108.10":
+  version: 5.108.10
+  resolution: "@tanstack/query-core@npm:5.108.10"
+  checksum: 10c0/ce00e8960750ea7e1696e467db43d088b93fc2cbe9601904946303265d0edadf2dab07dc50e18c9e2a50abc166f739d0af0e054d0c2419bcbf6ee1f6c9235859
   languageName: node
   linkType: hard
 
-"@tanstack/query-persist-client-core@npm:5.108.9":
-  version: 5.108.9
-  resolution: "@tanstack/query-persist-client-core@npm:5.108.9"
+"@tanstack/query-persist-client-core@npm:5.108.10":
+  version: 5.108.10
+  resolution: "@tanstack/query-persist-client-core@npm:5.108.10"
   dependencies:
-    "@tanstack/query-core": "npm:5.108.9"
-  checksum: 10c0/f840c5bc3bf2cb2b75f02459d9456aa3c3280e31600b2c2108c82fd43c17f10cd6200fe657219b30724957c4b598bb8c16659593d05357434d039bdc88ca60c7
+    "@tanstack/query-core": "npm:5.108.10"
+  checksum: 10c0/b6e266563b4e9c71a31e507659e856c7071026bc6856635ddb2f9be991d1ccf7ff424bfbda1ad272fdf2796d014313eee8454b6c5e923366c75316299517d231
   languageName: node
   linkType: hard
 
-"@tanstack/react-query-persist-client@npm:5.108.9":
-  version: 5.108.9
-  resolution: "@tanstack/react-query-persist-client@npm:5.108.9"
+"@tanstack/react-query-persist-client@npm:5.108.10":
+  version: 5.108.10
+  resolution: "@tanstack/react-query-persist-client@npm:5.108.10"
   dependencies:
-    "@tanstack/query-persist-client-core": "npm:5.108.9"
+    "@tanstack/query-persist-client-core": "npm:5.108.10"
   peerDependencies:
-    "@tanstack/react-query": ^5.108.9
+    "@tanstack/react-query": ^5.108.10
     "@types/react": ^18 || ^19
     react: ^18 || ^19
   peerDependenciesMeta:
     "@types/react":
       optional: true
-  checksum: 10c0/fce0e1aaa851a3b98207daafe877ce5414bad5f4b7bcb0225898dc76c973ffedd4508fcb83941fd2bb8a8517d479e867437962233582d2589fc48956f8de4cb8
+  checksum: 10c0/eafea82d7f202a3db624cd83cbee31e399ef0d21fc8d52f849e93f0ef9460b6865bfd310a99dbe61da6fbcc9288222aee5b846bbf7d5568a17d2b288ead3bed0
   languageName: node
   linkType: hard
 
-"@tanstack/react-query@npm:5.108.9":
-  version: 5.108.9
-  resolution: "@tanstack/react-query@npm:5.108.9"
+"@tanstack/react-query@npm:5.108.10":
+  version: 5.108.10
+  resolution: "@tanstack/react-query@npm:5.108.10"
   dependencies:
-    "@tanstack/query-core": "npm:5.108.9"
+    "@tanstack/query-core": "npm:5.108.10"
   peerDependencies:
     "@types/react": ^18 || ^19
     react: ^18 || ^19
   peerDependenciesMeta:
     "@types/react":
       optional: true
-  checksum: 10c0/d47a65023fdb5f2dcd9d9581d049be1be04651ffc1a6b03e170f1a2ac30ed8b88ade8a87fe50332e95115ccb21a4fe71fd4a9038f08ec653313cb0ebcc5eb077
+  checksum: 10c0/7aa4b9c3d821c58f8d44daa755ce34c8fb0ebe1f9a1a19b139a7fcc86aefd762bb4741243adfa1a47f3390c0f3a5092fbdd674dbe7d9d8d1339af875e2e16532
   languageName: node
   linkType: hard
 
