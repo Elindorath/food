@@ -3,8 +3,9 @@ import { describe, expect, it, vi } from 'vitest'
 import { client } from '@/services/api/gen/.kubb/client'
 import { getCurrentUser } from '@/services/api/gen/clients/getCurrentUser'
 
+import { storeDataOwner } from './data-owner'
 import { getSessionState, openSession } from './session'
-import { sessionTokens, unauthorized, USER_ID } from './session-stub'
+import { guestTokens, sessionTokens, unauthorized, USER_ID } from './session-stub'
 import { revokeSession, sessionTransport } from './session-transport'
 
 const API_URL = 'https://api.test'
@@ -14,13 +15,17 @@ const readUser = async () => {
   return getCurrentUser().unwrap()
 }
 
-/** Accepts the access token of `accepted`, and answers a refresh with `refresh`. */
+/** Accepts the access token of `accepted`, answers a refresh with `refresh`, and gives a guest the tokens of `accepted`. */
 const stubApi = (accepted: number, refresh: () => Promise<Response> | Response) => {
   client.setConfig({ baseURL: API_URL, transport: sessionTransport })
 
   const fetchStub = vi.fn<(request: Request) => Promise<Response>>(async (request) => {
     if (request.url.endsWith('/sessions/refresh')) {
       return refresh()
+    }
+
+    if (request.url.endsWith('/sessions/guest')) {
+      return Response.json(guestTokens(accepted), { status: 201 })
     }
 
     return request.headers.get('authorization') === `Bearer access-${accepted}` ? Response.json(user) : unauthorized()
@@ -35,6 +40,11 @@ const stubApi = (accepted: number, refresh: () => Promise<Response> | Response) 
       }).map(([{ method, url }]) => {
         return `${method} ${url.replace(API_URL, '')}`
       })
+    },
+    guestCount: () => {
+      return fetchStub.mock.calls.filter(([{ url }]) => {
+        return url.endsWith('/sessions/guest')
+      }).length
     },
     refreshCount: () => {
       return fetchStub.mock.calls.filter(([{ url }]) => {
@@ -90,13 +100,36 @@ describe(sessionTransport, () => {
     expect(getSessionState().session).toStrictEqual(sessionTokens())
   })
 
-  it('should ask to sign in when a request without session is refused', async () => {
+  it('should start as one guest for the requests refused together without a session', async () => {
+    expect.assertions(3)
+
+    const api = stubApi(1, unauthorized)
+
+    await expect(Promise.all([readUser(), readUser(), readUser()])).resolves.toStrictEqual([user, user, user])
+    expect(api.guestCount()).toBe(1)
+    expect(getSessionState()).toStrictEqual({ session: guestTokens(), signInRequest: 'none' })
+  })
+
+  it('should start as another guest once the session of the first one has ended', async () => {
     expect.assertions(2)
 
-    stubApi(1, unauthorized)
+    stubApi(2, unauthorized)
+    openSession(guestTokens())
+
+    await expect(readUser()).resolves.toStrictEqual(user)
+    expect(getSessionState().session).toStrictEqual(guestTokens(2))
+  })
+
+  it('should ask to sign in, rather than start as a guest, when the device keeps the data of an account', async () => {
+    expect.assertions(3)
+
+    const api = stubApi(1, unauthorized)
+
+    storeDataOwner(USER_ID)
 
     await expect(readUser()).rejects.toMatchObject({ status: 401 })
     expect(getSessionState().signInRequest).toBe('waiting')
+    expect(api.guestCount()).toBe(0)
   })
 
   it('should close on the API a session whose access token has expired', async () => {

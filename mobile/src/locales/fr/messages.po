@@ -98,7 +98,7 @@ msgstr "{device, select, android {Paramètres} other {Réglages}}"
 msgid "{device, select, android {Rappels désactivés. Activez les notifications dans les paramètres.} other {Rappels désactivés. Activez les notifications dans les réglages.}}"
 msgstr "{device, select, android {Rappels désactivés. Activez les notifications dans les paramètres.} other {Rappels désactivés. Activez les notifications dans les réglages.}}"
 
-#: src/screens/account-screen/account-screen.tsx:224
+#: src/screens/account-screen/account-screen.tsx:226
 msgid "{device, select, ipad {Effacer les données de cet iPad} iphone {Effacer les données de cet iPhone} other {Effacer les données de cet appareil}}"
 msgstr "{device, select, ipad {Effacer les données de cet iPad} iphone {Effacer les données de cet iPhone} other {Effacer les données de cet appareil}}"
 
@@ -212,7 +212,7 @@ msgstr "{servings, plural, one {# portion} other {# portions}}"
 msgid "{servings, plural, one {Ingrédients utilisés pour # portion. Décochez ce que vous n’avez pas pris dans le stock.} other {Ingrédients utilisés pour # portions. Décochez ce que vous n’avez pas pris dans le stock.}}"
 msgstr "{servings, plural, one {Ingrédients utilisés pour # portion. Décochez ce que vous n’avez pas pris dans le stock.} other {Ingrédients utilisés pour # portions. Décochez ce que vous n’avez pas pris dans le stock.}}"
 
-#: src/screens/account-screen/account-screen.tsx:95
+#: src/screens/account-screen/account-screen.tsx:97
 msgid "{time} · {days}"
 msgstr "{time} · {days}"
 
@@ -250,7 +250,7 @@ msgid "À consommer bientôt"
 msgstr "À consommer bientôt"
 
 #: src/navigation/recipe-detail-route/shown-ingredients.ts:53
-#: src/screens/account-screen/account-screen.tsx:162
+#: src/screens/account-screen/account-screen.tsx:164
 msgid "À éviter"
 msgstr "À éviter"
 
@@ -258,7 +258,7 @@ msgstr "À éviter"
 msgid "À la pièce"
 msgstr "À la pièce"
 
-#: src/screens/account-screen/account-screen.tsx:234
+#: src/screens/account-screen/account-screen.tsx:236
 msgid "À propos"
 msgstr "À propos"
 
@@ -303,7 +303,7 @@ msgstr "Afficher {days}"
 msgid "Afficher les recettes"
 msgstr "Afficher les recettes"
 
-#: src/screens/account-screen/account-screen.tsx:239
+#: src/screens/account-screen/account-screen.tsx:241
 msgid "Aide et contact"
 msgstr "Aide et contact"
 
@@ -350,7 +350,7 @@ msgid "Ajouter une photo"
 msgstr "Ajouter une photo"
 
 #: src/components/home/home-welcome.tsx:17
-#: src/screens/recipe-list-screen/recipe-list-screen.tsx:45
+#: src/screens/recipe-list-screen/recipe-list-screen.tsx:46
 msgid "Ajouter une recette"
 msgstr "Ajouter une recette"
 
@@ -362,7 +362,7 @@ msgstr "Ajoutez ce que vous avez déjà pour cuisiner avec et être prévenu ava
 msgid "Ajoutez votre première recette"
 msgstr "Ajoutez votre première recette"
 
-#: src/screens/recipe-list-screen/recipe-list-screen.tsx:57
+#: src/screens/recipe-list-screen/recipe-list-screen.tsx:62
 msgid "Ajoutez votre première recette pour la retrouver ici."
 msgstr "Ajoutez votre première recette pour la retrouver ici."
 
@@ -382,8 +382,9 @@ msgstr "Anglais"
 #: src/components/stock/inventory-overlays.tsx:113
 #: src/components/stock/stock-item-sheet.tsx:98
 #: src/navigation/recipe-detail-route/use-recipe-finish.ts:137
-#: src/screens/account-screen/account-screen.tsx:248
-#: src/screens/account-screen/account-screen.tsx:273
+#: src/screens/account-screen/account-screen.tsx:250
+#: src/screens/account-screen/account-screen.tsx:275
+#: src/screens/sign-in-screen/sign-in-screen.tsx:115
 msgid "Annuler"
 msgstr "Annuler"
 
@@ -407,7 +408,7 @@ msgstr "Au poids"
 msgid "Au volume"
 msgstr "Au volume"
 
-#: src/screens/account-screen/account-screen.tsx:161
+#: src/screens/account-screen/account-screen.tsx:163
 msgid "Aucun"
 msgstr "Aucun"
 
@@ -424,7 +425,7 @@ msgid "Aucun résultat"
 msgstr "Aucun résultat"
 
 #: src/components/search/filters-panel.tsx:35
-#: src/screens/recipe-list-screen/recipe-list-screen.tsx:58
+#: src/screens/recipe-list-screen/recipe-list-screen.tsx:63
 msgid "Aucune recette"
 msgstr "Aucune recette"
 
@@ -576,23 +577,19 @@ msgid "Comment c’était ?"
 msgstr "Comment c’était ?"
 
 #: src/components/home/home-greeting.tsx:59
-#: src/screens/account-screen/account-screen.tsx:105
+#: src/screens/account-screen/account-screen.tsx:107
 msgid "Compte"
 msgstr "Compte"
 
-#: src/screens/account-screen/account-screen.tsx:187
+#: src/screens/account-screen/account-screen.tsx:189
 msgid "Compte et données"
 msgstr "Compte et données"
 
-#: src/screens/account-screen/account-screen.tsx:236
+#: src/screens/account-screen/account-screen.tsx:238
 msgid "Confidentialité"
 msgstr "Confidentialité"
 
-#: src/screens/account-screen/account-screen.tsx:119
-msgid "Connectez-vous pour retrouver vos recettes, votre planning, vos courses et votre stock sur tous vos appareils."
-msgstr "Connectez-vous pour retrouver vos recettes, votre planning, vos courses et votre stock sur tous vos appareils."
-
-#: src/screens/sign-in-screen/sign-in-screen.tsx:27
+#: src/screens/sign-in-screen/sign-in-screen.tsx:60
 msgid "Connexion"
 msgstr "Connexion"
 
@@ -611,13 +608,18 @@ msgstr "Contient un ingrédient à éviter"
 #: src/components/recipe/cooking-overlays.tsx:69
 #: src/screens/code-screen/code-screen.tsx:65
 #: src/screens/recipe-form-screen/recipe-form-screen.tsx:113
+#: src/screens/sign-in-screen/sign-in-screen.tsx:116
 msgid "Continuer"
 msgstr "Continuer"
 
+#: src/screens/sign-in-screen/sign-in-screen.tsx:107
+msgid "Continuer sans compte"
+msgstr "Continuer sans compte"
+
 #: src/components/home/home-sections.tsx:159
 #: src/navigation/tab-navigator/tab-navigator.tsx:47
-#: src/screens/shopping-list-screen/shopping-list-screen.tsx:114
-#: src/screens/shopping-list-screen/shopping-list-screen.tsx:132
+#: src/screens/shopping-list-screen/shopping-list-screen.tsx:108
+#: src/screens/shopping-list-screen/shopping-list-screen.tsx:139
 msgid "Courses"
 msgstr "Courses"
 
@@ -634,7 +636,7 @@ msgid "Créer « {query} »"
 msgstr "Créer « {query} »"
 
 #: src/screens/email-screen/email-screen.tsx:36
-#: src/screens/sign-in-screen/sign-in-screen.tsx:49
+#: src/screens/sign-in-screen/sign-in-screen.tsx:90
 msgid "Créer un compte"
 msgstr "Créer un compte"
 
@@ -672,11 +674,11 @@ msgstr "Déjà en stock"
 msgid "Délai"
 msgstr "Délai"
 
-#: src/screens/account-screen/account-screen.tsx:286
+#: src/screens/account-screen/account-screen.tsx:288
 msgid "Des changements de votre liste de courses n’ont pas encore été envoyés. Ils seront perdus."
 msgstr "Des changements de votre liste de courses n’ont pas encore été envoyés. Ils seront perdus."
 
-#: src/screens/account-screen/account-screen.tsx:88
+#: src/screens/account-screen/account-screen.tsx:90
 msgid "Désactivé"
 msgstr "Désactivé"
 
@@ -715,7 +717,7 @@ msgstr "Diminuer"
 msgid "Diminuer {label}"
 msgstr "Diminuer {label}"
 
-#: src/screens/account-screen/account-screen.tsx:218
+#: src/screens/account-screen/account-screen.tsx:220
 msgid "Données"
 msgstr "Données"
 
@@ -735,7 +737,7 @@ msgstr "Effacer « {label} »"
 msgid "Elle a changé depuis que vous l'avez ouverte."
 msgstr "Elle a changé depuis que vous l'avez ouverte."
 
-#: src/components/recipe/pending-recipe.tsx:29
+#: src/components/recipe/pending-recipe.tsx:31
 msgid "Elle a peut-être été supprimée."
 msgstr "Elle a peut-être été supprimée."
 
@@ -808,8 +810,8 @@ msgstr "Exclus des recherches, signalés sur les recettes."
 msgid "Expert"
 msgstr "Expert"
 
-#: src/screens/account-screen/account-screen.tsx:189
-#: src/screens/account-screen/account-screen.tsx:220
+#: src/screens/account-screen/account-screen.tsx:191
+#: src/screens/account-screen/account-screen.tsx:222
 msgid "Exporter mes données"
 msgstr "Exporter mes données"
 
@@ -834,7 +836,7 @@ msgstr "Facultative."
 #: src/design-system-labels-provider.tsx:16
 #: src/navigation/recipe-form-route/recipe-edition.tsx:37
 #: src/screens/recipe-form-screen/recipe-form-screen.tsx:76
-#: src/screens/sign-in-screen/sign-in-screen.tsx:27
+#: src/screens/sign-in-screen/sign-in-screen.tsx:60
 msgid "Fermer"
 msgstr "Fermer"
 
@@ -869,7 +871,7 @@ msgstr "Heure"
 msgid "Hiver"
 msgstr "Hiver"
 
-#: src/screens/recipe-list-screen/recipe-list-screen.tsx:98
+#: src/screens/recipe-list-screen/recipe-list-screen.tsx:103
 msgid "Hors ligne"
 msgstr "Hors ligne"
 
@@ -901,23 +903,23 @@ msgstr "Ignorer"
 msgid "Impérial"
 msgstr "Impérial"
 
-#: src/components/home/home-content.tsx:36
+#: src/components/home/home-content.tsx:33
 msgid "Impossible de charger l’accueil"
 msgstr "Impossible de charger l’accueil"
 
-#: src/screens/shopping-list-screen/shopping-list-screen.tsx:119
+#: src/screens/shopping-list-screen/shopping-list-screen.tsx:108
 msgid "Impossible de charger la liste"
 msgstr "Impossible de charger la liste"
 
-#: src/components/recipe/pending-recipe.tsx:43
+#: src/components/recipe/pending-recipe.tsx:44
 msgid "Impossible de charger la recette"
 msgstr "Impossible de charger la recette"
 
-#: src/screens/planning-screen/planning-screen.tsx:140
+#: src/screens/planning-screen/planning-screen.tsx:125
 msgid "Impossible de charger le planning"
 msgstr "Impossible de charger le planning"
 
-#: src/screens/inventory-screen/inventory-screen.tsx:133
+#: src/screens/inventory-screen/inventory-screen.tsx:122
 msgid "Impossible de charger le stock"
 msgstr "Impossible de charger le stock"
 
@@ -925,7 +927,7 @@ msgstr "Impossible de charger le stock"
 msgid "Impossible de charger les polices"
 msgstr "Impossible de charger les polices"
 
-#: src/screens/recipe-list-screen/recipe-list-screen.tsx:65
+#: src/screens/recipe-list-screen/recipe-list-screen.tsx:70
 msgid "Impossible de charger vos recettes"
 msgstr "Impossible de charger vos recettes"
 
@@ -1016,13 +1018,13 @@ msgstr "La recette n'a pas pu être planifiée. Vérifiez la connexion et réess
 msgid "La recette n'a pas pu être supprimée."
 msgstr "La recette n'a pas pu être supprimée."
 
-#: src/components/search/search-panel.tsx:45
+#: src/components/search/search-panel.tsx:46
 #: src/screens/search-screen/search-screen.tsx:110
 msgid "La recherche demande une connexion. Vérifiez votre réseau, puis réessayez."
 msgstr "La recherche demande une connexion. Vérifiez votre réseau, puis réessayez."
 
 #: src/navigation/home-navigator/home-navigator.tsx:53
-#: src/screens/account-screen/account-screen.tsx:170
+#: src/screens/account-screen/account-screen.tsx:172
 msgid "Langue"
 msgstr "Langue"
 
@@ -1030,7 +1032,7 @@ msgstr "Langue"
 msgid "Langue de l’app"
 msgstr "Langue de l’app"
 
-#: src/screens/account-screen/account-screen.tsx:168
+#: src/screens/account-screen/account-screen.tsx:170
 msgid "Langue, unités et apparence"
 msgstr "Langue, unités et apparence"
 
@@ -1126,6 +1128,10 @@ msgstr "Les recettes n'en contiendront aucun."
 msgid "Les recettes sont proposées toute l’année."
 msgstr "Les recettes sont proposées toute l’année."
 
+#: src/screens/sign-in-screen/sign-in-screen.tsx:125
+msgid "Les recettes, le planning, les courses et le stock de cet appareil seront remplacés par ceux du compte. Pour les garder, créez plutôt un nouveau compte."
+msgstr "Les recettes, le planning, les courses et le stock de cet appareil seront remplacés par ceux du compte. Pour les garder, créez plutôt un nouveau compte."
+
 #: src/components/recipe/recipe-actions.tsx:69
 msgid "Les repas déjà planifiés la garderont, marquée comme archivée. Cette action est définitive."
 msgstr "Les repas déjà planifiés la garderont, marquée comme archivée. Cette action est définitive."
@@ -1138,7 +1144,7 @@ msgstr "Manque {missing}"
 msgid "Maximum"
 msgstr "Maximum"
 
-#: src/screens/recipe-list-screen/recipe-list-screen.tsx:73
+#: src/screens/recipe-list-screen/recipe-list-screen.tsx:78
 msgid "Mes recettes"
 msgstr "Mes recettes"
 
@@ -1248,6 +1254,10 @@ msgstr "Ouvrir le stock"
 msgid "Ouvrir les courses"
 msgstr "Ouvrir les courses"
 
+#: src/screens/sign-in-screen/sign-in-screen.tsx:127
+msgid "Ouvrir un compte existant ?"
+msgstr "Ouvrir un compte existant ?"
+
 #: src/account/settings.tsx:99
 msgid "oz, lb, fl oz, cup"
 msgstr "oz, lb, fl oz, cup"
@@ -1264,7 +1274,7 @@ msgstr "Pas en stock"
 msgid "Pas encore de note"
 msgstr "Pas encore de note"
 
-#: src/screens/sign-in-screen/sign-in-screen.tsx:52
+#: src/screens/sign-in-screen/sign-in-screen.tsx:102
 msgid "Passkey perdue ? Récupérer mon compte"
 msgstr "Passkey perdue ? Récupérer mon compte"
 
@@ -1305,12 +1315,12 @@ msgid "Planifiez vos repas"
 msgstr "Planifiez vos repas"
 
 #: src/navigation/tab-navigator/tab-navigator.tsx:46
-#: src/screens/planning-screen/planning-screen.tsx:128
-#: src/screens/planning-screen/planning-screen.tsx:149
+#: src/screens/planning-screen/planning-screen.tsx:127
+#: src/screens/planning-screen/planning-screen.tsx:175
 msgid "Planning"
 msgstr "Planning"
 
-#: src/screens/account-screen/account-screen.tsx:156
+#: src/screens/account-screen/account-screen.tsx:158
 #: src/screens/food-preferences-screen/food-preferences-screen.tsx:120
 msgid "Plats de saison"
 msgstr "Plats de saison"
@@ -1332,7 +1342,7 @@ msgstr "Plus tard"
 msgid "Portions"
 msgstr "Portions"
 
-#: src/screens/account-screen/account-screen.tsx:165
+#: src/screens/account-screen/account-screen.tsx:167
 #: src/screens/food-preferences-screen/food-preferences-screen.tsx:226
 msgid "Portions par défaut"
 msgstr "Portions par défaut"
@@ -1345,7 +1355,7 @@ msgstr "Pour : {recipes}"
 msgid "Pour les repas jusqu’au {day}"
 msgstr "Pour les repas jusqu’au {day}"
 
-#: src/screens/account-screen/account-screen.tsx:146
+#: src/screens/account-screen/account-screen.tsx:148
 #: src/screens/food-preferences-screen/food-preferences-screen.tsx:54
 msgid "Préférences culinaires"
 msgstr "Préférences culinaires"
@@ -1426,13 +1436,13 @@ msgstr "Ranger les courses"
 msgid "Rangez vos courses ou ajoutez ce que vous avez déjà. Le stock est déduit de la liste de courses."
 msgstr "Rangez vos courses ou ajoutez ce que vous avez déjà. Le stock est déduit de la liste de courses."
 
-#: src/screens/account-screen/account-screen.tsx:181
+#: src/screens/account-screen/account-screen.tsx:183
 #: src/screens/reminders-screen/reminders-screen.tsx:100
 msgid "Rappel de péremption"
 msgstr "Rappel de péremption"
 
 #: src/reminders/expiry-notifications.ts:68
-#: src/screens/account-screen/account-screen.tsx:179
+#: src/screens/account-screen/account-screen.tsx:181
 #: src/screens/reminders-screen/reminders-screen.tsx:61
 msgid "Rappels"
 msgstr "Rappels"
@@ -1454,7 +1464,7 @@ msgstr "Recette"
 msgid "Recette archivée"
 msgstr "Recette archivée"
 
-#: src/components/recipe/pending-recipe.tsx:29
+#: src/components/recipe/pending-recipe.tsx:31
 msgid "Recette introuvable"
 msgstr "Recette introuvable"
 
@@ -1470,7 +1480,7 @@ msgstr "Recette supprimée"
 msgid "Recette terminée"
 msgstr "Recette terminée"
 
-#: src/components/search/search-panel.tsx:95
+#: src/components/search/search-panel.tsx:96
 #: src/screens/search-screen/search-screen.tsx:123
 msgid "Recette, ingrédient, catégorie"
 msgstr "Recette, ingrédient, catégorie"
@@ -1492,7 +1502,7 @@ msgstr "Recevoir un code"
 msgid "Recevoir un rappel ?"
 msgstr "Recevoir un rappel ?"
 
-#: src/components/search/search-panel.tsx:47
+#: src/components/search/search-panel.tsx:48
 #: src/screens/search-screen/search-screen.tsx:112
 msgid "Recherche indisponible"
 msgstr "Recherche indisponible"
@@ -1501,7 +1511,7 @@ msgstr "Recherche indisponible"
 msgid "Rechercher"
 msgstr "Rechercher"
 
-#: src/screens/recipe-list-screen/recipe-list-screen.tsx:80
+#: src/screens/recipe-list-screen/recipe-list-screen.tsx:85
 msgid "Rechercher une recette"
 msgstr "Rechercher une recette"
 
@@ -1518,6 +1528,10 @@ msgstr "Recommencer"
 msgid "Recommencer la recette ?"
 msgstr "Recommencer la recette ?"
 
+#: src/session/use-sign-in-prompt.ts:19
+msgid "Reconnectez-vous pour retrouver vos recettes, votre planning, vos courses et votre stock."
+msgstr "Reconnectez-vous pour retrouver vos recettes, votre planning, vos courses et votre stock."
+
 #: src/screens/email-screen/email-screen.tsx:36
 msgid "Récupérer mon compte"
 msgstr "Récupérer mon compte"
@@ -1531,7 +1545,7 @@ msgid "Réessayez ou choisissez une autre photo."
 msgstr "Réessayez ou choisissez une autre photo."
 
 #: src/components/search/filters-panel.tsx:88
-#: src/screens/account-screen/account-screen.tsx:148
+#: src/screens/account-screen/account-screen.tsx:150
 #: src/screens/food-preferences-screen/food-preferences-screen.tsx:65
 msgid "Régime"
 msgstr "Régime"
@@ -1641,7 +1655,7 @@ msgstr "Retirer la photo"
 #: src/components/recipe/recipe-detail-controls.tsx:107
 #: src/design-system-labels-provider.tsx:15
 #: src/navigation/recipe-detail-route/recipe-detail-route.tsx:41
-#: src/screens/account-screen/account-screen.tsx:105
+#: src/screens/account-screen/account-screen.tsx:107
 #: src/screens/code-screen/code-screen.tsx:46
 #: src/screens/email-screen/email-screen.tsx:35
 #: src/screens/food-preferences-screen/food-preferences-screen.tsx:53
@@ -1649,10 +1663,6 @@ msgstr "Retirer la photo"
 #: src/screens/reminders-screen/reminders-screen.tsx:61
 msgid "Retour"
 msgstr "Retour"
-
-#: src/screens/account-screen/account-screen.tsx:114
-msgid "Retrouvez votre cuisine partout"
-msgstr "Retrouvez votre cuisine partout"
 
 #: src/components/planning/planning-week.tsx:62
 msgid "Revenir à cette semaine"
@@ -1690,6 +1700,10 @@ msgstr "Sans {ingredient}"
 msgid "Sans ces ingrédients"
 msgstr "Sans ces ingrédients"
 
+#: src/screens/account-screen/account-screen.tsx:121
+msgid "Sans compte, vos données ne sont accessibles que depuis cet appareil. Avec un compte, vous les retrouvez sur tous vos appareils, même si vous perdez celui-ci."
+msgstr "Sans compte, vos données ne sont accessibles que depuis cet appareil. Avec un compte, vous les retrouvez sur tous vos appareils, même si vous perdez celui-ci."
+
 #: src/components/stock/expiry-date-picker.tsx:34
 #: src/components/stock/expiry-date-picker.web.tsx:28
 msgid "Sans date"
@@ -1703,30 +1717,34 @@ msgstr "Sans gluten"
 msgid "Sans lactose"
 msgstr "Sans lactose"
 
-#: src/screens/sign-in-screen/sign-in-screen.tsx:33
+#: src/screens/sign-in-screen/sign-in-screen.tsx:66
 msgid "Se connecter à Food"
 msgstr "Se connecter à Food"
 
-#: src/screens/sign-in-screen/sign-in-screen.tsx:46
+#: src/screens/sign-in-screen/sign-in-screen.tsx:87
 msgid "Se connecter avec une passkey"
 msgstr "Se connecter avec une passkey"
 
-#: src/screens/account-screen/account-screen.tsx:124
+#: src/screens/account-screen/account-screen.tsx:126
 msgid "Se connecter ou créer un compte"
 msgstr "Se connecter ou créer un compte"
 
-#: src/screens/account-screen/account-screen.tsx:203
-#: src/screens/account-screen/account-screen.tsx:277
+#: src/screens/account-screen/account-screen.tsx:205
+#: src/screens/account-screen/account-screen.tsx:279
 msgid "Se déconnecter"
 msgstr "Se déconnecter"
 
-#: src/screens/account-screen/account-screen.tsx:292
+#: src/screens/account-screen/account-screen.tsx:294
 msgid "Se déconnecter ?"
 msgstr "Se déconnecter ?"
 
 #: src/components/ingredient/new-ingredient-sheet.tsx:141
 msgid "Se mesure"
 msgstr "Se mesure"
+
+#: src/session/use-sign-in-prompt.ts:17
+msgid "Se reconnecter"
+msgstr "Se reconnecter"
 
 #: src/components/planning/week-navigator.tsx:20
 msgid "Semaine précédente"
@@ -1745,8 +1763,8 @@ msgid "Sombre"
 msgstr "Sombre"
 
 #: src/navigation/tab-navigator/tab-navigator.tsx:48
-#: src/screens/inventory-screen/inventory-screen.tsx:128
-#: src/screens/inventory-screen/inventory-screen.tsx:153
+#: src/screens/inventory-screen/inventory-screen.tsx:122
+#: src/screens/inventory-screen/inventory-screen.tsx:178
 msgid "Stock"
 msgstr "Stock"
 
@@ -1759,7 +1777,7 @@ msgid "Suppression impossible. Vérifiez la connexion et réessayez."
 msgstr "Suppression impossible. Vérifiez la connexion et réessayez."
 
 #: src/components/recipe/recipe-actions.tsx:63
-#: src/screens/account-screen/account-screen.tsx:252
+#: src/screens/account-screen/account-screen.tsx:254
 msgid "Supprimer"
 msgstr "Supprimer"
 
@@ -1775,7 +1793,7 @@ msgstr "Supprimer l'étape {position}"
 msgid "Supprimer la recette"
 msgstr "Supprimer la recette"
 
-#: src/screens/account-screen/account-screen.tsx:213
+#: src/screens/account-screen/account-screen.tsx:215
 msgid "Supprimer le compte"
 msgstr "Supprimer le compte"
 
@@ -1783,16 +1801,20 @@ msgstr "Supprimer le compte"
 msgid "Supprimer mon avis"
 msgstr "Supprimer mon avis"
 
-#: src/screens/account-screen/account-screen.tsx:267
+#: src/screens/account-screen/account-screen.tsx:269
 msgid "Supprimer votre compte ?"
 msgstr "Supprimer votre compte ?"
+
+#: src/screens/account-screen/account-screen.tsx:116
+msgid "Synchronisez vos appareils"
+msgstr "Synchronisez vos appareils"
 
 #: src/account/settings.tsx:109
 msgid "Système"
 msgstr "Système"
 
 #: src/navigation/home-navigator/home-navigator.tsx:101
-#: src/screens/account-screen/account-screen.tsx:173
+#: src/screens/account-screen/account-screen.tsx:175
 msgid "Système d’unités"
 msgstr "Système d’unités"
 
@@ -1814,7 +1836,7 @@ msgid "Texte de l'étape {position}"
 msgstr "Texte de l'étape {position}"
 
 #: src/navigation/home-navigator/home-navigator.tsx:77
-#: src/screens/account-screen/account-screen.tsx:176
+#: src/screens/account-screen/account-screen.tsx:178
 msgid "Thème"
 msgstr "Thème"
 
@@ -1942,16 +1964,12 @@ msgstr "Végétarien inclut les recettes végétaliennes, pescétarien les recet
 msgid "Vérifier votre adresse"
 msgstr "Vérifier votre adresse"
 
-#: src/components/home/home-content.tsx:34
-#: src/components/recipe/pending-recipe.tsx:35
-#: src/screens/inventory-screen/inventory-screen.tsx:131
-#: src/screens/planning-screen/planning-screen.tsx:138
-#: src/screens/recipe-list-screen/recipe-list-screen.tsx:63
-#: src/screens/shopping-list-screen/shopping-list-screen.tsx:117
+#: src/components/load-error.tsx:20
+#: src/screens/recipe-list-screen/recipe-list-screen.tsx:68
 msgid "Vérifiez votre connexion, puis réessayez."
 msgstr "Vérifiez votre connexion, puis réessayez."
 
-#: src/screens/account-screen/account-screen.tsx:242
+#: src/screens/account-screen/account-screen.tsx:244
 msgid "Version"
 msgstr "Version"
 
@@ -1977,11 +1995,11 @@ msgstr "Voir le planning"
 msgid "Voir les recettes"
 msgstr "Voir les recettes"
 
-#: src/screens/recipe-list-screen/recipe-list-screen.tsx:97
+#: src/screens/recipe-list-screen/recipe-list-screen.tsx:102
 msgid "Vos recettes s’ouvrent sans réseau. Les modifications et la recherche reprendront au retour du réseau."
 msgstr "Vos recettes s’ouvrent sans réseau. Les modifications et la recherche reprendront au retour du réseau."
 
-#: src/screens/sign-in-screen/sign-in-screen.tsx:38
+#: src/screens/sign-in-screen/sign-in-screen.tsx:71
 msgid "Votre appareil vous reconnaît avec une passkey : Face ID, votre empreinte ou son code. Aucun mot de passe à retenir."
 msgstr "Votre appareil vous reconnaît avec une passkey : Face ID, votre empreinte ou son code. Aucun mot de passe à retenir."
 
@@ -2003,9 +2021,13 @@ msgstr "Votre liste est vide"
 msgid "Votre note"
 msgstr "Votre note"
 
-#: src/screens/account-screen/account-screen.tsx:261
+#: src/screens/account-screen/account-screen.tsx:263
 msgid "Votre planning, vos courses, votre stock et vos recettes enregistrées seront supprimés. Les recettes que vous avez créées et vos notes restent, sans votre nom. Cette action est définitive."
 msgstr "Votre planning, vos courses, votre stock et vos recettes enregistrées seront supprimés. Les recettes que vous avez créées et vos notes restent, sans votre nom. Cette action est définitive."
+
+#: src/session/use-sign-in-prompt.ts:20
+msgid "Votre session a pris fin"
+msgstr "Votre session a pris fin"
 
 #: src/components/stock/inventory-content.tsx:85
 msgid "Votre stock est vide"
@@ -2015,7 +2037,7 @@ msgstr "Votre stock est vide"
 msgid "Vous pouvez cocher et ajouter des articles : vos changements seront enregistrés au retour du réseau."
 msgstr "Vous pouvez cocher et ajouter des articles : vos changements seront enregistrés au retour du réseau."
 
-#: src/screens/account-screen/account-screen.tsx:159
+#: src/screens/account-screen/account-screen.tsx:161
 #: src/screens/food-preferences-screen/food-preferences-screen.tsx:146
 msgid "Zone climatique"
 msgstr "Zone climatique"

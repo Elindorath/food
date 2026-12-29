@@ -90,6 +90,8 @@ const sessionTokensSchema = z.object({
   userId: z.uuid(),
   accessToken: z.string(),
   accessTokenExpiresAt: instantSchema,
+  // Whether the user has no account: nothing but these tokens reaches their data.
+  isGuest: z.boolean(),
   refreshToken: z.string(),
 }).meta({ id: 'SessionTokens' })
 

@@ -7,10 +7,11 @@ import { queryCondition } from 'drizzle-pg-dialect/query-condition/query-conditi
 import { insertValues, updateSet } from 'drizzle-pg-dialect/row-values/row-values'
 
 import { DrizzleService } from '../database/drizzle.service.ts'
+import { userIdentityTable } from '../database/schema/user-identity-table.ts'
 import { userSessionTable } from '../database/schema/user-session-table.ts'
 import { Transactions } from '../database/transactions.ts'
 
-type NewSession = Pick<typeof userSessionTable.$inferInsert, 'accessTokenExpiresAt' | 'accessTokenHash' | 'refreshTokenHash' | 'userId'>
+type NewSession = Pick<typeof userSessionTable.$inferInsert, 'accessTokenExpiresAt' | 'accessTokenHash' | 'expiresAt' | 'refreshTokenHash' | 'userId'>
 
 type RotatedTokens = Pick<
   typeof userSessionTable.$inferSelect,
@@ -50,6 +51,16 @@ class SessionsRepository {
       .for('update')
 
     return row
+  }
+
+  // Whether the user has an account; a guest has none.
+  public async hasAccount(userId: string) {
+    const rows = await this.transactions.current
+      .select({ userId: userIdentityTable.userId })
+      .from(userIdentityTable)
+      .where(queryCondition(eq(userIdentityTable.userId, userId)))
+
+    return rows.length > 0
   }
 
   public async insert(session: NewSession) {

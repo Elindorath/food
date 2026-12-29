@@ -5,6 +5,7 @@ import { Reflector } from '@nestjs/core'
 import type { Config } from '../config/config.ts'
 import { ProblemException } from '../problems/problem.ts'
 
+import { optionalSession } from './optional-session.ts'
 import { publicRoute } from './public-route.ts'
 import { SessionsService } from './sessions.service.ts'
 import { DEVELOPMENT_SESSION_ID } from './sessions.ts'
@@ -29,7 +30,8 @@ const rejectRequest = (reply: FastifyReply, token: string | undefined): never =>
 }
 
 /*
- * Sets the principal of the access token on the request. A public route takes any request.
+ * Sets the principal of the access token on the request. A public route takes any request, one whose session is
+ * optional takes a request without `Authorization`.
  * In development, a request without `Authorization` acts as the `DEV_SESSION_USER_ID` user, if it is set.
  */
 @Injectable()
@@ -55,12 +57,16 @@ class SessionGuard implements CanActivate {
 
   // eslint-disable-next-line sonarjs/no-invariant-returns -- A refused request throws.
   public async canActivate(context: ExecutionContext) {
-    if (this.reflector.getAllAndOverride(publicRoute, [context.getHandler(), context.getClass()])) {
+    const http = context.switchToHttp()
+    const request = http.getRequest<FastifyRequest & { session?: SessionPrincipal; }>()
+    const isPublic = this.reflector.get(optionalSession, context.getHandler())
+      ? request.headers.authorization === undefined
+      : this.reflector.getAllAndOverride(publicRoute, [context.getHandler(), context.getClass()])
+
+    if (isPublic) {
       return true
     }
 
-    const http = context.switchToHttp()
-    const request = http.getRequest<FastifyRequest & { session?: SessionPrincipal; }>()
     const token = readBearerToken(request.headers.authorization)
 
     request.session = await this.findPrincipal(request, token) ?? rejectRequest(http.getResponse<FastifyReply>(), token)

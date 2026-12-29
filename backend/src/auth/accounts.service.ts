@@ -1,3 +1,5 @@
+import { randomUUIDv7 } from 'node:crypto'
+
 import { Injectable } from '@nestjs/common'
 
 import { Transactions } from '../database/transactions.ts'
@@ -35,16 +37,34 @@ class AccountsService {
     }
   }
 
-  // Creates the account of a verified address with its first passkey, and opens a session.
+  /*
+   * Creates the account of a verified address with its first passkey, and opens a session. A guest keeps their data;
+   * the session they had is closed, as it lives longer than that of an account.
+   */
   public async create({ name, email }: { email: string; name: string; }, passkey: VerifiedPasskey) {
     const { userId } = passkey
 
     return this.transactions.write({ userId }, async () => {
-      if (!await this.accountsRepository.insertIfAbsent({ name, userId, email })) {
+      // The guest may have created an account since the code was used.
+      const identity = await this.accountsRepository.findIdentity(userId)
+
+      if (identity !== undefined || !await this.accountsRepository.insertIfAbsent({ name, userId, email })) {
         throw new ProblemException('account-exists')
       }
 
       await this.insertPasskey(passkey)
+      await this.sessionsService.revokeAll({ userId })
+
+      return this.sessionsService.start(userId)
+    })
+  }
+
+  // Creates a user without identity, and opens the only session that reaches their data.
+  public async createGuest() {
+    const userId = randomUUIDv7()
+
+    return this.transactions.write({ userId }, async () => {
+      await this.accountsRepository.insertUserIfAbsent(userId)
 
       return this.sessionsService.start(userId)
     })
@@ -67,17 +87,13 @@ class AccountsService {
     })
   }
 
-  // The identity of the user of the session. Only the development user can be without one, once deleted.
+  // The user of the session, without name and address for a guest.
   public async get({ userId }: SessionPrincipal) {
     const identity = await this.transactions.read(async () => {
       return this.accountsRepository.findIdentity(userId)
     })
 
-    if (identity === undefined) {
-      throw new ProblemException('authentication-required')
-    }
-
-    return { id: userId, ...identity }
+    return { id: userId, name: identity?.name ?? null, email: identity?.email ?? null }
   }
 
   // Adds a passkey to the account, closes its sessions and opens one.

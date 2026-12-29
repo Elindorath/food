@@ -6,7 +6,9 @@ import { formatAuthError } from '@/components/auth/auth-error'
 import { CodeScreen } from '@/screens/code-screen/code-screen'
 import { EmailScreen } from '@/screens/email-screen/email-screen'
 import { SignInScreen } from '@/screens/sign-in-screen/sign-in-screen'
+import { useAccountActions } from '@/services/api/use-account-actions'
 import { useEmailCode, usePasskeyRegistration, useSignIn } from '@/services/api/use-sign-in'
+import { useSessionState } from '@/session/session'
 
 import type { AuthStackParameterList, RootStackParameterList } from '../types'
 
@@ -101,15 +103,28 @@ const EmailRoute = ({ navigation, route }: AuthStackScreenProps<'email'>) => {
 const SignInRoute = ({ navigation }: AuthStackScreenProps<'signIn'>) => {
   const { i18n } = useLingui()
   const signIn = useSignIn()
+  const { signOut } = useAccountActions()
+  const { session, signInRequest } = useSessionState()
+  const hasSessionEnded = session === undefined && signInRequest !== 'none'
 
   return (
     <SignInScreen
       error={formatAuthError(i18n, signIn.error)}
+      isGuest={session?.isGuest}
       isSigningIn={signIn.isPending}
       onClose={
         () => {
           navigation.goBack()
         }
+      }
+      onContinueWithoutAccount={
+        hasSessionEnded
+          ? () => {
+              // Forgets the data of the account: the next request starts as a guest.
+              signOut()
+              navigation.goBack()
+            }
+          : undefined
       }
       onRecover={
         () => {

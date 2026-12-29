@@ -17,16 +17,7 @@ const optionsSchema = z.object({ challenge: z.string() })
 const createAuthClient = async (drizzleService: DrizzleService) => {
   const { app, emails } = await createAuthApp(drizzleService)
 
-  const send = async (method: 'DELETE' | 'GET' | 'POST', url: string, { payload, token }: { payload?: object; token?: string; } = {}) => {
-    const response = await app.inject({
-      headers: token === undefined ? {} : { authorization: `Bearer ${token}` },
-      method,
-      url,
-      ...(payload !== undefined && { payload }),
-    })
-
-    return { body: response.body === '' ? undefined : response.json<unknown>(), headers: response.headers, status: response.statusCode }
-  }
+  const send = createSender(app)
 
   const sendCode = async (flow: Flow, email: string) => {
     return send('POST', `/${flow}/email-code`, { payload: { email } })
@@ -41,16 +32,17 @@ const createAuthClient = async (drizzleService: DrizzleService) => {
   }
 
   // The challenge to register a passkey, once the address is verified.
-  const challengeOf = async (flow: Flow, email: string) => {
+  const challengeOf = async (flow: Flow, email: string, token?: string) => {
     await sendCode(flow, email)
 
-    const { body } = await send('POST', `/${flow}/passkey-options`, { payload: { ...(flow === 'sign-up' && { name: 'Test' }), code: lastCode(), email } })
+    const { body } = await send('POST', `/${flow}/passkey-options`, { payload: { ...(flow === 'sign-up' && { name: 'Test' }), code: lastCode(), email }, token })
 
     return optionsSchema.parse(body).challenge
   }
 
-  const signUp = async (email: string, device: Device) => {
-    const credential = device.register(await challengeOf('sign-up', email))
+  // `token` is that of the guest who creates the account.
+  const signUp = async (email: string, device: Device, token?: string) => {
+    const credential = device.register(await challengeOf('sign-up', email, token))
     const { body } = await send('POST', '/sign-up', { payload: { name: 'Test', credential, email } })
 
     return sessionTokensSchema.parse(body)
@@ -70,7 +62,35 @@ const createAuthClient = async (drizzleService: DrizzleService) => {
     return send('POST', '/sessions/refresh', { payload: { refreshToken } })
   }
 
-  return { challengeOf, emails, lastCode, refresh, send, sendCode, signIn, signInChallenge, signUp }
+  return {
+    challengeOf,
+    emails,
+    lastCode,
+    refresh,
+    send,
+    sendCode,
+    signIn,
+    signInChallenge,
+    signUp,
+    startAsGuest: async () => {
+      const { body } = await send('POST', '/sessions/guest')
+
+      return sessionTokensSchema.parse(body)
+    },
+  }
+}
+
+const createSender = (app: Awaited<ReturnType<typeof createAuthApp>>['app']) => {
+  return async (method: 'DELETE' | 'GET' | 'POST', url: string, { payload, token }: { payload?: object; token?: string | undefined; } = {}) => {
+    const response = await app.inject({
+      headers: token === undefined ? {} : { authorization: `Bearer ${token}` },
+      method,
+      url,
+      ...(payload !== undefined && { payload }),
+    })
+
+    return { body: response.body === '' ? undefined : response.json<unknown>(), headers: response.headers, status: response.statusCode }
+  }
 }
 
 export { createAuthClient }

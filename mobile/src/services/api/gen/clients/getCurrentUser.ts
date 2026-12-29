@@ -15,7 +15,7 @@ type GetCurrentUserResponses = {
 
 /**
  * `GET /me`
- * @summary Get the user of the session
+ * @summary Get the user of the session. A guest has no name and no address
  */
 export function getCurrentUser<ThrowOnError extends boolean = true>(options: Options<({
   body?: never;

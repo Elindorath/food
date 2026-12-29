@@ -16,24 +16,37 @@ const MAX_DAYS = 365
 const ACCESS_TOKEN_LIFETIME = Temporal.Duration.from({ minutes: 15 })
 const MAX_INACTIVITY = Temporal.Duration.from({ hours: MAX_INACTIVE_DAYS * HOURS_PER_DAY })
 const MAX_LIFETIME = Temporal.Duration.from({ hours: MAX_DAYS * HOURS_PER_DAY })
+// A guest cannot sign in again: the end of their session loses their data. It has no maximum lifetime.
+const GUEST_MAX_INACTIVITY = MAX_LIFETIME
 
 const earliest = (first: Temporal.Instant, second: Temporal.Instant) => {
   return Temporal.Instant.compare(first, second) < 0 ? first : second
 }
 
-const createTokenPair = () => {
+const createTokenPair = (isGuest: boolean) => {
   return {
     access: createVerifier(),
     accessTokenExpiresAt: Temporal.Now.instant().add(ACCESS_TOKEN_LIFETIME),
+    isGuest,
     refresh: createVerifier(),
   }
 }
 
-const toSessionTokens = (sessionId: string, userId: string, { access, accessTokenExpiresAt, refresh }: ReturnType<typeof createTokenPair>): SessionTokens => {
+type TokenPair = ReturnType<typeof createTokenPair>
+
+// The end of a session refreshed, or opened, now.
+const expiryOf = (createdAt: Temporal.Instant, { isGuest }: TokenPair) => {
+  const now = Temporal.Now.instant()
+
+  return isGuest ? now.add(GUEST_MAX_INACTIVITY) : earliest(now.add(MAX_INACTIVITY), createdAt.add(MAX_LIFETIME))
+}
+
+const toSessionTokens = (sessionId: string, userId: string, { access, accessTokenExpiresAt, isGuest, refresh }: TokenPair): SessionTokens => {
   return {
     userId,
     accessToken: formatToken(sessionId, access.verifier),
     accessTokenExpiresAt: formatInstant(accessTokenExpiresAt),
+    isGuest,
     refreshToken: formatToken(sessionId, refresh.verifier),
   }
 }
@@ -43,6 +56,11 @@ class SessionsService {
 
   public constructor(private readonly sessionsRepository: SessionsRepository, private readonly transactions: Transactions) {
     // Dependencies are parameter properties.
+  }
+
+  // The next tokens of a session of the user, who is a guest without an account.
+  private async createPair(userId: string) {
+    return createTokenPair(!await this.sessionsRepository.hasAccount(userId))
   }
 
   // The principal of a valid access token.
@@ -90,12 +108,12 @@ class SessionsService {
         return undefined
       }
 
-      const pair = createTokenPair()
+      const pair = await this.createPair(session.userId)
 
       await this.sessionsRepository.rotate(sessionId, {
         accessTokenExpiresAt: pair.accessTokenExpiresAt,
         accessTokenHash: pair.access.hash,
-        expiresAt: earliest(Temporal.Now.instant().add(MAX_INACTIVITY), session.createdAt.add(MAX_LIFETIME)),
+        expiresAt: expiryOf(session.createdAt, pair),
         parentRefreshTokenHash: isActive ? session.refreshTokenHash : session.parentRefreshTokenHash,
         refreshTokenHash: pair.refresh.hash,
       })
@@ -132,11 +150,12 @@ class SessionsService {
   // Opens a session for the user.
   public async start(userId: string) {
     return this.transactions.write({ userId }, async () => {
-      const pair = createTokenPair()
+      const pair = await this.createPair(userId)
       const sessionId = await this.sessionsRepository.insert({
         userId,
         accessTokenExpiresAt: pair.accessTokenExpiresAt,
         accessTokenHash: pair.access.hash,
+        expiresAt: expiryOf(Temporal.Now.instant(), pair),
         refreshTokenHash: pair.refresh.hash,
       })
 

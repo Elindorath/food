@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { createApiApp } from '../testing/create-api-app.ts'
 
 import { currentPrincipal } from './current-principal.ts'
+import { optionalSession } from './optional-session.ts'
 import { publicRoute } from './public-route.ts'
 import { SessionGuard } from './session.guard.ts'
 import { SessionsService } from './sessions.service.ts'
@@ -33,6 +34,12 @@ class PrincipalController {
   @Get()
   public read(@currentPrincipal() caller: SessionPrincipal) {
     return { caller }
+  }
+
+  @Get('optional')
+  @optionalSession()
+  public readOptional(@currentPrincipal() caller: SessionPrincipal | undefined) {
+    return { caller: caller ?? null }
   }
 
   @Get('public')
@@ -82,6 +89,22 @@ describe(SessionGuard, () => {
 
     expect(withoutToken.json()).toStrictEqual({ caller: { sessionId: 'development', userId: USER_ID } })
     expect(withWrongToken.statusCode).toBe(401)
+
+    await app.close()
+  })
+
+  it.for([
+    { authorization: undefined, body: { caller: null }, status: 200 },
+    { authorization: 'Bearer token', body: { caller: principal }, status: 200 },
+    { authorization: 'Bearer other', body: { code: 'authentication-required' }, status: 401 },
+  ])('should answer $status on a route with an optional session for the authorization $authorization', async ({ authorization, body, status }) => {
+    expect.assertions(2)
+
+    const app = await createApp()
+    const response = await app.inject({ headers: authorization === undefined ? {} : { authorization }, method: 'GET', url: '/principal/optional' })
+
+    expect(response.statusCode).toBe(status)
+    expect(response.json()).toMatchObject(body)
 
     await app.close()
   })

@@ -1,5 +1,6 @@
 import * as z from 'zod'
 
-const currentUserSchema = z.object({ id: z.uuid(), name: z.string(), email: z.string() }).meta({ id: 'CurrentUser' })
+// A guest has no name and no address.
+const currentUserSchema = z.object({ id: z.uuid(), name: z.string().nullable(), email: z.string().nullable() }).meta({ id: 'CurrentUser' })
 
 export { currentUserSchema }

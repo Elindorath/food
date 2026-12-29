@@ -8,6 +8,8 @@ const sessionSchema = z.object({
   userId: z.string(),
   accessToken: z.string(),
   accessTokenExpiresAt: z.string(),
+  // Absent from the sessions stored before there were guests.
+  isGuest: z.boolean().default(false),
   refreshToken: z.string(),
 }) satisfies z.ZodType<SessionTokens>
 

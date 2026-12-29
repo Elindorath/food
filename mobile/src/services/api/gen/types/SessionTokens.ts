@@ -13,5 +13,6 @@ export type SessionTokens = {
    * Format: `date-time`
    */
   accessTokenExpiresAt: string;
+  isGuest: boolean;
   refreshToken: string;
 }

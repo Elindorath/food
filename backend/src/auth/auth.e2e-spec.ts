@@ -105,6 +105,62 @@ describe(AuthModule, () => {
     })
   })
 
+  describe('guest', () => {
+    it('should reach their own data only, without a name or an address', async ({ drizzleService }) => {
+      expect.assertions(4)
+
+      const { send, startAsGuest } = await createAuthClient(drizzleService)
+      const guest = await startAsGuest()
+      const other = await startAsGuest()
+
+      await send('POST', '/me/recent-searches', { payload: { query: 'pancakes' }, token: guest.accessToken })
+
+      expect(guest.isGuest).toBe(true)
+      await expect(send('GET', '/me', { token: guest.accessToken })).resolves.toMatchObject({ body: { id: guest.userId, name: null, email: null }, status: 200 })
+      await expect(send('GET', '/me/recent-searches', { token: guest.accessToken })).resolves.toMatchObject({ body: { queries: ['pancakes'] } })
+      await expect(send('GET', '/me/recent-searches', { token: other.accessToken })).resolves.toMatchObject({ body: { queries: [] } })
+    })
+
+    it('should keep their data once they create an account, which closes the session of the guest', async ({ drizzleService }) => {
+      expect.assertions(5)
+
+      const { refresh, send, signIn, signUp, startAsGuest } = await createAuthClient(drizzleService)
+      const device = createPasskeyDevice()
+      const guest = await startAsGuest()
+
+      await send('POST', '/me/recent-searches', { payload: { query: 'pancakes' }, token: guest.accessToken })
+
+      const alice = await signUp(ALICE, device, guest.accessToken)
+
+      expect(alice).toMatchObject({ userId: guest.userId, isGuest: false })
+      await expect(send('GET', '/me/recent-searches', { token: alice.accessToken })).resolves.toMatchObject({ body: { queries: ['pancakes'] } })
+      await expect(send('GET', '/me', { token: guest.accessToken })).resolves.toMatchObject({ status: 401 })
+      await expect(refresh(guest.refreshToken)).resolves.toMatchObject({ status: 401 })
+      await expect(signIn(device)).resolves.toMatchObject({ body: { userId: guest.userId, isGuest: false } })
+    })
+
+    it('should create one account at most', async ({ drizzleService }) => {
+      expect.assertions(1)
+
+      const { challengeOf, send, signUp, startAsGuest } = await createAuthClient(drizzleService)
+      const { accessToken } = await startAsGuest()
+      const credential = createPasskeyDevice().register(await challengeOf('sign-up', BOB, accessToken))
+
+      await signUp(ALICE, createPasskeyDevice(), accessToken)
+
+      await expect(send('POST', '/sign-up', { payload: { name: 'Test', credential, email: BOB } })).resolves.toMatchObject({ body: { code: 'account-exists' }, status: 409 })
+    })
+
+    it('should leave the data of an account to it when it creates another one', async ({ drizzleService }) => {
+      expect.assertions(1)
+
+      const { signUp } = await createAuthClient(drizzleService)
+      const alice = await signUp(ALICE, createPasskeyDevice())
+
+      await expect(signUp(BOB, createPasskeyDevice(), alice.accessToken)).resolves.not.toMatchObject({ userId: alice.userId })
+    })
+  })
+
   describe('email codes', () => {
     it('should accept a code once', async ({ drizzleService }) => {
       expect.assertions(2)

@@ -2387,6 +2387,7 @@ Le hook et `app-version-problem.ts` passent l'ESLint et le `tsc` du backend.
 ## Authentification
 
 Décidé le 2026-12-09. Révisé le 2026-12-26 : mis en œuvre côté API, sans groupe d'utilisateurs (« foyer »).
+Révisé le 2026-12-29 : le compte est optionnel, l'application s'utilise d'abord en invité.
 
 ### Contexte
 
@@ -2400,12 +2401,13 @@ exclut l'e-mail comme facteur d'authentification, mais admet un code de récupé
 
 | Règle                 | Comportement                                                                                              |
 | --------------------- | --------------------------------------------------------------------------------------------------------- |
+| Invité                | Sans compte, l'application ouvre une session d'invité. Le compte sert à retrouver ses données sur plusieurs appareils. |
 | Connexion             | Par passkey seulement.                                                                                     |
 | Compte                | Identifié par son adresse e-mail, vérifiée à l'inscription et stockée dans `user_identity`.               |
 | Code par e-mail       | Pour l'inscription et la récupération seulement, jamais pour se connecter.                                |
 | Récupération          | Un code, puis une nouvelle passkey. Les autres sessions sont fermées et l'utilisateur est prévenu par e-mail. |
 | Session               | Jeton d'accès opaque de 15 min, vérifié en base à chaque requête ; refresh roté à chaque usage.            |
-| Durée                 | 90 jours d'inactivité, 365 jours au maximum, même rafraîchie.                                              |
+| Durée                 | 90 jours d'inactivité, 365 jours au maximum, même rafraîchie. Invité : 365 jours d'inactivité, sans maximum. |
 | Transport             | `Authorization: Bearer` pour le jeton d'accès ; le refresh dans le corps de sa route.                      |
 | Stockage des secrets  | Jetons : SHA-256. Codes e-mail : HMAC-SHA256 sous une clé serveur. Rien n'est stocké en clair.            |
 | Refus                 | 401 `authentication-required` avec `WWW-Authenticate` (RFC 6750 §3).                                       |
@@ -2414,6 +2416,25 @@ exclut l'e-mail comme facteur d'authentification, mais admet un code de récupé
 Les réponses aux demandes de code sont identiques que l'adresse ait un compte ou non. À une inscription
 avec une adresse connue, l'e-mail envoyé le dit au lieu de contenir un code ; à une récupération avec une
 adresse inconnue aussi.
+
+### Invités
+
+Un invité est une ligne `user` sans `user_identity` : ses données lui sont rattachées comme à un compte, et
+les routes ne font pas la différence. `GET /me` renvoie `null` pour son nom et son adresse, et `isGuest`
+accompagne ses jetons.
+
+| Cas                                          | Comportement                                                                  |
+| -------------------------------------------- | ----------------------------------------------------------------------------- |
+| Premier lancement                            | L'application appelle `POST /sessions/guest` : il faut une connexion internet. |
+| Création d'un compte                         | Avec la session de l'invité, le compte reprend son id et donc ses données. Les sessions de l'invité sont fermées. |
+| Connexion à un compte existant, récupération | Les données de l'invité ne sont pas fusionnées : l'application le fait confirmer, puis supprime l'invité (`DELETE /me`). |
+| Perte de l'appareil ou de la session         | Les données sont perdues : rien ne permet de prouver qu'on était cet invité.  |
+
+La session d'un invité est la seule clé de ses données : elle n'a pas de durée maximale, au contraire de celle
+d'un compte, qui se rouvre avec une passkey.
+
+Les invités abandonnés ne sont pas encore purgés. Seule la limite de requêtes par adresse IP freine leur
+création.
 
 ### Passkeys
 
@@ -2469,7 +2490,7 @@ parent direct, date de création, date du dernier refresh, date de révocation.
 | Le refresh actif                     | Nouvelle paire ; l'ancien actif devient le parent.                                      |
 | Son parent direct                    | Nouvelle paire, qui remplace l'active ; le parent reste le parent. Couvre la réponse perdue. |
 | Un autre jeton de la session         | Révocation de la session, 401.                                                          |
-| Session révoquée, inactive depuis 90 jours ou créée il y a 365 jours | 401.                                                    |
+| Session révoquée, ou expirée (voir « Durée ») | 401.                                                    |
 
 Le serveur ne peut pas renvoyer la paire active au parent : il n'en garde que les hashes. Un voleur qui
 présente le parent obtient donc une paire, mais le refresh suivant de l'application légitime présente un
@@ -2503,7 +2524,8 @@ d'écran de connexion. Cette session n'est pas stockée.
 | Route                                    | Effet                                                                             |
 | ---------------------------------------- | --------------------------------------------------------------------------------- |
 | `POST /sign-up/email-code`               | Envoie un code à l'adresse. 202.                                                  |
-| `POST /sign-up/passkey-options`          | Vérifie et consomme le code, renvoie les options de création de la passkey.       |
+| `POST /sessions/guest`                   | Crée un invité et ouvre sa session.                                               |
+| `POST /sign-up/passkey-options`          | Vérifie et consomme le code, renvoie les options de création de la passkey. Session d'invité facultative. |
 | `POST /sign-up`                          | Vérifie la passkey, crée le compte et ouvre une session.                          |
 | `POST /account-recovery/email-code`      | Envoie un code à l'adresse. 202.                                                  |
 | `POST /account-recovery/passkey-options` | Vérifie et consomme le code, renvoie les options de création de la passkey.       |
@@ -2554,7 +2576,11 @@ scopes ; la signature des services ne change pas.
   survit à la suppression de l'application.
 - **Passkeys** : `react-native-passkey`, sans config plugin et aux codes d'erreur précis ; WebAuthn dans un
   navigateur. Une passkey annulée est redemandée avec les mêmes options, sans nouveau code.
-- **Sans session** : la première 401 ouvre l'écran de connexion, une seule fois jusqu'à la session suivante.
+- **Sans session** : la première 401 crée un invité, et la requête est renvoyée. Si l'appareil garde les données d'un
+  compte, elle ouvre plutôt l'écran de connexion, une seule fois jusqu'à la session suivante ; « Continuer sans compte »
+  efface ces données.
+- **Navigateur** : la session d'un invité est gardée dans `localStorage`, sans quoi recharger la page perdrait ses
+  données. Celle d'un compte reste en mémoire.
 - **Déconnexion** : révoque la session, puis efface le cache et la file ; l'écran Compte demande confirmation si des
   changements de Courses attendent encore. Hors ligne, la session reste ouverte sur l'API jusqu'à son expiration.
 - **Domaine** : `PASSKEY_DOMAIN`, lu par `mobile/app.config.ts` au moment du build, donne `webcredentials` à iOS.
@@ -2599,7 +2625,7 @@ Google Play exige en plus une page web de demande de suppression, déclarée dan
 
 | Fichier de `backend/src`               | Rôle                                                                    |
 | -------------------------------------- | ----------------------------------------------------------------------- |
-| `auth/session.guard.ts`                | Guard global ; `@publicRoute()` marque les routes sans jeton.            |
+| `auth/session.guard.ts`                | Guard global ; `@publicRoute()` marque les routes sans jeton, `@optionalSession()` celles où il est facultatif. |
 | `auth/session-tokens.ts`               | Format, hash et comparaison des jetons.                                 |
 | `auth/sessions.service.ts`             | Ouverture, vérification, rotation et fermeture des sessions.            |
 | `auth/email-codes.service.ts`          | Codes par e-mail, essais et envois comptés.                             |
@@ -2612,7 +2638,7 @@ Google Play exige en plus une page web de demande de suppression, déclarée dan
 | `email_code`        | éphémère  | HMAC de l'adresse et du code, but, essais                | 1 h, pour compter les envois |
 | `passkey_challenge` | éphémère  | Hash du défi, but, id du compte, HMAC de l'adresse       | 5 min                   |
 | `passkey`           | entité    | Données de la passkey                                    | Aucune                  |
-| `user_session`      | éphémère  | Hashes des jetons                                        | 90 jours sans refresh   |
+| `user_session`      | éphémère  | Hashes des jetons                                        | 90 jours sans refresh, 365 pour un invité |
 
 Chaque insertion d'un code ou d'un défi supprime un petit lot de lignes expirées. `app_readonly` ne lit aucune
 de ces tables.
@@ -2692,6 +2718,7 @@ l'envoi d'e-mails par un vrai serveur SMTP, et le certificat à déclarer quand 
 
 | Sujet                                                  | Déclencheur                                                              |
 | ------------------------------------------------------ | ------------------------------------------------------------------------ |
+| Purge des invités abandonnés                           | L'ouverture à de vrais utilisateurs.                                     |
 | Ajout d'une passkey à un compte connecté               | Un utilisateur avec deux écosystèmes, iPhone et Android.                 |
 | Serveur d'autorisation OAuth, clients, scopes, 403 `insufficient_scope` | Le premier tiers ou le premier agent (serveur MCP). Les scopes se découpent sur les outils MCP réels. |
 | Scopes sur les routes REST                             | Le premier tiers qui appelle l'API REST directement.                     |

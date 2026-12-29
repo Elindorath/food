@@ -7,7 +7,7 @@ import { useAccountActions } from '@/services/api/use-account-actions'
 import { useClimateZones } from '@/services/api/use-climate-zones'
 import { useProfile } from '@/services/api/use-profile'
 import { useShoppingQueue } from '@/services/api/use-shopping-queue'
-import { useSessionState } from '@/session/session'
+import { useIsSignedIn } from '@/session/session'
 
 import appConfig from '../../../app.json'
 
@@ -27,7 +27,7 @@ export const AccountRoute = ({ navigation }: AccountRouteProps) => {
   const { settings } = useSettings()
   const { reminder } = useReminderSettings()
   const { t } = useLingui()
-  const { session } = useSessionState()
+  const isSignedIn = useIsSignedIn()
   const { data: climateZones } = useClimateZones()
   const profile = useProfile()
   const { hasWaiting } = useShoppingQueue()
@@ -42,7 +42,7 @@ export const AccountRoute = ({ navigation }: AccountRouteProps) => {
       }
       error={account.deletionError === null ? undefined : t`Votre compte n’a pas pu être supprimé. Vérifiez la connexion et réessayez.`}
       hasUnsentChanges={hasWaiting}
-      isSignedIn={session !== undefined}
+      isSignedIn={isSignedIn}
       onBack={
         () => {
           navigation.goBack()

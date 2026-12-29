@@ -8,7 +8,7 @@ type SessionState = {
   /** Whether the API refused a request for lack of a session, which the user is told once until they sign in. */
   readonly signInRequest: 'answered' | 'none' | 'waiting';
 
-  /** Undefined while signed out. */
+  /** That of an account or of a guest; undefined until the first request of a guest, or once the session of an account has ended. */
   readonly session?: SessionTokens;
 }
 
@@ -18,6 +18,11 @@ const listeners = new Set<() => void>()
 /** The sign-in was shown, or it was dismissed: it does not open by itself again until the next session. */
 const answerSignInRequest = () => {
   update({ ...getSessionState(), signInRequest: 'answered' })
+}
+
+/** Opens the sign-in, as the first refused request does. */
+const askSignIn = () => {
+  update({ ...getSessionState(), signInRequest: 'waiting' })
 }
 
 /** Signs out on the device. */
@@ -72,8 +77,15 @@ const update = (state: SessionState) => {
   }
 }
 
+/** Whether the user has an account: a guest has a session too. */
+const useIsSignedIn = () => {
+  const { session } = useSessionState()
+
+  return session?.isGuest === false
+}
+
 const useSessionState = () => {
   return useSyncExternalStore(subscribe, getSessionState, getSessionState)
 }
 
-export { answerSignInRequest, closeSession, forgetSessionState, getSessionState, openSession, requireSignIn, useSessionState }
+export { answerSignInRequest, askSignIn, closeSession, forgetSessionState, getSessionState, openSession, requireSignIn, useIsSignedIn, useSessionState }

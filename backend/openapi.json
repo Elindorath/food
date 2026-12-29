@@ -363,6 +363,29 @@
         ]
       }
     },
+    "/sessions/guest": {
+      "post": {
+        "operationId": "createGuestSession",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionTokens"
+                }
+              }
+            }
+          }
+        },
+        "security": [],
+        "summary": "Start without an account: create a guest, and open the only session that reaches their data. A sign-up with this session keeps the data",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
     "/sessions/passkey-options": {
       "post": {
         "operationId": "createSessionOptions",
@@ -552,6 +575,16 @@
               }
             }
           },
+          "401": {
+            "description": "",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthenticationProblem"
+                }
+              }
+            }
+          },
           "403": {
             "description": "",
             "content": {
@@ -573,8 +606,13 @@
             }
           }
         },
-        "security": [],
-        "summary": "Exchange the code sent to an address for the options to create a passkey",
+        "security": [
+          {},
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Exchange the code sent to an address for the options to create a passkey. With the session of a guest, the account keeps their data",
         "tags": [
           "auth"
         ]
@@ -3303,7 +3341,7 @@
             }
           }
         },
-        "summary": "Get the user of the session",
+        "summary": "Get the user of the session. A guest has no name and no address",
         "tags": [
           "users"
         ]
@@ -3528,6 +3566,9 @@
             "format": "date-time",
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d\\.\\d{3}(?:Z))$"
           },
+          "isGuest": {
+            "type": "boolean"
+          },
           "refreshToken": {
             "type": "string"
           }
@@ -3536,6 +3577,7 @@
           "userId",
           "accessToken",
           "accessTokenExpiresAt",
+          "isGuest",
           "refreshToken"
         ]
       },
@@ -6894,10 +6936,16 @@
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "name": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "email": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "required": [

@@ -6,8 +6,8 @@ import { queueShoppingChange, shoppingChangesKey, startShoppingQueue } from '@/s
 import { setOnline } from '@/test-utilities'
 
 import { endSession, startSession } from './account-session'
-import { getSessionState, requireSignIn } from './session'
-import { sessionTokens } from './session-stub'
+import { getSessionState, openSession, requireSignIn } from './session'
+import { guestTokens, sessionTokens } from './session-stub'
 
 import type { ShoppingChange } from '@/services/api/shopping-change'
 
@@ -20,8 +20,8 @@ const change: ShoppingChange = {
   type: 'check',
 }
 
-/** The app of a signed-in user, offline, with data read and a change that waits. */
-const launchWithData = async () => {
+/** The app of the user of `session`, offline, with data read and a change that waits. */
+const launchWithData = async (session = sessionTokens()) => {
   const fetchStub = vi.fn<(request: Request) => Promise<Response>>(async () => {
     return new Response(null, { status: 204 })
   })
@@ -38,7 +38,12 @@ const launchWithData = async () => {
     queryClient.clear()
   })
 
-  startSession(queryClient, sessionTokens())
+  if (session.isGuest) {
+    openSession(session)
+  } else {
+    startSession(queryClient, session)
+  }
+
   await setOnline(false)
   queryClient.setQueryData(RECIPES_KEY, ['Tarte'])
   void queueShoppingChange(queryClient, change)
@@ -46,10 +51,10 @@ const launchWithData = async () => {
   return {
     queryClient,
     sentPaths: () => {
-      return fetchStub.mock.calls.map(([{ url }]) => {
+      return fetchStub.mock.calls.map(([{ method, url }]) => {
         const { pathname } = new URL(url)
 
-        return pathname
+        return `${method} ${pathname}`
       })
     },
     waitingCount: () => {
@@ -86,6 +91,35 @@ describe('account session', () => {
       await setOnline(true)
 
       expect(sentPaths()).toStrictEqual([])
+    })
+  })
+
+  describe('from a guest', () => {
+    it('should keep the data and the changes of the guest who creates an account', async () => {
+      expect.assertions(3)
+
+      const { queryClient, sentPaths, waitingCount } = await launchWithData(guestTokens())
+
+      startSession(queryClient, sessionTokens(2))
+
+      expect(queryClient.getQueryData(RECIPES_KEY)).toStrictEqual(['Tarte'])
+      expect(waitingCount()).toBe(1)
+      expect(sentPaths()).toStrictEqual([])
+    })
+
+    it('should forget the data of a guest who opens another account, and delete them on the API', async () => {
+      expect.hasAssertions()
+
+      const { queryClient, sentPaths, waitingCount } = await launchWithData(guestTokens())
+
+      startSession(queryClient, sessionTokens(2, OTHER_USER_ID))
+
+      expect(queryClient.getQueryData(RECIPES_KEY)).toBeUndefined()
+      expect(waitingCount()).toBe(0)
+
+      await vi.waitFor(() => {
+        expect(sentPaths()).toStrictEqual(['DELETE /me'])
+      })
     })
   })
 

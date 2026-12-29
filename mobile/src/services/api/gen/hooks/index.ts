@@ -25,6 +25,7 @@ export { abandonCookingSessionMutationKey, abandonCookingSessionMutationOptions 
 export { addRecentSearchMutationKey, addRecentSearchMutationOptions } from './useAddRecentSearch'
 export { cancelStockConsumptionMutationKey, cancelStockConsumptionMutationOptions } from './useCancelStockConsumption'
 export { createCookingSessionMutationKey, createCookingSessionMutationOptions } from './useCreateCookingSession'
+export { createGuestSessionMutationKey, createGuestSessionMutationOptions } from './useCreateGuestSession'
 export { createIngredientMutationKey, createIngredientMutationOptions } from './useCreateIngredient'
 export { createMealPlanEntryMutationKey, createMealPlanEntryMutationOptions } from './useCreateMealPlanEntry'
 export { createRecipeMutationKey, createRecipeMutationOptions } from './useCreateRecipe'

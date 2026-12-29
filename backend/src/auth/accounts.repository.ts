@@ -107,9 +107,9 @@ class AccountsRepository {
     return row
   }
 
-  // Whether the account was created: not when another one has its address.
+  // Whether the account was created: not when another one has its address. The user may exist already, as a guest.
   public async insertIfAbsent({ name, userId, email }: NewAccount) {
-    await this.transactions.current.insert(userTable).values(insertValues(userTable, { id: userId }))
+    await this.insertUserIfAbsent(userId)
 
     const rows = await this.transactions.current
       .insert(userIdentityTable)
@@ -118,6 +118,12 @@ class AccountsRepository {
       .returning({ userId: userIdentityTable.userId })
 
     return rows.length > 0
+  }
+
+  // A user without identity is a guest.
+  public async insertUserIfAbsent(userId: string) {
+    await this.transactions.current.insert(userTable).values(insertValues(userTable, { id: userId }))
+      .onConflictDoNothing(conflictDoNothing(userTable, { target: userTable.id }))
   }
 
 }
