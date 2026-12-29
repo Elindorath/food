@@ -36,19 +36,19 @@ variable "apple_team_id" {
 }
 
 variable "zone" {
-  description = "Scaleway zone. STARDUST1-S exists in fr-par-1, nl-ams-1 and pl-waw-2, when in stock."
+  description = "Scaleway zone, such as fr-par-1, nl-ams-1 or pl-waw-2, where the type of the server is in stock."
   type        = string
   default     = "fr-par-1"
 }
 
 variable "server_type" {
-  description = "Type of the server. 1 GB of memory is enough, as the images are built elsewhere."
+  description = "Type of the server. The images are built elsewhere: 1 GB of memory is enough, but STARDUST1-S is often out of stock."
   type        = string
-  default     = "STARDUST1-S"
+  default     = "DEV1-S"
 }
 
 variable "ipv4" {
-  description = "Adds an IPv4 address, billed more than the server itself."
+  description = "Adds an IPv4 address, billed about half the price of the server."
   type        = bool
   default     = false
 }

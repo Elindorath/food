@@ -17,9 +17,9 @@ couvre pas `api.food.example.com`.
 
 ## Sur un serveur, avec Terraform
 
-`terraform/` crée un serveur Scaleway, le tunnel Cloudflare et le sous-domaine. Le serveur n'a qu'une adresse IPv6,
-l'IPv4 coûtant plus que lui : ses images viennent de Docker Hub, car GitHub ne répond pas en IPv6, et ses e-mails
-partent par l'API HTTPS de Cloudflare, car Scaleway ferme les ports SMTP.
+`terraform/` crée un serveur Scaleway DEV1-S, le tunnel Cloudflare et le sous-domaine. Le serveur n'a qu'une adresse
+IPv6, l'IPv4 étant facturée en plus : ses images viennent de Docker Hub, car GitHub ne répond pas en IPv6, et ses
+e-mails partent par l'API HTTPS de Cloudflare, car Scaleway ferme les ports SMTP.
 
 1. Sur Docker Hub, créer un jeton d'accès en lecture et écriture. Dans les réglages Actions du dépôt GitHub, ajouter
    la variable `DOCKERHUB_USERNAME` et le secret `DOCKERHUB_TOKEN`. Le workflow `Images` publie alors trois images
