@@ -2577,6 +2577,8 @@ scopes ; la signature des services ne change pas.
 - **Passkeys** : `react-native-passkey`, sans config plugin et aux codes d'erreur précis ; WebAuthn dans un
   navigateur. Une passkey annulée est redemandée avec les mêmes options, sans nouveau code. Un navigateur ne distingue
   pas une annulation d'un refus ou d'une attente trop longue (`NotAllowedError`) : l'application invite à réessayer.
+  Le navigateur intégré à une autre application, comme celle de Google sur iPhone, peut répondre la même erreur sans rien
+  afficher : le message conseille alors d'ouvrir la page dans Safari ou Chrome.
 - **Sans session** : la première 401 crée un invité, et la requête est renvoyée. Si l'appareil garde les données d'un
   compte, elle ouvre plutôt l'écran de connexion, une seule fois jusqu'à la session suivante ; « Continuer sans compte »
   efface ces données.

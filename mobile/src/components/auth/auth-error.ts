@@ -15,7 +15,7 @@ const HTTP_UNPROCESSABLE = 422
 const PASSKEY_MESSAGES: { [reason in Exclude<PasskeyFailure, 'cancelled'>]: MessageDescriptor } = {
   duplicate: msg`Cet appareil a déjà une passkey pour ce compte : connectez-vous avec elle.`,
   failed: msg`L’appareil n’a pas pu utiliser de passkey. Réessayez.`,
-  refused: msg`La passkey n’a pas été confirmée. Réessayez, et acceptez la demande de votre appareil.`,
+  refused: msg`La passkey n’a pas été confirmée. Réessayez. Si votre appareil ne vous demande rien, ouvrez cette page dans son navigateur, comme Safari ou Chrome.`,
   unsupported: msg`Cet appareil ne permet pas d’utiliser une passkey.`,
 }
 
