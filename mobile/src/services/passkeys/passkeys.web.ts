@@ -1,3 +1,5 @@
+import * as z from 'zod'
+
 import type { PasskeyAuthentication } from '../api/gen/types/PasskeyAuthentication'
 import type { PasskeyCreationOptions } from '../api/gen/types/PasskeyCreationOptions'
 import type { PasskeyRegistration } from '../api/gen/types/PasskeyRegistration'
@@ -7,12 +9,14 @@ import { PasskeyError } from './passkey-error'
 
 import type { PasskeyFailure } from './passkey-error'
 
-// The names of the errors a browser throws; it also answers `NotAllowedError` once the time is up.
+// The names of the errors a browser throws.
 const FAILURES: ReadonlyMap<string, PasskeyFailure> = new Map([
   ['InvalidStateError', 'duplicate'],
-  ['NotAllowedError', 'cancelled'],
+  ['NotAllowedError', 'refused'],
   ['NotSupportedError', 'unsupported'],
 ])
+
+const namedSchema = z.object({ name: z.string() })
 
 const createPasskey = async (options: PasskeyCreationOptions) => {
   try {
@@ -47,9 +51,10 @@ const toJson = (credential: Credential | null) => {
 }
 
 const toPasskeyError = (thrown: unknown) => {
-  const failure = Error.isError(thrown) ? FAILURES.get(thrown.name) : undefined
+  // Not `Error.isError`: it is false for a `DOMException` in WebKit, hence in every browser of an iPhone.
+  const code = namedSchema.safeParse(thrown).data?.name
 
-  return new PasskeyError(failure ?? 'failed', { cause: thrown })
+  return new PasskeyError(FAILURES.get(code ?? '') ?? 'failed', { cause: thrown, code })
 }
 
 export { createPasskey, getPasskey }

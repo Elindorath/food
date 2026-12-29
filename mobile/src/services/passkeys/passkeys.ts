@@ -1,4 +1,5 @@
 import { Passkey } from 'react-native-passkey'
+import * as z from 'zod'
 
 import type { PasskeyAuthentication } from '../api/gen/types/PasskeyAuthentication'
 import type { PasskeyCreationOptions } from '../api/gen/types/PasskeyCreationOptions'
@@ -13,12 +14,14 @@ import type { PasskeyFailure } from './passkey-error'
 
 const CREDENTIAL_TYPE = 'public-key'
 
-const FAILURES: ReadonlyMap<unknown, PasskeyFailure> = new Map([
+const FAILURES: ReadonlyMap<string, PasskeyFailure> = new Map([
   ['CredentialAlreadyExists', 'duplicate'],
   ['NoCreateOption', 'unsupported'],
   ['NotSupported', 'unsupported'],
   ['UserCancelled', 'cancelled'],
 ])
+
+const refusalSchema = z.object({ error: z.string() })
 
 /** What the device answers; the library throws plain objects, whose `error` is the code. */
 const answerOf = async <Answer>(answer: Promise<Answer>) => {
@@ -56,9 +59,9 @@ const getPasskey = async (options: PasskeyRequestOptions): Promise<PasskeyAuthen
 }
 
 const toPasskeyError = (thrown: unknown) => {
-  const hasCode = typeof thrown === 'object' && thrown !== null && 'error' in thrown
+  const code = refusalSchema.safeParse(thrown).data?.error
 
-  return new PasskeyError((hasCode ? FAILURES.get(thrown.error) : undefined) ?? 'failed', { cause: thrown })
+  return new PasskeyError(FAILURES.get(code ?? '') ?? 'failed', { cause: thrown, code })
 }
 
 export { createPasskey, getPasskey }
