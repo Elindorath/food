@@ -6,6 +6,8 @@ locals {
     APPLE_TEAM_ID               = var.apple_team_id
     IMAGES                      = var.images
     TUNNEL_TOKEN                = data.cloudflare_zero_trust_tunnel_cloudflared_token.staging.token
+    ENABLE_IPV6                 = "true"
+    TUNNEL_EDGE_IP_VERSION      = var.ipv4 ? "4" : "6"
     MAIL_FROM                   = var.mail_from
     CLOUDFLARE_EMAIL_ACCOUNT_ID = var.cloudflare_account_id
     CLOUDFLARE_EMAIL_API_TOKEN  = var.cloudflare_email_api_token
@@ -17,7 +19,7 @@ locals {
     EMAIL_CODE_KEY              = random_id.secret["email_code"].b64_url
   }
 
-  # Everything the server needs from the repository, which it does not clone.
+  # Everything the server needs from the repository: without IPv4, it cannot clone from GitHub.
   files = {
     "deploy/staging/.env"                = { mode = "0600", content = join("", [for name, value in local.env : "${name}='${value}'\n"]) }
     "deploy/staging/compose.yml"         = { mode = "0644", content = file("${local.staging}/compose.yml") }
@@ -55,38 +57,60 @@ resource "random_id" "secret" {
   byte_length = 32
 }
 
+resource "scaleway_instance_ip" "ipv6" {
+  type = "routed_ipv6"
+}
+
+resource "scaleway_instance_ip" "ipv4" {
+  count = var.ipv4 ? 1 : 0
+
+  type = "routed_ipv4"
+}
+
+# The tunnel only opens outgoing connections.
+resource "scaleway_instance_security_group" "staging" {
+  name                    = "food-staging"
+  inbound_default_policy  = "drop"
+  outbound_default_policy = "accept"
+
+  # IPv6 needs it to find the size of the packets.
+  inbound_rule {
+    action   = "accept"
+    protocol = "ICMP"
+  }
+
+  dynamic "inbound_rule" {
+    for_each = var.ssh_from == null ? [] : [var.ssh_from]
+
+    content {
+      action   = "accept"
+      protocol = "TCP"
+      port     = 22
+      ip_range = inbound_rule.value
+    }
+  }
+}
+
 # cloud-init only runs on the first start: a change of its content makes a new server, with an empty database.
 resource "terraform_data" "cloud_init" {
   input = sha256(local.cloud_init)
 }
 
-# No port is published: the tunnel only opens outgoing connections, and SSH only accepts `ssh_public_key`.
-resource "upcloud_server" "staging" {
-  hostname  = "food-staging"
-  title     = "food-staging"
-  zone      = var.zone
-  plan      = var.server_plan
-  metadata  = true
-  user_data = local.cloud_init
+resource "scaleway_instance_server" "staging" {
+  name              = "food-staging"
+  type              = var.server_type
+  image             = "ubuntu_noble"
+  ip_ids            = concat([scaleway_instance_ip.ipv6.id], scaleway_instance_ip.ipv4[*].id)
+  security_group_id = scaleway_instance_security_group.staging.id
 
-  template {
-    storage = "Ubuntu Server 24.04 LTS (Noble Numbat)"
-    size    = var.disk_size
-    tier    = "standard"
+  root_volume {
+    volume_type           = "sbs_volume"
+    size_in_gb            = 10
+    delete_on_termination = true
   }
 
-  network_interface {
-    type = "public"
-  }
-
-  dynamic "login" {
-    for_each = var.ssh_public_key == null ? [] : [var.ssh_public_key]
-
-    content {
-      user            = "root"
-      keys            = [login.value]
-      create_password = false
-    }
+  user_data = {
+    cloud-init = local.cloud_init
   }
 
   lifecycle {

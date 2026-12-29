@@ -17,8 +17,9 @@ couvre pas `api.food.example.com`.
 
 ## Sur un serveur, avec Terraform
 
-`terraform/` crée un serveur UpCloud, le tunnel Cloudflare et le sous-domaine. Le serveur a 1 Go de mémoire, trop peu
-pour construire l'application : il prend ses images sur Docker Hub.
+`terraform/` crée un serveur Scaleway DEV1-S, le tunnel Cloudflare et le sous-domaine. Le serveur n'a qu'une adresse
+IPv6, l'IPv4 étant facturée en plus : ses images viennent de Docker Hub, car GitHub ne répond pas en IPv6, et ses
+e-mails partent par l'API HTTPS de Cloudflare, car Scaleway ferme les ports SMTP.
 
 1. Sur Docker Hub, créer un jeton d'accès en lecture et écriture. Dans les réglages Actions du dépôt GitHub, ajouter
    la variable `DOCKERHUB_USERNAME` et le secret `DOCKERHUB_TOKEN`. Le workflow `Images` publie alors trois images
@@ -31,12 +32,12 @@ pour construire l'application : il prend ses images sur Docker Hub.
    | `CLOUDFLARE_API_TOKEN`       | Compte : Cloudflare Tunnel, Edit. Zone : DNS, Edit     |
    | `cloudflare_email_api_token` | Compte : Email Sending, Edit                          |
 
-3. Dans UpCloud, créer un jeton d'API. Le compte d'essai bloque des ports : il faut un premier versement.
+3. Dans Scaleway, créer une clé d'API, et déposer une clé SSH publique pour pouvoir ouvrir une session.
 4. Renseigner les variables, puis créer l'environnement :
 
    ```bash title="Depuis deploy/staging/terraform"
    cp terraform.tfvars.example terraform.tfvars
-   export UPCLOUD_TOKEN=… CLOUDFLARE_API_TOKEN=…
+   export SCW_ACCESS_KEY=… SCW_SECRET_KEY=… SCW_DEFAULT_PROJECT_ID=… CLOUDFLARE_API_TOKEN=…
    terraform init
    terraform apply
    ```
@@ -45,9 +46,10 @@ Le site répond quelques minutes plus tard. Ensuite, le serveur cherche de nouve
 
 | Besoin                                   | Commande ou réglage                                                 |
 | ---------------------------------------- | ------------------------------------------------------------------- |
-| Ouvrir une session SSH                   | `ssh_public_key`, à renseigner avant de créer le serveur            |
+| Ajouter une adresse IPv4                 | `ipv4 = true`, puis `terraform apply`                               |
+| Ouvrir une session SSH                   | `ssh_from = "<plage d'adresses>"`, puis `terraform apply`           |
 | Suivre l'installation, sur le serveur    | `cloud-init status --long`, `journalctl --unit food-update`         |
-| Repartir d'un serveur et d'une base neufs | `terraform apply -replace=upcloud_server.staging`                  |
+| Repartir d'un serveur et d'une base neufs | `terraform apply -replace=scaleway_instance_server.staging`        |
 | Tout supprimer                           | `terraform destroy`                                                 |
 
 Un changement de `compose.yml`, de `Caddyfile` ou d'une variable écrite sur le serveur remplace aussi celui-ci, avec

@@ -36,25 +36,25 @@ variable "apple_team_id" {
 }
 
 variable "zone" {
-  description = "UpCloud zone, such as de-fra1, nl-ams1 or fi-hel1."
+  description = "Scaleway zone, such as fr-par-1, nl-ams-1 or pl-waw-2, where the type of the server is in stock."
   type        = string
-  default     = "de-fra1"
+  default     = "fr-par-1"
 }
 
-variable "server_plan" {
-  description = "Plan of the server, its IPv4 address included. 1 GB of memory is enough, as the images are built elsewhere."
+variable "server_type" {
+  description = "Type of the server. The images are built elsewhere: 1 GB of memory is enough, but STARDUST1-S is often out of stock."
   type        = string
-  default     = "DEV-1xCPU-1GB-10GB"
+  default     = "DEV1-S"
 }
 
-variable "disk_size" {
-  description = "Size of the disk in GB, the one included in the plan."
-  type        = number
-  default     = 10
+variable "ipv4" {
+  description = "Adds an IPv4 address, billed about half the price of the server."
+  type        = bool
+  default     = false
 }
 
-variable "ssh_public_key" {
-  description = "Public key that may open an SSH session as root. Null for no access."
+variable "ssh_from" {
+  description = "Range of addresses that may open an SSH session, such as 2001:db8::/64. Null closes the port."
   type        = string
   default     = null
 }
