@@ -2575,7 +2575,8 @@ scopes ; la signature des services ne change pas.
   sauvegarde automatique Android. Effacés au premier lancement après une réinstallation iOS, où le trousseau
   survit à la suppression de l'application.
 - **Passkeys** : `react-native-passkey`, sans config plugin et aux codes d'erreur précis ; WebAuthn dans un
-  navigateur. Une passkey annulée est redemandée avec les mêmes options, sans nouveau code.
+  navigateur. Une passkey annulée est redemandée avec les mêmes options, sans nouveau code. Un navigateur ne distingue
+  pas une annulation d'un refus ou d'une attente trop longue (`NotAllowedError`) : l'application invite à réessayer.
 - **Sans session** : la première 401 crée un invité, et la requête est renvoyée. Si l'appareil garde les données d'un
   compte, elle ouvre plutôt l'écran de connexion, une seule fois jusqu'à la session suivante ; « Continuer sans compte »
   efface ces données.

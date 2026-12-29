@@ -502,20 +502,20 @@ msgstr "Catégories"
 msgid "Cet appareil a déjà une passkey pour ce compte : connectez-vous avec elle."
 msgstr "Cet appareil a déjà une passkey pour ce compte : connectez-vous avec elle."
 
-#: src/components/auth/auth-error.ts:18
+#: src/components/auth/auth-error.ts:19
 msgid "Cet appareil ne permet pas d’utiliser une passkey."
 msgstr "Cet appareil ne permet pas d’utiliser une passkey."
 
-#: src/components/auth/auth-error.ts:41
+#: src/components/auth/auth-error.ts:50
 msgid "Cette adresse a déjà un compte. Connectez-vous avec sa passkey, ou récupérez-le."
 msgstr "Cette adresse a déjà un compte. Connectez-vous avec sa passkey, ou récupérez-le."
 
-#: src/components/auth/auth-error.ts:58
+#: src/components/auth/auth-error.ts:67
 #: src/screens/email-screen/email-screen.tsx:112
 msgid "Cette adresse e-mail n’est pas valide."
 msgstr "Cette adresse e-mail n’est pas valide."
 
-#: src/components/auth/auth-error.ts:47
+#: src/components/auth/auth-error.ts:56
 msgid "Cette passkey n’a pas été acceptée. Recommencez, ou récupérez votre compte."
 msgstr "Cette passkey n’a pas été acceptée. Recommencez, ou récupérez votre compte."
 
@@ -564,7 +564,7 @@ msgstr "Choisissez vos ingrédients, on trouve les recettes."
 msgid "Clair"
 msgstr "Clair"
 
-#: src/components/auth/auth-error.ts:46
+#: src/components/auth/auth-error.ts:55
 msgid "Code incorrect ou expiré. Vérifiez-le, ou demandez-en un nouveau."
 msgstr "Code incorrect ou expiré. Vérifiez-le, ou demandez-en un nouveau."
 
@@ -593,11 +593,11 @@ msgstr "Confidentialité"
 msgid "Connexion"
 msgstr "Connexion"
 
-#: src/components/auth/auth-error.ts:62
+#: src/components/auth/auth-error.ts:71
 msgid "Connexion impossible pour le moment. Réessayez dans un instant."
 msgstr "Connexion impossible pour le moment. Réessayez dans un instant."
 
-#: src/components/auth/auth-error.ts:31
+#: src/components/auth/auth-error.ts:32
 msgid "Connexion impossible. Vérifiez votre réseau et réessayez."
 msgstr "Connexion impossible. Vérifiez votre réseau et réessayez."
 
@@ -989,6 +989,10 @@ msgstr "L'avis n'a pas pu être enregistré. Vérifiez la connexion et réessaye
 #: src/navigation/new-ingredient/new-ingredient.tsx:68
 msgid "L’ingrédient n’a pas pu être créé."
 msgstr "L’ingrédient n’a pas pu être créé."
+
+#: src/components/auth/auth-error.ts:18
+msgid "La passkey n’a pas été confirmée. Réessayez, et acceptez la demande de votre appareil."
+msgstr "La passkey n’a pas été confirmée. Réessayez, et acceptez la demande de votre appareil."
 
 #: src/navigation/recipe-form-route/recipe-form.tsx:33
 msgid "La photo n’a pas pu être envoyée. Choisissez-en une autre."
@@ -1885,11 +1889,11 @@ msgstr "Trier par"
 msgid "Trier par {value}"
 msgstr "Trier par {value}"
 
-#: src/components/auth/auth-error.ts:54
+#: src/components/auth/auth-error.ts:63
 msgid "Trop d’essais depuis votre réseau. Réessayez dans une minute."
 msgstr "Trop d’essais depuis votre réseau. Réessayez dans une minute."
 
-#: src/components/auth/auth-error.ts:53
+#: src/components/auth/auth-error.ts:62
 msgid "Trop de codes demandés pour cette adresse. Réessayez dans une heure."
 msgstr "Trop de codes demandés pour cette adresse. Réessayez dans une heure."
 

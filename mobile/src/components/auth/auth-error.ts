@@ -15,6 +15,7 @@ const HTTP_UNPROCESSABLE = 422
 const PASSKEY_MESSAGES: { [reason in Exclude<PasskeyFailure, 'cancelled'>]: MessageDescriptor } = {
   duplicate: msg`Cet appareil a déjà une passkey pour ce compte : connectez-vous avec elle.`,
   failed: msg`L’appareil n’a pas pu utiliser de passkey. Réessayez.`,
+  refused: msg`La passkey n’a pas été confirmée. Réessayez, et acceptez la demande de votre appareil.`,
   unsupported: msg`Cet appareil ne permet pas d’utiliser une passkey.`,
 }
 
@@ -25,7 +26,7 @@ export const formatAuthError = (i18n: I18n, error: Error | null) => {
   }
 
   if (error instanceof PasskeyError) {
-    return error.reason === 'cancelled' ? undefined : i18n._(PASSKEY_MESSAGES[error.reason])
+    return error.reason === 'cancelled' ? undefined : passkeyMessageOf(i18n, error.reason, error.code)
   }
 
   return i18n._(ResponseError.is(error) ? refusalOf(error) : msg`Connexion impossible. Vérifiez votre réseau et réessayez.`)
@@ -33,6 +34,14 @@ export const formatAuthError = (i18n: I18n, error: Error | null) => {
 
 const hasCode = (body: unknown, code: string) => {
   return typeof body === 'object' && body !== null && 'code' in body && body.code === code
+}
+
+/** The message of a failure, with the name the device gives to one that is not expected. */
+const passkeyMessageOf = (i18n: I18n, reason: keyof typeof PASSKEY_MESSAGES, code?: string) => {
+  const message = i18n._(PASSKEY_MESSAGES[reason])
+  const isUnexpected = reason === 'failed' && code !== undefined
+
+  return isUnexpected ? `${message} (${code})` : message
 }
 
 const refusalOf = ({ data: body, status }: Pick<ResponseError, 'data' | 'status'>) => {
