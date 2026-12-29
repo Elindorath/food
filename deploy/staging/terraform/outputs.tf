@@ -4,6 +4,6 @@ output "url" {
 }
 
 output "ssh" {
-  description = "Address of the server, reachable from `ssh_from` only."
-  value       = "root@${scaleway_instance_ip.ipv6.address}"
+  description = "Address of the server, for the holder of `ssh_public_key`."
+  value       = "root@${upcloud_server.staging.network_interface[0].ip_address}"
 }

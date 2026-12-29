@@ -10,17 +10,15 @@ terraform {
       source  = "hashicorp/random"
       version = "~> 3.9"
     }
-    scaleway = {
-      source  = "scaleway/scaleway"
-      version = "~> 2.88"
+    upcloud = {
+      source  = "UpCloudLtd/upcloud"
+      version = "~> 5.51"
     }
   }
 }
 
-# Reads SCW_ACCESS_KEY, SCW_SECRET_KEY and SCW_DEFAULT_PROJECT_ID.
-provider "scaleway" {
-  zone = var.zone
-}
+# Reads UPCLOUD_TOKEN.
+provider "upcloud" {}
 
 # Reads CLOUDFLARE_API_TOKEN.
 provider "cloudflare" {}

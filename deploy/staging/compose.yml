@@ -2,11 +2,6 @@
 # Any machine with Docker runs it, a server or a laptop, without opening a port. See README.md.
 name: food-staging
 
-networks:
-  default:
-    # For a server that only has an IPv6 address.
-    enable_ipv6: ${ENABLE_IPV6:-false}
-
 services:
   postgres:
     image: postgres:19.0-alpine3.24
@@ -102,7 +97,6 @@ services:
       - web
     environment:
       TUNNEL_TOKEN: ${TUNNEL_TOKEN:?}
-      TUNNEL_EDGE_IP_VERSION: ${TUNNEL_EDGE_IP_VERSION:-4}
 
 volumes:
   postgres_data:

@@ -1,7 +1,7 @@
 name: Images
 run-name: Images
-# Builds the images of the test environment (deploy/staging) and publishes them on Docker Hub, which a server without
-# an IPv4 address reaches, unlike ghcr.io. Does nothing until the repository has the variable DOCKERHUB_USERNAME.
+# Builds the images of the test environment (deploy/staging), whose server is too small for it, and publishes them on
+# Docker Hub. Does nothing until the repository has the variable DOCKERHUB_USERNAME.
 on:
   push:
     branches: [main]
