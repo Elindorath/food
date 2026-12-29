@@ -1,13 +1,10 @@
-import { ErrorState, Header, ScreenLayout } from '@food/design-system'
 import { useLingui } from '@lingui/react/macro'
 import { useState } from 'react'
-import { View } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { StyleSheet } from 'react-native-unistyles'
 
 import { InventoryContent } from '@/components/stock/inventory-content'
 import { InventoryOverlays } from '@/components/stock/inventory-overlays'
 import { useItemSheet } from '@/components/stock/use-item-sheet'
+import { TabErrorScreen, TabScreen } from '@/components/tab-screen'
 import { useSheet } from '@/hooks/use-sheet'
 
 import type { Reminder } from '@/account/settings'
@@ -106,7 +103,6 @@ export const InventoryScreen = ({
   today = Temporal.Now.plainDateISO(),
   units = [],
 }: InventoryScreenProps) => {
-  const insets = useSafeAreaInsets()
   const { t } = useLingui()
   const draftSheet = useSheet<PendingStockItem>()
   const [toast, setToast] = useState<InventoryToast>()
@@ -123,18 +119,7 @@ export const InventoryScreen = ({
   const itemSheet = useItemSheet(items, { requestedItemId, guard: unlessOffline, onChangeItem, onOpenRequestedItem, units })
 
   if (hasError) {
-    return (
-      <View style={styles.errorScreen(insets.top)} testID={testID}>
-        <Header title={t`Stock`} />
-        <View style={styles.error}>
-          <ErrorState
-            message={t`Vérifiez votre connexion, puis réessayez.`}
-            onRetry={onRetry}
-            title={t`Impossible de charger le stock`}
-          />
-        </View>
-      </View>
-    )
+    return <TabErrorScreen error={{ onRetry, title: t`Impossible de charger le stock` }} testID={testID} title={t`Stock`} />
   }
 
   const remove = (item: StockItem) => {
@@ -149,90 +134,76 @@ export const InventoryScreen = ({
   }
 
   return (
-    <View style={styles.screen} testID={testID}>
-      <ScreenLayout bottomInset={insets.bottom} header={{ title: t`Stock` }} topInset={insets.top}>
-        <InventoryContent
-          isLoading={isLoading}
-          items={items}
-          locations={locations}
-          offlineSince={offlineSince}
-          onCookWithStock={onCookWithStock}
-          onCreateIngredient={onCreateIngredient}
-          onOfflinePress={
-            () => {
-              setToast({ kind: 'offline' })
+    <TabScreen
+      overlays={
+        (
+          <InventoryOverlays
+            askReminders={askReminders}
+            changeError={changeError}
+            draft={draftSheet.content}
+            isDraftSheetVisible={draftSheet.visible}
+            isItemSheetVisible={itemSheet.visible}
+            locations={locations}
+            onAddItem={onAddItem}
+            onChangeDraft={
+              (change) => {
+                draftSheet.update((current) => {
+                  return current && { ...current, draft: { ...current.draft, ...change } }
+                })
+              }
             }
-          }
-          onOpenItem={itemSheet.open}
-          onOpenShoppingList={onOpenShoppingList}
-          onQueryChange={onQueryChange}
-          onRemoveBasic={
-            (item) => {
-              unlessOffline(() => {
-                remove(item)
-              })
+            onChangeOpenItem={itemSheet.change}
+            onDismissDraftSheet={draftSheet.close}
+            onDismissError={onDismissError}
+            onDismissItemSheet={itemSheet.dismiss}
+            onDismissToast={
+              () => {
+                setToast(undefined)
+              }
             }
-          }
-          onStartItem={draftSheet.open}
-          suggestions={suggestions}
-          today={today}
-          units={units}
-        />
-      </ScreenLayout>
-      <InventoryOverlays
-        askReminders={askReminders}
-        changeError={changeError}
-        draft={draftSheet.content}
-        isDraftSheetVisible={draftSheet.visible}
-        isItemSheetVisible={itemSheet.visible}
+            onEnableReminders={onEnableReminders}
+            onPostponeReminders={onPostponeReminders}
+            onRemoveItem={remove}
+            onRestoreItem={onRestoreItem}
+            openItem={itemSheet.content}
+            reminder={reminder}
+            remindersDisabled={remindersDisabled}
+            toast={toast}
+            today={today}
+            units={units}
+          />
+        )
+      }
+      testID={testID}
+      title={t`Stock`}
+    >
+      <InventoryContent
+        isLoading={isLoading}
+        items={items}
         locations={locations}
-        onAddItem={onAddItem}
-        onChangeDraft={
-          (change) => {
-            draftSheet.update((current) => {
-              return current && { ...current, draft: { ...current.draft, ...change } }
+        offlineSince={offlineSince}
+        onCookWithStock={onCookWithStock}
+        onCreateIngredient={onCreateIngredient}
+        onOfflinePress={
+          () => {
+            setToast({ kind: 'offline' })
+          }
+        }
+        onOpenItem={itemSheet.open}
+        onOpenShoppingList={onOpenShoppingList}
+        onQueryChange={onQueryChange}
+        onRemoveBasic={
+          (item) => {
+            unlessOffline(() => {
+              remove(item)
             })
           }
         }
-        onChangeOpenItem={itemSheet.change}
-        onDismissDraftSheet={draftSheet.close}
-        onDismissError={onDismissError}
-        onDismissItemSheet={itemSheet.dismiss}
-        onDismissToast={
-          () => {
-            setToast(undefined)
-          }
-        }
-        onEnableReminders={onEnableReminders}
-        onPostponeReminders={onPostponeReminders}
-        onRemoveItem={remove}
-        onRestoreItem={onRestoreItem}
-        openItem={itemSheet.content}
-        reminder={reminder}
-        remindersDisabled={remindersDisabled}
-        toast={toast}
+        onStartItem={draftSheet.open}
+        suggestions={suggestions}
         today={today}
         units={units}
       />
-    </View>
+    </TabScreen>
   )
 }
-
-const styles = StyleSheet.create((theme) => {
-  return {
-    error: {
-      flex: 1,
-      justifyContent: 'center',
-    },
-    screen: {
-      flex: 1,
-    },
-    errorScreen: (topInset: number) => {
-      return {
-        backgroundColor: theme.colors.background.default,
-        flex: 1,
-        paddingTop: topInset,
-      }
-    },
-  }
-})

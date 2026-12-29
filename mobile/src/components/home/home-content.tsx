@@ -1,5 +1,6 @@
-import { ErrorState } from '@food/design-system'
 import { useLingui } from '@lingui/react/macro'
+
+import { LoadError } from '@/components/load-error'
 
 import { HomeSections } from './home-sections'
 import { HomeSkeleton } from './home-skeleton'
@@ -29,13 +30,7 @@ const HomeContent = ({ hasError = false, isFirstLaunch = false, isLoading = fals
   }
 
   if (hasError) {
-    return (
-      <ErrorState
-        message={t`Vérifiez votre connexion, puis réessayez.`}
-        onRetry={onRetry}
-        title={t`Impossible de charger l’accueil`}
-      />
-    )
+    return <LoadError onRetry={onRetry} title={t`Impossible de charger l’accueil`} />
   }
 
   if (isFirstLaunch) {

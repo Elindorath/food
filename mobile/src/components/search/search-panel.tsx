@@ -1,8 +1,9 @@
-import { EmptyState, ErrorState, SearchBar, spacing, Text } from '@food/design-system'
+import { EmptyState, SearchBar, spacing, Text } from '@food/design-system'
 import { useLingui } from '@lingui/react/macro'
 import { ScrollView, View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles'
 
+import { LoadError } from '@/components/load-error'
 import { RecipeRow } from '@/components/recipe/recipe-row'
 import { RecipeRowListSkeleton } from '@/components/recipe/recipe-row-list'
 
@@ -41,7 +42,7 @@ export const SearchPanel = ({
 
     if (isError) {
       return (
-        <ErrorState
+        <LoadError
           message={t`La recherche demande une connexion. Vérifiez votre réseau, puis réessayez.`}
           onRetry={onRetry}
           title={t`Recherche indisponible`}

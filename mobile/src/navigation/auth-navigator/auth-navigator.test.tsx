@@ -208,6 +208,30 @@ describe('AuthNavigator', () => {
     await expect(screen.findByText('Se connecter à Food')).resolves.toBeOnTheScreen()
   })
 
+  it.for([
+    ['home', 'Impossible de charger l’accueil'],
+    ['recipes', 'Impossible de charger vos recettes'],
+    ['planning', 'Impossible de charger le planning'],
+    ['shoppingList', 'Impossible de charger la liste'],
+    ['inventory', 'Impossible de charger le stock'],
+  ])('should invite to sign in on the tab %s, rather than show an error, once the sign-in is closed', async ([tab, error]) => {
+    expect.assertions(3)
+
+    stubApi(Object.fromEntries(['meal-plan-entries', 'recent-searches', 'recipes', 'shopping-list', 'stock-items'].map((resource) => {
+      return [`GET /me/${resource}`, unauthorized]
+    })))
+
+    await renderNavigator({ initialState: tabState(tab) })
+    await fireEvent.press(await screen.findByLabelText('Fermer'))
+
+    await expect(screen.findByText('Retrouvez votre cuisine partout')).resolves.toBeOnTheScreen()
+    expect(screen.queryByText(error)).toBeNull()
+
+    await fireEvent.press(screen.getByText('Se connecter ou créer un compte'))
+
+    await expect(screen.findByText('Se connecter à Food')).resolves.toBeOnTheScreen()
+  })
+
   it('should sign out from the account', async () => {
     expect.assertions(2)
 

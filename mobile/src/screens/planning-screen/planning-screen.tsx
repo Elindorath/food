@@ -1,14 +1,11 @@
-import { ErrorState, Header, ScreenLayout, spacing } from '@food/design-system'
 import { useLingui } from '@lingui/react/macro'
 import { useState } from 'react'
-import { View } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { StyleSheet } from 'react-native-unistyles'
 
 import { PlanningContent } from '@/components/planning/planning-content'
 import { PlanningOverlays } from '@/components/planning/planning-overlays'
 import { usePlanningSheets } from '@/components/planning/use-planning-sheets'
 import { WeekNavigator } from '@/components/planning/week-navigator'
+import { TabErrorScreen, TabScreen } from '@/components/tab-screen'
 
 import type { Except } from 'type-fest'
 
@@ -107,7 +104,6 @@ export const PlanningScreen = ({
   today = Temporal.Now.plainDateISO(),
   weekStart,
 }: PlanningScreenProps) => {
-  const insets = useSafeAreaInsets()
   const { t } = useLingui()
   const [toast, setToast] = useState<PlanningToast>()
 
@@ -124,108 +120,80 @@ export const PlanningScreen = ({
 
   if (hasError) {
     return (
-      <View style={styles.errorScreen(insets.top)} testID={testID}>
-        <Header title={t`Planning`} />
-        {
-          onChangeWeek !== undefined && weekStart !== undefined && (
-            <View style={styles.week}>
-              <WeekNavigator onChange={onChangeWeek} weekStart={weekStart} />
-            </View>
-          )
-        }
-        <View style={styles.error}>
-          <ErrorState
-            message={t`Vérifiez votre connexion, puis réessayez.`}
-            onRetry={onRetry}
-            title={t`Impossible de charger le planning`}
-          />
-        </View>
-      </View>
+      <TabErrorScreen
+        controls={(onChangeWeek === undefined || weekStart === undefined) ? undefined : <WeekNavigator onChange={onChangeWeek} weekStart={weekStart} />}
+        error={{ onRetry, title: t`Impossible de charger le planning` }}
+        testID={testID}
+        title={t`Planning`}
+      />
     )
   }
 
   return (
-    <View style={styles.screen} testID={testID}>
-      <ScreenLayout bottomInset={insets.bottom} header={{ title: t`Planning` }} topInset={insets.top}>
-        <PlanningContent
-          isFilling={isFilling}
-          isLoading={isLoading}
-          meals={meals}
-          offlineSince={offlineSince}
-          onChangeWeek={onChangeWeek}
-          onFillSlots={
-            onFillSlots && ((slots) => {
-              unlessOffline(() => {
-                onFillSlots(slots, (filled) => {
-                  setToast({ filled, kind: 'filled' })
-                })
+    <TabScreen
+      overlays={
+        (
+          <PlanningOverlays
+            filtersSheet={filtersSheet}
+            isMealSheetVisible={mealSheet.visible}
+            isSlotSheetVisible={slotSheet.visible}
+            meal={
+              meals.find(({ id }) => {
+                return id === mealSheet.content?.id
+              }) ?? mealSheet.content
+            }
+            onAddMeal={onAddMeal}
+            onChangeMeal={onChangeMeal}
+            onDismissMealSheet={mealSheet.close}
+            onDismissSlotSheet={slotSheet.close}
+            onDismissToast={
+              () => {
+                if (changeError === undefined) {
+                  setToast(undefined)
+                } else {
+                  onDismissError?.()
+                }
+              }
+            }
+            onOpenRecipe={onOpenRecipe}
+            onRemoveFilled={onRemoveFilled}
+            onRemoveMeal={
+              (meal) => {
+                mealSheet.close()
+                onRemoveMeal?.(meal.id)
+                setToast({ kind: 'removed', meal })
+              }
+            }
+            onRestoreMeal={onRestoreMeal}
+            search={search}
+            slot={slotSheet.content}
+            toast={changeError === undefined ? toast : { kind: 'error', message: changeError }}
+          />
+        )
+      }
+      testID={testID}
+      title={t`Planning`}
+    >
+      <PlanningContent
+        isFilling={isFilling}
+        isLoading={isLoading}
+        meals={meals}
+        offlineSince={offlineSince}
+        onChangeWeek={onChangeWeek}
+        onFillSlots={
+          onFillSlots && ((slots) => {
+            unlessOffline(() => {
+              onFillSlots(slots, (filled) => {
+                setToast({ filled, kind: 'filled' })
               })
             })
-          }
-          onOpenMeal={mealSheet.open}
-          onOpenSlot={slotSheet.open}
-          today={today}
-          weekStart={weekStart}
-        />
-      </ScreenLayout>
-      <PlanningOverlays
-        filtersSheet={filtersSheet}
-        isMealSheetVisible={mealSheet.visible}
-        isSlotSheetVisible={slotSheet.visible}
-        meal={
-          meals.find(({ id }) => {
-            return id === mealSheet.content?.id
-          }) ?? mealSheet.content
+          })
         }
-        onAddMeal={onAddMeal}
-        onChangeMeal={onChangeMeal}
-        onDismissMealSheet={mealSheet.close}
-        onDismissSlotSheet={slotSheet.close}
-        onDismissToast={
-          () => {
-            if (changeError === undefined) {
-              setToast(undefined)
-            } else {
-              onDismissError?.()
-            }
-          }
-        }
-        onOpenRecipe={onOpenRecipe}
-        onRemoveFilled={onRemoveFilled}
-        onRemoveMeal={
-          (meal) => {
-            mealSheet.close()
-            onRemoveMeal?.(meal.id)
-            setToast({ kind: 'removed', meal })
-          }
-        }
-        onRestoreMeal={onRestoreMeal}
-        search={search}
-        slot={slotSheet.content}
-        toast={changeError === undefined ? toast : { kind: 'error', message: changeError }}
+        onOpenMeal={mealSheet.open}
+        onOpenSlot={slotSheet.open}
+        today={today}
+        weekStart={weekStart}
       />
-    </View>
+    </TabScreen>
   )
 }
-
-const styles = StyleSheet.create((theme) => {
-  return {
-    error: {
-      flex: 1,
-      justifyContent: 'center',
-    },
-    screen: {
-      flex: 1,
-    },
-    week: {
-      padding: spacing['4'],
-    },
-    errorScreen: (topInset: number) => {
-      return {
-        backgroundColor: theme.colors.background.default,
-        flex: 1,
-        paddingTop: topInset,
-      }
-    },
-  }
-})

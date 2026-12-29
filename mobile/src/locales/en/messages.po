@@ -350,7 +350,7 @@ msgid "Ajouter une photo"
 msgstr "Add a photo"
 
 #: src/components/home/home-welcome.tsx:17
-#: src/screens/recipe-list-screen/recipe-list-screen.tsx:45
+#: src/screens/recipe-list-screen/recipe-list-screen.tsx:46
 msgid "Ajouter une recette"
 msgstr "Add a recipe"
 
@@ -362,7 +362,7 @@ msgstr "Add what you already have to cook with it and get a heads-up before the 
 msgid "Ajoutez votre première recette"
 msgstr "Add your first recipe"
 
-#: src/screens/recipe-list-screen/recipe-list-screen.tsx:57
+#: src/screens/recipe-list-screen/recipe-list-screen.tsx:62
 msgid "Ajoutez votre première recette pour la retrouver ici."
 msgstr "Add your first recipe to find it here."
 
@@ -424,7 +424,7 @@ msgid "Aucun résultat"
 msgstr "No results"
 
 #: src/components/search/filters-panel.tsx:35
-#: src/screens/recipe-list-screen/recipe-list-screen.tsx:58
+#: src/screens/recipe-list-screen/recipe-list-screen.tsx:63
 msgid "Aucune recette"
 msgstr "No recipes"
 
@@ -589,6 +589,7 @@ msgid "Confidentialité"
 msgstr "Privacy"
 
 #: src/screens/account-screen/account-screen.tsx:119
+#: src/session/use-sign-in-prompt.ts:19
 msgid "Connectez-vous pour retrouver vos recettes, votre planning, vos courses et votre stock sur tous vos appareils."
 msgstr "Sign in to find your recipes, meal plan, shopping list and pantry on all your devices."
 
@@ -616,8 +617,8 @@ msgstr "Continue"
 
 #: src/components/home/home-sections.tsx:159
 #: src/navigation/tab-navigator/tab-navigator.tsx:47
-#: src/screens/shopping-list-screen/shopping-list-screen.tsx:114
-#: src/screens/shopping-list-screen/shopping-list-screen.tsx:132
+#: src/screens/shopping-list-screen/shopping-list-screen.tsx:108
+#: src/screens/shopping-list-screen/shopping-list-screen.tsx:139
 msgid "Courses"
 msgstr "Shopping"
 
@@ -735,7 +736,7 @@ msgstr "Clear “{label}”"
 msgid "Elle a changé depuis que vous l'avez ouverte."
 msgstr "It changed since you opened it."
 
-#: src/components/recipe/pending-recipe.tsx:29
+#: src/components/recipe/pending-recipe.tsx:31
 msgid "Elle a peut-être été supprimée."
 msgstr "It may have been deleted."
 
@@ -869,7 +870,7 @@ msgstr "Time"
 msgid "Hiver"
 msgstr "Winter"
 
-#: src/screens/recipe-list-screen/recipe-list-screen.tsx:98
+#: src/screens/recipe-list-screen/recipe-list-screen.tsx:103
 msgid "Hors ligne"
 msgstr "Offline"
 
@@ -901,23 +902,23 @@ msgstr "Skip"
 msgid "Impérial"
 msgstr "Imperial"
 
-#: src/components/home/home-content.tsx:36
+#: src/components/home/home-content.tsx:33
 msgid "Impossible de charger l’accueil"
 msgstr "Couldn’t load the home screen"
 
-#: src/screens/shopping-list-screen/shopping-list-screen.tsx:119
+#: src/screens/shopping-list-screen/shopping-list-screen.tsx:108
 msgid "Impossible de charger la liste"
 msgstr "Couldn’t load the list"
 
-#: src/components/recipe/pending-recipe.tsx:43
+#: src/components/recipe/pending-recipe.tsx:44
 msgid "Impossible de charger la recette"
 msgstr "Couldn't load the recipe"
 
-#: src/screens/planning-screen/planning-screen.tsx:140
+#: src/screens/planning-screen/planning-screen.tsx:125
 msgid "Impossible de charger le planning"
 msgstr "Couldn’t load the meal plan"
 
-#: src/screens/inventory-screen/inventory-screen.tsx:133
+#: src/screens/inventory-screen/inventory-screen.tsx:122
 msgid "Impossible de charger le stock"
 msgstr "Couldn’t load the pantry"
 
@@ -925,7 +926,7 @@ msgstr "Couldn’t load the pantry"
 msgid "Impossible de charger les polices"
 msgstr "Couldn’t load the fonts"
 
-#: src/screens/recipe-list-screen/recipe-list-screen.tsx:65
+#: src/screens/recipe-list-screen/recipe-list-screen.tsx:70
 msgid "Impossible de charger vos recettes"
 msgstr "Couldn’t load your recipes"
 
@@ -1016,7 +1017,7 @@ msgstr "The recipe couldn’t be planned. Check your connection and try again."
 msgid "La recette n'a pas pu être supprimée."
 msgstr "The recipe couldn't be deleted."
 
-#: src/components/search/search-panel.tsx:45
+#: src/components/search/search-panel.tsx:46
 #: src/screens/search-screen/search-screen.tsx:110
 msgid "La recherche demande une connexion. Vérifiez votre réseau, puis réessayez."
 msgstr "Search needs a connection. Check your network, then try again."
@@ -1138,7 +1139,7 @@ msgstr "{missing} missing"
 msgid "Maximum"
 msgstr "Maximum"
 
-#: src/screens/recipe-list-screen/recipe-list-screen.tsx:73
+#: src/screens/recipe-list-screen/recipe-list-screen.tsx:78
 msgid "Mes recettes"
 msgstr "My recipes"
 
@@ -1305,8 +1306,8 @@ msgid "Planifiez vos repas"
 msgstr "Plan your meals"
 
 #: src/navigation/tab-navigator/tab-navigator.tsx:46
-#: src/screens/planning-screen/planning-screen.tsx:128
-#: src/screens/planning-screen/planning-screen.tsx:149
+#: src/screens/planning-screen/planning-screen.tsx:127
+#: src/screens/planning-screen/planning-screen.tsx:175
 msgid "Planning"
 msgstr "Plan"
 
@@ -1454,7 +1455,7 @@ msgstr "Recipe"
 msgid "Recette archivée"
 msgstr "Archived recipe"
 
-#: src/components/recipe/pending-recipe.tsx:29
+#: src/components/recipe/pending-recipe.tsx:31
 msgid "Recette introuvable"
 msgstr "Recipe not found"
 
@@ -1470,7 +1471,7 @@ msgstr "Recipe deleted"
 msgid "Recette terminée"
 msgstr "Recipe done"
 
-#: src/components/search/search-panel.tsx:95
+#: src/components/search/search-panel.tsx:96
 #: src/screens/search-screen/search-screen.tsx:123
 msgid "Recette, ingrédient, catégorie"
 msgstr "Recipe, ingredient, category"
@@ -1492,7 +1493,7 @@ msgstr "Get a code"
 msgid "Recevoir un rappel ?"
 msgstr "Get a reminder?"
 
-#: src/components/search/search-panel.tsx:47
+#: src/components/search/search-panel.tsx:48
 #: src/screens/search-screen/search-screen.tsx:112
 msgid "Recherche indisponible"
 msgstr "Search unavailable"
@@ -1501,7 +1502,7 @@ msgstr "Search unavailable"
 msgid "Rechercher"
 msgstr "Search"
 
-#: src/screens/recipe-list-screen/recipe-list-screen.tsx:80
+#: src/screens/recipe-list-screen/recipe-list-screen.tsx:85
 msgid "Rechercher une recette"
 msgstr "Search for a recipe"
 
@@ -1651,6 +1652,7 @@ msgid "Retour"
 msgstr "Back"
 
 #: src/screens/account-screen/account-screen.tsx:114
+#: src/session/use-sign-in-prompt.ts:20
 msgid "Retrouvez votre cuisine partout"
 msgstr "Your kitchen, everywhere"
 
@@ -1712,6 +1714,7 @@ msgid "Se connecter avec une passkey"
 msgstr "Sign in with a passkey"
 
 #: src/screens/account-screen/account-screen.tsx:124
+#: src/session/use-sign-in-prompt.ts:17
 msgid "Se connecter ou créer un compte"
 msgstr "Sign in or create an account"
 
@@ -1745,8 +1748,8 @@ msgid "Sombre"
 msgstr "Dark"
 
 #: src/navigation/tab-navigator/tab-navigator.tsx:48
-#: src/screens/inventory-screen/inventory-screen.tsx:128
-#: src/screens/inventory-screen/inventory-screen.tsx:153
+#: src/screens/inventory-screen/inventory-screen.tsx:122
+#: src/screens/inventory-screen/inventory-screen.tsx:178
 msgid "Stock"
 msgstr "Pantry"
 
@@ -1942,12 +1945,8 @@ msgstr "Vegetarian includes vegan recipes, pescatarian includes vegetarian recip
 msgid "Vérifier votre adresse"
 msgstr "Verify your address"
 
-#: src/components/home/home-content.tsx:34
-#: src/components/recipe/pending-recipe.tsx:35
-#: src/screens/inventory-screen/inventory-screen.tsx:131
-#: src/screens/planning-screen/planning-screen.tsx:138
-#: src/screens/recipe-list-screen/recipe-list-screen.tsx:63
-#: src/screens/shopping-list-screen/shopping-list-screen.tsx:117
+#: src/components/load-error.tsx:20
+#: src/screens/recipe-list-screen/recipe-list-screen.tsx:68
 msgid "Vérifiez votre connexion, puis réessayez."
 msgstr "Check your connection, then try again."
 
@@ -1977,7 +1976,7 @@ msgstr "View meal plan"
 msgid "Voir les recettes"
 msgstr "See the recipes"
 
-#: src/screens/recipe-list-screen/recipe-list-screen.tsx:97
+#: src/screens/recipe-list-screen/recipe-list-screen.tsx:102
 msgid "Vos recettes s’ouvrent sans réseau. Les modifications et la recherche reprendront au retour du réseau."
 msgstr "Your recipes open without a network. Changes and search will be back once you are online."
 

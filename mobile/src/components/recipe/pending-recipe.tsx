@@ -2,6 +2,8 @@ import { ErrorState, LoadingSkeleton, ScreenLayout } from '@food/design-system'
 import { useLingui } from '@lingui/react/macro'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
+import { LoadError } from '@/components/load-error'
+
 import type { HeaderProps } from '@food/design-system'
 import type { UseQueryResult } from '@tanstack/react-query'
 
@@ -31,8 +33,7 @@ const PendingState = ({ failedQueries, isNotFound }: Omit<PendingRecipeProps, 'h
 
   if (failedQueries.length > 0) {
     return (
-      <ErrorState
-        message={t`Vérifiez votre connexion, puis réessayez.`}
+      <LoadError
         onRetry={
           () => {
             for (const query of failedQueries) {

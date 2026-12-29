@@ -1,13 +1,10 @@
-import { ErrorState, Header, ScreenLayout } from '@food/design-system'
 import { useLingui } from '@lingui/react/macro'
 import { useState } from 'react'
-import { View } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { StyleSheet } from 'react-native-unistyles'
 
 import { ShoppingItemEditor } from '@/components/shopping/shopping-item-editor'
 import { ShoppingListContent } from '@/components/shopping/shopping-list-content'
 import { ShoppingOfflineBanner } from '@/components/shopping/shopping-offline-banner'
+import { TabErrorScreen, TabScreen } from '@/components/tab-screen'
 import { useSheet } from '@/hooks/use-sheet'
 
 import type { UnitOption } from '@/components/recipe/recipe-form'
@@ -103,24 +100,12 @@ const ShoppingListScreen = ({
   units = [],
   until,
 }: ShoppingListScreenProps) => {
-  const insets = useSafeAreaInsets()
   const { t } = useLingui()
   const itemSheet = useSheet<ShoppingItem>()
   const [isOfflineToastVisible, setIsOfflineToastVisible] = useState(false)
 
   if (hasError) {
-    return (
-      <View style={styles.errorScreen(insets.top)} testID={testID}>
-        <Header title={t`Courses`} />
-        <View style={styles.error}>
-          <ErrorState
-            message={t`Vérifiez votre connexion, puis réessayez.`}
-            onRetry={onRetry}
-            title={t`Impossible de charger la liste`}
-          />
-        </View>
-      </View>
-    )
+    return <TabErrorScreen error={{ onRetry, title: t`Impossible de charger la liste` }} testID={testID} title={t`Courses`} />
   }
 
   const shownItem = items.find(({ id }) => {
@@ -128,76 +113,62 @@ const ShoppingListScreen = ({
   }) ?? itemSheet.content
 
   return (
-    <View style={styles.screen} testID={testID}>
-      <ScreenLayout bottomInset={insets.bottom} header={{ title: t`Courses` }} topInset={insets.top}>
-        {offlineSince !== undefined && <ShoppingOfflineBanner since={offlineSince} />}
-        <ShoppingListContent
-          aisleLocations={aisleLocations}
-          aisles={aisles}
-          isLoading={isLoading}
-          items={items}
-          locations={locations}
-          onAddIngredient={onAddIngredient}
-          onChangePeriod={onChangePeriod}
-          onCheckItem={onCheckItem}
-          onCreateIngredient={onCreateIngredient}
-          onOfflinePress={
-            offlineSince === undefined
-              ? undefined
-              : () => {
-                  setIsOfflineToastVisible(true)
-                }
-          }
-          onOpenItem={itemSheet.open}
-          onOpenPlanning={onOpenPlanning}
-          onPutAway={onPutAway}
-          onQueryChange={onQueryChange}
-          onUnstock={onUnstock}
-          stocked={stocked}
-          suggestions={suggestions}
-          units={units}
-          until={until}
-        />
-      </ScreenLayout>
-      <ShoppingItemEditor
-        changeError={changeError}
-        isOfflineToastVisible={isOfflineToastVisible}
-        item={shownItem}
-        onChangeItem={onChangeItem}
-        onDismiss={itemSheet.close}
-        onDismissError={onDismissError}
-        onDismissOfflineToast={
-          () => {
-            setIsOfflineToastVisible(false)
-          }
+    <TabScreen
+      overlays={
+        (
+          <ShoppingItemEditor
+            changeError={changeError}
+            isOfflineToastVisible={isOfflineToastVisible}
+            item={shownItem}
+            onChangeItem={onChangeItem}
+            onDismiss={itemSheet.close}
+            onDismissError={onDismissError}
+            onDismissOfflineToast={
+              () => {
+                setIsOfflineToastVisible(false)
+              }
+            }
+            onRemoveItem={onRemoveItem}
+            onRestoreItem={onRestoreItem}
+            units={units}
+            visible={itemSheet.visible}
+          />
+        )
+      }
+      testID={testID}
+      title={t`Courses`}
+    >
+      {offlineSince !== undefined && <ShoppingOfflineBanner since={offlineSince} />}
+      <ShoppingListContent
+        aisleLocations={aisleLocations}
+        aisles={aisles}
+        isLoading={isLoading}
+        items={items}
+        locations={locations}
+        onAddIngredient={onAddIngredient}
+        onChangePeriod={onChangePeriod}
+        onCheckItem={onCheckItem}
+        onCreateIngredient={onCreateIngredient}
+        onOfflinePress={
+          offlineSince === undefined
+            ? undefined
+            : () => {
+                setIsOfflineToastVisible(true)
+              }
         }
-        onRemoveItem={onRemoveItem}
-        onRestoreItem={onRestoreItem}
+        onOpenItem={itemSheet.open}
+        onOpenPlanning={onOpenPlanning}
+        onPutAway={onPutAway}
+        onQueryChange={onQueryChange}
+        onUnstock={onUnstock}
+        stocked={stocked}
+        suggestions={suggestions}
         units={units}
-        visible={itemSheet.visible}
+        until={until}
       />
-    </View>
+    </TabScreen>
   )
 }
-
-const styles = StyleSheet.create((theme) => {
-  return {
-    error: {
-      flex: 1,
-      justifyContent: 'center',
-    },
-    screen: {
-      flex: 1,
-    },
-    errorScreen: (topInset: number) => {
-      return {
-        backgroundColor: theme.colors.background.default,
-        flex: 1,
-        paddingTop: topInset,
-      }
-    },
-  }
-})
 
 export { ShoppingListScreen }
 export type { ShoppingListScreenProps }

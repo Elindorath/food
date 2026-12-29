@@ -20,6 +20,11 @@ const answerSignInRequest = () => {
   update({ ...getSessionState(), signInRequest: 'answered' })
 }
 
+/** Opens the sign-in, as the first refused request does. */
+const askSignIn = () => {
+  update({ ...getSessionState(), signInRequest: 'waiting' })
+}
+
 /** Signs out on the device. */
 const closeSession = () => {
   forgetStoredSession()
@@ -76,4 +81,4 @@ const useSessionState = () => {
   return useSyncExternalStore(subscribe, getSessionState, getSessionState)
 }
 
-export { answerSignInRequest, closeSession, forgetSessionState, getSessionState, openSession, requireSignIn, useSessionState }
+export { answerSignInRequest, askSignIn, closeSession, forgetSessionState, getSessionState, openSession, requireSignIn, useSessionState }

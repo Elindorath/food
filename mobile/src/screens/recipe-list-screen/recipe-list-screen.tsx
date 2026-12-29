@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { FloatingToast } from '@/components/floating-toast'
 import { RecipeTileGrid, RecipeTileGridSkeleton } from '@/components/recipe/recipe-tile-grid'
+import { useSignInPrompt } from '@/session/use-sign-in-prompt'
 import { collectionState } from '@/utils/collection-state'
 
 import type { ScreenToast } from '@/components/floating-toast'
@@ -44,19 +45,23 @@ export const RecipeListScreen = ({
   const { t } = useLingui()
   const recipeAdditionLabel = t`Ajouter une recette`
 
-  const state = collectionState({ isEmpty: recipes.length === 0, isError, isLoading })
+  const signInPrompt = useSignInPrompt()
+  const readState = collectionState({ isEmpty: recipes.length === 0, isError, isLoading })
+  const isSignInNeeded = readState === 'error' && signInPrompt !== undefined
 
   return (
     <>
       <CollectionLayout
         bottomInset={insets.bottom}
         empty={
-          {
-            action: onAddRecipe && { label: recipeAdditionLabel, onPress: onAddRecipe },
-            icon: 'chefHat',
-            message: t`Ajoutez votre première recette pour la retrouver ici.`,
-            title: t`Aucune recette`,
-          }
+          isSignInNeeded
+            ? signInPrompt
+            : {
+                action: onAddRecipe && { label: recipeAdditionLabel, onPress: onAddRecipe },
+                icon: 'chefHat',
+                message: t`Ajoutez votre première recette pour la retrouver ici.`,
+                title: t`Aucune recette`,
+              }
         }
         error={
           {
@@ -87,7 +92,7 @@ export const RecipeListScreen = ({
               }
         }
         skeleton={<RecipeTileGridSkeleton />}
-        state={state}
+        state={isSignInNeeded ? 'empty' : readState}
         testID={testID}
         topInset={insets.top}
       >
