@@ -4,6 +4,7 @@ import { ThrottlerGuard } from '@nestjs/throttler'
 
 import { authenticationProblemSchema, createProblemSchema, ProblemException, validationProblemSchema } from '../problems/problem.ts'
 
+import { AccountsService } from './accounts.service.ts'
 import { createSessionSchema, passkeyRequestOptionsSchema, refreshSessionSchema, sessionTokensSchema } from './auth-schema.ts'
 import { currentPrincipal } from './current-principal.ts'
 import { PasskeyCeremoniesService } from './passkey-ceremonies.service.ts'
@@ -23,7 +24,11 @@ const createSessionProblemSchema = createProblemSchema('CreateSessionProblem', [
 @ApiTags('auth')
 class SessionsController {
 
-  public constructor(private readonly passkeyCeremoniesService: PasskeyCeremoniesService, private readonly sessionsService: SessionsService) {
+  public constructor(
+    private readonly accountsService: AccountsService,
+    private readonly passkeyCeremoniesService: PasskeyCeremoniesService,
+    private readonly sessionsService: SessionsService,
+  ) {
     // Dependencies are parameter properties.
   }
 
@@ -36,6 +41,15 @@ class SessionsController {
   @SerializeOptions({ schema: sessionTokensSchema })
   public async create(@Body({ schema: createSessionSchema }) { credential }: CreateSession) {
     return this.sessionsService.start(await this.passkeyCeremoniesService.verifyAuthentication(credential))
+  }
+
+  @Post('guest')
+  @ApiOperation({ operationId: 'createGuestSession', security: [], summary: 'Start without an account: create a guest, and open the only session that reaches their data. A sign-up with this session keeps the data' })
+  @ApiResponse({ description: 'Created', standardSchema: sessionTokensSchema, status: HttpStatus.CREATED })
+  @publicRoute()
+  @SerializeOptions({ schema: sessionTokensSchema })
+  public async createGuest() {
+    return this.accountsService.createGuest()
   }
 
   @Post('passkey-options')

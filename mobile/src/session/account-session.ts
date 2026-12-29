@@ -1,17 +1,24 @@
 import { clearShoppingQueue } from '@/services/api/shopping-queue'
-import { storage } from '@/utils/storage'
 
+import { forgetDataOwner, readDataOwner, storeDataOwner } from './data-owner'
 import { closeSession, getSessionState, openSession } from './session'
-import { revokeSession } from './session-transport'
+import { deleteGuest, revokeSession } from './session-transport'
 
 import type { QueryClient } from '@tanstack/react-query'
 
 import type { SessionTokens } from '@/services/api/gen/types/SessionTokens'
 
-/** The user whose data the device keeps, also once their session has ended. */
-const DATA_OWNER_KEY = 'data-owner'
+/** Deletes on the API the guest whom another account replaces on the device. */
+const deleteReplacedGuest = (session: SessionTokens, previous?: SessionTokens) => {
+  if (previous?.isGuest === true && previous.userId !== session.userId) {
+    void deleteGuest(previous)
+  }
+}
 
-/** Signs out, once the account is deleted or at the user's request, and forgets the data of the account. */
+/**
+ * Signs out, once the account is deleted or at the user's request, and forgets the data of the account. The app goes on
+ * as a new guest.
+ */
 const endSession = (queryClient: QueryClient) => {
   const { session } = getSessionState()
 
@@ -20,7 +27,7 @@ const endSession = (queryClient: QueryClient) => {
   }
 
   closeSession()
-  storage.remove(DATA_OWNER_KEY)
+  forgetDataOwner()
   forgetAccountData(queryClient)
 }
 
@@ -32,9 +39,13 @@ const forgetAccountData = (queryClient: QueryClient) => {
   void queryClient.resetQueries()
 }
 
-/** Signs in. The same user finds the data of the device again, with the changes that wait; another one starts without it. */
+/**
+ * Signs in. The same user finds the data of the device again, with the changes that wait, as does the guest who creates
+ * an account; another one starts without it.
+ */
 const startSession = (queryClient: QueryClient, session: SessionTokens) => {
-  const isDataOwner = storage.getString(DATA_OWNER_KEY) === session.userId
+  const { session: previous } = getSessionState()
+  const isDataOwner = (previous?.userId ?? readDataOwner()) === session.userId
 
   if (!isDataOwner) {
     // Before the session opens, so the changes of someone else are not sent with it.
@@ -42,13 +53,15 @@ const startSession = (queryClient: QueryClient, session: SessionTokens) => {
   }
 
   openSession(session)
-  storage.set(DATA_OWNER_KEY, session.userId)
+  storeDataOwner(session.userId)
 
   if (isDataOwner) {
     void queryClient.invalidateQueries()
   } else {
     forgetAccountData(queryClient)
   }
+
+  deleteReplacedGuest(session, previous)
 }
 
 export { endSession, startSession }

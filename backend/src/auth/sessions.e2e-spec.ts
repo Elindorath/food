@@ -186,6 +186,22 @@ describe(SessionsController, () => {
       expect(session?.expiresAt.toString()).toBe(startedAt.add({ hours: 8_760 }).toString())
     })
 
+    it('should keep the session of a guest open a year after each refresh', async ({ drizzleService }) => {
+      expect.assertions(2)
+
+      const { refresh, startAsGuest } = await createAuthClient(drizzleService)
+      const { userId, refreshToken } = await startAsGuest()
+
+      await drizzleService.database.update(userSessionTable).set(updateSet(userSessionTable, { createdAt: LONG_AGO, expiresAt: Temporal.Now.instant().add({ hours: 1 }) }))
+        .where(queryCondition(eq(userSessionTable.userId, userId)))
+
+      const { body } = await refresh(refreshToken)
+      const [session] = await drizzleService.database.select({ expiresAt: userSessionTable.expiresAt }).from(userSessionTable)
+
+      expect(sessionTokensSchema.parse(body).isGuest).toBe(true)
+      expect(session?.expiresAt.since(Temporal.Now.instant()).total('hours')).toBeCloseTo(8_760, 0)
+    })
+
     it('should close the current session, or the others', async ({ drizzleService }) => {
       expect.assertions(5)
 

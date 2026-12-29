@@ -2,8 +2,9 @@ import { Passkey } from 'react-native-passkey'
 import { describe, expect, it, vi } from 'vitest'
 
 import { client } from '@/services/api/gen/.kubb/client'
+import { storeDataOwner } from '@/session/data-owner'
 import { getSessionState, openSession } from '@/session/session'
-import { sessionTokens, unauthorized, USER_ID } from '@/session/session-stub'
+import { guestTokens, sessionTokens, unauthorized, USER_ID } from '@/session/session-stub'
 import { sessionTransport } from '@/session/session-transport'
 import { fireEvent, screen, waitFor } from '@/test-utilities'
 
@@ -198,10 +199,11 @@ describe('AuthNavigator', () => {
     await expect(api.bodiesTo('/account-recovery/passkey-options')).resolves.toStrictEqual([{ code: CODE, email: EMAIL }])
   })
 
-  it('should open by itself once the API asks for a session', async () => {
+  it('should open by itself once the session of the account has ended', async () => {
     expect.assertions(1)
 
     stubApi({ 'GET /me/recipes': unauthorized })
+    storeDataOwner(USER_ID)
 
     await renderNavigator()
 
@@ -221,15 +223,62 @@ describe('AuthNavigator', () => {
       return [`GET /me/${resource}`, unauthorized]
     })))
 
+    storeDataOwner(USER_ID)
+
     await renderNavigator({ initialState: tabState(tab) })
     await fireEvent.press(await screen.findByLabelText('Fermer'))
 
-    await expect(screen.findByText('Retrouvez votre cuisine partout')).resolves.toBeOnTheScreen()
+    await expect(screen.findByText('Votre session a pris fin')).resolves.toBeOnTheScreen()
     expect(screen.queryByText(error)).toBeNull()
 
-    await fireEvent.press(screen.getByText('Se connecter ou créer un compte'))
+    await fireEvent.press(screen.getByText('Se reconnecter'))
 
     await expect(screen.findByText('Se connecter à Food')).resolves.toBeOnTheScreen()
+  })
+
+  it('should go on without an account once its session has ended', async () => {
+    expect.assertions(3)
+
+    stubApi({
+      'GET /me/recipes': ({ headers }) => {
+        return headers.has('authorization') ? Response.json(EMPTY) : unauthorized()
+      },
+      'POST /sessions/guest': () => {
+        return Response.json(guestTokens(), { status: 201 })
+      },
+    })
+    storeDataOwner(USER_ID)
+
+    await renderNavigator()
+    await fireEvent.press(await screen.findByText('Continuer sans compte'))
+
+    await waitFor(() => {
+      expect(getSessionState()).toStrictEqual({ session: guestTokens(), signInRequest: 'none' })
+    })
+
+    expect(screen.queryByText('Se connecter à Food')).toBeNull()
+    expect(screen.queryByText('Votre session a pris fin')).toBeNull()
+  })
+
+  it('should ask a guest to confirm before opening an account that replaces their data', async () => {
+    expect.assertions(4)
+
+    stubApi()
+    openSession(guestTokens(1, '019b0f7e-0000-7000-8000-00000000000b'))
+    vi.mocked(Passkey.get).mockResolvedValueOnce({ id: 'cred', response: { authenticatorData: 'YXV0', clientDataJSON: 'ZGF0YQ', signature: 'c2ln' } })
+
+    await openSignIn()
+
+    expect(screen.queryByText('Continuer sans compte')).toBeNull()
+
+    await fireEvent.press(await screen.findByText('Se connecter avec une passkey'))
+
+    expect(screen.getByText('Ouvrir un compte existant ?')).toBeOnTheScreen()
+    expect(getSessionState().session?.isGuest).toBe(true)
+
+    await fireEvent.press(screen.getByText('Continuer'))
+
+    await expect(screen.findByText('Alice Martin')).resolves.toBeOnTheScreen()
   })
 
   it('should sign out from the account', async () => {

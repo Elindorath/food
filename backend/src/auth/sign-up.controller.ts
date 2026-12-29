@@ -2,13 +2,16 @@ import { Body, Controller, HttpCode, HttpStatus, Post, SerializeOptions, UseGuar
 import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger'
 import { ThrottlerGuard } from '@nestjs/throttler'
 
-import { createProblemSchema, validationProblemSchema } from '../problems/problem.ts'
+import { authenticationProblemSchema, createProblemSchema, validationProblemSchema } from '../problems/problem.ts'
 
 import { emailCodeRequestSchema, passkeyCreationOptionsSchema, sessionTokensSchema, signUpOptionsRequestSchema, signUpSchema } from './auth-schema.ts'
+import { currentPrincipal } from './current-principal.ts'
+import { optionalSession } from './optional-session.ts'
 import { publicRoute } from './public-route.ts'
 import { SignUpService } from './sign-up.service.ts'
 
 import type { EmailCodeRequest, SignUp, SignUpOptionsRequest } from './auth-schema.ts'
+import type { SessionPrincipal } from './sessions.ts'
 
 const sendSignUpCodeProblemSchema = createProblemSchema('SendSignUpCodeProblem', ['too-many-email-codes'])
 const createSignUpOptionsProblemSchema = createProblemSchema('CreateSignUpOptionsProblem', ['email-code-rejected'])
@@ -38,13 +41,15 @@ class SignUpController {
 
   @Post('passkey-options')
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ operationId: 'createSignUpOptions', security: [], summary: 'Exchange the code sent to an address for the options to create a passkey' })
+  @ApiOperation({ operationId: 'createSignUpOptions', security: [{}, { bearer: [] }], summary: 'Exchange the code sent to an address for the options to create a passkey. With the session of a guest, the account keeps their data' })
   @ApiResponse({ standardSchema: passkeyCreationOptionsSchema, status: HttpStatus.OK })
+  @ApiResponse({ standardSchema: authenticationProblemSchema, status: HttpStatus.UNAUTHORIZED })
   @ApiResponse({ standardSchema: createSignUpOptionsProblemSchema, status: HttpStatus.FORBIDDEN })
   @ApiResponse({ standardSchema: validationProblemSchema, status: HttpStatus.UNPROCESSABLE_ENTITY })
+  @optionalSession()
   @SerializeOptions({ schema: passkeyCreationOptionsSchema })
-  public async createOptions(@Body({ schema: signUpOptionsRequestSchema }) input: SignUpOptionsRequest) {
-    return this.signUpService.createOptions(input)
+  public async createOptions(@Body({ schema: signUpOptionsRequestSchema }) input: SignUpOptionsRequest, @currentPrincipal() principal: SessionPrincipal | undefined) {
+    return this.signUpService.createOptions(input, principal)
   }
 
   @Post('email-code')

@@ -1,16 +1,29 @@
+import { storage } from '@/utils/storage'
+
+import { parseSession } from './session-schema'
+
 import type { SessionTokens } from '@/services/api/gen/types/SessionTokens'
 
-/** A browser has no keychain: the session lasts as long as the page, and nothing is stored. */
+const GUEST_SESSION_KEY = 'guest-session'
+
 const forgetStoredSession = () => {
-  // Nothing is stored.
+  storage.remove(GUEST_SESSION_KEY)
 }
 
-const readStoredSession = (): SessionTokens | undefined => {
-  return undefined
+const readStoredSession = () => {
+  return parseSession(storage.getString(GUEST_SESSION_KEY) ?? null)
 }
 
-const storeSession: (session: SessionTokens) => void = () => {
-  // Nothing is stored.
+/**
+ * A browser has no keychain: the session of an account lasts as long as the page, as a passkey opens another one.
+ * That of a guest is stored: nothing else reaches their data.
+ */
+const storeSession = (session: SessionTokens) => {
+  if (session.isGuest) {
+    storage.set(GUEST_SESSION_KEY, JSON.stringify(session))
+  } else {
+    forgetStoredSession()
+  }
 }
 
 export { forgetStoredSession, readStoredSession, storeSession }

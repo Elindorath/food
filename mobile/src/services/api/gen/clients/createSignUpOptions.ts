@@ -4,21 +4,23 @@
 */
 
 import type { Options, Unwrappable, RequestResult } from '../.kubb/client'
+import type { AuthenticationProblem } from '../types/AuthenticationProblem'
 import type { CreateSignUpOptionsProblem } from '../types/CreateSignUpOptionsProblem'
 import type { PasskeyCreationOptions } from '../types/PasskeyCreationOptions'
 import type { SignUpOptionsRequest } from '../types/SignUpOptionsRequest'
 import type { ValidationProblem } from '../types/ValidationProblem'
-import { client, withUnwrap, resolveThrowOnError } from '../.kubb/client'
+import { client, withUnwrap, resolveThrowOnError, securitySchemes } from '../.kubb/client'
 
 type CreateSignUpOptionsResponses = {
   '200': PasskeyCreationOptions;
+  '401': AuthenticationProblem;
   '403': CreateSignUpOptionsProblem;
   '422': ValidationProblem;
 }
 
 /**
  * `POST /sign-up/passkey-options`
- * @summary Exchange the code sent to an address for the options to create a passkey
+ * @summary Exchange the code sent to an address for the options to create a passkey. With the session of a guest, the account keeps their data
  */
 export function createSignUpOptions<ThrowOnError extends boolean = true>(options: Options<({
   body: SignUpOptionsRequest;
@@ -28,5 +30,5 @@ export function createSignUpOptions<ThrowOnError extends boolean = true>(options
 }), ThrowOnError>): Unwrappable<RequestResult<CreateSignUpOptionsResponses, ThrowOnError>> {
   const { client: apiClient = client, ...config } = options
 
-  return withUnwrap<RequestResult<CreateSignUpOptionsResponses, ThrowOnError>>(apiClient<CreateSignUpOptionsResponses, ThrowOnError>({ method: 'POST', url: '/sign-up/passkey-options', contentType: { request: 'application/json' }, ...config, throwOnError: resolveThrowOnError(config.throwOnError, true) }))
+  return withUnwrap<RequestResult<CreateSignUpOptionsResponses, ThrowOnError>>(apiClient<CreateSignUpOptionsResponses, ThrowOnError>({ method: 'POST', url: '/sign-up/passkey-options', security: [securitySchemes.bearer], contentType: { request: 'application/json' }, ...config, throwOnError: resolveThrowOnError(config.throwOnError, true) }))
 }

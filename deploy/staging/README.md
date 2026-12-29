@@ -94,5 +94,5 @@ PASSKEY_DOMAIN=food.example.com EXPO_PUBLIC_API_URL=https://food.example.com/api
 - Aucune sauvegarde de la base : l'environnement ne garde rien de précieux.
 - Une migration réécrite dans le dépôt ne passe pas sur une base existante : il faut repartir d'une base vide.
 - `docker compose down --volumes` efface la base. `init.sh` écrit alors de nouveaux secrets, une fois `.env` supprimé.
-- La version web ne garde pas la session : recharger la page demande de se reconnecter. Elle n'affiche pas de
-  rappels de péremption, et suit le thème du navigateur.
+- La version web ne garde que la session d'un invité : avec un compte, recharger la page demande de se
+  reconnecter. Elle n'affiche pas de rappels de péremption, et suit le thème du navigateur.

@@ -4,6 +4,7 @@
 */
 
 import type { RequestConfig, ResponseErrorConfig } from '../.kubb/client'
+import type { AuthenticationProblem } from '../types/AuthenticationProblem'
 import type { CreateSignUpOptionsProblem } from '../types/CreateSignUpOptionsProblem'
 import type { PasskeyCreationOptions } from '../types/PasskeyCreationOptions'
 import type { SignUpOptionsRequest } from '../types/SignUpOptionsRequest'
@@ -15,7 +16,7 @@ export const createSignUpOptionsMutationKey = () => [{ url: '/sign-up/passkey-op
 
 export function createSignUpOptionsMutationOptions<TContext = unknown>(config: Partial<Omit<RequestConfig, 'path' | 'query' | 'body' | 'headers' | 'cookies' | 'url' | 'throwOnError'>> = {}) {
         const mutationKey = createSignUpOptionsMutationKey()
-        return mutationOptions<PasskeyCreationOptions, ResponseErrorConfig<CreateSignUpOptionsProblem | ValidationProblem>, ({
+        return mutationOptions<PasskeyCreationOptions, ResponseErrorConfig<AuthenticationProblem | CreateSignUpOptionsProblem | ValidationProblem>, ({
     body: SignUpOptionsRequest;
     path?: never;
     query?: never;

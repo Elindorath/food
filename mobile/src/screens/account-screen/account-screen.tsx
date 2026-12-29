@@ -31,6 +31,8 @@ type AccountScreenProps = {
 
   /** Changes made offline wait to be sent: signing out loses them. */
   readonly hasUnsentChanges?: boolean;
+
+  /** With an account; the app works without one. */
   readonly isSignedIn?: boolean;
   readonly onBack?: () => void;
 
@@ -112,12 +114,12 @@ const AccountScreen = ({
           <View style={styles.signIn}>
             <Text variant="bodyStrong">
               <Trans>
-                {'Retrouvez votre cuisine partout'}
+                {'Synchronisez vos appareils'}
               </Trans>
             </Text>
             <Text textColor="secondary" variant="bodySmall">
               <Trans>
-                {'Connectez-vous pour retrouver vos recettes, votre planning, vos courses et votre stock sur tous vos appareils.'}
+                {'Sans compte, vos données ne sont accessibles que depuis cet appareil. Avec un compte, vous les retrouvez sur tous vos appareils, même si vous perdez celui-ci.'}
               </Trans>
             </Text>
             <Button onPress={onSignIn} fullWidth>

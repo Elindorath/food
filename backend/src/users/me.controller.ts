@@ -26,7 +26,7 @@ class MeController {
   }
 
   @Get()
-  @ApiOperation({ operationId: 'getCurrentUser', summary: 'Get the user of the session' })
+  @ApiOperation({ operationId: 'getCurrentUser', summary: 'Get the user of the session. A guest has no name and no address' })
   @ApiResponse({ standardSchema: currentUserSchema, status: HttpStatus.OK })
   @ApiResponse({ standardSchema: authenticationProblemSchema, status: HttpStatus.UNAUTHORIZED })
   @SerializeOptions({ schema: currentUserSchema })

@@ -11,6 +11,7 @@ import { EmailCodesService } from './email-codes.service.ts'
 import { PasskeyCeremoniesService } from './passkey-ceremonies.service.ts'
 
 import type { SignUp, SignUpOptionsRequest } from './auth-schema.ts'
+import type { SessionPrincipal } from './sessions.ts'
 
 const SIGN_UP = 'SIGN_UP'
 
@@ -27,13 +28,24 @@ class SignUpService {
     // Dependencies are parameter properties.
   }
 
+  // The user who becomes the account: the guest of the session, or a new one.
+  private async findNewAccountId(principal: SessionPrincipal | undefined) {
+    if (principal === undefined) {
+      return randomUUIDv7()
+    }
+
+    const { id, email } = await this.accountsService.get(principal)
+
+    return email === null ? id : randomUUIDv7()
+  }
+
   // The options to register the first passkey of an account, whose address the code verifies.
-  public async createOptions({ name, code, email }: SignUpOptionsRequest) {
+  public async createOptions({ name, code, email }: SignUpOptionsRequest, principal: SessionPrincipal | undefined) {
     await this.emailCodesService.consume(email, SIGN_UP, code)
 
     return this.passkeyCeremoniesService.createRegistrationOptions(SIGN_UP, {
       name,
-      userId: randomUUIDv7(),
+      userId: await this.findNewAccountId(principal),
       email,
       emailHash: this.emailCodesService.hashEmail(email),
     })
