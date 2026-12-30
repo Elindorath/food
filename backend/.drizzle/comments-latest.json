@@ -131,7 +131,9 @@
         "carbs": null,
         "fat": null,
         "fiber": null,
-        "diet_rank": null
+        "diet_rank": null,
+        "kind": null,
+        "source_food_id": null
       }
     },
     "ingredient_unit": {
@@ -481,6 +483,15 @@
       "values": [
         "SIGN_UP",
         "RECOVERY"
+      ]
+    },
+    "ingredient_kind": {
+      "name": "ingredient_kind",
+      "comment": null,
+      "values": [
+        "INGREDIENT",
+        "PREPARED",
+        "BRANDED"
       ]
     },
     "meal_slot": {

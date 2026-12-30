@@ -9,6 +9,7 @@
     "build": "nest build",
     "db:drizzle-pg-extended:check": "drizzle-pg-extended check",
     "db:generate": "drizzle-pg-extended generate --phase=pre && drizzle-kit generate && drizzle-pg-extended generate --phase=post && drizzle-db-comments-generator",
+    "db:import-ingredients": "node --env-file-if-exists=.env dist/database/import-ingredients.js",
     "db:migrate": "drizzle-kit migrate",
     "db:push": "drizzle-kit push",
     "db:seed": "node --env-file-if-exists=.env dist/database/seed.js",

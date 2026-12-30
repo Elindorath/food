@@ -3582,7 +3582,6 @@ const afterPosition = after === undefined
 | Sujet                                   | Déclencheur                                                                 |
 | --------------------------------------- | --------------------------------------------------------------------------- |
 | Référentiels en production              | Le premier déploiement : migration de données ou autre mécanisme pour les unités, rayons et types de plat. |
-| Catalogue d'ingrédients                 | Le premier déploiement : une source de valeurs nutritionnelles.             |
 | Tri par langue                          | Une langue d'interface autre que le français. La langue de l'utilisateur choisit une collation dans une liste fermée (`es` → `es-x-icu`…), appliquée au tri et aux comparaisons du curseur par un helper `collate` de `drizzle-pg-dialect` ; le curseur porte la langue. Un tri dans une autre collation que celle de la colonne n'utilise pas son index B-tree. |
 | Traduction des libellés                 | Une langue d'interface autre que le français.                               |
 | Index de la recherche d'ingrédients     | Un catalogue assez grand pour que le parcours se voie : index sur une fonction `immutable` qui appelle `unaccent`. |
@@ -3600,6 +3599,51 @@ const afterPosition = after === undefined
 - **Collation par colonne** : une seule langue par colonne, et Drizzle ne sait pas la déclarer.
 - **Tri par similarité trigramme** : un score décimal dans le curseur, pour un gain invisible sur un petit
   catalogue.
+
+## Import des ingrédients
+
+Décidé le 2026-12-30.
+
+### Contexte
+
+Le seed ne donne que quelques dizaines d'ingrédients, aux valeurs indicatives. `nutrition-data`, un dépôt privé à part,
+réunit quatorze bases nutritionnelles publiques : environ 38 000 lignes, plats préparés et produits de marque compris.
+
+### Décision
+
+| Sujet            | Règle                                                                                              |
+| ---------------- | -------------------------------------------------------------------------------------------------- |
+| Fichier          | `yarn export-food` l'écrit dans `nutrition-data`, `yarn db:import-ingredients <fichier>` le charge, après le seed. Un fichier invalide arrête l'import avant toute écriture. |
+| Dépôt public     | Le fichier n'est jamais commité ici : certaines licences sont à confirmer, et une source impose le partage à l'identique. |
+| Identité         | `ingredient.source_food_id`, la fiche dont viennent les valeurs (source, puis identifiant dans la source). Elle permet l'attribution et retrouve l'ingrédient à l'import suivant. |
+| Fiche disparue   | L'ingrédient qui la portait est repris par la ligne du même nom. Sinon il reste : l'import ne supprime rien, une recette peut le citer. |
+| Nom déjà pris    | Un ingrédient du seed ou d'un utilisateur garde son nom et ses valeurs, et la ligne est ignorée. La commande liste ces noms. |
+| Type             | `ingredient.kind` : `INGREDIENT`, `PREPARED` (plat préparé) ou `BRANDED` (produit de marque) ; nul quand il est inconnu. |
+| Rayon et unités  | Déduits par `nutrition-data` de la catégorie de la source. L'ingrédient reçoit toutes les unités de ses types de mesure, comme par `POST /ingredients`. |
+| Valeurs inconnues | Nulles, jamais 0. Régime et allergènes sont toujours inconnus : aucune source ne les donne.        |
+
+### Conséquences
+
+- **Régime** : une recette qui cite un ingrédient importé est écartée par tout filtre de régime (section « Préférences
+  alimentaires dans la recherche »), même s'il est végétal.
+- **Allergènes** : le filtre n'écarte que les allergènes connus. Une recette avec une farine importée passe le filtre « sans gluten ».
+- `GET /ingredients` ne renvoie ni le type ni la source : plats et marques sont proposés comme les autres.
+- La recherche parcourt la table : environ 45 ms pour 38 000 ingrédients sur une machine de développement.
+- Le premier import dure environ 30 secondes, le suivant 12.
+
+### À différer
+
+| Sujet                                    | Déclencheur                                                              |
+| ---------------------------------------- | ------------------------------------------------------------------------ |
+| Régime et allergènes des ingrédients importés | Avant que des recettes les utilisent avec les filtres alimentaires. |
+| Attribution des sources dans l'application | Avant d'afficher des valeurs nutritionnelles, ou d'ouvrir l'application au public. |
+| Ingrédients avant plats et marques dans la recherche | Des propositions encombrées par les plats et les marques.    |
+
+### Alternatives écartées
+
+- **Données dans une migration ou dans le seed** : elles seraient publiées avec le dépôt et les images Docker.
+- **Compléter les ingrédients du seed par leur nom** : « Beurre » peut désigner plusieurs fiches ; le rapprochement demande
+  une relecture.
 
 ## Classement des recettes
 

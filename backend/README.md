@@ -45,6 +45,16 @@ yarn build
 yarn lint
 ```
 
+## Importer les ingrédients
+
+```bash title="Importer les ingrédients, après le seed"
+yarn build
+yarn db:import-ingredients ../../nutrition-data/dist/food/ingredients.json
+```
+
+Le fichier vient de `yarn export-food`, dans le dépôt privé `nutrition-data`. Il ne doit pas être commité ici : voir la
+section « Import des ingrédients » de `DECISIONS.md`. Relancer la commande met à jour les ingrédients déjà importés.
+
 ## Structure
 
 ```text title="Arborescence"
