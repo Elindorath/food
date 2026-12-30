@@ -2,6 +2,7 @@ import { ConfigModule } from '@nestjs/config'
 import { FastifyAdapter } from '@nestjs/platform-fastify'
 import { Test } from '@nestjs/testing'
 
+import { AdministrationModule } from '../administration/administration.module.ts'
 import { AuthModule } from '../auth/auth.module.ts'
 import { useHttpConventions } from '../common/http/http-conventions.ts'
 import { DrizzleModule } from '../database/drizzle.module.ts'
@@ -17,19 +18,22 @@ import { ORIGIN, RP_ID } from './passkey-device.ts'
 import type { NestFastifyApplication } from '@nestjs/platform-fastify'
 
 const KEY_LENGTH = 32
+// The account with this address is an administrator.
+const ADMIN_EMAIL = 'admin@food.example'
 
-// The routes of the accounts and of one kind of user data, on `drizzleService`. `emails` receives the emails sent.
+// The routes of the administration, of the accounts and of one kind of user data, on `drizzleService`. `emails` receives the emails sent.
 const createAuthApp = async (drizzleService: DrizzleService) => {
   const emails: Email[] = []
-  const auth = { passkeyRpId: RP_ID, emailCodeKey: new Uint8Array(KEY_LENGTH), passkeyOrigins: [ORIGIN] }
+  const auth = { passkeyRpId: RP_ID, adminEmails: [ADMIN_EMAIL], emailCodeKey: new Uint8Array(KEY_LENGTH), passkeyOrigins: [ORIGIN] }
   const testingModule = await Test.createTestingModule({
     imports: [
+      AdministrationModule,
       AuthModule,
       ConfigModule.forRoot({
         ignoreEnvFile: true,
         isGlobal: true,
         load: [() => {
-          return { auth }
+          return { api: { cursorKeys: [new Uint8Array(KEY_LENGTH)] }, auth }
         }],
       }),
       DrizzleModule,
@@ -59,4 +63,4 @@ const createAuthApp = async (drizzleService: DrizzleService) => {
   return { app, emails }
 }
 
-export { createAuthApp }
+export { ADMIN_EMAIL, createAuthApp }

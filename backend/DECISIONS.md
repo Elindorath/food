@@ -2778,6 +2778,7 @@ ressource »), réponses filtrées par `StandardSchemaSerializerInterceptor` (se
 | Recettes                  | Sous `/recipes`, lisibles par toute session. `/me/recipes` liste les recettes de l'appelant et celles qu'il a enregistrées. Seul l'auteur (`created_by_user_id`) modifie ou supprime une recette : 403 `recipe-author-required` pour les autres. |
 | Politique                 | Une politique par domaine, appelée dans les services, reçoit le principal.                            |
 | Référentiels              | Ingrédients, unités, allergènes… : lisibles par toute session.                                       |
+| Administrateur            | Les routes `/admin/…` lèvent ces règles pour lui seul (section « Administration »).                   |
 | Tests                     | Chaque route qui reçoit un identifiant a un test où un autre utilisateur reçoit 404, ou 403 `recipe-author-required` sur l'écriture d'une recette. Ils bloquent la CI. |
 | RLS                       | Aucune en v1 (« À différer »).                                                                       |
 
@@ -3618,6 +3619,7 @@ réunit quatorze bases nutritionnelles publiques : environ 38 000 lignes, plats 
 | Identité         | `ingredient.source_food_id`, la fiche dont viennent les valeurs (source, puis identifiant dans la source). Elle permet l'attribution et retrouve l'ingrédient à l'import suivant. |
 | Fiche disparue   | L'ingrédient qui la portait est repris par la ligne du même nom. Sinon il reste : l'import ne supprime rien, une recette peut le citer. |
 | Nom déjà pris    | Un ingrédient du seed ou d'un utilisateur garde son nom et ses valeurs, et la ligne est ignorée. La commande liste ces noms. |
+| Fiche corrigée   | Un ingrédient corrigé dans l'administration (`curated_at`) garde ses valeurs et ses allergènes (section « Administration »). |
 | Type             | `ingredient.kind` : `INGREDIENT`, `PREPARED` (plat préparé) ou `BRANDED` (produit de marque) ; nul quand il est inconnu. |
 | Rayon et unités  | Déduits par `nutrition-data` de la catégorie de la source. L'ingrédient reçoit toutes les unités de ses types de mesure, comme par `POST /ingredients`. |
 | Régime           | `diet_rank`, déduit par `nutrition-data` de la catégorie et du nom : aucune source ne le donne. Nul au moindre doute. |
@@ -5035,3 +5037,48 @@ Appels sur l'application, base de développement.
 | Limite d'envois par utilisateur | La connexion : d'autres utilisateurs que celui de développement.                |
 | Stockage objet, CDN           | Une base trop lourde à sauvegarder, ou des lectures d'images qui chargent l'API.  |
 | Plusieurs photos, photos d'étapes | Leur place dans les maquettes.                                                |
+
+## Administration
+
+Décidé le 2026-12-30.
+
+### Contexte
+
+Corriger un ingrédient, retirer une recette ou fermer un compte demandait une requête SQL. Le catalogue importé
+compte des dizaines de milliers d'ingrédients, dont beaucoup au régime ou aux allergènes inconnus.
+
+### Décision
+
+| Sujet            | Choix                                                                                                      |
+| ---------------- | ---------------------------------------------------------------------------------------------------------- |
+| Routes           | Sous `/admin/…`, étiquette `admin` de la spec. Le client généré de l'application les exclut (`mobile/kubb.config.ts`). |
+| Administrateur   | Compte dont l'adresse vérifiée figure dans `ADMIN_EMAILS`. Vide : personne. `AdministratorGuard` répond 403 `administrator-required` aux autres. |
+| Site             | `admin/`, servi sous `/admin/` du domaine de l'application : mêmes passkeys, même origine que l'API, pas de CORS. |
+| Session          | En mémoire de la page seulement : la recharger redemande la passkey.                                       |
+| Ingrédients      | `If-Match` obligatoire. Une correction fixe `ingredient.curated_at` ; l'import laisse alors la fiche en l'état et la compte dans `keptCount`. |
+| Suppression d'un ingrédient | Refusée (409 `ingredient-in-use`) s'il sert à une recette, même supprimée, un stock ou une liste de courses. |
+| Recettes         | Les règles et l'écriture de `RecipesService`, avec la politique `allowAdministrator` à la place de `requireAuthor`. |
+| Comptes          | Lister, déconnecter partout, supprimer comme le ferait son titulaire. Ni un invité à déconnecter (409 `account-required`), ni son propre compte à supprimer (409 `own-account`). |
+
+### Conséquences
+
+- Nommer ou retirer un administrateur demande de changer une variable et de redémarrer l'API.
+- Une session déjà ouverte par un compte retiré de `ADMIN_EMAILS` perd l'accès dès ce redémarrage.
+- Déconnecter un compte révoque ses sessions ; un jeton d'accès déjà émis vit encore quelques minutes.
+- Aucun journal ne garde qui a changé quoi, hors des logs de l'API.
+
+### Alternatives écartées
+
+- **Colonne de rôle** : il faudrait du SQL pour nommer le premier administrateur, et une fuite d'écriture en
+  donnerait le rôle.
+- **AdminJS, Retool ou Drizzle Studio** : ils écrivent dans les tables sans passer par les services, donc sans les
+  règles, les versions ni la suppression des photos.
+- **Écrans dans l'application mobile** : ils seraient livrés à tous, et un tableau y tient mal.
+
+### À différer
+
+| Sujet                                    | Déclencheur                                      |
+| ---------------------------------------- | ------------------------------------------------ |
+| Unités et saisons d'un ingrédient        | Le besoin de les corriger à la main.             |
+| Ajout d'une photo à la recette d'un autre | Une demande : aujourd'hui, seul le retrait existe. |
+| Rôles, journal des actions               | Un second administrateur.                        |

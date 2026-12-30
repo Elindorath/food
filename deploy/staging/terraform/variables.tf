@@ -24,6 +24,12 @@ variable "mail_from" {
   type        = string
 }
 
+variable "admin_emails" {
+  description = "Email addresses of the accounts that open the administration site, under /admin/."
+  type        = list(string)
+  default     = []
+}
+
 variable "images" {
   description = "Prefix of the images on Docker Hub, as published by .github/workflows/images.yml: <user>/food."
   type        = string

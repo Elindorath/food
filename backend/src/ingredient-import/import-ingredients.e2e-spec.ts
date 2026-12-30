@@ -1,8 +1,9 @@
 import { asc, sortKeys } from 'drizzle-pg-dialect/asc-desc/asc-desc'
 import { Decimal } from 'drizzle-pg-dialect/columns/decimal-columns'
 import { eq } from 'drizzle-pg-dialect/comparison/comparison'
+import { now } from 'drizzle-pg-dialect/now/now'
 import { queryCondition } from 'drizzle-pg-dialect/query-condition/query-condition'
-import { insertValues } from 'drizzle-pg-dialect/row-values/row-values'
+import { insertValues, updateSet } from 'drizzle-pg-dialect/row-values/row-values'
 import { describe, expect } from 'vitest'
 
 import type { DrizzleService } from '../database/drizzle.service.ts'
@@ -68,9 +69,9 @@ describe(importIngredients, () => {
     await insertReferences(drizzleService)
 
     await expect(importIngredients(drizzleService.database, [LEEK, ONION]))
-      .resolves.toStrictEqual({ createdCount: 2, skippedNames: [], unchangedCount: 0, updatedCount: 0 })
+      .resolves.toStrictEqual({ createdCount: 2, keptCount: 0, skippedNames: [], unchangedCount: 0, updatedCount: 0 })
     await expect(importIngredients(drizzleService.database, [LEEK, ONION]))
-      .resolves.toStrictEqual({ createdCount: 0, skippedNames: [], unchangedCount: 2, updatedCount: 0 })
+      .resolves.toStrictEqual({ createdCount: 0, keptCount: 0, skippedNames: [], unchangedCount: 2, updatedCount: 0 })
     await expect(readIngredients(drizzleService)).resolves.toStrictEqual([
       { name: 'Leek, raw', sourceFoodId: 'one:1', kcal: new Decimal('30'), version: 1 },
       { name: 'Onion, raw', sourceFoodId: 'one:2', kcal: new Decimal('40'), version: 1 },
@@ -121,8 +122,29 @@ describe(importIngredients, () => {
       .values(insertValues(ingredientTable, { name: 'leek, raw', defaultAisleCode: 'produce', defaultUnitCode: 'g' }))
 
     await expect(importIngredients(drizzleService.database, [LEEK]))
-      .resolves.toStrictEqual({ createdCount: 0, skippedNames: ['Leek, raw'], unchangedCount: 0, updatedCount: 0 })
+      .resolves.toStrictEqual({ createdCount: 0, keptCount: 0, skippedNames: ['Leek, raw'], unchangedCount: 0, updatedCount: 0 })
     await expect(readIngredients(drizzleService)).resolves.toStrictEqual([{ name: 'leek, raw', sourceFoodId: null, kcal: null, version: 1 }])
+  })
+
+  it('should leave alone an ingredient an administrator corrected, its allergens included', async ({ drizzleService }) => {
+    expect.assertions(3)
+
+    await insertReferences(drizzleService)
+    await importIngredients(drizzleService.database, [LEEK, ONION])
+    await drizzleService.database.update(ingredientTable)
+      .set(updateSet(ingredientTable, { name: 'Leek', curatedAt: now() }))
+      .where(queryCondition(eq(ingredientTable.sourceFoodId, LEEK.sourceFoodId)))
+
+    await expect(importIngredients(drizzleService.database, [{ ...LEEK, allergens: { GLUTEN: true, LACTOSE: true }, kcal: 99 }, { ...ONION, name: 'leek' }]))
+      .resolves.toStrictEqual({ createdCount: 0, keptCount: 1, skippedNames: ['leek'], unchangedCount: 0, updatedCount: 0 })
+    await expect(readIngredients(drizzleService)).resolves.toStrictEqual([
+      { name: 'Leek', sourceFoodId: 'one:1', kcal: new Decimal('30'), version: 1 },
+      { name: 'Onion, raw', sourceFoodId: 'one:2', kcal: new Decimal('40'), version: 1 },
+    ])
+    await expect(readAllergens(drizzleService)).resolves.toStrictEqual([
+      { name: 'Leek', code: 'LACTOSE', isCertain: false },
+      { name: 'Onion, raw', code: 'LACTOSE', isCertain: false },
+    ])
   })
 
   it('should refuse an unknown aisle or allergen, and a default unit outside the measures', async ({ drizzleService }) => {

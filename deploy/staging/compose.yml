@@ -69,6 +69,8 @@ services:
       API_CURSOR_KEYS: ${API_CURSOR_KEYS:?}
       # The `web` service, on Docker's private network, gives the address Cloudflare saw.
       API_TRUSTED_PROXIES: uniquelocal
+      # Who opens the administration site, under /admin/.
+      ADMIN_EMAILS: ${ADMIN_EMAILS:-}
       EMAIL_CODE_KEY: ${EMAIL_CODE_KEY:?}
       PASSKEY_RP_ID: ${APP_DOMAIN:?}
       PASSKEY_ORIGINS: https://${APP_DOMAIN:?}

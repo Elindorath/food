@@ -7,10 +7,15 @@ const MAX_VALIDATION_ERRORS = 20
 // Problem types of the API: `type` is `/problems/<code>` and `title` is fixed per type.
 const problemTypes = {
   'account-exists': { status: HttpStatus.CONFLICT, title: 'Account already exists for this address' },
+  'account-required': { status: HttpStatus.CONFLICT, title: 'Only an account can be signed out' },
+  'administrator-required': { status: HttpStatus.FORBIDDEN, title: 'Only an administrator can do this' },
   'authentication-required': { status: HttpStatus.UNAUTHORIZED, title: 'Valid access token required' },
   'cursor-expired': { status: HttpStatus.GONE, title: 'Change cursor expired' },
   'email-code-rejected': { status: HttpStatus.FORBIDDEN, title: 'Email code wrong, expired or already used' },
   'id-conflict': { status: HttpStatus.CONFLICT, title: 'Identifier already in use' },
+  'ingredient-in-use': { status: HttpStatus.CONFLICT, title: 'Ingredient used by a recipe, a stock or a shopping list' },
+  'ingredient-name-taken': { status: HttpStatus.CONFLICT, title: 'Another ingredient has this name' },
+  'own-account': { status: HttpStatus.CONFLICT, title: 'An administrator cannot delete their own account here' },
   'passkey-rejected': { status: HttpStatus.FORBIDDEN, title: 'Passkey response refused' },
   'recipe-author-required': { status: HttpStatus.FORBIDDEN, title: 'Only the recipe author can do this' },
   'too-many-email-codes': { status: HttpStatus.TOO_MANY_REQUESTS, title: 'Too many codes sent to this address' },

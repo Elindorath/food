@@ -165,4 +165,4 @@ class SessionsService {
 
 }
 
-export { SessionsService }
+export { ACCESS_TOKEN_LIFETIME, SessionsService }

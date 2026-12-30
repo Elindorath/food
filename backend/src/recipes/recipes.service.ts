@@ -13,6 +13,7 @@ import { requireAuthor } from './recipe-policy.ts'
 
 import type { AsyncReturnType } from 'type-fest'
 
+import type { RecipePolicy } from './recipe-policy.ts'
 import type { CreateRecipe, Recipe, RecipePatch } from './recipe-schema.ts'
 
 type RecipeDocument = NonNullable<AsyncReturnType<RecipesRepository['findDocument']>>
@@ -213,8 +214,8 @@ class RecipesService {
     })
   }
 
-  // Only its author deletes a recipe, and its photo with it. Deleting it again succeeds.
-  public async delete(principal: SessionPrincipal, id: string) {
+  // Only its author deletes a recipe, unless `policy` says otherwise, and its photo with it. Deleting it again succeeds.
+  public async delete(principal: SessionPrincipal, id: string, policy: RecipePolicy = requireAuthor) {
     await this.transactions.write(principal, async () => {
       const document = await this.recipesRepository.findDocument(id)
 
@@ -222,7 +223,7 @@ class RecipesService {
         throw new NotFoundException()
       }
 
-      requireAuthor(principal, document.recipe)
+      policy(principal, document.recipe)
       await this.recipesRepository.markDeleted(id)
 
       if (document.recipe.photoId !== null) {
@@ -241,14 +242,15 @@ class RecipesService {
   }
 
   /*
-   * Applies `patch` if the recipe is still at one of `versions`, the versions its author last read.
+   * Applies `patch` if the recipe is still at one of `versions`, the versions the caller last read. Only its author does,
+   * unless `policy` says otherwise.
    * A patch that changes nothing returns the recipe as it is, whatever its version: the retry of an update whose response was lost.
    */
-  public async update(principal: SessionPrincipal, { id, patch, versions }: { id: string; patch: RecipePatch; versions: number[]; }) {
+  public async update(principal: SessionPrincipal, { id, patch, versions }: { id: string; patch: RecipePatch; versions: number[]; }, policy: RecipePolicy = requireAuthor) {
     return this.transactions.write(principal, async () => {
       const document = await this.findLiveDocument(id)
 
-      requireAuthor(principal, document.recipe)
+      policy(principal, document.recipe)
 
       const current = toRecipe(document)
       const { version } = document.recipe

@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common'
 import { ConfigModule } from '@nestjs/config'
 import { LoggerModule } from 'nestjs-pino'
 
+import { AdministrationModule } from './administration/administration.module.ts'
 import { AisleKindsModule } from './aisle-kinds/aisle-kinds.module.ts'
 import { AuthModule } from './auth/auth.module.ts'
 import { ClimateZonesModule } from './climate-zones/climate-zones.module.ts'
@@ -32,6 +33,7 @@ const loggerParameters = getLoggerParameters(getLogConfig())
 
 @Module({
   imports: [
+    AdministrationModule,
     AisleKindsModule,
     AuthModule,
     ClimateZonesModule,

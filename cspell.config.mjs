@@ -2,6 +2,11 @@ export default {
   import: ['@cspell/dict-fr-fr/cspell-ext.json'],
   overrides: [
     {
+      // The administration site is in French
+      filename: 'admin/**',
+      language: 'en,fr',
+    },
+    {
       // The app writes its messages in French, Lingui's source locale
       filename: 'mobile/**',
       language: 'en,fr',

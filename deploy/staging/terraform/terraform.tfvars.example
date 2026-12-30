@@ -4,4 +4,5 @@ cloudflare_account_id      = ""
 cloudflare_zone_id         = ""
 cloudflare_email_api_token = ""
 mail_from                  = "Food <food@example.com>"
+admin_emails               = []
 images                     = "<Docker Hub user>/food"

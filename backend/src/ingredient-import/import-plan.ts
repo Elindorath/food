@@ -12,6 +12,8 @@ type ImportedValues = Pick<typeof ingredientTable.$inferSelect, typeof importedC
 
 type ImportPlan = {
   created: ImportedValues[];
+  // Corrected by an administrator since: the ingredient stays as it is.
+  kept: ImportedIngredient[];
   // Named like an ingredient that is not from the file, which stays as it is.
   skipped: ImportedIngredient[];
   unchangedCount: number;
@@ -31,18 +33,18 @@ const isSame = (stored: ImportedValues, values: ImportedValues) => {
 
 /*
  * What an import changes. An ingredient is found by its source food; failing that, by its name when the source food it had
- * has left the file. An ingredient of another origin (a user, the seed) keeps its name and its values.
+ * has left the file. An ingredient of another origin (a user, the seed), or in `curatedIds`, keeps its name and its values.
  */
-const planImport = (stored: StoredIngredient[], ingredients: ImportedIngredient[]): ImportPlan => {
+const planImport = (stored: StoredIngredient[], ingredients: ImportedIngredient[], curatedIds: ReadonlySet<string> = new Set()): ImportPlan => {
   const fileIds = new Set(ingredients.map(({ sourceFoodId }) => {
     return sourceFoodId
   }))
   const bySourceFoodId = new Map(stored.map((ingredient) => {
     return [ingredient.sourceFoodId, ingredient]
   }))
-  // Those the file does not name by their source food.
-  const othersByName = new Map(stored.filter(({ sourceFoodId }) => {
-    return sourceFoodId === null || !fileIds.has(sourceFoodId)
+  // Those that keep their name: the file does not name them by their source food, or an administrator corrected them.
+  const othersByName = new Map(stored.filter(({ id, sourceFoodId }) => {
+    return sourceFoodId === null || !fileIds.has(sourceFoodId) || curatedIds.has(id)
   }).map((ingredient) => {
     return [comparableName(ingredient.name), ingredient]
   }))
@@ -51,10 +53,12 @@ const planImport = (stored: StoredIngredient[], ingredients: ImportedIngredient[
     const current = bySourceFoodId.get(ingredient.sourceFoodId) ?? namesake
     const isTaken = namesake !== undefined && (namesake.sourceFoodId === null || namesake !== current)
 
-    return { current, ingredient, isTaken, values: toValues(ingredient) }
+    const isKept = !isTaken && current !== undefined && curatedIds.has(current.id)
+
+    return { current, ingredient, isKept, isTaken, values: toValues(ingredient) }
   })
-  const importable = matches.filter(({ isTaken }) => {
-    return !isTaken
+  const importable = matches.filter(({ isKept, isTaken }) => {
+    return !isKept && !isTaken
   })
   const created = importable.filter(({ current }) => {
     return current === undefined
@@ -69,6 +73,11 @@ const planImport = (stored: StoredIngredient[], ingredients: ImportedIngredient[
 
   return {
     created,
+    kept: matches.filter(({ isKept }) => {
+      return isKept
+    }).map(({ ingredient }) => {
+      return ingredient
+    }),
     skipped: matches.filter(({ isTaken }) => {
       return isTaken
     }).map(({ ingredient }) => {
