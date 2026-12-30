@@ -5649,7 +5649,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@kubb/ast@npm:5.44.0, @kubb/ast@npm:^5.42.0, @kubb/ast@npm:^5.44.0":
+"@kubb/ast@npm:5.44.0":
   version: 5.44.0
   resolution: "@kubb/ast@npm:5.44.0"
   checksum: 10c0/05800e311b093e15d653bd4710a84a430075d27a05f43be22a6045f54fd80333b501602c8c40eb4f7545b44c59efb1c058a5d0fad6f7020b453c0b5b7e573ecd
@@ -5690,7 +5690,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@kubb/core@npm:5.44.0, @kubb/core@npm:^5.44.0":
+"@kubb/core@npm:5.44.0":
   version: 5.44.0
   resolution: "@kubb/core@npm:5.44.0"
   dependencies:
@@ -5702,7 +5702,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@kubb/kit@npm:5.44.0, @kubb/kit@npm:^5.42.0":
+"@kubb/kit@npm:5.44.0":
   version: 5.44.0
   resolution: "@kubb/kit@npm:5.44.0"
   dependencies:
@@ -5817,7 +5817,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@kubb/renderer-jsx@npm:5.44.0, @kubb/renderer-jsx@npm:^5.42.0":
+"@kubb/renderer-jsx@npm:5.44.0":
   version: 5.44.0
   resolution: "@kubb/renderer-jsx@npm:5.44.0"
   dependencies:

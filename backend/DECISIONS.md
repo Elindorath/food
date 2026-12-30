@@ -624,9 +624,10 @@ Les paquets Kubb ont des numéros de version indépendants ; ils sont épinglés
 `kubb` et `@kubb/adapter-oas` épinglent exactement `@kubb/core` et `@kubb/kit` à leur propre version, alors que
 les plugins dépendent de `@kubb/kit`, `@kubb/ast` et `@kubb/plugin-client` par des plages `^`, résolues vers
 la dernière version publiée. `kubb` et `@kubb/adapter-oas` suivent donc la dernière version de `@kubb/core` :
-plus bas, deux `@kubb/core` coexistent et `kubb.config.ts` ne se type plus. Le lockfile doit garder une seule
-entrée par paquet `@kubb/*`. `@kubb/plugin-client`, qui fournit le runtime commité (`.kubb/`), est une
-dépendance directe épinglée.
+plus bas, deux `@kubb/core` coexistent et `kubb.config.ts` ne se type plus. Le champ `resolutions` du
+`package.json` racine impose donc à `@kubb/ast`, `@kubb/core`, `@kubb/kit` et `@kubb/renderer-jsx` la version de
+`kubb` : ils se mettent à jour ensemble. `@kubb/plugin-client`, qui fournit le runtime commité (`.kubb/`), est
+une dépendance directe épinglée.
 
 ```ts title="mobile/kubb.config.ts"
 import { adapterOas } from '@kubb/adapter-oas'
