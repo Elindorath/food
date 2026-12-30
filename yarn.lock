@@ -4250,7 +4250,7 @@ __metadata:
     fastify: "npm:5.12.10"
     jiti: "npm:2.7.0"
     nestjs-pino: "npm:5.3.2"
-    nodemailer: "npm:11.4.0"
+    nodemailer: "npm:11.4.1"
     pg: "npm:8.23.1"
     pino: "npm:10.4.0"
     pino-http: "npm:11.0.0"
@@ -19043,10 +19043,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"nodemailer@npm:11.4.0":
-  version: 11.4.0
-  resolution: "nodemailer@npm:11.4.0"
-  checksum: 10c0/e8c8e5be42d2c6a0775e2b3e9ad89150eb6961518d0fbf77d04a35713c816ecf83ff76581d97955f78ae9be37e584ee308380ec69eced81234dfec4bc11469a1
+"nodemailer@npm:11.4.1":
+  version: 11.4.1
+  resolution: "nodemailer@npm:11.4.1"
+  checksum: 10c0/fae6303a959db93295fc4f8aff395728f31a406f76cf9bb75c530bffba00df624219bfbb690072cc639729bf80f22ceb3c8699216aee4c07e0386424fb1a52b4
   languageName: node
   linkType: hard
 
