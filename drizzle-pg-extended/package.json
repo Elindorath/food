@@ -43,7 +43,7 @@
     "jiti": "2.7.0"
   },
   "devDependencies": {
-    "@elindorath/eslint-plugin": "github:Elindorath/eslint-plugin#cd9191967c2a9ec155e49097745afa46923a6510",
+    "@elindorath/eslint-plugin": "github:Elindorath/eslint-plugin#a3f3df77fb909281c5fc38025ae23d85fc683d84",
     "@types/node": "26.6.12",
     "@vitest/eslint-plugin": "1.6.29",
     "drizzle-kit": "0.31.11",
