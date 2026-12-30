@@ -12,6 +12,7 @@ const encode = (key: Uint8Array) => {
 }
 
 const stubVariables = () => {
+  vi.stubEnv('ADMIN_EMAILS', undefined)
   vi.stubEnv('DEV_SESSION_USER_ID', undefined)
   vi.stubEnv('EMAIL_CODE_KEY', encode(KEY))
   vi.stubEnv('PASSKEY_ORIGINS', ORIGINS.join(', '))
@@ -25,6 +26,7 @@ describe(getAuthConfig, () => {
     expect(getAuthConfig('production')).toStrictEqual({
       developmentSessionUserId: undefined,
       passkeyRpId: 'food.example',
+      adminEmails: [],
       emailCodeKey: KEY,
       passkeyOrigins: ORIGINS,
     })
@@ -37,6 +39,13 @@ describe(getAuthConfig, () => {
     expect(() => {
       return getAuthConfig('production')
     }).toThrow(name)
+  })
+
+  it('should read the addresses of the administrators in lower case', () => {
+    stubVariables()
+    vi.stubEnv('ADMIN_EMAILS', 'Alice@Food.example, bob@food.example')
+
+    expect(getAuthConfig('production').adminEmails).toStrictEqual(['alice@food.example', 'bob@food.example'])
   })
 
   it('should have a key of its own in development', () => {

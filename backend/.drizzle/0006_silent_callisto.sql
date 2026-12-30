@@ -1,0 +1,1 @@
+ALTER TABLE "ingredient" ADD COLUMN "curated_at" timestamp with time zone;

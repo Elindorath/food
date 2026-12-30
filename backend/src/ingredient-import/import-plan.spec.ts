@@ -43,13 +43,13 @@ describe(planImport, () => {
   it('should create an ingredient, its unknown value kept unknown', () => {
     expect.assertions(1)
 
-    expect(planImport([], [LEEK])).toStrictEqual({ created: [LEEK_VALUES], skipped: [], unchangedCount: 0, updated: [] })
+    expect(planImport([], [LEEK])).toStrictEqual({ created: [LEEK_VALUES], kept: [], skipped: [], unchangedCount: 0, updated: [] })
   })
 
   it('should leave an ingredient imported before with the same values', () => {
     expect.assertions(1)
 
-    expect(planImport([STORED_LEEK], [LEEK])).toStrictEqual({ created: [], skipped: [], unchangedCount: 1, updated: [] })
+    expect(planImport([STORED_LEEK], [LEEK])).toStrictEqual({ created: [], kept: [], skipped: [], unchangedCount: 1, updated: [] })
   })
 
   it('should tell an unknown value from zero', () => {
@@ -76,6 +76,6 @@ describe(planImport, () => {
     const cafe = { ...LEEK, name: 'Cafe' }
     const ofUser = { ...STORED_LEEK, name: 'CAFÉ', sourceFoodId: null, kcal: null, kind: null }
 
-    expect(planImport([ofUser], [cafe])).toStrictEqual({ created: [], skipped: [cafe], unchangedCount: 0, updated: [] })
+    expect(planImport([ofUser], [cafe])).toStrictEqual({ created: [], kept: [], skipped: [cafe], unchangedCount: 0, updated: [] })
   })
 })

@@ -14,6 +14,7 @@ import { RecipeSearchService } from './recipe-search.service.ts'
 
 @Module({
   imports: [DrizzleModule],
+  exports: [RecipesService],
   controllers: [MyRecipesController, RecipesController, RecipeSearchController],
   providers: [MyRecipesService, PageCursors, RecipeSearchRepository, RecipeSearchService, RecipesRepository, RecipesService],
 })

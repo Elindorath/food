@@ -71,10 +71,10 @@ class AccountsService {
   }
 
   /*
-   * Deletes the account and the data of the user. The `user` row stays, without identity: the recipes, which other
-   * users plan and save, reference it.
+   * Deletes the account and the data of the user, at their request or an administrator's. The `user` row stays,
+   * without identity: the recipes, which other users plan and save, reference it.
    */
-  public async delete(principal: SessionPrincipal) {
+  public async delete(principal: Pick<SessionPrincipal, 'userId'>) {
     await this.transactions.write(principal, async () => {
       await this.accountsRepository.deleteIdentity(principal.userId)
       await this.accountsRepository.deleteOwnedData(principal.userId)
@@ -88,7 +88,7 @@ class AccountsService {
   }
 
   // The user of the session, without name and address for a guest.
-  public async get({ userId }: SessionPrincipal) {
+  public async get({ userId }: Pick<SessionPrincipal, 'userId'>) {
     const identity = await this.transactions.read(async () => {
       return this.accountsRepository.findIdentity(userId)
     })

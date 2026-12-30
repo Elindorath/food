@@ -10,7 +10,10 @@ import type { createPasskeyDevice } from './passkey-device.ts'
 
 type Device = ReturnType<typeof createPasskeyDevice>
 type Flow = 'account-recovery' | 'sign-up'
+type Method = typeof METHODS[number]
+type SendOptions = { ifMatch?: string; payload?: object; token?: string | undefined; }
 
+const METHODS = ['DELETE', 'GET', 'PATCH', 'POST'] as const
 const optionsSchema = z.object({ challenge: z.string() })
 
 // The app as its client uses it.
@@ -63,6 +66,7 @@ const createAuthClient = async (drizzleService: DrizzleService) => {
   }
 
   return {
+    app,
     challengeOf,
     emails,
     lastCode,
@@ -81,9 +85,13 @@ const createAuthClient = async (drizzleService: DrizzleService) => {
 }
 
 const createSender = (app: Awaited<ReturnType<typeof createAuthApp>>['app']) => {
-  return async (method: 'DELETE' | 'GET' | 'POST', url: string, { payload, token }: { payload?: object; token?: string | undefined; } = {}) => {
+  return async (method: Method, url: string, { ifMatch, payload, token }: SendOptions = {}) => {
     const response = await app.inject({
-      headers: token === undefined ? {} : { authorization: `Bearer ${token}` },
+      headers: {
+        ...(token !== undefined && { authorization: `Bearer ${token}` }),
+        ...(ifMatch !== undefined && { 'if-match': ifMatch }),
+        ...(method === 'PATCH' && { 'content-type': 'application/merge-patch+json' }),
+      },
       method,
       url,
       ...(payload !== undefined && { payload }),
@@ -93,5 +101,5 @@ const createSender = (app: Awaited<ReturnType<typeof createAuthApp>>['app']) => 
   }
 }
 
-export { createAuthClient }
-export type { Flow }
+export { createAuthClient, METHODS }
+export type { Flow, Method, SendOptions }

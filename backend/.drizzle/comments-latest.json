@@ -134,7 +134,8 @@
         "fiber": null,
         "diet_rank": null,
         "kind": null,
-        "source_food_id": null
+        "source_food_id": null,
+        "curated_at": null
       }
     },
     "ingredient_unit": {

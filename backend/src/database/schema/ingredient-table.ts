@@ -3,6 +3,7 @@ import { decimal } from 'drizzle-pg-dialect/columns/decimal-columns'
 import { between } from 'drizzle-pg-dialect/comparison/comparison'
 
 import { aisleKindTable } from './aisle-kind-table.ts'
+import { buildTimestamp } from './column-helpers/build-timestamp.ts'
 import { checkConstraint } from './table-kinds/check-constraint.ts'
 import { pgEntityTable } from './table-kinds/entity.ts'
 import { checkName, objectName, uniqueName } from './table-kinds/object-names.ts'
@@ -35,6 +36,8 @@ const [ingredientTable, ingredientTriggers] = pgEntityTable(
     kind: ingredientKindEnum('kind'),
     // The food whose nutrition values are given, such as `bls:G100100`: its source, then its id there. Null for an ingredient not imported.
     sourceFoodId: text('source_food_id'),
+    // The last change by an administrator, which the imports leave as it is. Null before the first.
+    curatedAt: buildTimestamp('curated_at'),
   },
   {
     // Root of `ingredient_unit`, `ingredient_allergen` and `ingredient_season`.

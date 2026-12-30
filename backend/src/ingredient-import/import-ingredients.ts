@@ -2,7 +2,7 @@ import { add } from 'drizzle-pg-dialect/arithmetic/arithmetic'
 import { eq } from 'drizzle-pg-dialect/comparison/comparison'
 import { concat } from 'drizzle-pg-dialect/concat/concat'
 import { eqAny } from 'drizzle-pg-dialect/eq-any/eq-any'
-import { isNull } from 'drizzle-pg-dialect/is-null/is-null'
+import { isNotNull, isNull } from 'drizzle-pg-dialect/is-null/is-null'
 import { queryCondition } from 'drizzle-pg-dialect/query-condition/query-condition'
 import { insertValues, updateSet } from 'drizzle-pg-dialect/row-values/row-values'
 
@@ -58,25 +58,29 @@ const checkReferences = (ingredients: ImportedIngredient[], references: Referenc
 
 /*
  * Creates the ingredients of a file, or brings up to date those of a previous import. It deletes nothing: a recipe may use
- * an ingredient that left the file. To call in a transaction.
+ * an ingredient that left the file. It leaves alone those an administrator corrected. To call in a transaction.
  */
 const importIngredients = async (database: Database, ingredients: ImportedIngredient[]) => {
   const references = await readReferences(database)
 
   checkReferences(ingredients, references)
 
-  const { created, skipped, unchangedCount, updated } = planImport(await readStored(database), ingredients)
+  const curatedIds = await readCuratedIds(database)
+  const { created, kept, skipped, unchangedCount, updated } = planImport(await readStored(database), ingredients, curatedIds)
 
   await updateStored(database, updated)
   await insertCreated(database, created)
 
-  const imported = withIds(await readStored(database), ingredients)
+  const imported = withIds(await readStored(database), ingredients).filter(({ id }) => {
+    return !curatedIds.has(id)
+  })
 
   await insertUnits(database, imported, references)
   await replaceAllergens(database, imported, references)
 
   return {
     createdCount: created.length,
+    keptCount: kept.length,
     skippedNames: skipped.map(({ name }) => {
       return name
     }),
@@ -110,6 +114,16 @@ const insertUnits = async (database: Database, imported: IngredientWithId[], ref
     await database.insert(ingredientUnitTable).values(insertValues(ingredientUnitTable, chunk))
       .onConflictDoNothing()
   })
+}
+
+// The ingredients an administrator corrected.
+const readCuratedIds = async (database: Database) => {
+  const rows = await database.select({ id: ingredientTable.id }).from(ingredientTable)
+    .where(queryCondition(isNotNull(ingredientTable.curatedAt)))
+
+  return new Set(rows.map(({ id }) => {
+    return id
+  }))
 }
 
 const readReferences = async (database: Database) => {
