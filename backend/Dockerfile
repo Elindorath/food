@@ -17,6 +17,7 @@ ENV NODE_ENV=development
 
 COPY --chown=node:node package.json yarn.lock .yarnrc.yml ./
 # Yarn reads the manifest of every workspace, even those the backend does not use.
+COPY --chown=node:node admin/package.json admin/
 COPY --chown=node:node backend/package.json backend/
 COPY --chown=node:node drizzle-pg-dialect/package.json drizzle-pg-dialect/
 COPY --chown=node:node drizzle-pg-extended/package.json drizzle-pg-extended/
@@ -65,7 +66,7 @@ FROM builder AS pruner
 
 RUN yarn workspaces focus --production @food/backend \
   && yarn cache clean --all \
-  && rm -rf backend/.drizzle backend/assets backend/drizzle.config.ts backend/src design-system eslint-plugin-drizzle-pg-dialect eslint-plugin-drizzle-pg-extended mobile
+  && rm -rf admin backend/.drizzle backend/assets backend/drizzle.config.ts backend/src design-system eslint-plugin-drizzle-pg-dialect eslint-plugin-drizzle-pg-extended mobile
 
 #
 # 🚀 Production server

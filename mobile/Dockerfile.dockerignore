@@ -17,6 +17,10 @@
 !design-system/assets
 !design-system/src
 
+!admin
+admin/dist
+admin/node_modules
+
 !mobile
 mobile/.expo
 mobile/dist

@@ -9,6 +9,7 @@ locals {
     ENABLE_IPV6                 = "true"
     TUNNEL_EDGE_IP_VERSION      = var.ipv4 ? "4" : "6"
     MAIL_FROM                   = var.mail_from
+    ADMIN_EMAILS                = join(",", var.admin_emails)
     CLOUDFLARE_EMAIL_ACCOUNT_ID = var.cloudflare_account_id
     CLOUDFLARE_EMAIL_API_TOKEN  = var.cloudflare_email_api_token
     POSTGRES_PASSWORD           = random_id.secret["postgres"].b64_url

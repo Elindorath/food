@@ -4,6 +4,7 @@
   "description": "Mobile recipe application with Node.js backend",
   "private": true,
   "workspaces": [
+    "admin",
     "backend",
     "mobile",
     "design-system",
@@ -17,8 +18,10 @@
     "node": "26.15.1"
   },
   "scripts": {
+    "dev:admin": "yarn workspace @food/admin start",
     "dev:backend": "yarn workspace @food/backend start:dev",
     "dev:mobile": "yarn workspace @food/mobile start",
+    "build:admin": "yarn workspace @food/admin build",
     "build:backend": "yarn workspace @food/backend build",
     "build:mobile": "yarn workspace @food/mobile build",
     "build": "yarn workspaces foreach --all --exclude food --parallel run build",
@@ -26,6 +29,7 @@
     "test:watch": "vitest",
     "test:cov": "vitest run --coverage",
     "test:e2e": "yarn workspace @food/backend test:e2e",
+    "test:admin": "yarn workspace @food/admin test",
     "test:backend": "yarn workspace @food/backend test",
     "test:mobile": "yarn workspace @food/mobile test",
     "test:design-system": "yarn workspace @food/design-system test",
@@ -34,6 +38,7 @@
     "test:eslint-plugin-drizzle-pg-dialect": "yarn workspace eslint-plugin-drizzle-pg-dialect test",
     "test:eslint-plugin-drizzle-pg-extended": "yarn workspace eslint-plugin-drizzle-pg-extended test",
     "lint": "yarn workspaces foreach --all --exclude food --parallel --jobs 4 run lint",
+    "lint:admin": "yarn workspace @food/admin lint",
     "lint:backend": "yarn workspace @food/backend lint",
     "lint:design-system": "yarn workspace @food/design-system lint",
     "lint:mobile": "yarn workspace @food/mobile lint",
@@ -43,7 +48,7 @@
     "lint:eslint-plugin-drizzle-pg-extended": "yarn workspace eslint-plugin-drizzle-pg-extended lint",
     "type-check": "yarn workspaces foreach --all --exclude food --parallel run type-check",
     "i18n:check": "yarn workspace @food/mobile i18n:check",
-    "openapi:check": "yarn workspace @food/backend build && yarn workspace @food/backend openapi:generate && yarn workspace @food/backend openapi:lint && yarn workspace @food/mobile kubb generate && git add --intent-to-add -- backend/openapi.json mobile/src/services/api/gen && git diff --exit-code -- backend/openapi.json mobile/src/services/api/gen",
+    "openapi:check": "yarn workspace @food/backend build && yarn workspace @food/backend openapi:generate && yarn workspace @food/backend openapi:lint && yarn workspace @food/mobile kubb generate && yarn workspace @food/admin kubb generate && git add --intent-to-add -- backend/openapi.json mobile/src/services/api/gen admin/src/api/gen && git diff --exit-code -- backend/openapi.json mobile/src/services/api/gen admin/src/api/gen",
     "expo:check": "EXPO_OFFLINE=1 yarn workspace @food/mobile expo install --check && EXPO_OFFLINE=1 yarn workspace @food/design-system expo install --check"
   },
   "devDependencies": {

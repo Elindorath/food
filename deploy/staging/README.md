@@ -6,6 +6,7 @@ ordinateur. Le tunnel publie le tout en HTTPS sur un domaine, sans ouvrir de por
 | Adresse                                           | Service                                             |
 | ------------------------------------------------- | --------------------------------------------------- |
 | `https://<domaine>/`                              | Version web de l'application                        |
+| `https://<domaine>/admin/`                        | Administration, pour les comptes d'`ADMIN_EMAILS`   |
 | `https://<domaine>/api/`                          | API ; sa documentation est sous `/api/docs`         |
 | `/.well-known/apple-app-site-association`         | Application iOS autorisée, si `APPLE_TEAM_ID` est fixé |
 
@@ -79,6 +80,13 @@ Il faut Docker avec Compose, et environ 4 Go de mémoire pour construire l'appli
 
 Relancer cette commande après un `git pull` met à jour l'environnement : les migrations passent avant le
 démarrage de l'API, et les données du seed déjà présentes restent en place.
+
+## Ouvrir l'administration
+
+1. Créer un compte dans l'application, avec une passkey.
+2. Mettre son adresse dans `admin_emails` (`terraform.tfvars`) ou `ADMIN_EMAILS` (`.env`), puis relancer. Avec
+   Terraform, le serveur est remplacé et la base vidée : renseigner l'adresse avant de créer le compte.
+3. Ouvrir `https://<domaine>/admin/` et se connecter avec la passkey.
 
 ## Importer les ingrédients
 

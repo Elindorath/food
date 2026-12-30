@@ -1,0 +1,5 @@
+/dist
+/node_modules
+
+# Kubb generation cache; the CI regenerates the client regardless of it.
+/kubb-lock.json
