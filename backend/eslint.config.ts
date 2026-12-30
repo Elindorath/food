@@ -80,7 +80,7 @@ const projectConfigs = elindorathPlugin.defineProject({
     { files: testSupportFiles, fileType: 'test-support', library: [...libraries, 'vitest'] },
     { files: ['*.config.ts'], fileType: 'tooling' },
     { files: ['**/*.d.ts'], fileType: 'declaration' },
-    { files: ['src/main.ts', 'src/database/seed.ts', 'src/openapi/generate.ts'], fileType: 'executable' },
+    { files: ['src/main.ts', 'src/database/import-ingredients.ts', 'src/database/seed.ts', 'src/openapi/generate.ts'], fileType: 'executable' },
   ],
   project: {
     names: {

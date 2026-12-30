@@ -80,6 +80,14 @@ Il faut Docker avec Compose, et environ 4 Go de mémoire pour construire l'appli
 Relancer cette commande après un `git pull` met à jour l'environnement : les migrations passent avant le
 démarrage de l'API, et les données du seed déjà présentes restent en place.
 
+## Importer les ingrédients
+
+Le fichier `ingredients.json`, absent du dépôt et des images, se copie sur la machine :
+
+```bash title="Importer les ingrédients"
+docker compose run --rm --volume "$PWD/ingredients.json:/tmp/ingredients.json:ro" migrate yarn db:import-ingredients /tmp/ingredients.json
+```
+
 ## Application iOS
 
 La version web suffit pour essayer les passkeys sur un téléphone. L'application demande en plus une équipe

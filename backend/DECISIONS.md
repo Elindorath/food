@@ -3582,7 +3582,6 @@ const afterPosition = after === undefined
 | Sujet                                   | Déclencheur                                                                 |
 | --------------------------------------- | --------------------------------------------------------------------------- |
 | Référentiels en production              | Le premier déploiement : migration de données ou autre mécanisme pour les unités, rayons et types de plat. |
-| Catalogue d'ingrédients                 | Le premier déploiement : une source de valeurs nutritionnelles.             |
 | Tri par langue                          | Une langue d'interface autre que le français. La langue de l'utilisateur choisit une collation dans une liste fermée (`es` → `es-x-icu`…), appliquée au tri et aux comparaisons du curseur par un helper `collate` de `drizzle-pg-dialect` ; le curseur porte la langue. Un tri dans une autre collation que celle de la colonne n'utilise pas son index B-tree. |
 | Traduction des libellés                 | Une langue d'interface autre que le français.                               |
 | Index de la recherche d'ingrédients     | Un catalogue assez grand pour que le parcours se voie : index sur une fonction `immutable` qui appelle `unaccent`. |
@@ -3600,6 +3599,55 @@ const afterPosition = after === undefined
 - **Collation par colonne** : une seule langue par colonne, et Drizzle ne sait pas la déclarer.
 - **Tri par similarité trigramme** : un score décimal dans le curseur, pour un gain invisible sur un petit
   catalogue.
+
+## Import des ingrédients
+
+Décidé le 2026-12-30.
+
+### Contexte
+
+Le seed ne donne que quelques dizaines d'ingrédients, aux valeurs indicatives. `nutrition-data`, un dépôt privé à part,
+réunit quatorze bases nutritionnelles publiques : environ 38 000 lignes, plats préparés et produits de marque compris.
+
+### Décision
+
+| Sujet            | Règle                                                                                              |
+| ---------------- | -------------------------------------------------------------------------------------------------- |
+| Fichier          | `yarn export-food` l'écrit dans `nutrition-data`, `yarn db:import-ingredients <fichier>` le charge, après le seed. Un fichier invalide arrête l'import avant toute écriture. |
+| Dépôt public     | Le fichier n'est jamais commité ici : certaines licences sont à confirmer, et une source impose le partage à l'identique. |
+| Identité         | `ingredient.source_food_id`, la fiche dont viennent les valeurs (source, puis identifiant dans la source). Elle permet l'attribution et retrouve l'ingrédient à l'import suivant. |
+| Fiche disparue   | L'ingrédient qui la portait est repris par la ligne du même nom. Sinon il reste : l'import ne supprime rien, une recette peut le citer. |
+| Nom déjà pris    | Un ingrédient du seed ou d'un utilisateur garde son nom et ses valeurs, et la ligne est ignorée. La commande liste ces noms. |
+| Type             | `ingredient.kind` : `INGREDIENT`, `PREPARED` (plat préparé) ou `BRANDED` (produit de marque) ; nul quand il est inconnu. |
+| Rayon et unités  | Déduits par `nutrition-data` de la catégorie de la source. L'ingrédient reçoit toutes les unités de ses types de mesure, comme par `POST /ingredients`. |
+| Régime           | `diet_rank`, déduit par `nutrition-data` de la catégorie et du nom : aucune source ne le donne. Nul au moindre doute. |
+| Allergènes       | Gluten et lactose, déduits de même. `ingredient_allergen.is_certain` est faux quand la présence est inconnue : la ligne existe, et le filtre écarte l'ingrédient. Une absence déduite n'a pas de ligne. |
+| Valeurs inconnues | Nulles, jamais 0.                                                                                  |
+
+### Conséquences
+
+- **Régime et allergènes** : le doute écarte la recette des filtres (section « Préférences alimentaires dans la recherche »).
+  Environ la moitié des lignes ont un régime, un gluten ou un lactose connu ; les plats et les marques, rarement.
+- **Pas une garantie** : ces déductions viennent des noms et sont contrôlées par sondage. Ni les traces ni la recette d'un
+  fabricant ne sont connues.
+- Les allergènes d'un ingrédient importé sont remplacés à chaque import. Ceux du seed et des utilisateurs ne changent pas.
+- `GET /ingredients` ne renvoie ni le type ni la source : plats et marques sont proposés comme les autres.
+- La recherche parcourt la table : environ 45 ms pour 38 000 ingrédients sur une machine de développement.
+- Le premier import dure environ 30 secondes, le suivant 12.
+
+### À différer
+
+| Sujet                                    | Déclencheur                                                              |
+| ---------------------------------------- | ------------------------------------------------------------------------ |
+| Distinguer « contient » et « peut contenir » à l'écran | Un écran qui affiche les allergènes d'un ingrédient. |
+| Attribution des sources dans l'application | Avant d'afficher des valeurs nutritionnelles, ou d'ouvrir l'application au public. |
+| Ingrédients avant plats et marques dans la recherche | Des propositions encombrées par les plats et les marques.    |
+
+### Alternatives écartées
+
+- **Données dans une migration ou dans le seed** : elles seraient publiées avec le dépôt et les images Docker.
+- **Compléter les ingrédients du seed par leur nom** : « Beurre » peut désigner plusieurs fiches ; le rapprochement demande
+  une relecture.
 
 ## Classement des recettes
 
@@ -4361,7 +4409,7 @@ recette » du Planning doivent appliquer. `GET /recipes` ne savait filtrer ni pa
 | `diet`                  | `VEGAN`, `VEGETARIAN` ou `PESCATARIAN` : garde les recettes dont chaque ingrédient a un `diet_rank` au plus de 0, 1 ou 2. Omnivore : pas de paramètre. |
 | Régime inconnu          | Un ingrédient sans `diet_rank` (un ingrédient créé) ne convient à aucun régime : sa recette est écartée dès qu'un régime est demandé. |
 | `excludedAllergens`     | `GLUTEN`, `LACTOSE`, le paramètre répété ; triés et dédoublonnés. Écarte les recettes dont un ingrédient est lié à l'un d'eux (`ingredient_allergen`). |
-| Allergène inconnu       | Un ingrédient sans lien n'écarte rien : l'absence de lien ne prouve pas l'absence d'allergène. |
+| Allergène inconnu       | Un ingrédient sans lien n'écarte rien : l'absence de lien ne prouve pas l'absence d'allergène. Un ingrédient importé dont l'allergène est inconnu a un lien incertain, qui l'écarte (section « Import des ingrédients »). |
 | `excludedIngredientIds` | 1 à 20 identifiants, le paramètre répété ; triés et dédoublonnés. Écarte les recettes qui en contiennent un. |
 | Curseur                 | Porte aussi les trois paramètres : présenté avec d'autres, il est refusé en 422.               |
 | Préférences             | Envoyées par l'application à chaque recherche, depuis les réglages gardés sur l'appareil.       |
