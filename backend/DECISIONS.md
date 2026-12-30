@@ -3620,13 +3620,17 @@ réunit quatorze bases nutritionnelles publiques : environ 38 000 lignes, plats 
 | Nom déjà pris    | Un ingrédient du seed ou d'un utilisateur garde son nom et ses valeurs, et la ligne est ignorée. La commande liste ces noms. |
 | Type             | `ingredient.kind` : `INGREDIENT`, `PREPARED` (plat préparé) ou `BRANDED` (produit de marque) ; nul quand il est inconnu. |
 | Rayon et unités  | Déduits par `nutrition-data` de la catégorie de la source. L'ingrédient reçoit toutes les unités de ses types de mesure, comme par `POST /ingredients`. |
-| Valeurs inconnues | Nulles, jamais 0. Régime et allergènes sont toujours inconnus : aucune source ne les donne.        |
+| Régime           | `diet_rank`, déduit par `nutrition-data` de la catégorie et du nom : aucune source ne le donne. Nul au moindre doute. |
+| Allergènes       | Gluten et lactose, déduits de même. `ingredient_allergen.is_certain` est faux quand la présence est inconnue : la ligne existe, et le filtre écarte l'ingrédient. Une absence déduite n'a pas de ligne. |
+| Valeurs inconnues | Nulles, jamais 0.                                                                                  |
 
 ### Conséquences
 
-- **Régime** : une recette qui cite un ingrédient importé est écartée par tout filtre de régime (section « Préférences
-  alimentaires dans la recherche »), même s'il est végétal.
-- **Allergènes** : le filtre n'écarte que les allergènes connus. Une recette avec une farine importée passe le filtre « sans gluten ».
+- **Régime et allergènes** : le doute écarte la recette des filtres (section « Préférences alimentaires dans la recherche »).
+  Environ la moitié des lignes ont un régime, un gluten ou un lactose connu ; les plats et les marques, rarement.
+- **Pas une garantie** : ces déductions viennent des noms et sont contrôlées par sondage. Ni les traces ni la recette d'un
+  fabricant ne sont connues.
+- Les allergènes d'un ingrédient importé sont remplacés à chaque import. Ceux du seed et des utilisateurs ne changent pas.
 - `GET /ingredients` ne renvoie ni le type ni la source : plats et marques sont proposés comme les autres.
 - La recherche parcourt la table : environ 45 ms pour 38 000 ingrédients sur une machine de développement.
 - Le premier import dure environ 30 secondes, le suivant 12.
@@ -3635,7 +3639,7 @@ réunit quatorze bases nutritionnelles publiques : environ 38 000 lignes, plats 
 
 | Sujet                                    | Déclencheur                                                              |
 | ---------------------------------------- | ------------------------------------------------------------------------ |
-| Régime et allergènes des ingrédients importés | Avant que des recettes les utilisent avec les filtres alimentaires. |
+| Distinguer « contient » et « peut contenir » à l'écran | Un écran qui affiche les allergènes d'un ingrédient. |
 | Attribution des sources dans l'application | Avant d'afficher des valeurs nutritionnelles, ou d'ouvrir l'application au public. |
 | Ingrédients avant plats et marques dans la recherche | Des propositions encombrées par les plats et les marques.    |
 
@@ -4405,7 +4409,7 @@ recette » du Planning doivent appliquer. `GET /recipes` ne savait filtrer ni pa
 | `diet`                  | `VEGAN`, `VEGETARIAN` ou `PESCATARIAN` : garde les recettes dont chaque ingrédient a un `diet_rank` au plus de 0, 1 ou 2. Omnivore : pas de paramètre. |
 | Régime inconnu          | Un ingrédient sans `diet_rank` (un ingrédient créé) ne convient à aucun régime : sa recette est écartée dès qu'un régime est demandé. |
 | `excludedAllergens`     | `GLUTEN`, `LACTOSE`, le paramètre répété ; triés et dédoublonnés. Écarte les recettes dont un ingrédient est lié à l'un d'eux (`ingredient_allergen`). |
-| Allergène inconnu       | Un ingrédient sans lien n'écarte rien : l'absence de lien ne prouve pas l'absence d'allergène. |
+| Allergène inconnu       | Un ingrédient sans lien n'écarte rien : l'absence de lien ne prouve pas l'absence d'allergène. Un ingrédient importé dont l'allergène est inconnu a un lien incertain, qui l'écarte (section « Import des ingrédients »). |
 | `excludedIngredientIds` | 1 à 20 identifiants, le paramètre répété ; triés et dédoublonnés. Écarte les recettes qui en contiennent un. |
 | Curseur                 | Porte aussi les trois paramètres : présenté avec d'autres, il est refusé en 422.               |
 | Préférences             | Envoyées par l'application à chaque recherche, depuis les réglages gardés sur l'appareil.       |

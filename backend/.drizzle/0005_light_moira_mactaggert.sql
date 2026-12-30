@@ -1,0 +1,1 @@
+ALTER TABLE "ingredient_allergen" ADD COLUMN "is_certain" boolean DEFAULT true NOT NULL;

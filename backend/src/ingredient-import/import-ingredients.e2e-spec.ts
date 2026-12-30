@@ -1,10 +1,14 @@
 import { asc, sortKeys } from 'drizzle-pg-dialect/asc-desc/asc-desc'
 import { Decimal } from 'drizzle-pg-dialect/columns/decimal-columns'
+import { eq } from 'drizzle-pg-dialect/comparison/comparison'
+import { queryCondition } from 'drizzle-pg-dialect/query-condition/query-condition'
 import { insertValues } from 'drizzle-pg-dialect/row-values/row-values'
 import { describe, expect } from 'vitest'
 
 import type { DrizzleService } from '../database/drizzle.service.ts'
 import { aisleKindTable } from '../database/schema/aisle-kind-table.ts'
+import { allergenTable } from '../database/schema/allergen-table.ts'
+import { ingredientAllergenTable } from '../database/schema/ingredient-allergen-table.ts'
 import { ingredientTable } from '../database/schema/ingredient-table.ts'
 import { ingredientUnitTable } from '../database/schema/ingredient-unit-table.ts'
 import { unitTable } from '../database/schema/unit-table.ts'
@@ -18,7 +22,9 @@ const LEEK: ImportedIngredient = {
   name: 'Leek, raw',
   sourceFoodId: 'one:1',
   aisle: 'produce',
+  allergens: { GLUTEN: false, LACTOSE: null },
   carbs: 3.2,
+  dietRank: 0,
   fat: 0,
   fiber: null,
   kcal: 30,
@@ -37,6 +43,15 @@ const insertReferences = async ({ database }: DrizzleService) => {
     { abbreviation: '', code: 'piece', dimension: 'COUNT' as const, label: 'piece' },
   ]))
   await database.insert(aisleKindTable).values(insertValues(aisleKindTable, [{ code: 'produce', label: 'Produce', rank: 10 }]))
+  await database.insert(allergenTable).values(insertValues(allergenTable, [{ code: 'GLUTEN', label: 'Gluten' }, { code: 'LACTOSE', label: 'Lactose' }]))
+}
+
+const readAllergens = async ({ database }: DrizzleService) => {
+  return database.select({ name: ingredientTable.name, code: allergenTable.code, isCertain: ingredientAllergenTable.isCertain })
+    .from(ingredientAllergenTable)
+    .innerJoin(allergenTable, queryCondition(eq(allergenTable.id, ingredientAllergenTable.allergenId)))
+    .innerJoin(ingredientTable, queryCondition(eq(ingredientTable.id, ingredientAllergenTable.ingredientId)))
+    .orderBy(sortKeys(asc(ingredientTable.name), asc(allergenTable.code)))
 }
 
 const readIngredients = async ({ database }: DrizzleService) => {
@@ -69,6 +84,22 @@ describe(importIngredients, () => {
     })).toStrictEqual(['g', 'g', 'piece', 'piece'])
   })
 
+  it('should link the allergens, an unknown one as uncertain, and replace them the next time', async ({ drizzleService }) => {
+    expect.assertions(2)
+
+    await insertReferences(drizzleService)
+    await importIngredients(drizzleService.database, [LEEK, { ...ONION, allergens: { GLUTEN: true, LACTOSE: false } }])
+
+    await expect(readAllergens(drizzleService)).resolves.toStrictEqual([
+      { name: 'Leek, raw', code: 'LACTOSE', isCertain: false },
+      { name: 'Onion, raw', code: 'GLUTEN', isCertain: true },
+    ])
+
+    await importIngredients(drizzleService.database, [{ ...LEEK, allergens: { GLUTEN: false, LACTOSE: true } }, { ...ONION, allergens: { GLUTEN: false, LACTOSE: false } }])
+
+    await expect(readAllergens(drizzleService)).resolves.toStrictEqual([{ name: 'Leek, raw', code: 'LACTOSE', isCertain: true }])
+  })
+
   it('should update two ingredients that exchange their names', async ({ drizzleService }) => {
     expect.assertions(1)
 
@@ -94,12 +125,13 @@ describe(importIngredients, () => {
     await expect(readIngredients(drizzleService)).resolves.toStrictEqual([{ name: 'leek, raw', sourceFoodId: null, kcal: null, version: 1 }])
   })
 
-  it('should refuse an unknown aisle, and a default unit outside the measures', async ({ drizzleService }) => {
-    expect.assertions(3)
+  it('should refuse an unknown aisle or allergen, and a default unit outside the measures', async ({ drizzleService }) => {
+    expect.assertions(4)
 
     await insertReferences(drizzleService)
 
     await expect(importIngredients(drizzleService.database, [{ ...LEEK, aisle: 'garden' }])).rejects.toThrow('unknown aisle')
+    await expect(importIngredients(drizzleService.database, [{ ...LEEK, allergens: { EGG: true } }])).rejects.toThrow('unknown allergen')
     await expect(importIngredients(drizzleService.database, [{ ...LEEK, unit: 'ml' }])).rejects.toThrow('not a unit of its measures')
     await expect(readIngredients(drizzleService)).resolves.toStrictEqual([])
   })

@@ -6,7 +6,7 @@ import { comparableName } from './comparable-name.ts'
 
 import type { ImportedIngredient } from './ingredient-file-schema.ts'
 
-const importedColumns = ['carbs', 'defaultAisleCode', 'defaultUnitCode', 'fat', 'fiber', 'kcal', 'kind', 'name', 'protein', 'sourceFoodId'] as const
+const importedColumns = ['carbs', 'defaultAisleCode', 'defaultUnitCode', 'dietRank', 'fat', 'fiber', 'kcal', 'kind', 'name', 'protein', 'sourceFoodId'] as const
 
 type ImportedValues = Pick<typeof ingredientTable.$inferSelect, typeof importedColumns[number]>
 
@@ -96,6 +96,7 @@ const toValues = (ingredient: ImportedIngredient): ImportedValues => {
     carbs: toNutrition(ingredient.carbs),
     defaultAisleCode: ingredient.aisle,
     defaultUnitCode: ingredient.unit,
+    dietRank: ingredient.dietRank,
     fat: toNutrition(ingredient.fat),
     fiber: toNutrition(ingredient.fiber),
     kcal: toNutrition(ingredient.kcal),

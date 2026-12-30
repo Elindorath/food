@@ -35,7 +35,7 @@ type SeasonCriteria = {
 
 const ingredientsOfRecipe = eq(recipeIngredientTable.recipeId, recipeTable.id)
 
-// Lines of the recipe whose ingredient is known to contain one of `allergenCodes`.
+// Lines of the recipe whose ingredient contains, or may contain, one of `allergenCodes`.
 const allergenLinesOf = (allergenCodes: string[]) => {
   return queryBuilder.select({ recipeId: recipeIngredientTable.recipeId }).from(recipeIngredientTable)
     .innerJoin(ingredientAllergenTable, queryCondition(eq(ingredientAllergenTable.ingredientId, recipeIngredientTable.ingredientId)))

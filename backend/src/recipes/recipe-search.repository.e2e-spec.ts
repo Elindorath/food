@@ -43,8 +43,11 @@ const TOMATO = '019b0f7e-0000-7000-8000-0000000c0005'
 
 // Codes and labels differ from those of the other e2e files, whose transactions run at the same time.
 const EGG_ALLERGEN = 'search-egg'
+// One an ingredient may contain.
+const SMOKE_ALLERGEN = 'search-smoke'
 
 const EGG_ALLERGEN_ID = '019b0f7e-0000-7000-8000-0000000d0001'
+const SMOKE_ALLERGEN_ID = '019b0f7e-0000-7000-8000-0000000d0002'
 
 // Two zones with opposite seasons, and one without any season.
 const NORTH = 'search-north'
@@ -108,8 +111,14 @@ const insertRecipes = async (drizzleService: DrizzleService) => {
     return { ...ingredient, carbs: zero, defaultAisleCode: 'search-grocery', defaultUnitCode: 'search-g', fat: zero, fiber: zero, kcal: zero, protein: zero }
   })))
 
-  await database.insert(allergenTable).values(insertValues(allergenTable, [{ id: EGG_ALLERGEN_ID, code: EGG_ALLERGEN, label: 'Search egg' }]))
-  await database.insert(ingredientAllergenTable).values(insertValues(ingredientAllergenTable, [{ allergenId: EGG_ALLERGEN_ID, ingredientId: EGG }]))
+  await database.insert(allergenTable).values(insertValues(allergenTable, [
+    { id: EGG_ALLERGEN_ID, code: EGG_ALLERGEN, label: 'Search egg' },
+    { id: SMOKE_ALLERGEN_ID, code: SMOKE_ALLERGEN, label: 'Search smoke' },
+  ]))
+  await database.insert(ingredientAllergenTable).values(insertValues(ingredientAllergenTable, [
+    { allergenId: EGG_ALLERGEN_ID, ingredientId: EGG },
+    { allergenId: SMOKE_ALLERGEN_ID, ingredientId: BACON, isCertain: false },
+  ]))
   await database.insert(climateZoneTable).values(insertValues(climateZoneTable, [{ code: NORTH, label: 'Search north' }, { code: SOUTH, label: 'Search south' }]))
   await database.insert(ingredientSeasonTable).values(insertValues(ingredientSeasonTable, [
     { ingredientId: ONION, seasonMonths: seasonMonthsOf([11, 12, 1]), zoneCode: NORTH },
@@ -239,6 +248,7 @@ describe(RecipeSearchRepository, () => {
       { name: 'a diet', criteria: { ...byText('e'), maxDietRank: 1 }, found: [CREME_BRULEE.id] },
       { name: 'a diet, leaving out the ingredients of unknown diet', criteria: { ...byText('e'), maxDietRank: 3 }, found: [CARBONARA.id, CREME_BRULEE.id, BLANQUETTE.id] },
       { name: 'an allergen', criteria: { ...byText('e'), excludedAllergens: [EGG_ALLERGEN] }, found: [BLANQUETTE.id] },
+      { name: 'an allergen an ingredient may contain', criteria: { ...byText('e'), excludedAllergens: [SMOKE_ALLERGEN] }, found: [CREME_BRULEE.id] },
       { name: 'an ingredient', criteria: { ...byText('e'), excludedIngredientIds: [TOMATO] }, found: [CARBONARA.id, CREME_BRULEE.id, BLANQUETTE.id] },
       { name: 'nothing, without text nor ingredients', criteria: { userId: USER }, found: [CARBONARA.id, CARBONARA_SALAD.id, CREME_BRULEE.id, BLANQUETTE.id] },
       { name: 'a dish type', criteria: { userId: USER, dishTypeCodes: [SEARCH_DESSERT] }, found: [CREME_BRULEE.id] },
