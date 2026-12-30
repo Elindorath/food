@@ -991,8 +991,8 @@ msgid "L’ingrédient n’a pas pu être créé."
 msgstr "The ingredient couldn't be created."
 
 #: src/components/auth/auth-error.ts:18
-msgid "La passkey n’a pas été confirmée. Réessayez, et acceptez la demande de votre appareil."
-msgstr "The passkey wasn’t confirmed. Try again, and accept the request of your device."
+msgid "La passkey n’a pas été confirmée. Réessayez. Si votre appareil ne vous demande rien, ouvrez cette page dans son navigateur, comme Safari ou Chrome."
+msgstr "The passkey wasn’t confirmed. Try again. If your device asks you nothing, open this page in its browser, such as Safari or Chrome."
 
 #: src/navigation/recipe-form-route/recipe-form.tsx:33
 msgid "La photo n’a pas pu être envoyée. Choisissez-en une autre."
