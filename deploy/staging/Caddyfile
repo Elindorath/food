@@ -27,7 +27,7 @@
 		}
 		handle @apple {
 			header Content-Type application/json
-			respond `{"webcredentials":{"apps":["{env.APPLE_TEAM_ID}.com.food.recipes"]}}`
+			respond `{"webcredentials":{"apps":["{env.APPLE_TEAM_ID}.com.elindorath.food.dev"]}}`
 		}
 		handle {
 			respond 404
