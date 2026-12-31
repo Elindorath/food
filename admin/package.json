@@ -27,7 +27,7 @@
     "@kubb/plugin-fetch": "6.10.1",
     "@kubb/plugin-ts": "6.0.15",
     "@rolldown/plugin-babel": "0.3.2",
-    "@testing-library/dom": "10.4.1",
+    "@testing-library/dom": "10.4.2",
     "@testing-library/react": "16.3.3",
     "@types/node": "26.6.12",
     "@types/react": "19.3.4",
