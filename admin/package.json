@@ -16,7 +16,7 @@
   },
   "dependencies": {
     "@food/design-system": "workspace:*",
-    "@tanstack/react-query": "5.108.11",
+    "@tanstack/react-query": "5.109.0",
     "react": "19.3.0",
     "react-dom": "19.3.0"
   },
