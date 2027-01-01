@@ -4377,8 +4377,8 @@ __metadata:
     "@food/design-system": "workspace:*"
     "@formatjs/intl-getcanonicallocales": "npm:4.0.2"
     "@formatjs/intl-listformat": "npm:9.1.4"
-    "@formatjs/intl-locale": "npm:5.6.1"
-    "@formatjs/intl-pluralrules": "npm:8.0.0"
+    "@formatjs/intl-locale": "npm:5.6.2"
+    "@formatjs/intl-pluralrules": "npm:8.0.1"
     "@gorhom/bottom-sheet": "patch:@gorhom/bottom-sheet@npm%3A5.2.14#~/.yarn/patches/@gorhom-bottom-sheet-npm-5.2.14-369bca24fd.patch"
     "@kubb/adapter-oas": "npm:5.45.0"
     "@kubb/plugin-client": "npm:6.9.2"
@@ -4445,10 +4445,10 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@formatjs/bigdecimal@npm:0.2.12":
-  version: 0.2.12
-  resolution: "@formatjs/bigdecimal@npm:0.2.12"
-  checksum: 10c0/a081b546a81606d9047cbef8fd4d0a8b5d9286860c0289ff5b2544dabe0908f246cda69926e5d71ffe8162b6124b5d53085d08acecf68a338c39f384c42f6f31
+"@formatjs/bigdecimal@npm:0.2.13":
+  version: 0.2.13
+  resolution: "@formatjs/bigdecimal@npm:0.2.13"
+  checksum: 10c0/bea3230c10365136846a7e249c3f31c1657295ed73ea9531505eb0684008b7f5e379c46aaaf7659976dcbeac58079533a5e307b87232fa2db22e942e464a0e2e
   languageName: node
   linkType: hard
 
@@ -4475,13 +4475,13 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@formatjs/intl-locale@npm:5.6.1":
-  version: 5.6.1
-  resolution: "@formatjs/intl-locale@npm:5.6.1"
+"@formatjs/intl-locale@npm:5.6.2":
+  version: 5.6.2
+  resolution: "@formatjs/intl-locale@npm:5.6.2"
   dependencies:
     "@formatjs/intl-getcanonicallocales": "npm:4.0.2"
     "@formatjs/intl-supportedvaluesof": "npm:3.2.1"
-  checksum: 10c0/86d1627f42ccd2c52ba37f1f1161982ef469912e56d60f809523a9d1789799e9e8a46ff7e4b2912ed61c305ed7a88713f213288e112942bd59afdd7b5d620868
+  checksum: 10c0/40d7f27a931972930862dc35d92a5d9a0a46febd01e4f1eac6369d15a69474aef48f9570387275f55bf69a72082a19fc146ff11df421b2b27539802758e59836
   languageName: node
   linkType: hard
 
@@ -4494,13 +4494,13 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@formatjs/intl-pluralrules@npm:8.0.0":
-  version: 8.0.0
-  resolution: "@formatjs/intl-pluralrules@npm:8.0.0"
+"@formatjs/intl-pluralrules@npm:8.0.1":
+  version: 8.0.1
+  resolution: "@formatjs/intl-pluralrules@npm:8.0.1"
   dependencies:
-    "@formatjs/bigdecimal": "npm:0.2.12"
+    "@formatjs/bigdecimal": "npm:0.2.13"
     "@formatjs/intl-localematcher": "npm:0.10.4"
-  checksum: 10c0/93c52caf1a3945b04b9f47a3e6620c96ad6111ced422380aad984cc024ddc4e77663454a9b7361871709dc8ea6289ff2d479073167bb1447a6ea45ede2a596c9
+  checksum: 10c0/d6a40ca3d14f476d36fbf993318614c9cdb35963a3e894274e0a424c0d552c9f2d05b7a28880f4485f8f697e7d78dc643bfac2e5d691e8f4cd06ea708e085a9f
   languageName: node
   linkType: hard
 
