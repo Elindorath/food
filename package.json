@@ -58,10 +58,10 @@
     "vitest": "5.1.2"
   },
   "resolutions": {
-    "@kubb/ast": "5.44.0",
-    "@kubb/core": "5.44.0",
-    "@kubb/kit": "5.44.0",
-    "@kubb/renderer-jsx": "5.44.0"
+    "@kubb/ast": "5.45.0",
+    "@kubb/core": "5.45.0",
+    "@kubb/kit": "5.45.0",
+    "@kubb/renderer-jsx": "5.45.0"
   },
   "dependenciesMeta": {
     "@scarf/scarf": {

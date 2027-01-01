@@ -4227,7 +4227,7 @@ __metadata:
     "@babel/core": "npm:7.29.21"
     "@elindorath/eslint-plugin": "github:Elindorath/eslint-plugin#a3f3df77fb909281c5fc38025ae23d85fc683d84"
     "@food/design-system": "workspace:*"
-    "@kubb/adapter-oas": "npm:5.44.0"
+    "@kubb/adapter-oas": "npm:5.45.0"
     "@kubb/plugin-fetch": "npm:6.10.1"
     "@kubb/plugin-ts": "npm:6.0.15"
     "@rolldown/plugin-babel": "npm:0.3.2"
@@ -4242,7 +4242,7 @@ __metadata:
     eslint: "npm:10.17.0"
     jiti: "npm:2.7.0"
     jsdom: "npm:31.3.0"
-    kubb: "npm:5.44.0"
+    kubb: "npm:5.45.0"
     react: "npm:19.3.0"
     react-dom: "npm:19.3.0"
     typescript: "npm:6.0.3"
@@ -4380,7 +4380,7 @@ __metadata:
     "@formatjs/intl-locale": "npm:5.6.1"
     "@formatjs/intl-pluralrules": "npm:8.0.0"
     "@gorhom/bottom-sheet": "patch:@gorhom/bottom-sheet@npm%3A5.2.14#~/.yarn/patches/@gorhom-bottom-sheet-npm-5.2.14-369bca24fd.patch"
-    "@kubb/adapter-oas": "npm:5.44.0"
+    "@kubb/adapter-oas": "npm:5.45.0"
     "@kubb/plugin-client": "npm:6.9.2"
     "@kubb/plugin-fetch": "npm:6.10.1"
     "@kubb/plugin-react-query": "npm:5.14.14"
@@ -4417,7 +4417,7 @@ __metadata:
     expo-secure-store: "npm:58.0.4"
     expo-splash-screen: "npm:58.0.16"
     jiti: "npm:2.7.0"
-    kubb: "npm:5.44.0"
+    kubb: "npm:5.45.0"
     react: "npm:19.3.0"
     react-dom: "npm:19.3.0"
     react-hook-form: "npm:7.94.0"
@@ -5678,35 +5678,34 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@kubb/adapter-oas@npm:5.44.0":
-  version: 5.44.0
-  resolution: "@kubb/adapter-oas@npm:5.44.0"
+"@kubb/adapter-oas@npm:5.45.0":
+  version: 5.45.0
+  resolution: "@kubb/adapter-oas@npm:5.45.0"
   dependencies:
-    "@kubb/core": "npm:5.44.0"
-    "@kubb/kit": "npm:5.44.0"
+    "@kubb/core": "npm:5.45.0"
+    "@kubb/kit": "npm:5.45.0"
+    "@kubb/schema-json": "npm:5.45.0"
     "@readme/openapi-parser": "npm:^12.0.3"
     "@scalar/openapi-upgrader": "npm:^0.5.10"
-    api-ref-bundler: "npm:1.2.0"
-    js-yaml: "npm:^5.6.1"
-  checksum: 10c0/de5af7f5994233680c6af63bf27b8bf14a5d0954a4ab6121d00806e8e5db872c0ca63052ba968852a4d0733faf4acdae457062ce6d4071be91a97383f4ca07b9
+  checksum: 10c0/9e9ac2096ad83bb58c4949b586dea7d1b8a64d6067f9f90a7784013732b69f20f1c3409ab812c393dcbbe46992af271780ff6cb30b3a2cbb1cd9f1c05e92ab0c
   languageName: node
   linkType: hard
 
-"@kubb/ast@npm:5.44.0":
-  version: 5.44.0
-  resolution: "@kubb/ast@npm:5.44.0"
-  checksum: 10c0/05800e311b093e15d653bd4710a84a430075d27a05f43be22a6045f54fd80333b501602c8c40eb4f7545b44c59efb1c058a5d0fad6f7020b453c0b5b7e573ecd
+"@kubb/ast@npm:5.45.0":
+  version: 5.45.0
+  resolution: "@kubb/ast@npm:5.45.0"
+  checksum: 10c0/7d6855c638934a7ff1f12694adb4c4d04f548c3cdfebe70e9c337f50c5ef8a3c353fa2caf95c090ce348457bd5d8633e155a65eeda9718dd129904ff36559d94
   languageName: node
   linkType: hard
 
-"@kubb/cli@npm:5.44.0":
-  version: 5.44.0
-  resolution: "@kubb/cli@npm:5.44.0"
+"@kubb/cli@npm:5.45.0":
+  version: 5.45.0
+  resolution: "@kubb/cli@npm:5.45.0"
   dependencies:
     "@clack/core": "npm:^1.6.0"
     "@clack/prompts": "npm:^1.9.0"
     "@gunshi/plugin-dryrun": "npm:^0.37.3"
-    "@kubb/core": "npm:5.44.0"
+    "@kubb/core": "npm:5.45.0"
     "@napi-rs/keyring": "npm:^2.1.3"
     chokidar: "npm:^6.0.1"
     gunshi: "npm:^0.37.3"
@@ -5717,9 +5716,9 @@ __metadata:
     verkit: "npm:^0.5.0"
     yuku: "npm:^0.30.2"
   peerDependencies:
-    "@kubb/adapter-oas": 5.44.0
-    "@kubb/build": 5.44.0
-    "@kubb/studio": 5.44.0
+    "@kubb/adapter-oas": 5.45.0
+    "@kubb/build": 5.45.0
+    "@kubb/studio": 5.45.0
   peerDependenciesMeta:
     "@kubb/adapter-oas":
       optional: true
@@ -5729,64 +5728,54 @@ __metadata:
       optional: true
   bin:
     kubb: bin/kubb.js
-  checksum: 10c0/653e7404a46dd6dd05b184a92c7dd359a1b6d3a19c9267541e9edb292ef4ccaa5024bf0520bcf3e27bb1339a596cdbd00e86d83ee655ad0bda827c042e285619
+  checksum: 10c0/dc43df2be7335c0480315338a6f45535e62dec1eb0dd71062fd5cc250a372e91a50624b09bf1cafe787d73b6d1ca32176d6fd7026f5cad087cd91e414dee02b0
   languageName: node
   linkType: hard
 
-"@kubb/core@npm:5.44.0":
-  version: 5.44.0
-  resolution: "@kubb/core@npm:5.44.0"
+"@kubb/core@npm:5.45.0":
+  version: 5.45.0
+  resolution: "@kubb/core@npm:5.45.0"
   dependencies:
-    "@kubb/ast": "npm:5.44.0"
+    "@kubb/ast": "npm:5.45.0"
     pretty-ms: "npm:^10.0.0"
     tinyexec: "npm:^1.6.0"
     verkit: "npm:^0.5.0"
-  checksum: 10c0/34cdb4ebe463ef9ab2545200ac315b7369c6f7f30c3b9c3338a3cedad4954abb26b505abda0620d69b4167234937b39a884bb4893dd60927f2f1d5d02934a624
+  checksum: 10c0/431d8f6bcf00d990792b31f799f5d03c1d52d2322f1b8ce40d148c812a5f87df0dd320687dfb9e907e22c8c0ba6c6f7079bfd43f762be1d6278356c7e835a5bd
   languageName: node
   linkType: hard
 
-"@kubb/kit@npm:5.44.0":
-  version: 5.44.0
-  resolution: "@kubb/kit@npm:5.44.0"
+"@kubb/kit@npm:5.45.0":
+  version: 5.45.0
+  resolution: "@kubb/kit@npm:5.45.0"
   dependencies:
-    "@kubb/ast": "npm:^5.44.0"
-    "@kubb/core": "npm:^5.44.0"
-    "@kubb/renderer-jsx": "npm:5.44.0"
-  checksum: 10c0/77ea810729367a38ca3aeed00d1e51da39485c960cccc1d27c2a54f4cf6847ba0ed0964a228071072221a117c392af0f03be0dc4129be8030dc43ba6bf1de68f
+    "@kubb/ast": "npm:^5.45.0"
+    "@kubb/core": "npm:^5.45.0"
+    "@kubb/renderer-jsx": "npm:5.45.0"
+    api-ref-bundler: "npm:1.2.0"
+    js-yaml: "npm:^5.6.1"
+  checksum: 10c0/a30f933f4b7372996e06a39a7d16836947ed939aa63002b270738197bd9ec196efc7dc3bf72732fe9578e7ad8ee12e8c5877c0e59acf7e3e2c0cc5b128ef9aaf
   languageName: node
   linkType: hard
 
-"@kubb/parser-md@npm:5.44.0":
-  version: 5.44.0
-  resolution: "@kubb/parser-md@npm:5.44.0"
-  dependencies:
-    yaml: "npm:^2.9.1"
-  peerDependencies:
-    "@kubb/ast": ^5.44.0
-    "@kubb/core": ^5.44.0
-  checksum: 10c0/13fa9079f1e8a14e50d724f93b5d0d1fe6ecfe54ef41ebada58f9d4a65019876617a9f5ad32b9613da9c6a3a45bc60ebe58a7efc6d8ee33362ace5965db41359
-  languageName: node
-  linkType: hard
-
-"@kubb/parser-ts@npm:5.44.0":
-  version: 5.44.0
-  resolution: "@kubb/parser-ts@npm:5.44.0"
+"@kubb/parser-ts@npm:5.45.0":
+  version: 5.45.0
+  resolution: "@kubb/parser-ts@npm:5.45.0"
   dependencies:
     yuku: "npm:^0.30.2"
   peerDependencies:
-    "@kubb/ast": ^5.44.0
-    "@kubb/core": ^5.44.0
-  checksum: 10c0/bfed13b0bdd3cedcac4dfc72af4bd8dbe122307fdb663ca5910bad2ecafc76c7d89e192dce9502d29a232c6f60bb625aa87312a84730d24c35cb93b4d848649c
+    "@kubb/ast": ^5.45.0
+    "@kubb/core": ^5.45.0
+  checksum: 10c0/b046020639ec89384c4f6e6f9812539a7903ec4cdbecda3b9d55dd1d08ebf925261ce4797516680e0d9692246be7628fb3a791f066c9daa246df014a62d71f5e
   languageName: node
   linkType: hard
 
-"@kubb/plugin-barrel@npm:5.44.0":
-  version: 5.44.0
-  resolution: "@kubb/plugin-barrel@npm:5.44.0"
+"@kubb/plugin-barrel@npm:5.45.0":
+  version: 5.45.0
+  resolution: "@kubb/plugin-barrel@npm:5.45.0"
   dependencies:
-    "@kubb/core": "npm:^5.44.0"
-    "@kubb/kit": "npm:5.44.0"
-  checksum: 10c0/34a2dc53c29520af26959f6da27554af37d3b09cbe3581ea3c194cc0ce8978472bd2f6c5000d38094ac15898b106d43138ad68fc13cf34a615339cfde49d6ca9
+    "@kubb/core": "npm:^5.45.0"
+    "@kubb/kit": "npm:5.45.0"
+  checksum: 10c0/cb160a07bc9f1c040d73e4ee6bc72cf56d50495f87d958eb481016303140c704d91c7f683b752dec961cee82b4c5e553dfdc77a579ecc77f40978940098d7b64
   languageName: node
   linkType: hard
 
@@ -5860,28 +5849,35 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@kubb/renderer-jsx@npm:5.44.0":
-  version: 5.44.0
-  resolution: "@kubb/renderer-jsx@npm:5.44.0"
-  dependencies:
-    yaml: "npm:^2.9.1"
+"@kubb/renderer-jsx@npm:5.45.0":
+  version: 5.45.0
+  resolution: "@kubb/renderer-jsx@npm:5.45.0"
   peerDependencies:
-    "@kubb/ast": ^5.44.0
-  checksum: 10c0/b491d02e0894b96e9cfdc9613eb4c650b7f9c23e0dd510d59884e61de9fa479c17961b0b377f954f40a8c6c150e79c1fda7092fde2f74a91ee31f5cfe1c48d64
+    "@kubb/ast": ^5.45.0
+  checksum: 10c0/069454391d510437160063b8ee07c263aae06334562c5fee3808ae621eb8413d6ae3cace83e56c3aa9067aaa350bd3ec1695979851cee45acb63ea86d79512a1
   languageName: node
   linkType: hard
 
-"@kubb/studio@npm:5.44.0":
-  version: 5.44.0
-  resolution: "@kubb/studio@npm:5.44.0"
+"@kubb/schema-json@npm:5.45.0":
+  version: 5.45.0
+  resolution: "@kubb/schema-json@npm:5.45.0"
   dependencies:
-    "@kubb/ast": "npm:5.44.0"
-    "@kubb/core": "npm:5.44.0"
+    "@kubb/kit": "npm:5.45.0"
+  checksum: 10c0/c5cd0af9668f4a4ee842d20a25a221e5eca267c72ed2a9d88d085641587fa21c92b84dfcc2a3f66736d13ceb1e8f2b740de60ac4a8021625215c4f654cf639be
+  languageName: node
+  linkType: hard
+
+"@kubb/studio@npm:5.45.0":
+  version: 5.45.0
+  resolution: "@kubb/studio@npm:5.45.0"
+  dependencies:
+    "@kubb/ast": "npm:5.45.0"
+    "@kubb/core": "npm:5.45.0"
     capnweb: "npm:^0.13.1"
     ofetch: "npm:^1.5.1"
     tinyexec: "npm:^1.6.0"
     yuku: "npm:^0.30.2"
-  checksum: 10c0/951200b3c2c883747cb97da455a41a903d3aa74b27d59cc968fcec978360c431c369c0b63e69ae2013e306eaf13845c8ac2c362b61b18f97ce05a4999abd4f95
+  checksum: 10c0/a9475829edb8e4d911837f88c207eccc0f00b38411fd70741c68cfd15fe8fdb5ea7f035c2fa76bb6162d4ecb648c5e79c82c8b1142269f92e1549ba803e3684b
   languageName: node
   linkType: hard
 
@@ -16900,24 +16896,23 @@ __metadata:
   languageName: node
   linkType: hard
 
-"kubb@npm:5.44.0":
-  version: 5.44.0
-  resolution: "kubb@npm:5.44.0"
+"kubb@npm:5.45.0":
+  version: 5.45.0
+  resolution: "kubb@npm:5.45.0"
   dependencies:
-    "@kubb/adapter-oas": "npm:5.44.0"
-    "@kubb/ast": "npm:5.44.0"
-    "@kubb/cli": "npm:5.44.0"
-    "@kubb/core": "npm:5.44.0"
-    "@kubb/kit": "npm:5.44.0"
-    "@kubb/parser-md": "npm:5.44.0"
-    "@kubb/parser-ts": "npm:5.44.0"
-    "@kubb/plugin-barrel": "npm:5.44.0"
-    "@kubb/renderer-jsx": "npm:5.44.0"
-    "@kubb/studio": "npm:5.44.0"
-    unplugin-kubb: "npm:5.44.0"
+    "@kubb/adapter-oas": "npm:5.45.0"
+    "@kubb/ast": "npm:5.45.0"
+    "@kubb/cli": "npm:5.45.0"
+    "@kubb/core": "npm:5.45.0"
+    "@kubb/kit": "npm:5.45.0"
+    "@kubb/parser-ts": "npm:5.45.0"
+    "@kubb/plugin-barrel": "npm:5.45.0"
+    "@kubb/renderer-jsx": "npm:5.45.0"
+    "@kubb/studio": "npm:5.45.0"
+    unplugin-kubb: "npm:5.45.0"
   bin:
     kubb: bin/kubb.js
-  checksum: 10c0/1e2cceb4fb630f72c7142190657dca15190d3c9cb0bb4efe03ce9adc2c47347b0859539431813bf6c25dc5beb95084e5f3e8b17d7389e4b4510df01e0c66b5e4
+  checksum: 10c0/477a66cff144cee242ee2cab7e56df1c95200e241d46df5c5dd1bd128edcd351201cb03a7f9451158509d56bcf905bc04a019730dad37dd24cf849f1436f982e
   languageName: node
   linkType: hard
 
@@ -23805,16 +23800,15 @@ __metadata:
   languageName: node
   linkType: hard
 
-"unplugin-kubb@npm:5.44.0":
-  version: 5.44.0
-  resolution: "unplugin-kubb@npm:5.44.0"
+"unplugin-kubb@npm:5.45.0":
+  version: 5.45.0
+  resolution: "unplugin-kubb@npm:5.45.0"
   dependencies:
-    "@kubb/adapter-oas": "npm:5.44.0"
-    "@kubb/ast": "npm:5.44.0"
-    "@kubb/core": "npm:5.44.0"
-    "@kubb/parser-md": "npm:5.44.0"
-    "@kubb/parser-ts": "npm:5.44.0"
-    "@kubb/plugin-barrel": "npm:5.44.0"
+    "@kubb/adapter-oas": "npm:5.45.0"
+    "@kubb/ast": "npm:5.45.0"
+    "@kubb/core": "npm:5.45.0"
+    "@kubb/parser-ts": "npm:5.45.0"
+    "@kubb/plugin-barrel": "npm:5.45.0"
     jiti: "npm:^2.7.0"
     unplugin: "npm:^3.8.0"
     yuku: "npm:^0.30.2"
@@ -23844,7 +23838,7 @@ __metadata:
       optional: true
     webpack:
       optional: true
-  checksum: 10c0/dbdd121929a5034bd4d5e26aa455fd8e7be1f71c9bbd753fcefac13d12effd65830d5180c6617d20bcfa3f76c3b55f49e556c2e680433a8ff89f2b68825f7f95
+  checksum: 10c0/b3df5bb2e78475b6e9436156b673d28f04b7107f7dbe45760ec5591e01c51c8ea3ea89f889daea9f0e343d7e944c105f2500e6da150525c52f63550f152056af
   languageName: node
   linkType: hard
 
