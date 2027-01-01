@@ -80,7 +80,7 @@
     "@lingui/cli": "6.13.0",
     "@lingui/metro-transformer": "6.13.0",
     "@lingui/vite-plugin": "6.13.0",
-    "@testing-library/react-native": "14.1.1",
+    "@testing-library/react-native": "14.2.0",
     "@types/node": "26.6.12",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
