@@ -43,7 +43,7 @@
     "@elindorath/eslint-plugin": "github:Elindorath/eslint-plugin#a3f3df77fb909281c5fc38025ae23d85fc683d84",
     "@types/node": "26.6.12",
     "@types/pg": "8.23.1",
-    "@vitest/eslint-plugin": "1.6.29",
+    "@vitest/eslint-plugin": "1.6.30",
     "bignumber.js": "11.1.5",
     "drizzle-orm": "0.45.4",
     "eslint": "10.17.0",
