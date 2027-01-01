@@ -4258,13 +4258,13 @@ __metadata:
     "@elindorath/eslint-plugin": "github:Elindorath/eslint-plugin#a3f3df77fb909281c5fc38025ae23d85fc683d84"
     "@fastify/static": "npm:10.1.12"
     "@nestjs/cli": "npm:12.1.0"
-    "@nestjs/common": "npm:12.7.6"
+    "@nestjs/common": "npm:12.8.0"
     "@nestjs/config": "npm:12.1.2"
-    "@nestjs/core": "npm:12.7.6"
-    "@nestjs/platform-fastify": "npm:12.7.6"
+    "@nestjs/core": "npm:12.8.0"
+    "@nestjs/platform-fastify": "npm:12.8.0"
     "@nestjs/schematics": "npm:12.1.0"
     "@nestjs/swagger": "npm:12.2.0"
-    "@nestjs/testing": "npm:12.7.6"
+    "@nestjs/testing": "npm:12.8.0"
     "@nestjs/throttler": "npm:6.8.0"
     "@onozaty/drizzle-db-comments-generator": "npm:1.0.0"
     "@opentelemetry/api": "npm:1.10.0"
@@ -6614,14 +6614,13 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@nestjs/common@npm:12.7.6":
-  version: 12.7.6
-  resolution: "@nestjs/common@npm:12.7.6"
+"@nestjs/common@npm:12.8.0":
+  version: 12.8.0
+  resolution: "@nestjs/common@npm:12.8.0"
   dependencies:
     "@standard-schema/spec": "npm:1.1.0"
     file-type: "npm:22.3.0"
     iterare: "npm:1.2.1"
-    load-esm: "npm:1.0.3"
     tslib: "npm:2.9.1"
     uid: "npm:2.0.2"
   peerDependencies:
@@ -6634,7 +6633,7 @@ __metadata:
       optional: true
     class-validator:
       optional: true
-  checksum: 10c0/c9619e5ab22cef18f9aa90272a21309643be4cb1dc6ce160f5081aa6cb0fa84de145956467aa24d22a55fbb39aadfded2e1f3b2a81c768d69fded79affbd00d8
+  checksum: 10c0/f636097e485107652206a30bfb7fde611db6b712a4b93f336f20a9d3eff86a7e15deeb4a07151956f79b743ff1cb104aa217c9c74c6c2d9fb6b21f929b5c475b
   languageName: node
   linkType: hard
 
@@ -6653,9 +6652,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@nestjs/core@npm:12.7.6":
-  version: 12.7.6
-  resolution: "@nestjs/core@npm:12.7.6"
+"@nestjs/core@npm:12.8.0":
+  version: 12.8.0
+  resolution: "@nestjs/core@npm:12.8.0"
   dependencies:
     "@standard-schema/spec": "npm:1.1.0"
     fast-safe-stringify: "npm:2.1.1"
@@ -6677,7 +6676,7 @@ __metadata:
       optional: true
     "@nestjs/websockets":
       optional: true
-  checksum: 10c0/9794fb0fd4d9ae7783983a739f9266a4eac78789732b7adfe60c755cc94f95dc63b5e2864bfd6b36c4ec99dd739560d6224b7fec6fee5d09d6f2dca5547ad523
+  checksum: 10c0/a575ba5d3c998c566bc30db9bd17ca64e1b82d3e7aade63474c685f555a8aa083cc1f4341eb87fdfc5ed84d5645819b4f4975eddfc03ec23c56c50aa721882ff
   languageName: node
   linkType: hard
 
@@ -6698,9 +6697,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@nestjs/platform-fastify@npm:12.7.6":
-  version: 12.7.6
-  resolution: "@nestjs/platform-fastify@npm:12.7.6"
+"@nestjs/platform-fastify@npm:12.8.0":
+  version: 12.8.0
+  resolution: "@nestjs/platform-fastify@npm:12.8.0"
   dependencies:
     "@fastify/cors": "npm:11.4.3"
     "@fastify/formbody": "npm:9.0.2"
@@ -6709,6 +6708,7 @@ __metadata:
     fastify: "npm:5.12.10"
     find-my-way: "npm:9.10.2"
     light-my-request: "npm:6.8.4"
+    mime-types: "npm:3.0.2"
     path-to-regexp: "npm:8.4.2"
     tslib: "npm:2.9.1"
   peerDependencies:
@@ -6725,7 +6725,7 @@ __metadata:
       optional: true
     "@fastify/view":
       optional: true
-  checksum: 10c0/fbc9d9a247b94ba111086b9798548585cb10d18b1eb4dc9a2e267e3b9ab46fec3b931d413bbd23ae8ee3798657469bc7c329ce81147a1831eff1abdbf280f14b
+  checksum: 10c0/f09a34af3ba01db1ed9301f5c5ca2829a24ab44bc64cbb90a6204008853b9ae40f2ba62a17039dbd65dfd7b213aa10a20745b7dbab52d77e23232f7fa94d8640
   languageName: node
   linkType: hard
 
@@ -6800,9 +6800,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@nestjs/testing@npm:12.7.6":
-  version: 12.7.6
-  resolution: "@nestjs/testing@npm:12.7.6"
+"@nestjs/testing@npm:12.8.0":
+  version: 12.8.0
+  resolution: "@nestjs/testing@npm:12.8.0"
   dependencies:
     tslib: "npm:2.9.1"
   peerDependencies:
@@ -6815,7 +6815,7 @@ __metadata:
       optional: true
     "@nestjs/platform-express":
       optional: true
-  checksum: 10c0/6656aedcfdeefe75cda457edafbdf90cfffd6b8f4f635bd8c35dba073b0569f625f9097cb90cfcf2bb4a1fd070737668f1c0bfcace95bb150ecd257c0ddb4dc4
+  checksum: 10c0/5c8545a078a6df931398779210f1b03dc30f3201f9db3591284837856875908c69439b57026d697ccb335568f431b3927560ef56cf88698d6098b87c1cdb070a
   languageName: node
   linkType: hard
 
@@ -17267,13 +17267,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"load-esm@npm:1.0.3":
-  version: 1.0.3
-  resolution: "load-esm@npm:1.0.3"
-  checksum: 10c0/285a3666a29c11f7b466bb70ee3582af32893d03ed91b68be939c656a15afd27f3683f5f8d56b52834ce2911ecf1c84e515e6048248fb5268a89b724a8ddbf65
-  languageName: node
-  linkType: hard
-
 "locate-path@npm:^5.0.0":
   version: 5.0.0
   resolution: "locate-path@npm:5.0.0"
@@ -18835,21 +18828,21 @@ __metadata:
   languageName: node
   linkType: hard
 
+"mime-types@npm:3.0.2, mime-types@npm:^3.0.0, mime-types@npm:^3.0.1":
+  version: 3.0.2
+  resolution: "mime-types@npm:3.0.2"
+  dependencies:
+    mime-db: "npm:^1.54.0"
+  checksum: 10c0/35a0dd1035d14d185664f346efcdb72e93ef7a9b6e9ae808bd1f6358227010267fab52657b37562c80fc888ff76becb2b2938deb5e730818b7983bf8bd359767
+  languageName: node
+  linkType: hard
+
 "mime-types@npm:^2.1.12, mime-types@npm:^2.1.27, mime-types@npm:^2.1.35, mime-types@npm:~2.1.34":
   version: 2.1.35
   resolution: "mime-types@npm:2.1.35"
   dependencies:
     mime-db: "npm:1.52.0"
   checksum: 10c0/82fb07ec56d8ff1fc999a84f2f217aa46cb6ed1033fefaabd5785b9a974ed225c90dc72fff460259e66b95b73648596dbcc50d51ed69cdf464af2d237d3149b2
-  languageName: node
-  linkType: hard
-
-"mime-types@npm:^3.0.0, mime-types@npm:^3.0.1":
-  version: 3.0.2
-  resolution: "mime-types@npm:3.0.2"
-  dependencies:
-    mime-db: "npm:^1.54.0"
-  checksum: 10c0/35a0dd1035d14d185664f346efcdb72e93ef7a9b6e9ae808bd1f6358227010267fab52657b37562c80fc888ff76becb2b2938deb5e730818b7983bf8bd359767
   languageName: node
   linkType: hard
 
