@@ -40,7 +40,7 @@
     "@onozaty/drizzle-db-comments-generator": "1.0.0",
     "@opentelemetry/api": "1.10.0",
     "@simplewebauthn/server": "14.2.1",
-    "bignumber.js": "11.1.5",
+    "bignumber.js": "11.2.0",
     "class-transformer": "0.5.1",
     "class-validator": "0.15.1",
     "drizzle-orm": "0.45.4",
