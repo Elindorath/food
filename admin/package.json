@@ -22,7 +22,7 @@
   },
   "devDependencies": {
     "@babel/core": "7.29.21",
-    "@elindorath/eslint-plugin": "github:Elindorath/eslint-plugin#a3f3df77fb909281c5fc38025ae23d85fc683d84",
+    "@elindorath/eslint-plugin": "github:Elindorath/eslint-plugin#ff2658e8221b831579bd27a1c05d27433c189eeb",
     "@kubb/adapter-oas": "5.45.0",
     "@kubb/plugin-fetch": "6.10.1",
     "@kubb/plugin-ts": "6.0.15",
