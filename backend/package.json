@@ -66,7 +66,7 @@
     "@redocly/cli": "2.99.0",
     "@swc/cli": "0.8.2",
     "@swc/core": "1.16.32",
-    "@swc/plugin-transform-imports": "18.0.7",
+    "@swc/plugin-transform-imports": "18.0.8",
     "@testcontainers/postgresql": "12.2.4",
     "@types/node": "26.6.12",
     "@types/pg": "8.23.1",
