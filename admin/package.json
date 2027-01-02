@@ -23,9 +23,9 @@
   "devDependencies": {
     "@babel/core": "7.29.21",
     "@elindorath/eslint-plugin": "github:Elindorath/eslint-plugin#a3f3df77fb909281c5fc38025ae23d85fc683d84",
-    "@kubb/adapter-oas": "5.45.0",
-    "@kubb/plugin-fetch": "6.10.1",
-    "@kubb/plugin-ts": "6.0.15",
+    "@kubb/adapter-oas": "5.45.5",
+    "@kubb/plugin-fetch": "6.10.3",
+    "@kubb/plugin-ts": "6.0.17",
     "@rolldown/plugin-babel": "0.3.2",
     "@testing-library/dom": "10.4.2",
     "@testing-library/react": "16.3.3",
@@ -37,7 +37,7 @@
     "eslint": "10.17.0",
     "jiti": "2.7.0",
     "jsdom": "31.3.0",
-    "kubb": "5.45.0",
+    "kubb": "5.45.5",
     "typescript": "6.0.3",
     "vite": "8.4.6",
     "vitest": "5.1.2"
